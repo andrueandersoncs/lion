@@ -960,35 +960,11 @@
     ],
     [
       "pure_kernel_file",
-      "packages/core/src/logic/bisim-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/transport-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/calc.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/calc-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/calc-ops.ts"
-    ],
-    [
-      "pure_kernel_file",
       "packages/core/src/logic/proof-kernel.ts"
     ],
     [
       "pure_kernel_file",
       "packages/core/src/logic/polynomial-ops.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/quorum-core.ts"
     ],
     [
       "pure_kernel_file",
@@ -1001,10 +977,6 @@
     [
       "pure_kernel_file",
       "packages/core/src/logic/temporal-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/simp-kernel.ts"
     ],
     [
       "pure_kernel_file",
@@ -1065,14 +1037,6 @@
     [
       "pure_kernel_file",
       "packages/core/src/logic/query-options-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/search-index-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/spine-kernel.ts"
     ],
     [
       "pure_kernel_file",

@@ -28,7 +28,7 @@ import {
   errorCode,
   normalizeObjectKey,
   toLogicError,
-} from "./s3-object-store.ts";
+} from "./storage-helpers.ts";
 import { clampByteRangeEnd, clampByteRangeStart } from "./storage-kernel.ts";
 
 /** Local filesystem `ObjectStore` using atomic `wx` (`O_CREAT | O_EXCL`) creation for `putIfNotExists` CAS and temp-file rename for `put`. */

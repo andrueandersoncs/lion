@@ -44,7 +44,6 @@ describe("REPL live server integration helpers", () => {
         const client = createLiveServerClient({
           authToken: "",
           baseUrl: server.url,
-          tenantId: "",
         });
 
         const before = await fetchServerSnapshot(client, "main");
@@ -136,7 +135,6 @@ describe("REPL live server integration helpers", () => {
           const peerClient = createLiveServerClient({
             authToken: "",
             baseUrl: peer.url,
-            tenantId: "",
           });
           await peerClient.commit(demo);
           await peerClient.commit([

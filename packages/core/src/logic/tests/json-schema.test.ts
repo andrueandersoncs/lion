@@ -479,7 +479,6 @@ describe("JSON Schema compiler", () => {
               backfill: { score: 0 },
               certified: true,
               description: "Item table",
-              fulltext: ["body"],
               history: false,
               key: ["id"],
               merge: { score: aggOp },

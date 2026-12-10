@@ -13,7 +13,6 @@ import type { CalmAnalysis, MonotonicDelta } from "@lionlang/core/logic/calm";
 import type { JsonSchema } from "@lionlang/core/logic/json-schema";
 import type { AnswerabilityReport } from "@lionlang/core/logic/ontology";
 import type { ProllyRoot } from "@lionlang/core/logic/prolly";
-import type { QuorumStatus } from "@lionlang/core/logic/quorum";
 import type { ActPreview } from "@lionlang/core/logic/reconcile";
 import { Effect } from "effect";
 import {
@@ -33,7 +32,6 @@ import {
 } from "./client-kernel.ts";
 import type {
   FetchLike,
-  LionAllocateThreadOptions,
   LionBranchArgs,
   LionClientOptions,
   LionCommitOptions,
@@ -44,22 +42,15 @@ import type {
   LionDiscoverFksOptions,
   LionDiscoverFksResult,
   LionEvalResult,
-  LionExportOssieOptions,
-  LionExportOssieResult,
   LionHealthResult,
-  LionImportOssieInput,
   LionJoinPathResult,
-  LionListThreadsFilter,
-  LionMergeThreadOptions,
   LionProllyDiffResult,
-  LionQuorumStatus,
   LionSchemaOptions,
   LionSearchOntologyOptions,
   LionSearchOntologyResult,
   LionWatchEvent,
   LionWatchOptions,
 } from "./client-types.ts";
-import type { MergeThreadResult, ThreadLineage, ThreadRecord } from "./tenants";
 
 export type {
   FetchLike,
@@ -69,7 +60,6 @@ export type {
   LionEvalResult,
   LionProllyDiffItem,
   LionProllyDiffResult,
-  LionQuorumStatus,
   LionWatchEvent,
 } from "./client-types.ts";
 
@@ -103,12 +93,11 @@ const parseSseBlock = async (
   };
 };
 
-/** Typed client for `lion serve` (single-tenant, replica, or multi-tenant). */
+/** Typed client for `lion serve`. */
 export class LionClient {
   readonly baseUrl: string;
   readonly authToken: string | undefined;
   readonly maxOccRetries: number;
-  readonly tenantId: string | undefined;
   private readonly fetchFn: FetchLike;
 
   constructor(options: LionClientOptions) {
@@ -117,22 +106,10 @@ export class LionClient {
     this.fetchFn =
       options.fetchFn ?? ((input, init) => globalThis.fetch(input, init));
     this.maxOccRetries = clampMaxOccRetries(options.maxOccRetries ?? 8);
-    this.tenantId = options.tenantId;
   }
 
-  /** Returns a client scoped to `/v1/tenants/<tenantId>`. */
-  tenant(tenantId: string): LionClient {
-    return new LionClient({
-      ...(this.authToken === undefined ? {} : { authToken: this.authToken }),
-      baseUrl: this.baseUrl,
-      fetchFn: this.fetchFn,
-      maxOccRetries: this.maxOccRetries,
-      tenantId,
-    });
-  }
-
-  private urlFor(path: string, globalRoute = false): string {
-    return buildClientRouteUrl(this.baseUrl, path, this.tenantId, globalRoute);
+  private urlFor(path: string): string {
+    return buildClientRouteUrl(this.baseUrl, path);
   }
 
   private headers(withJson = false): Record<string, string> {
@@ -142,11 +119,10 @@ export class LionClient {
   private async requestJson<T>(
     method: "GET" | "POST",
     path: string,
-    body?: unknown,
-    globalRoute = false
+    body?: unknown
   ): Promise<T> {
     const fetchFn = this.fetchFn;
-    const res = await fetchFn(this.urlFor(path, globalRoute), {
+    const res = await fetchFn(this.urlFor(path), {
       ...(body === undefined ? {} : { body: stringifyWire(body) }),
       headers: this.headers(body !== undefined),
       method,
@@ -286,32 +262,6 @@ export class LionClient {
     return this.requestJson("POST", "/v1/prolly/diff", options);
   }
 
-  quorumStatus(): Promise<LionQuorumStatus> {
-    return this.requestJson("GET", "/v1/quorum/status");
-  }
-
-  quorumElect(): Promise<{
-    readonly elected: boolean;
-    readonly status: QuorumStatus;
-  }> {
-    return this.requestJson("POST", "/v1/quorum/elect", {});
-  }
-
-  quorumReplicate(): Promise<{
-    readonly acks: number;
-    readonly status: QuorumStatus;
-  }> {
-    return this.requestJson("POST", "/v1/quorum/replicate", {});
-  }
-
-  quorumCompact(upToIndex?: number): Promise<Record<string, unknown>> {
-    return this.requestJson(
-      "POST",
-      "/v1/quorum/compact",
-      upToIndex === undefined ? {} : { upToIndex }
-    );
-  }
-
   searchOntology(
     query: string,
     options: LionSearchOntologyOptions = {}
@@ -362,31 +312,6 @@ export class LionClient {
     );
   }
 
-  exportOssie(
-    options: LionExportOssieOptions = {}
-  ): Promise<LionExportOssieResult> {
-    return this.requestJson(
-      "GET",
-      appendOptionalQuery("/v1/ontology/ossie", [
-        ["branch", options.branch],
-        ["includeInferred", optionalBoolParam(options.includeInferred)],
-        ["modelName", options.modelName],
-      ])
-    );
-  }
-
-  importOssie(
-    bundle: LionImportOssieInput,
-    branch?: string
-  ): Promise<
-    LionCommitResult & { readonly importedRelations: readonly string[] }
-  > {
-    return this.requestJson("POST", "/v1/ontology/ossie/import", {
-      ...bundle,
-      ...(branch === undefined ? {} : { branch }),
-    });
-  }
-
   extractDelta(
     relations?: readonly string[],
     branch?: string
@@ -435,65 +360,6 @@ export class LionClient {
 
   clone(prefix: string): Promise<Record<string, unknown>> {
     return this.requestJson("POST", "/v1/clone", { prefix });
-  }
-
-  listTenants(): Promise<Record<string, unknown>> {
-    return this.requestJson("GET", "/v1/tenants", undefined, true);
-  }
-
-  allocateThread(options: LionAllocateThreadOptions): Promise<ThreadRecord> {
-    return this.requestJson("POST", "/v1/threads", options, true);
-  }
-
-  listThreads(
-    filter: LionListThreadsFilter = {}
-  ): Promise<{ readonly threads: readonly ThreadRecord[] }> {
-    return this.requestJson(
-      "GET",
-      appendOptionalQuery("/v1/threads", [
-        ["actor", filter.actor],
-        ["instance", filter.instance],
-      ]),
-      undefined,
-      true
-    );
-  }
-
-  threadLineage(threadId: string): Promise<ThreadLineage> {
-    return this.requestJson(
-      "GET",
-      `/v1/threads/${encodeURIComponent(threadId)}/lineage`,
-      undefined,
-      true
-    );
-  }
-
-  mergeThread(
-    threadId: string,
-    options: LionMergeThreadOptions = {}
-  ): Promise<MergeThreadResult> {
-    return this.requestJson(
-      "POST",
-      `/v1/threads/${encodeURIComponent(threadId)}/merge`,
-      options,
-      true
-    );
-  }
-
-  hibernate(tenantId = this.tenantId): Promise<Record<string, unknown>> {
-    if (tenantId === undefined) {
-      throw new LionClientError(
-        "hibernate() requires a tenantId.",
-        400,
-        "BadRequestError"
-      );
-    }
-    return this.requestJson(
-      "POST",
-      `/v1/tenants/${encodeURIComponent(tenantId)}/hibernate`,
-      {},
-      true
-    );
   }
 
   /** Streams reactive SSE `initial` and `delta` events for `query`. */

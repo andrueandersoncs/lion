@@ -153,12 +153,6 @@
                       "Atom-bound theory lemma + RUP verification"
                     ],
                     [
-                      "Algebraic Rewriting",
-                      "Conditional proof/simp & proof/calc",
-                      "rewrite / rewrite-eq / calc",
-                      "Exact path/substitution + chain continuity replay"
-                    ],
-                    [
                       "Unbounded Safety",
                       "proof/invariant + k-induction + IC3/PDR",
                       "inductive-invariant / k-induction",

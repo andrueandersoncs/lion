@@ -1,130 +1,21 @@
 import { mkdtemp, rm } from "node:fs/promises";
-import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { parseWire } from "@lionlang/core/evaluation/wire";
 import { openJournal } from "@lionlang/core/logic/journal";
-import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { sameValue } from "@lionlang/core/logic/terms";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Exit, Schema } from "effect";
 import { handleMcpRequest } from "../mcp.ts";
 import { startLionServer } from "../server.ts";
-import { FsObjectStore, openStoreFromSpec, S3ObjectStore } from "../storage.ts";
+import { FsObjectStore, openStoreFromSpec } from "../storage.ts";
 
 const smallInt = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: -50, maximum: 50 }))
 );
 
-interface MockS3Server {
-  readonly close: () => Promise<void>;
-  readonly endpoint: string;
-  readonly sawSigV4: () => boolean;
-}
-
-const LEADING_SLASHES = /^\/+/;
-
-const xmlEscape = (text: string): string =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-
-/** Minimal in-process S3-compatible server implementing SigV4 check, If-None-Match CAS, and list-type=2. */
-const startMockS3Server = async (): Promise<MockS3Server> => {
-  const buckets = new Map<string, Map<string, Uint8Array>>();
-  let hasSigV4 = false;
-
-  const getBucket = (name: string): Map<string, Uint8Array> => {
-    let bucket = buckets.get(name);
-    if (bucket === undefined) {
-      bucket = new Map();
-      buckets.set(name, bucket);
-    }
-    return bucket;
-  };
-
-  const readBytes = (req: http.IncomingMessage): Promise<Uint8Array> =>
-    new Promise((resolve, reject) => {
-      const chunks: Buffer[] = [];
-      req.on("data", (c: Buffer) => chunks.push(c));
-      req.on("end", () => resolve(new Uint8Array(Buffer.concat(chunks))));
-      req.on("error", reject);
-    });
-
-  const server = http.createServer(async (req, res) => {
-    const auth = req.headers.authorization ?? "";
-    if (auth.startsWith("AWS4-HMAC-SHA256 ")) {
-      hasSigV4 = true;
-    }
-    const url = new URL(req.url ?? "/", "http://127.0.0.1");
-    const parts = url.pathname.replace(LEADING_SLASHES, "").split("/");
-    const bucketName = decodeURIComponent(parts[0] ?? "");
-    const key = parts
-      .slice(1)
-      .map((s) => decodeURIComponent(s))
-      .join("/");
-    const bucket = getBucket(bucketName);
-
-    if (req.method === "GET" && url.searchParams.get("list-type") === "2") {
-      const prefix = url.searchParams.get("prefix") ?? "";
-      const keys = [...bucket.keys()]
-        .filter((k) => k.startsWith(prefix))
-        .sort();
-      const contents = keys
-        .map((k) => `<Contents><Key>${xmlEscape(k)}</Key></Contents>`)
-        .join("");
-      res.writeHead(200, { "content-type": "application/xml" });
-      res.end(
-        `<ListBucketResult><IsTruncated>false</IsTruncated>${contents}</ListBucketResult>`
-      );
-      return;
-    }
-    if (req.method === "GET") {
-      const data = bucket.get(key);
-      if (data === undefined) {
-        res.writeHead(404);
-        res.end();
-        return;
-      }
-      res.writeHead(200);
-      res.end(Buffer.from(data));
-      return;
-    }
-    if (req.method === "PUT") {
-      const body = await readBytes(req);
-      if (req.headers["if-none-match"] === "*" && bucket.has(key)) {
-        res.writeHead(412);
-        res.end();
-        return;
-      }
-      bucket.set(key, body);
-      res.writeHead(200);
-      res.end();
-      return;
-    }
-    if (req.method === "DELETE") {
-      bucket.delete(key);
-      res.writeHead(204);
-      res.end();
-      return;
-    }
-    res.writeHead(405);
-    res.end();
-  });
-
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const addr = server.address();
-  const port = typeof addr === "object" && addr !== null ? addr.port : 0;
-  return {
-    close: () =>
-      new Promise<void>((resolve, reject) =>
-        server.close((e) => (e ? reject(e) : resolve()))
-      ),
-    endpoint: `http://127.0.0.1:${port}`,
-    sawSigV4: () => hasSigV4,
-  };
-};
-
-describe("FsObjectStore and S3ObjectStore concrete adapters", () => {
+describe("FsObjectStore concrete adapter", () => {
   it.effect.prop(
     "FsObjectStore enforces atomic wx CAS, survives restarts, and fences zombie writers",
     { a: smallInt, b: smallInt },
@@ -196,55 +87,6 @@ describe("FsObjectStore and S3ObjectStore concrete adapters", () => {
         }
       }),
     { arbitrary: { runs: 10 } }
-  );
-
-  it.effect.prop(
-    "S3ObjectStore signs SigV4 requests, enforces If-None-Match CAS, and persists journals over HTTP",
-    { a: smallInt, b: smallInt },
-    ({ a, b }) =>
-      Effect.promise(async () => {
-        const mock = await startMockS3Server();
-        try {
-          const s3 = new S3ObjectStore({
-            accessKeyId: "AKIAIOSFODNN7EXAMPLE",
-            bucket: "lion-bucket",
-            endpoint: mock.endpoint,
-            forcePathStyle: true,
-            region: "us-east-1",
-            secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-          });
-          const store = await Effect.runPromise(
-            openObjectStoreJournal(s3, "tenant-s3")
-          );
-          const journal = await Effect.runPromise(
-            openJournal(store, safeStdlib)
-          );
-          await Effect.runPromise(
-            journal.commit([
-              "begin",
-              ["relation", "pt", ["x", "y"]],
-              ["fact", ["pt", a, b]],
-            ])
-          );
-          await Effect.runPromise(journal.compact());
-          expect(mock.sawSigV4()).toBe(true);
-
-          const reopenedStore = await Effect.runPromise(
-            openObjectStoreJournal(s3, "tenant-s3")
-          );
-          const reopened = await Effect.runPromise(
-            openJournal(reopenedStore, safeStdlib)
-          );
-          expect(reopened.revision).toBe(journal.revision);
-          const ans = await Effect.runPromise(
-            reopened.read(["query", ["pt", "?x", "?y"]])
-          );
-          expect(ans).toEqual([{ x: a, y: b }]);
-        } finally {
-          await mock.close();
-        }
-      }),
-    { arbitrary: { runs: 8 } }
   );
 });
 
@@ -395,17 +237,17 @@ describe("Durable writer + SWMR replica + CALM delta sync HTTP/MCP servers", () 
             });
             expect(cloneRes.status).toBe(200);
 
-            // MCP tools lion_calm, lion_sync, lion_compact respond cleanly.
-            const mcpCalm = await Effect.runPromise(
+            // MCP tool lion_inspect responds cleanly with CALM info.
+            const mcpInspect = await Effect.runPromise(
               handleMcpRequest(writer.session, {
                 id: 10,
                 jsonrpc: "2.0",
                 method: "tools/call",
-                params: { arguments: {}, name: "lion_calm" },
+                params: { arguments: {}, name: "lion_inspect" },
               })
             );
             expect(
-              (mcpCalm?.result as { readonly isError: boolean }).isError
+              (mcpInspect?.result as { readonly isError: boolean }).isError
             ).toBe(false);
           } finally {
             await Promise.all([writer.close(), replica.close(), peer.close()]);

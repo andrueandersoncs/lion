@@ -112,7 +112,7 @@ describe("live Capability Atlas synchronization", () => {
         expect(liveInventory.specialForms.length).toBe(
           liveInventory.functionalFormCount + liveInventory.logicFormCount
         );
-        expect(liveInventory.cliCommands.length).toBeGreaterThanOrEqual(23);
+        expect(liveInventory.cliCommands.length).toBeGreaterThanOrEqual(10);
         expect(liveInventory.stdlibFunctions.length).toBeGreaterThan(0);
         expect(liveInventory.policyInvariants.length).toBeGreaterThan(0);
         expect(liveInventory.uiKinds.length).toBeGreaterThan(0);

@@ -14,7 +14,74 @@ import {
   type SummarizeColumnProfile,
 } from "@lionlang/ui/duckbox";
 import { Effect } from "effect";
-import { parseCsvTable } from "./csv-sniffer.ts";
+
+const parseDelimitedTable = (
+  text: string,
+  delimiter: string
+): { readonly headers: string[]; readonly rows: unknown[][] } => {
+  const rawRows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i] ?? "";
+    if (inQuotes) {
+      if (ch === '"' && text[i + 1] === '"') {
+        field += '"';
+        i += 1;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      row.push(field);
+      field = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") {
+        i += 1;
+      }
+      row.push(field);
+      field = "";
+      if (row.some((cell) => cell.length > 0)) {
+        rawRows.push(row);
+      }
+      row = [];
+    } else {
+      field += ch;
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    if (row.some((cell) => cell.length > 0)) {
+      rawRows.push(row);
+    }
+  }
+  if (rawRows.length === 0) {
+    return { headers: [], rows: [] };
+  }
+  const headers = rawRows[0] ?? [];
+  const coerceCell = (val: string): unknown => {
+    const t = val.trim();
+    if (t === "") {
+      return null;
+    }
+    if (t === "true") {
+      return true;
+    }
+    if (t === "false") {
+      return false;
+    }
+    const n = Number(t);
+    return Number.isFinite(n) && t !== "" ? n : val;
+  };
+  const rows = rawRows.slice(1).map((r) => r.map(coerceCell));
+  return { headers, rows };
+};
 
 export interface SummarizeDatabaseOptions {
   readonly derived?: boolean | undefined;
@@ -264,14 +331,8 @@ export const summarizeTextFile = (
 ): readonly SummarizeColumnProfile[] => {
   const lowerExt = ext.toLowerCase();
   if (lowerExt === ".csv" || lowerExt === ".tsv") {
-    const parsed = parseCsvTable(
-      text,
-      sourceName ?? "<input>",
-      lowerExt === ".tsv" ? { delimiter: "\t" } : {}
-    );
-    const colNames = parsed.sniff.columns.map((c) => c.name);
-    const rows = parsed.records.map((rec) => colNames.map((k) => rec[k]));
-    return summarizeRows(colNames, rows, sourceName);
+    const parsed = parseDelimitedTable(text, lowerExt === ".tsv" ? "\t" : ",");
+    return summarizeRows(parsed.headers, parsed.rows, sourceName);
   }
   if (lowerExt === ".jsonl" || lowerExt === ".ndjson") {
     const recs = [] as Record<string, unknown>[];

@@ -355,7 +355,7 @@ describe("cross-version wire/DAG/snapshot/Prolly BWC matrix and declarative api_
     expect(report.ok).toBe(true);
     expect(report.errors).toEqual([]);
     expect(report.checkedModules).toBe(5);
-    expect(report.checkedSymbols).toBeGreaterThanOrEqual(30);
+    expect(report.checkedSymbols).toBeGreaterThanOrEqual(26);
 
     const known = new Set(["0.24.0", "0.25.0", "0.26.0", "0.27.0"]);
     expect(compareSemver("0.25.0", "0.27.0")).toBeLessThan(0);

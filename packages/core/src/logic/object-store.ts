@@ -5,10 +5,6 @@
 import { Effect, Result } from "effect";
 import { ConflictError, errorMessage, LogicError } from "@/errors/evaluation";
 import {
-  type BlockCodec,
-  columnarBlockCodec,
-} from "@/logic/columnar-block-codec";
-import {
   type JournalCheckpoint,
   type JournalEntry,
   type JournalStore,
@@ -22,6 +18,26 @@ import {
   verifyProllyBlock,
 } from "@/logic/prolly";
 import { sha256HexBytes, sha256Utf8 } from "@/modules/lib/encoding";
+
+export interface BlockCodec {
+  readonly decode: (
+    bytes: Uint8Array,
+    label: string
+  ) => Effect.Effect<ProllyNode, LogicError>;
+  readonly encode: (node: ProllyNode) => Effect.Effect<Uint8Array, LogicError>;
+}
+
+const jsonBlockCodec: BlockCodec = {
+  decode: (bytes, label) =>
+    Effect.try({
+      catch: (error) =>
+        new LogicError({
+          message: `Cannot decode ${label}: ${errorMessage(error)}.`,
+        }),
+      try: () => JSON.parse(decoder.decode(bytes)) as ProllyNode,
+    }),
+  encode: (node) => Effect.sync(() => encoder.encode(JSON.stringify(node))),
+};
 
 export interface ObjectStore {
   readonly delete: (path: string) => Effect.Effect<void, LogicError>;
@@ -145,7 +161,7 @@ export interface GcOptions {
 }
 
 export interface ObjectStoreBlockStoreOptions {
-  /** Block serialization codec (defaults to `columnarBlockCodec`, reading both v1 and v2 blocks). */
+  /** Block serialization codec (defaults to UTF-8 JSON block codec). */
   readonly codec?: BlockCodec;
 }
 
@@ -342,14 +358,6 @@ export const sweepUnreferencedBlocks = (
       referencedCheckpoints,
       "checkpoint",
       (cp) => (cp.prollyRoot === undefined ? [] : [cp.prollyRoot]),
-      liveHashes
-    );
-    yield* markRootsFromPaths<{ readonly runs?: readonly ProllyRoot[] }>(
-      objectStore,
-      blockStore,
-      allKeys.filter((p) => hasDirSegment(p, "spines")),
-      "spine",
-      (spine) => spine.runs ?? [],
       liveHashes
     );
     const orphanGraceMs = options.orphanGraceMs ?? 0;
@@ -1200,7 +1208,7 @@ export class ObjectStoreBlockStore implements BlockStore {
   ) {
     this.objectStore = objectStore;
     this.prefix = normalizePrefix(prefix);
-    this.codec = options.codec ?? columnarBlockCodec;
+    this.codec = options.codec ?? jsonBlockCodec;
   }
 
   private blockPath(hash: string): string {

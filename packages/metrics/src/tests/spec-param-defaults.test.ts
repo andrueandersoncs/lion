@@ -364,7 +364,8 @@ describe("validateSpecAst parameter default bare-nullish validation", () => {
         secondParam === fnName ||
         helperName === fnName ||
         helperName === firstParam ||
-        helperName === secondParam
+        helperName === secondParam ||
+        helperName === "tpl"
       ) {
         return;
       }

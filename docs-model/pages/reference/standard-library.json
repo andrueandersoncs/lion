@@ -4367,7 +4367,7 @@
                 "quote",
                 {
                   "text": [
-                    "For approximate streaming distinct counts, opt into `approxStdlib` (or `@lionlang/core/modules/sketch`) for Otmar Ertl HyperLogLog join-semilattice sketches (`sketch/hll-empty`, `sketch/hll-add`, `sketch/hll-from`, `sketch/hll-merge`, `sketch/hll-estimate`, `sketch/approx-count-distinct`). Approximate sketches are strictly excluded from exact `stdlib`, `safeStdlib`, and symbolic proofs (`proof/prove`, `proof/bounds`, `proof/smt`).",
+                    "For exact streaming distinct counts, use `aggregate/unique` and `aggregate/count` (approximate HyperLogLog sketches are intentionally excluded so all aggregates remain exact across `stdlib` and proofs).",
                     "A sum is exact, so adding the same numbers in another order, as the matches of a rule or the candidates of a key may come, gives the same number:"
                   ]
                 }
@@ -5093,10 +5093,6 @@
                       "value": "Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (`concrete.vars`)."
                     },
                     {
-                      "label": "`proof/bisim`",
-                      "value": "Verifies relational bisimulation (`R <= Phi(R)`) and single-step coalgebra morphisms (`morphism` / `fmap` + `unfold` or `observe` + `step`) in explicit finite-state and unbounded symbolic SMT modes, closing one-way `proof/refines` stuttering blindness while enforcing pure callbacks and emitting zero-solver `proof/valid?` kernel certificates."
-                    },
-                    {
                       "label": "`proof/invariant`",
                       "value": "Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state `actionProperty`, and `enabled` deadlock freedom) over unbounded symbolic state spaces, with named `actions`/`invariant` attribution, automated `k`-induction, and frame-based IC3/PDR + Farkas interpolation (`strengthen: true`)."
                     },
@@ -5105,20 +5101,12 @@
                       "value": "Apalache-style symbolic bounded model checking up to `depth`, checking `property`, two-state `actionProperty`, `traceInvariant`, and `enabled` deadlock freedom, returning a kernel-verifiable `bmc` certificate or a minimal symbolic counterexample trace."
                     },
                     {
-                      "label": "`proof/simp`",
-                      "value": "Normalizes terms or proves equivalence under directed, conditional (`[lhs, rhs, when]`), or certified (`using`) rewrite rules with a kernel-replayable `rewrite` / `rewrite-eq` certificate."
-                    },
-                    {
                       "label": "`proof/sat`",
                       "value": "CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP clause learning over DIMACS CNF or propositional formulas, returning a satisfying model, a kernel-verifiable RUP/LRAT UNSAT proof, or `unknown` on decision limit."
                     },
                     {
                       "label": "`proof/smt`",
                       "value": "Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates and bounded equality saturation (UEQ), McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR (certifying `satisfiable: true` predicate models on EPR non-theorems), and multi-trigger E-graph `forall` E-matching with claim- and axiom-bound `dpll-t` certificates (returning sound `unknown` whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open). Uses hash-consed arena accounting (`arenaNodes`) and deterministic `rlimit` budgets (`rlimitUsed`) instead of wall-clock timeouts. Cost: Bounded by deterministic `rlimit` (O(rlimit))."
-                    },
-                    {
-                      "label": "`proof/calc`",
-                      "value": "Lean-style structured equational and inequality reasoning chains (`=`, `<=`, `<`, `>=`, `>`), verifying every step via SMT or `proof/simp` and emitting a kernel-verifiable `calc` certificate."
                     },
                     {
                       "label": "`proof/trace`",
@@ -5131,10 +5119,6 @@
                     {
                       "label": "`proof/verify`",
                       "value": "Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) combining symbolic solving, deterministic fallback fuzzing, cross-checking of proven functions, and `requireProven` policy enforcement. Cost: Solver attempt + O(k) deterministic fuzz/cross-check runs."
-                    },
-                    {
-                      "label": "`proof/transport`",
-                      "value": "Transports a verified proof certificate across a verified structure-preserving equivalence: either backwards across a replayable or symbolic `proof/refines` certificate (lifting an `inductive-invariant` or `k-induction` proof), or across a proved bijection (`domain`, `codomain`, `to`, `from`, discharging or verifying `leftInverse` and `rightInverse`), emitting a zero-solver kernel-checked `transport` certificate."
                     }
                   ],
                   "variant": "ref"
@@ -5540,266 +5524,6 @@
     [
       "doc_block",
       "standard-library",
-      42,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Proof transport",
-          "program": [
-            "begin",
-            [
-              "define",
-              "src",
-              [
-                "proof/prove",
-                [
-                  "not",
-                  [
-                    "exists",
-                    [
-                      [
-                        "?x",
-                        "value/integer?"
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "number/add",
-                          "?x",
-                          0
-                        ],
-                        "?x"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "tr",
-              [
-                "proof/transport",
-                {
-                  "equivalence": {
-                    "codomain": "value/integer?",
-                    "domain": "value/integer?",
-                    "from": [
-                      "lambda",
-                      [
-                        "y"
-                      ],
-                      [
-                        "number/subtract",
-                        "y",
-                        5
-                      ]
-                    ],
-                    "to": [
-                      "lambda",
-                      [
-                        "x"
-                      ],
-                      [
-                        "number/add",
-                        "x",
-                        5
-                      ]
-                    ]
-                  },
-                  "source": "src"
-                }
-              ]
-            ],
-            {
-              "proved": [
-                "object/get",
-                "tr",
-                "proved"
-              ],
-              "valid": [
-                "proof/valid?",
-                "tr"
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"src\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?x\", \"value/integer?\"]], [\"not\", [\"=\", [\"number/add\", \"?x\", 0], \"?x\"]]]]]],\n  [\"define\", \"tr\", [\"proof/transport\", {\n    \"source\": \"src\",\n    \"equivalence\": {\n      \"domain\": \"value/integer?\",\n      \"codomain\": \"value/integer?\",\n      \"to\": [\"lambda\", [\"x\"], [\"number/add\", \"x\", 5]],\n      \"from\": [\"lambda\", [\"y\"], [\"number/subtract\", \"y\", 5]]\n    }\n  }]],\n  {\"proved\": [\"object/get\", \"tr\", \"proved\"], \"valid\": [\"proof/valid?\", \"tr\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "standard-library",
-      43,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Proof bisimulation",
-          "program": [
-            "begin",
-            [
-              "define",
-              "b",
-              [
-                "proof/bisim",
-                {
-                  "left": {
-                    "actions": [
-                      "array/make",
-                      "tick"
-                    ],
-                    "init": [
-                      "array/make",
-                      0
-                    ],
-                    "observe": [
-                      "lambda",
-                      [
-                        "s"
-                      ],
-                      [
-                        "number/remainder",
-                        "s",
-                        2
-                      ]
-                    ],
-                    "step": [
-                      "lambda",
-                      [
-                        "s",
-                        "act"
-                      ],
-                      [
-                        "cond",
-                        [
-                          [
-                            "=",
-                            "act",
-                            "tick"
-                          ],
-                          [
-                            "number/remainder",
-                            [
-                              "number/add",
-                              "s",
-                              1
-                            ],
-                            4
-                          ]
-                        ],
-                        [
-                          "else",
-                          null
-                        ]
-                      ]
-                    ]
-                  },
-                  "relation": [
-                    "lambda",
-                    [
-                      "l",
-                      "r"
-                    ],
-                    [
-                      "=",
-                      [
-                        "number/remainder",
-                        "l",
-                        2
-                      ],
-                      "r"
-                    ]
-                  ],
-                  "right": {
-                    "actions": [
-                      "array/make",
-                      "tick"
-                    ],
-                    "init": [
-                      "array/make",
-                      0
-                    ],
-                    "observe": [
-                      "lambda",
-                      [
-                        "s"
-                      ],
-                      "s"
-                    ],
-                    "step": [
-                      "lambda",
-                      [
-                        "s",
-                        "act"
-                      ],
-                      [
-                        "cond",
-                        [
-                          [
-                            "=",
-                            "act",
-                            "tick"
-                          ],
-                          [
-                            "number/remainder",
-                            [
-                              "number/add",
-                              "s",
-                              1
-                            ],
-                            2
-                          ]
-                        ],
-                        [
-                          "else",
-                          null
-                        ]
-                      ]
-                    ]
-                  }
-                }
-              ]
-            ],
-            {
-              "bisimilar": [
-                "object/get",
-                "b",
-                "bisimilar"
-              ],
-              "checkedPairs": [
-                "object/get",
-                "b",
-                "checkedPairs"
-              ],
-              "proved": [
-                "object/get",
-                "b",
-                "proved"
-              ],
-              "valid": [
-                "proof/valid?",
-                "b"
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"b\", [\"proof/bisim\", {\n    \"left\": {\n      \"actions\": [\"array/make\", \"tick\"],\n      \"init\": [\"array/make\", 0],\n      \"observe\": [\"lambda\", [\"s\"], [\"number/remainder\", \"s\", 2]],\n      \"step\": [\"lambda\", [\"s\", \"act\"], [\"cond\", [[\"=\", \"act\", \"tick\"], [\"number/remainder\", [\"number/add\", \"s\", 1], 4]], [\"else\", null]]]\n    },\n    \"right\": {\n      \"actions\": [\"array/make\", \"tick\"],\n      \"init\": [\"array/make\", 0],\n      \"observe\": [\"lambda\", [\"s\"], \"s\"],\n      \"step\": [\"lambda\", [\"s\", \"act\"], [\"cond\", [[\"=\", \"act\", \"tick\"], [\"number/remainder\", [\"number/add\", \"s\", 1], 2]], [\"else\", null]]]\n    },\n    \"relation\": [\"lambda\", [\"l\", \"r\"], [\"=\", [\"number/remainder\", \"l\", 2], \"r\"]]\n  }]],\n  {\"proved\": [\"object/get\", \"b\", \"proved\"], \"bisimilar\": [\"object/get\", \"b\", \"bisimilar\"], \"checkedPairs\": [\"object/get\", \"b\", \"checkedPairs\"], \"valid\": [\"proof/valid?\", \"b\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "standard-library",
       44,
       "ui",
       [
@@ -6045,13 +5769,6 @@
                     },
                     {
                       "cells": [
-                        "`[\"db/search\", relation, query]`\n`[\"db/search\", relation, query, options]`\n`[\"db/search\", relation, field, query]`\n`[\"db/search\", relation, field, query, options]`",
-                        "Full-text search over a relation. The 2–3 argument form runs exact integer TF-IDF full-text search over declared `fulltext` columns (returning `{\"row\", \"score\", \"snippet\", \"matches\"}` with `[[term]]` highlights). The 3–4 argument form scores a specific string column `field` using block-max WAND BM25, optional Optimal String Alignment fuzzy matching (`\"fuzziness\": 1 | 2`), versioned analyzers (`\"standard\"`, `\"lowercase\"`, `\"whitespace\"`), and optional Reciprocal Rank Fusion (`\"rrfLists\"`, `\"rrfK\"`, `\"rrfWeights\"`), returning `{\"id\", \"score\", \"row\", \"matchedTerms\"?}`. Both forms compose across `assuming`, `db/as-of`, `db/since`, and `db/filter`."
-                      ],
-                      "entry": "db/search"
-                    },
-                    {
-                      "cells": [
                         "`[\"db/describe\"]`\n`[\"db/describe\", relation]`\n`[\"db/describe\", relation, options]`",
                         "Bounded, view-aware introspection of one relation or all declared relations: returns `{\"relation\", \"columns\", \"totalRows\", \"sampledRows\", \"cursor\", \"nextCursor\", \"truncated\", \"observedTypes\", \"payloadFields\", \"numericBounds\", \"samples\"?}`. Options: `{\"cursor\"?, \"limit\"?, \"includeSamples\"?}` (`includeSamples` defaults to `false`)."
                       ],
@@ -6144,9 +5861,6 @@
                 "name"
               ],
               {
-                "fulltext": [
-                  "name"
-                ],
                 "key": "id"
               }
             ],
@@ -6241,14 +5955,6 @@
                       "as": "prices"
                     }
                   ]
-                ]
-              ],
-              "searched": [
-                "array/length",
-                [
-                  "db/search",
-                  "item",
-                  "widget"
                 ]
               ],
               "describedRows": [
@@ -6360,23 +6066,10 @@
                 [
                   "db/excisions"
                 ]
-              ],
-              "searchTop": [
-                "object/get",
-                [
-                  "array/head",
-                  [
-                    "db/search",
-                    "item",
-                    "name",
-                    "widget"
-                  ]
-                ],
-                "id"
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"item\", [\"id\", \"name\"], {\"key\": \"id\", \"fulltext\": [\"name\"]}],\n  [\"relation\", \"price\", [\"item_id\", \"amount\"], {\"key\": \"item_id\", \"references\": {\"item_id\": [\"item\", \"id\"]}}],\n  [\"relation\", \"scratch\", [\"k\", \"v\"], {\"history\": false}],\n  [\"fact\", [\"item\", \"i1\", \"Widget\"], [\"price\", \"i1\", 10], [\"scratch\", \"s\", 1]],\n  [\"fact\", [\"price\", \"i1\", 15]],\n  [\"define\", \"log\", [\"db/tx-log\"]],\n  [\"define\", \"t1\", [\"object/get\", [\"array/head\", \"log\"], \"tx\"]],\n  {\"pulled\": [\"db/pull\", \"item\", \"i1\", [\"quote\", [{\"attr\": \"name\", \"as\": \"title\"}, {\"ref\": \"_price\", \"attr\": \"amount\", \"as\": \"prices\"}]]],\n   \"searched\": [\"array/length\", [\"db/search\", \"item\", \"widget\"]],\n   \"describedRows\": [\"object/get\", [\"db/describe\", \"item\"], \"totalRows\"],\n   \"then\": [\"db/as-of\", \"t1\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"after\": [\"db/since\", \"t1\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"filtered\": [\"db/filter\", [\"lambda\", [\"d\"], [\"=\", [\"object/get\", \"d\", \"relation\"], [\"quote\", \"item\"]]], [\"lambda\", [], [\"find\", \"?n\", [\"item\", \"i1\", \"?n\"]]]],\n   \"txCount\": [\"array/length\", [\"db/tx-range\", \"t1\"]],\n   \"t1Datoms\": [\"array/length\", [\"db/tx-data\", \"t1\"]],\n   \"historyCount\": [\"array/length\", [\"db/history\", \"price\"]],\n   \"scratchHistory\": [\"array/length\", [\"db/history\", \"scratch\"]],\n   \"excisions\": [\"array/length\", [\"db/excisions\"]],\n   \"searchTop\": [\"object/get\", [\"array/head\", [\"db/search\", \"item\", \"name\", \"widget\"]], \"id\"]}]"
+          "source": "[\"begin\",\n  [\"relation\", \"item\", [\"id\", \"name\"], {\"key\": \"id\"}],\n  [\"relation\", \"price\", [\"item_id\", \"amount\"], {\"key\": \"item_id\", \"references\": {\"item_id\": [\"item\", \"id\"]}}],\n  [\"relation\", \"scratch\", [\"k\", \"v\"], {\"history\": false}],\n  [\"fact\", [\"item\", \"i1\", \"Widget\"], [\"price\", \"i1\", 10], [\"scratch\", \"s\", 1]],\n  [\"fact\", [\"price\", \"i1\", 15]],\n  [\"define\", \"log\", [\"db/tx-log\"]],\n  [\"define\", \"t1\", [\"object/get\", [\"array/head\", \"log\"], \"tx\"]],\n  {\"pulled\": [\"db/pull\", \"item\", \"i1\", [\"quote\", [{\"attr\": \"name\", \"as\": \"title\"}, {\"ref\": \"_price\", \"attr\": \"amount\", \"as\": \"prices\"}]]],\n   \"describedRows\": [\"object/get\", [\"db/describe\", \"item\"], \"totalRows\"],\n   \"then\": [\"db/as-of\", \"t1\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"after\": [\"db/since\", \"t1\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"filtered\": [\"db/filter\", [\"lambda\", [\"d\"], [\"=\", [\"object/get\", \"d\", \"relation\"], [\"quote\", \"item\"]]], [\"lambda\", [], [\"find\", \"?n\", [\"item\", \"i1\", \"?n\"]]]],\n   \"txCount\": [\"array/length\", [\"db/tx-range\", \"t1\"]],\n   \"t1Datoms\": [\"array/length\", [\"db/tx-data\", \"t1\"]],\n   \"historyCount\": [\"array/length\", [\"db/history\", \"price\"]],\n   \"scratchHistory\": [\"array/length\", [\"db/history\", \"scratch\"]],\n   \"excisions\": [\"array/length\", [\"db/excisions\"]]}]"
         }
       ]
     ]

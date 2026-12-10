@@ -3785,7 +3785,7 @@
                 {
                   "level": 2,
                   "inline": true,
-                  "text": "Rewrite terms and decide SAT with kernel certificates using `proof/simp` and `proof/sat`"
+                  "text": "Prove integer invariants and decide SAT with kernel certificates using `proof/prove` and `proof/sat`"
                 }
               ]
             ],
@@ -3795,7 +3795,7 @@
                 "quote",
                 {
                   "text": [
-                    "`proof/simp` normalizes terms under directed rewrite rules and certifies equality with replayable `rewrite` / `rewrite-eq` certificates. `proof/sat` runs CDCL with 1-UIP clause learning and emits a satisfying model or an independently checkable RUP UNSAT certificate:"
+                    "`proof/prove` discharges quantified integer theorems directly and `proof/sat` runs CDCL with 1-UIP clause learning, emitting a satisfying model or an independently checkable RUP UNSAT certificate:"
                   ]
                 }
               ]
@@ -3815,69 +3815,46 @@
       [
         "quote",
         {
-          "name": "Term rewriting (proof/simp) and CDCL SAT with RUP certificate (proof/sat)",
+          "name": "Quantified arithmetic theorem (proof/prove) and CDCL SAT with RUP certificate (proof/sat)",
           "program": [
             "begin",
             [
               "define",
-              "rew",
+              "thm",
               [
-                "proof/simp",
-                {
-                  "rules": [
-                    "quote",
+                "proof/prove",
+                [
+                  "not",
+                  [
+                    "exists",
                     [
                       [
-                        [
-                          "+",
-                          "?x",
-                          0
-                        ],
-                        "?x"
-                      ],
-                      [
-                        [
-                          "*",
-                          "?x",
-                          1
-                        ],
-                        "?x"
-                      ],
-                      [
-                        [
-                          "*",
-                          "?x",
-                          0
-                        ],
-                        0
+                        "?n",
+                        "value/integer?"
                       ]
-                    ]
-                  ],
-                  "term": [
-                    "quote",
+                    ],
                     [
-                      "+",
+                      "not",
                       [
-                        "*",
-                        "n",
-                        1
-                      ],
-                      [
-                        "*",
-                        7,
-                        0
+                        "=",
+                        [
+                          "number/add",
+                          [
+                            "number/multiply",
+                            "?n",
+                            1
+                          ],
+                          [
+                            "number/multiply",
+                            7,
+                            0
+                          ]
+                        ],
+                        "?n"
                       ]
-                    ]
-                  ],
-                  "target": [
-                    "quote",
-                    [
-                      "*",
-                      "n",
-                      1
                     ]
                   ]
-                }
+                ]
               ]
             ],
             [
@@ -3909,23 +3886,14 @@
               ]
             ],
             {
-              "simpEqual": [
+              "thmProved": [
                 "object/get",
-                "rew",
-                "equal"
+                "thm",
+                "proved"
               ],
-              "simpNormalForm": [
-                "object/get",
-                "rew",
-                "normalForm"
-              ],
-              "simpValid": [
+              "thmValid": [
                 "proof/valid?",
-                [
-                  "object/get",
-                  "rew",
-                  "proof"
-                ]
+                "thm"
               ],
               "satSatisfiable": [
                 "object/get",
@@ -3942,7 +3910,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"rew\",\n    [\"proof/simp\", {\n      \"rules\": [\"quote\", [[[\"+\", \"?x\", 0], \"?x\"], [[\"*\", \"?x\", 1], \"?x\"], [[\"*\", \"?x\", 0], 0]]],\n      \"term\": [\"quote\", [\"+\", [\"*\", \"n\", 1], [\"*\", 7, 0]]],\n      \"target\": [\"quote\", [\"*\", \"n\", 1]]}]],\n  [\"define\", \"unsat\",\n    [\"proof/sat\", [\"quote\", [\"and\", [\"implies\", \"a\", \"b\"], [\"implies\", \"b\", \"c\"], \"a\", [\"not\", \"c\"]]]]],\n  {\"simpEqual\": [\"object/get\", \"rew\", \"equal\"],\n   \"simpNormalForm\": [\"object/get\", \"rew\", \"normalForm\"],\n   \"simpValid\": [\"proof/valid?\", [\"object/get\", \"rew\", \"proof\"]],\n   \"satSatisfiable\": [\"object/get\", \"unsat\", \"satisfiable\"],\n   \"rupValid\": [\"proof/valid?\", [\"object/get\", \"unsat\", \"proof\"]]}]"
+          "source": "[\"begin\",\n  [\"define\", \"thm\",\n    [\"proof/prove\", [\"not\", [\"exists\", [[\"?n\", \"value/integer?\"]],\n      [\"not\", [\"=\", [\"number/add\", [\"number/multiply\", \"?n\", 1], [\"number/multiply\", 7, 0]], \"?n\"]]]]]],\n  [\"define\", \"unsat\",\n    [\"proof/sat\", [\"quote\", [\"and\", [\"implies\", \"a\", \"b\"], [\"implies\", \"b\", \"c\"], \"a\", [\"not\", \"c\"]]]]],\n  {\"thmProved\": [\"object/get\", \"thm\", \"proved\"],\n   \"thmValid\": [\"proof/valid?\", \"thm\"],\n   \"satSatisfiable\": [\"object/get\", \"unsat\", \"satisfiable\"],\n   \"rupValid\": [\"proof/valid?\", [\"object/get\", \"unsat\", \"proof\"]]}]"
         }
       ]
     ]

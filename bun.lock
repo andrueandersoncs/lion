@@ -29,7 +29,6 @@
         "@effect/vitest": "4.1.2",
         "@lionlang/core": "workspace:*",
         "@lionlang/repl": "workspace:*",
-        "@lionlang/rex": "workspace:*",
         "@lionlang/typesafe-ai": "workspace:*",
         "@lionlang/ui": "workspace:*",
         "@types/node": "latest",
@@ -87,7 +86,6 @@
       "version": "0.0.1",
       "dependencies": {
         "@lionlang/core": "workspace:*",
-        "@lionlang/rex": "workspace:*",
         "@lionlang/typesafe-ai": "workspace:*",
         "@lionlang/ui": "workspace:*",
         "effect": "catalog:",

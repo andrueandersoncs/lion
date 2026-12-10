@@ -86,7 +86,6 @@ import {
   relationNotDeclaredMsg,
   validateRelationParts,
 } from "@/logic/query-options";
-import { tryBuildSpilledPushdownModel } from "@/logic/spine-pushdown";
 import {
   aggregateCycleMsg,
   aggregateThroughRecursionMsg,
@@ -206,34 +205,6 @@ export interface ExcisionRecord {
   readonly timestampMs: number;
 }
 
-export interface RelationSpine {
-  readonly add: (
-    tuple: Tuple,
-    weight?: number
-  ) => Effect.Effect<void, LogicError>;
-  readonly columnZoneBounds?: (
-    position: number
-  ) => { readonly max: number; readonly min: number } | undefined;
-  readonly lookup: (
-    positions: readonly number[],
-    values: readonly unknown[]
-  ) => Effect.Effect<readonly Tuple[], LogicError>;
-  readonly rangeLookup?: (
-    position: number,
-    min?: number,
-    max?: number
-  ) => Effect.Effect<readonly Tuple[], LogicError>;
-  readonly remove: (
-    tuple: Tuple,
-    weight?: number
-  ) => Effect.Effect<void, LogicError>;
-  readonly scan: () => Effect.Effect<
-    readonly { readonly tuple: Tuple; readonly weight: number }[],
-    LogicError
-  >;
-  readonly toTupleSet: () => Effect.Effect<TupleSet, LogicError>;
-}
-
 export interface SchemaDeclaration {
   readonly definition: DeferredCall;
   readonly schema: LionFunction;
@@ -331,12 +302,6 @@ export class LogicDatabase {
 
   readonly facts = new Map<string, TupleSet>();
 
-  /** Out-of-core paged spines backing spilled base relations. */
-  readonly spines = new Map<string, RelationSpine>();
-
-  /** Spilled relations whose tuples are currently hydrated in `facts`. */
-  readonly hydratedSpines = new Set<string>();
-
   rules: readonly CompiledRule[] = [];
 
   invariants: readonly Invariant[] = [];
@@ -409,52 +374,6 @@ export const proveWithRegisteredProver = (
       })
     : registeredModelProvers.prove(model, goal, vars, options);
 
-/** Hydrates any unhydrated spilled relations from their attached `RelationSpine` into `database.facts`. Zero-cost fast path when no spines are attached. */
-export const ensureSpinesHydrated = (
-  database: LogicDatabase
-): Effect.Effect<void, LogicError> =>
-  database.spines.size === 0 ||
-  database.hydratedSpines.size >= database.spines.size
-    ? Effect.void
-    : Effect.gen(function* () {
-        for (const [name, spine] of database.spines) {
-          if (!database.hydratedSpines.has(name)) {
-            database.facts.set(name, yield* spine.toTupleSet());
-            database.hydratedSpines.add(name);
-          }
-        }
-      });
-
-const applySpineRows = (
-  spines: ReadonlyMap<string, RelationSpine>,
-  rowsByRelation: Rows,
-  add: boolean
-): Effect.Effect<void, LogicError> =>
-  Effect.forEach(
-    rowsByRelation,
-    ([name, rows]) => {
-      const spine = spines.get(name);
-      return spine === undefined
-        ? Effect.void
-        : Effect.forEach(
-            rows.values(),
-            (tuple) => (add ? spine.add(tuple, 1) : spine.remove(tuple, 1)),
-            { discard: true }
-          );
-    },
-    { discard: true }
-  );
-
-const syncSpinesAfterChange = (
-  database: LogicDatabase,
-  net: Net
-): Effect.Effect<void, LogicError> =>
-  database.spines.size === 0
-    ? Effect.void
-    : applySpineRows(database.spines, net.gained, true).pipe(
-        Effect.andThen(applySpineRows(database.spines, net.lost, false))
-      );
-
 /** A name is a relation or a schema, never both. */
 const namedTwice = (name: string, kind: string, other: string) =>
   nameAlreadyKindMsg(name, kind, other);
@@ -494,9 +413,6 @@ const copyMetadata = (
       ? {}
       : { synonyms: clone ? [...source.synonyms] : source.synonyms }),
     ...(source.certified === undefined ? {} : { certified: source.certified }),
-    ...(source.fulltext === undefined
-      ? {}
-      : { fulltext: clone ? [...source.fulltext] : source.fulltext }),
     ...(source.history === undefined ? {} : { history: source.history }),
     ...(source.references === undefined
       ? {}
@@ -1374,7 +1290,7 @@ export const exciseDatabase = (
   reason?: string
 ): Effect.Effect<ExcisionRecord, LogicError> =>
   Effect.gen(function* () {
-    yield* ensureSpinesHydrated(database);
+    yield* Effect.void;
     let excisedCount = 0;
     const touchedSet = new Set<string>();
     for (const [name, rows] of database.facts) {
@@ -1386,13 +1302,9 @@ export const exciseDatabase = (
       }
       if (toRemove.length > 0) {
         touchedSet.add(name);
-        const spine = database.spines.get(name);
         for (const tuple of toRemove) {
           if (rows.delete(tuple)) {
             excisedCount += 1;
-          }
-          if (spine !== undefined) {
-            yield* spine.remove(tuple, 1);
           }
         }
         rows.tidy();
@@ -1461,11 +1373,6 @@ const commit = (
           facts,
           prev
         )
-      ),
-      Effect.tap(() =>
-        facts === undefined || database.spines.size === 0
-          ? Effect.void
-          : syncSpinesAfterChange(database, facts.net())
       ),
       Effect.tap(() =>
         Effect.sync(() => {
@@ -1556,18 +1463,14 @@ const changeDatabase = (
   const needsBefore = (program?.invariants ?? invariants).some((inv) =>
     usesWas(inv.goal)
   );
-  return ensureSpinesHydrated(database).pipe(
-    Effect.andThen(
-      commit(
-        database,
-        describe,
-        change,
-        upkeep,
-        program === undefined ? facts : undefined,
-        checkLimit,
-        needsBefore ? () => snapshotBeforeModel(database, rules) : undefined
-      )
-    )
+  return commit(
+    database,
+    describe,
+    change,
+    upkeep,
+    program === undefined ? facts : undefined,
+    checkLimit,
+    needsBefore ? () => snapshotBeforeModel(database, rules) : undefined
   );
 };
 
@@ -2096,7 +1999,6 @@ export const retractWhere = (
   whereGoal: unknown
 ): LogicEffect<readonly unknown[]> =>
   Effect.gen(function* () {
-    yield* ensureSpinesHydrated(database);
     for (const atom of atoms) {
       yield* checkMutableRelation(database, atom, "a retract");
     }
@@ -2206,7 +2108,6 @@ const assumeIn =
   (database: LogicDatabase) =>
   (changes: readonly LogicForm[], expression: unknown): LogicEffect<unknown> =>
     Effect.gen(function* () {
-      yield* ensureSpinesHydrated(database);
       const copy = copyOf(
         database,
         changes.flatMap((change) =>
@@ -2268,16 +2169,12 @@ export const reading = <A>(
   database: LogicDatabase,
   use: (model: Model) => LogicEffect<A>
 ): LogicEffect<A> =>
-  ensureSpinesHydrated(database).pipe(
-    Effect.andThen(
-      Effect.suspend(() => {
-        database.model ??= modelOf(database);
-        return withAsker(database.model, use(database.model)).pipe(
-          Effect.provideService(LionDatabaseService, database)
-        );
-      })
-    )
-  );
+  Effect.suspend(() => {
+    database.model ??= modelOf(database);
+    return withAsker(database.model, use(database.model)).pipe(
+      Effect.provideService(LionDatabaseService, database)
+    );
+  });
 
 /** The model to answer some bodies with, and the bodies to run on it. A body that asks a rule-defined relation about known arguments derives only what it can reach, in a model of its own on top of the database's, and reads there what the database's model has already derived in full. */
 const answering = (
@@ -2358,16 +2255,9 @@ const projectRow = (outputs: readonly string[], vars: Vars) =>
 
 const readingForBodies = <A>(
   database: LogicDatabase,
-  bodies: readonly (readonly Literal[])[],
+  _bodies: readonly (readonly Literal[])[],
   use: (model: Model) => LogicEffect<A>
-): LogicEffect<A> =>
-  tryBuildSpilledPushdownModel(database, bodies).pipe(
-    Effect.andThen((scopedModel) =>
-      scopedModel === undefined
-        ? reading(database, use)
-        : withAsker(scopedModel, use(scopedModel))
-    )
-  );
+): LogicEffect<A> => reading(database, use);
 
 const runQueryBodies = (
   database: LogicDatabase,

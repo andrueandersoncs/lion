@@ -6,11 +6,11 @@ import {
   type StringMeaning,
   type StructuralPath,
 } from "@lionlang/core/analysis/analyze";
-import { LexicalIndex } from "@lionlang/core/logic/search-index";
 import {
   LionExpressionSchema,
   type LionExpressionType,
 } from "@lionlang/core/schemas/lion-expression";
+import { LexicalIndex } from "@lionlang/ui/search";
 import { Schema } from "effect";
 import {
   findNodeAtLocation,

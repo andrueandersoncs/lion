@@ -5,7 +5,6 @@
 import { Effect } from "effect";
 import { errorMessage, LogicError } from "@/errors/evaluation";
 import {
-  ensureSpinesHydrated,
   type LogicDatabase,
   relationDeclarationForm,
   writtenRules,
@@ -180,33 +179,30 @@ export const saveDatabase = (
   database: LogicDatabase,
   options: SnapshotOptions = {}
 ): Effect.Effect<unknown[], LogicError> =>
-  Effect.gen(function* () {
-    yield* ensureSpinesHydrated(database);
-    return yield* Effect.try({
-      catch: (error) =>
-        new LogicError({
-          message: `Cannot snapshot the database: ${errorMessage(error)}.`,
-        }),
-      try: () => {
-        const written = snapshotWriter(database, options);
-        const goal = (item: unknown) => write(item, written);
-        const parts = databaseSnapshotParts(database, goal);
-        const headerForms: unknown[] = [
-          ...parts.relations.filter((r) => !r.custom).map((r) => r.form),
-          ...parts.schemas.map((s) => s.form),
-          ...parts.definitions.map((d) => d.form),
-          ...parts.relations.filter((r) => r.custom).map((r) => r.form),
-          ...parts.rules,
-        ];
-        const facts: unknown[] = [];
-        for (const [name, rows] of database.facts) {
-          for (const tuple of rows.values()) {
-            facts.push([name, ...tuple.map(goal)]);
-          }
+  Effect.try({
+    catch: (error) =>
+      new LogicError({
+        message: `Cannot snapshot the database: ${errorMessage(error)}.`,
+      }),
+    try: () => {
+      const written = snapshotWriter(database, options);
+      const goal = (item: unknown) => write(item, written);
+      const parts = databaseSnapshotParts(database, goal);
+      const headerForms: unknown[] = [
+        ...parts.relations.filter((r) => !r.custom).map((r) => r.form),
+        ...parts.schemas.map((s) => s.form),
+        ...parts.definitions.map((d) => d.form),
+        ...parts.relations.filter((r) => r.custom).map((r) => r.form),
+        ...parts.rules,
+      ];
+      const facts: unknown[] = [];
+      for (const [name, rows] of database.facts) {
+        for (const tuple of rows.values()) {
+          facts.push([name, ...tuple.map(goal)]);
         }
-        return assembleSnapshotProgram(headerForms, facts, parts.invariants);
-      },
-    });
+      }
+      return assembleSnapshotProgram(headerForms, facts, parts.invariants);
+    },
   });
 
 const formatCanonicalFactLines = (

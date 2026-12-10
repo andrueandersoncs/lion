@@ -3,7 +3,7 @@
  */
 
 import { Effect } from "effect";
-import { expects, takes, WaitingError } from "@/errors/evaluation";
+import { takes, WaitingError } from "@/errors/evaluation";
 import { isWriting } from "@/evaluation/asking";
 import { madeNow } from "@/evaluation/environment";
 import { call } from "@/evaluation/special-forms/function";
@@ -20,12 +20,6 @@ import {
   viewDatabaseAsOf,
   viewDatabaseSince,
 } from "@/logic/datomic";
-import {
-  type SearchOptions,
-  type SearchRelationOptions,
-  searchFulltext,
-  searchRelation,
-} from "@/logic/search-index";
 import { type LogicValue, relationOf, show } from "@/logic/terms";
 import { LionAskerService } from "@/services/asker";
 import { LionDatabaseService } from "@/services/database";
@@ -156,50 +150,6 @@ export const module = {
         return yield* pullFromDatabase(db, resolvedName, keyValue, pattern);
       }),
     "relation, key, pattern"
-  ),
-  search: takes(
-    [2, 4],
-    (
-      relationName: unknown,
-      fieldOrQuery: unknown,
-      queryOrOpts?: unknown,
-      fieldOpts?: unknown
-    ) =>
-      Effect.gen(function* () {
-        const resolved = resolveRelationName(relationName);
-        if (resolved === undefined) {
-          return yield* dbApiError("db/search", "relation", show(relationName));
-        }
-        if (yield* isWriting) {
-          return yield* new WaitingError({ value: null });
-        }
-        const db = yield* LionDatabaseService;
-        if (typeof queryOrOpts === "string") {
-          if (typeof fieldOrQuery !== "string") {
-            return yield* dbApiError("db/search", "field", show(fieldOrQuery));
-          }
-          const sOpts =
-            typeof fieldOpts === "object" && fieldOpts !== null
-              ? (fieldOpts as SearchOptions)
-              : {};
-          return yield* searchRelation(
-            db,
-            resolved,
-            fieldOrQuery,
-            queryOrOpts,
-            sOpts
-          );
-        }
-        if (typeof fieldOrQuery !== "string") {
-          return yield* expects("db/search", "a string query", fieldOrQuery);
-        }
-        const fOpts =
-          typeof queryOrOpts === "object" && queryOrOpts !== null
-            ? (queryOrOpts as SearchRelationOptions)
-            : {};
-        return yield* searchFulltext(db, resolved, fieldOrQuery, fOpts);
-      }),
-    "relation, query, [opts]"
   ),
   since: takes(
     2,

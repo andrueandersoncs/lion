@@ -20,9 +20,6 @@ import { stdlib } from "@/modules";
 const posInt = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 50 }))
 );
-const smallInt = Arbitrary.schema(
-  Schema.Int.check(Schema.isBetween({ minimum: -20, maximum: 20 }))
-);
 const depthArb = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: 2, maximum: 5 }))
 );
@@ -238,48 +235,6 @@ describe("proof/bmc (Apalache-style symbolic bounded model checking)", () => {
         );
       }),
     { arbitrary: { runs: 8 } }
-  );
-});
-
-describe("proof/simp (directed rewriting with kernel certificates)", () => {
-  it.effect.prop(
-    "normalizes algebraic terms, proves equivalence, and rejects tampered rewrite certificates",
-    { n: smallInt },
-    ({ n }) =>
-      Effect.gen(function* () {
-        const res = (yield* run(
-          [
-            "proof/simp",
-            {
-              rules: [
-                "quote",
-                [
-                  [["+", "?x", 0], "?x"],
-                  [["+", 0, "?x"], "?x"],
-                  [["*", "?x", 1], "?x"],
-                  [["*", "?x", 0], 0],
-                ],
-              ],
-              target: ["quote", ["*", n, 1]],
-              term: ["quote", ["+", ["*", n, 1], ["*", 99, 0]]],
-            },
-          ],
-          stdlib
-        )) as {
-          readonly equal: boolean;
-          readonly normalForm: unknown;
-          readonly proof: Record<string, unknown>;
-          readonly proved: boolean;
-        };
-        expect(res.proved).toBe(true);
-        expect(res.equal).toBe(true);
-        expect(res.normalForm).toBe(n);
-        expect(verifyProof(res.proof)).toBe(true);
-
-        // Tampering the target normal form must fail kernel verification
-        expect(verifyProof({ ...res.proof, normalForm: n + 1 })).toBe(false);
-      }),
-    { arbitrary: { runs: 20 } }
   );
 });
 

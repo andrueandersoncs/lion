@@ -11,8 +11,6 @@ import {
   logicError,
   takes,
 } from "@/errors/evaluation";
-import { checkBisimulationCertificate } from "@/logic/bisim-kernel";
-import { checkCalcCertificate } from "@/logic/calc-kernel";
 import {
   checksProof,
   contradictionCertificate,
@@ -62,7 +60,6 @@ import {
   verifyTrivialProof,
 } from "@/logic/proof-kernel";
 import { checkOptionRecord } from "@/logic/query-options";
-import { checkRewriteCertificate } from "@/logic/simp";
 import {
   buildSmtInputFromGuards,
   solveSmt,
@@ -152,7 +149,6 @@ import {
   valueKey,
 } from "@/logic/terms";
 import { checkTraceCertificate } from "@/logic/trace";
-import { verifyTransportCertificate } from "@/logic/transport-kernel";
 import {
   add,
   compare,
@@ -588,22 +584,11 @@ const verifyOptimizeClaim = (
   return verifyBoundsClaim(adapted, claim);
 };
 
-const verifyCalcClaim = (
-  inner: Record<string, unknown>,
-  claim: Record<string, unknown>
-): boolean =>
-  (!("start" in claim) || sameValue(inner.start, claim.start)) &&
-  (!("op" in claim) || inner.op === claim.op) &&
-  (!("end" in claim) || sameValue(inner.end, claim.end));
-
 const verifyClaimBinding = (proof: unknown, claim: unknown): boolean => {
   const inner = unwrapInnerProof(proof);
   if (isPlainObject(claim)) {
     if (!isPlainObject(proof)) {
       return false;
-    }
-    if (inner?.kind === "calc") {
-      return verifyCalcClaim(inner, claim);
     }
     if (inner?.kind === "dpll-t" && "formula" in claim) {
       return sameValue(inner.formula, claim.formula);
@@ -2844,10 +2829,7 @@ const KINDED_PROOF_VERIFIERS: Readonly<
   Record<string, (proof: Record<string, unknown>) => boolean>
 > = {
   ...THEORY_CERT_VERIFIERS,
-  bisimulation: (proof) =>
-    checkBisimulationCertificate(proof, verifyProofValue),
   bmc: (proof) => verifyBmcKernel(proof, verifyProofValue),
-  calc: (proof) => checkCalcCertificate(proof, verifyProofValue),
   cases: (proof) => verifyCasesProof(proof, verifyProofValue),
   "inductive-invariant": (proof) =>
     verifyInductiveInvariantKernel(proof, verifyProofValue),
@@ -2859,13 +2841,10 @@ const KINDED_PROOF_VERIFIERS: Readonly<
   ltl: checkLtlCertificate,
   optimize: verifyOptimizeCertificate,
   refinement: (proof) => checkRefinementCertificate(proof, verifyProofValue),
-  rewrite: checkRewriteCertificate,
-  "rewrite-eq": checkRewriteCertificate,
   "symbolic-liveness": (proof) =>
     checkSymbolicLivenessCertificate(proof, verifyProofValue),
   trace: checkTraceCertificate,
   trivial: verifyTrivialProof,
-  transport: (proof) => verifyTransportCertificate(proof, verifyProofValue),
 };
 
 const BOUND_CLAIM_KEYS = new Set([

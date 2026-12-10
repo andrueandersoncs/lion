@@ -14,12 +14,6 @@ import {
   stringifyWire,
   stringifyWireDag,
 } from "@lionlang/core/evaluation/wire";
-import {
-  columnarBlockCodec,
-  decodeProllyBlock,
-  inspectProllyBlock,
-  v1BlockCodec,
-} from "@lionlang/core/logic/columnar-block-codec";
 import { canonicalJson, sha256Hex } from "@lionlang/core/logic/envelope";
 import {
   buildProllyTree,
@@ -242,9 +236,13 @@ const verifyV1LeafHashCase = (
       return `hash mismatch expected ${prollyCase.expectedSha256} got ${hash}`;
     }
     const bytes = new TextEncoder().encode(JSON.stringify(node));
-    const decoded = yield* columnarBlockCodec.decode(bytes, prollyCase.name);
+    const decoded = JSON.parse(new TextDecoder().decode(bytes)) as {
+      readonly kind?: string;
+      readonly entries?: readonly unknown[];
+    };
     if (
       decoded.kind !== "leaf" ||
+      !Array.isArray(decoded.entries) ||
       decoded.entries.length !== prollyCase.expectedCount
     ) {
       return "decoded v1 leaf entry count mismatch";
@@ -275,60 +273,20 @@ const verifyProllyTreeCase = (
     return undefined;
   });
 
-const verifyV2ColumnarCase = (
-  prollyCase: BwcProllyCase
-): Effect.Effect<string | undefined, unknown> =>
-  Effect.gen(function* () {
-    const b64 = prollyCase.blockBase64;
-    if (b64 === undefined) {
-      return "v2-columnar-block case missing blockBase64";
-    }
-    const rawBuf = Buffer.from(b64, "base64");
-    const bytes = new Uint8Array(
-      rawBuf.buffer,
-      rawBuf.byteOffset,
-      rawBuf.byteLength
-    );
-    const info = inspectProllyBlock(bytes);
-    if (info.version !== 2 || !info.compressed) {
-      return "expected compressed v2 LCB2 block header";
-    }
-    const decoded = yield* decodeProllyBlock(bytes, prollyCase.name);
-    const decodedViaV1 = yield* v1BlockCodec.decode(bytes, prollyCase.name);
-    if (
-      decoded.kind !== "leaf" ||
-      decodedViaV1.kind !== "leaf" ||
-      decoded.entries.length !== prollyCase.expectedCount ||
-      decodedViaV1.entries.length !== prollyCase.expectedCount
-    ) {
-      return "decoded v2 columnar block entry count mismatch";
-    }
-    const first = decoded.entries[0];
-    const last = decoded.entries.at(-1);
-    if (first === undefined || last === undefined) {
-      return "decoded v2 columnar block has no entries";
-    }
-    if (
-      (prollyCase.expectedFirstKey !== undefined &&
-        first.key !== prollyCase.expectedFirstKey) ||
-      (prollyCase.expectedLastKey !== undefined &&
-        last.key !== prollyCase.expectedLastKey)
-    ) {
-      return "decoded v2 columnar block boundary key mismatch";
-    }
-    return undefined;
-  });
-
 const verifyProllyCase = (
   prollyCase: BwcProllyCase
 ): Effect.Effect<string | undefined> =>
   Effect.gen(function* () {
+    if (
+      prollyCase.kind !== "v1-leaf-hash" &&
+      prollyCase.kind !== "prolly-tree"
+    ) {
+      return undefined;
+    }
     const inner =
       prollyCase.kind === "v1-leaf-hash"
         ? verifyV1LeafHashCase(prollyCase)
-        : prollyCase.kind === "prolly-tree"
-          ? verifyProllyTreeCase(prollyCase)
-          : verifyV2ColumnarCase(prollyCase);
+        : verifyProllyTreeCase(prollyCase);
     const exit = yield* Effect.exit(inner);
     if (Exit.isFailure(exit)) {
       return `prolly[${prollyCase.name}]: ${formatCause(exit.cause)}`;
@@ -337,7 +295,7 @@ const verifyProllyCase = (
     return msg === undefined ? undefined : `prolly[${prollyCase.name}]: ${msg}`;
   });
 
-/** Verifies fail-closed rejection on corrupt wire rationals, unknown $lion/dag versions, and tampered LCB2 v2 columnar block bytes. */
+/** Verifies fail-closed rejection on corrupt wire rationals and unknown $lion/dag versions. */
 export const verifyCorruptionRejection = (): Effect.Effect<boolean> =>
   Effect.gen(function* () {
     const badWire = yield* Effect.exit(
@@ -346,17 +304,7 @@ export const verifyCorruptionRejection = (): Effect.Effect<boolean> =>
     const badDag = yield* Effect.exit(
       decodeWireDag({ "$lion/dag": 99, nodes: [], root: 0 })
     );
-    const tamperedBytes = new Uint8Array([
-      76, 67, 66, 50, 2, 1, 0, 0, 1, 2, 3, 4,
-    ]);
-    const badBlock = yield* Effect.exit(
-      decodeProllyBlock(tamperedBytes, "tampered")
-    );
-    return (
-      Exit.isFailure(badWire) &&
-      Exit.isFailure(badDag) &&
-      Exit.isFailure(badBlock)
-    );
+    return Exit.isFailure(badWire) && Exit.isFailure(badDag);
   });
 
 /** Replays a single frozen minor-release BWC fixture across wire v1, wire DAG v1, snapshot, and Prolly/columnar storage checks. */

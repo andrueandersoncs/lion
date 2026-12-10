@@ -234,7 +234,7 @@ describe("core journal concurrency and invariant-aware lazy Prolly paging", () =
   );
 
   it.effect.prop(
-    "keeps LazyProllySpine active under relation schemas and invariants while enforcing invariants on writes",
+    "loadDatabaseFromProlly preserves relation schemas and invariants while enforcing invariants on writes",
     {
       rows: Arbitrary.array(
         Arbitrary.all({
@@ -281,12 +281,8 @@ describe("core journal concurrency and invariant-aware lazy Prolly paging", () =
           safeStdlib
         );
 
-        // Must attach LazyProllySpine without eagerly hydrating facts even with invariants.
-        expect(reloaded.spines.has("entry")).toBe(true);
-        expect(reloaded.hydratedSpines.size).toBe(0);
         expect(reloaded.invariants.length).toBe(2);
 
-        // Pushed-down point lookup answers cleanly without hydrating the entire spine.
         const [sampleId, sampleScore] = [...byId.entries()][0] as [
           number,
           number,
@@ -297,9 +293,7 @@ describe("core journal concurrency and invariant-aware lazy Prolly paging", () =
           { database: reloaded }
         );
         expect(point).toEqual([sampleScore]);
-        expect(reloaded.hydratedSpines.size).toBe(0);
 
-        // Re-snapshotting unhydrated DB yields identical Merkle root.
         const reRoot = yield* snapshotDatabaseToProlly(reloaded, blocks);
         expect(reRoot.hash).toBe(root.hash);
 

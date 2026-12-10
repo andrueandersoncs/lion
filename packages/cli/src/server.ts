@@ -12,25 +12,15 @@ import {
   DEFAULT_GC_GRACE_MS,
   DEFAULT_GC_ORPHAN_GRACE_MS,
   type GcOptions,
-  MemoryObjectStore,
   type ObjectStore,
 } from "@lionlang/core/logic/object-store";
 import type { ProllyNode, ProllyRoot } from "@lionlang/core/logic/prolly";
-import type {
-  AppendEntriesRequest,
-  InstallSnapshotRequest,
-  VoteRequest,
-} from "@lionlang/core/logic/quorum";
 import { Effect, Exit } from "effect";
 import {
   ApiError,
-  type ApiKeyRegistry,
-  type ApiKeyScope,
   classifyLoopbackHttpAdmission,
   DEFAULT_MAX_BODY_BYTES,
   type ErrorCode,
-  FairSemaphore,
-  type FairSemaphoreOptions,
   isAllowedCorsOrigin,
   isCrossSiteFetchMetadata,
   isExactLoopbackHostHeader,
@@ -45,7 +35,7 @@ import {
   readBody,
   readOptionalJson,
   toErrorBody,
-} from "./admission.ts";
+} from "./http-utils.ts";
 import {
   extractErrorInfo,
   handleMcpRequest,
@@ -62,8 +52,6 @@ import {
   dispatchProjectionHttpRequest,
 } from "./projections-http.ts";
 import type { ProjectionConfig } from "./projections-selectors.ts";
-import { TenantHost } from "./tenants.ts";
-import { buildRexCallbackCommit } from "./ui-commands.ts";
 
 interface RequestContext {
   readonly maxBodyBytes: number;
@@ -71,27 +59,13 @@ interface RequestContext {
 }
 
 export interface LionServerOptions extends LionMcpOptions {
-  /** Per-tenant fair concurrency & queue admission control options. */
-  readonly admission?: FairSemaphore | FairSemaphoreOptions;
   /** Explicitly opt in to running without authentication on a non-loopback host (default false: fail-closed). */
   readonly allowInsecureNoAuth?: boolean;
-  /** Optional scoped, tenant-bound SHA-256 API key registry. */
-  readonly apiKeys?: ApiKeyRegistry;
-  /** Compact tenant journals before hibernating when `multiTenant: true` (default true). */
-  readonly compactOnHibernate?: boolean;
   /** Optional exact allowed browser CORS origins (never "*"). Omit to disallow cross-origin browser requests. */
   readonly corsOrigins?: readonly string[];
   readonly host?: string;
-  /** Idle timeout in ms before background hibernation when `multiTenant: true` (default 60_000). */
-  readonly idleTimeoutMs?: number;
-  /** Maximum active tenants in memory when `multiTenant: true` (default 128). */
-  readonly maxActiveTenants?: number;
   /** Maximum HTTP request body size in bytes before returning 413 (default 64 MiB). */
   readonly maxBodyBytes?: number;
-  /** Enable multi-tenant actor routing under `/v1/tenants/:id/...`. */
-  readonly multiTenant?: boolean;
-  /** Shared `ObjectStore` backing multi-tenant actors (defaults to `MemoryObjectStore`). */
-  readonly objectStore?: ObjectStore;
   /** Anti-entropy gossip interval in ms when `peers` is non-empty (default 5000). */
   readonly peerSyncMs?: number;
   /** Peer Lion server URLs to periodically anti-entropy sync via Prolly Merkle diff. */
@@ -107,25 +81,17 @@ export interface LionServerOptions extends LionMcpOptions {
   readonly projectionTickMs?: number;
   /** Optional background WAL sync interval in ms when `replica: true`. */
   readonly replicaSyncMs?: number;
-  /** Optional pre-configured `TenantHost` instance. */
-  readonly tenantHost?: TenantHost;
 }
 
 export interface RunningLionServer {
   readonly close: () => Promise<void>;
   readonly port: number;
   readonly projections?: ProjectionManager;
-  readonly semaphore: FairSemaphore;
   readonly session: LionRuntimeSession;
-  readonly tenantHost?: TenantHost;
   readonly url: string;
 }
 
 const DIGITS_ONLY_RE = /^\d+$/;
-
-const TENANT_ROUTE_PREFIX = "/v1/tenants/";
-
-const THREAD_ROUTE_PREFIX = "/v1/threads/";
 
 const COMMIT_RECEIPT_PREFIX = "/v1/commits/";
 
@@ -136,8 +102,6 @@ const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
 } as const;
-
-const TENANT_OR_THREAD_PREFIXES = [TENANT_ROUTE_PREFIX, THREAD_ROUTE_PREFIX];
 
 const headerString = (
   req: http.IncomingMessage,
@@ -331,22 +295,6 @@ const handleOntologyGetRoute = async (
       await handleEffect(res, ctx, session.findJoinPath(from, to, branch));
       return true;
     }
-    case "/v1/ontology/ossie": {
-      const modelName = url.searchParams.get("modelName") ?? undefined;
-      const includeInferredFks = parseBoolParam(
-        url.searchParams.get("includeInferred")
-      );
-      await handleEffect(
-        res,
-        ctx,
-        session.exportOssie({
-          ...(branch === undefined ? {} : { branch }),
-          ...(includeInferredFks === undefined ? {} : { includeInferredFks }),
-          ...(modelName === undefined ? {} : { modelName }),
-        })
-      );
-      return true;
-    }
     default:
       return false;
   }
@@ -436,9 +384,6 @@ const handleGetRoute = async (
     case "/v1/merkle":
       await handleEffect(res, ctx, session.merkle(branch));
       return true;
-    case "/v1/quorum/status":
-      await handleEffect(res, ctx, session.quorumStatus());
-      return true;
     case "/v1/delta": {
       const relParam = url.searchParams.get("relations");
       const relations =
@@ -453,53 +398,6 @@ const handleGetRoute = async (
     }
     default:
       return handleCommitReceiptRoute(session, url.pathname, branch, res, ctx);
-  }
-};
-
-const handleQuorumPostRoute = async (
-  session: LionRuntimeSession,
-  pathname: string,
-  req: http.IncomingMessage,
-  res: http.ServerResponse,
-  ctx: RequestContext
-): Promise<boolean> => {
-  switch (pathname) {
-    case "/v1/quorum/elect":
-      await handleEffect(res, ctx, session.quorumElect());
-      return true;
-    case "/v1/quorum/replicate":
-      await handleEffect(res, ctx, session.quorumReplicate());
-      return true;
-    case "/v1/quorum/vote": {
-      const body = JSON.parse(
-        await readBody(req, ctx.maxBodyBytes)
-      ) as VoteRequest;
-      await handleEffect(res, ctx, session.quorumHandleVote(body));
-      return true;
-    }
-    case "/v1/quorum/append": {
-      const body = JSON.parse(
-        await readBody(req, ctx.maxBodyBytes)
-      ) as AppendEntriesRequest;
-      await handleEffect(res, ctx, session.quorumHandleAppend(body));
-      return true;
-    }
-    case "/v1/quorum/snapshot": {
-      const body = JSON.parse(
-        await readBody(req, ctx.maxBodyBytes)
-      ) as InstallSnapshotRequest;
-      await handleEffect(res, ctx, session.quorumHandleSnapshot(body));
-      return true;
-    }
-    case "/v1/quorum/compact": {
-      const body = await readOptionalJson(req, ctx.maxBodyBytes);
-      const upToIndex =
-        typeof body.upToIndex === "number" ? body.upToIndex : undefined;
-      await handleEffect(res, ctx, session.quorumCompact(upToIndex));
-      return true;
-    }
-    default:
-      return false;
   }
 };
 
@@ -541,19 +439,6 @@ const handleOntologyPostRoute = async (
         ? body.concepts
         : (body.question ?? "");
       await handleEffect(res, ctx, session.checkAnswerable(input, body.branch));
-      return true;
-    }
-    case "/v1/ontology/ossie/import": {
-      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
-        readonly branch?: string;
-        readonly "mapping.yaml"?: string;
-        readonly mappingYaml?: string;
-        readonly "ontology.yaml"?: string;
-        readonly ontologyYaml?: string;
-        readonly "semantic_model.yaml"?: string;
-        readonly semanticModelYaml?: string;
-      };
-      await handleEffect(res, ctx, session.importOssie(body, body.branch));
       return true;
     }
     default:
@@ -658,9 +543,6 @@ const handlePostRoute = async (
   res: http.ServerResponse,
   ctx: RequestContext
 ): Promise<boolean> => {
-  if (pathname.startsWith("/v1/quorum/")) {
-    return handleQuorumPostRoute(session, pathname, req, res, ctx);
-  }
   if (pathname.startsWith("/v1/ontology/")) {
     return handleOntologyPostRoute(session, pathname, req, res, ctx);
   }
@@ -769,18 +651,6 @@ const handlePostRoute = async (
     case "/v1/watch":
       await handleWatchRoute(session, req, res, ctx);
       return true;
-    case "/rex/callback":
-      await handleEffect(
-        res,
-        ctx,
-        session.commit(
-          buildRexCallbackCommit(
-            ctx.requestId,
-            await readOptionalJson(req, ctx.maxBodyBytes)
-          )
-        )
-      );
-      return true;
     case "/v1/mcp": {
       const rpc = JSON.parse(
         await readBody(req, ctx.maxBodyBytes)
@@ -802,212 +672,6 @@ const handlePostRoute = async (
   }
 };
 
-const handleAllocateThreadRoute = async (
-  tenantHost: TenantHost,
-  req: http.IncomingMessage,
-  res: http.ServerResponse,
-  ctx: RequestContext
-): Promise<void> => {
-  const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
-    readonly actor?: string;
-    readonly forkState?: boolean;
-    readonly instance?: string;
-    readonly name?: string;
-    readonly parentThreadId?: string;
-  };
-  if (typeof body.parentThreadId === "string") {
-    const thread = await tenantHost.allocateChildThread({
-      ...(body.forkState === undefined ? {} : { forkState: body.forkState }),
-      ...(body.name === undefined ? {} : { name: body.name }),
-      parentThreadId: body.parentThreadId,
-    });
-    sendJson(res, 201, thread, ctx.requestId);
-    return;
-  }
-  if (typeof body.instance !== "string" || body.instance === "") {
-    sendError(res, ctx.requestId, {
-      code: "bad_request",
-      message: "Allocating a root thread requires a non-empty `instance`.",
-      tag: "BadRequestError",
-    });
-    return;
-  }
-  const thread = await tenantHost.allocateRootThread({
-    ...(body.actor === undefined ? {} : { actor: body.actor }),
-    instance: body.instance,
-    ...(body.name === undefined ? {} : { name: body.name }),
-  });
-  return sendJson(res, 201, thread, ctx.requestId);
-};
-
-const handleThreadActionRoute = async (
-  tenantHost: TenantHost,
-  method: string,
-  threadId: string,
-  subPath: string,
-  req: http.IncomingMessage,
-  res: http.ServerResponse,
-  ctx: RequestContext
-): Promise<boolean> => {
-  if (method === "GET" && subPath === "/lineage") {
-    sendJson(
-      res,
-      200,
-      await tenantHost.getThreadLineage(threadId),
-      ctx.requestId
-    );
-    return true;
-  }
-  if (method !== "POST" || subPath !== "/merge") {
-    return false;
-  }
-  const body = await readOptionalJson(req, ctx.maxBodyBytes);
-  const idempotencyKey =
-    typeof body.idempotencyKey === "string"
-      ? body.idempotencyKey
-      : headerString(req, "idempotency-key");
-  const requireBaseRevision =
-    typeof body.requireBaseRevision === "boolean"
-      ? body.requireBaseRevision
-      : undefined;
-  sendJson(
-    res,
-    200,
-    await tenantHost.mergeChildThread(threadId, {
-      ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
-      ...(requireBaseRevision === undefined ? {} : { requireBaseRevision }),
-    }),
-    ctx.requestId
-  );
-  return true;
-};
-
-const handleThreadRoute = async (
-  tenantHost: TenantHost,
-  method: string,
-  url: URL,
-  req: http.IncomingMessage,
-  res: http.ServerResponse,
-  ctx: RequestContext
-): Promise<boolean> => {
-  if (method === "GET" && url.pathname === "/v1/threads") {
-    const actor = url.searchParams.get("actor") ?? undefined;
-    const instance = url.searchParams.get("instance") ?? undefined;
-    const threads = await tenantHost.listThreads({
-      ...(actor === undefined ? {} : { actor }),
-      ...(instance === undefined ? {} : { instance }),
-    });
-    sendJson(res, 200, { threads }, ctx.requestId);
-    return true;
-  }
-  if (method === "POST" && url.pathname === "/v1/threads") {
-    await handleAllocateThreadRoute(tenantHost, req, res, ctx);
-    return true;
-  }
-  if (!url.pathname.startsWith(THREAD_ROUTE_PREFIX)) {
-    return false;
-  }
-  const rest = url.pathname.slice(THREAD_ROUTE_PREFIX.length);
-  const slash = rest.indexOf("/");
-  if (slash <= 0) {
-    return false;
-  }
-  return handleThreadActionRoute(
-    tenantHost,
-    method,
-    decodeURIComponent(rest.slice(0, slash)),
-    rest.slice(slash),
-    req,
-    res,
-    ctx
-  );
-};
-
-const handleTenantRoute = async (
-  tenantHost: TenantHost,
-  method: string,
-  url: URL,
-  req: http.IncomingMessage,
-  res: http.ServerResponse,
-  ctx: RequestContext
-): Promise<boolean> => {
-  if (await handleThreadRoute(tenantHost, method, url, req, res, ctx)) {
-    return true;
-  }
-  if (method === "GET" && url.pathname === "/v1/tenants") {
-    sendJson(res, 200, await tenantHost.listTenants(), ctx.requestId);
-    return true;
-  }
-  if (!url.pathname.startsWith(TENANT_ROUTE_PREFIX)) {
-    return false;
-  }
-  const rest = url.pathname.slice(TENANT_ROUTE_PREFIX.length);
-  const slash = rest.indexOf("/");
-  if (slash <= 0) {
-    sendError(res, ctx.requestId, {
-      code: "bad_request",
-      message: "Expected /v1/tenants/<tenantId>/<route>.",
-      tag: "BadRequestError",
-    });
-    return true;
-  }
-  const tenantId = decodeURIComponent(rest.slice(0, slash));
-  const subPath = rest.slice(slash);
-  if (method === "POST" && subPath === "/hibernate") {
-    sendJson(res, 200, await tenantHost.hibernate(tenantId), ctx.requestId);
-    return true;
-  }
-  return await tenantHost.withTenant(tenantId, async (tenantSession) => {
-    const subUrl = new URL(`${subPath}${url.search}`, url.origin);
-    if (method === "GET") {
-      return await handleGetRoute(tenantSession, subUrl, res, ctx);
-    }
-    if (method === "POST") {
-      return await handlePostRoute(
-        tenantSession,
-        subUrl.pathname,
-        req,
-        res,
-        ctx
-      );
-    }
-    return false;
-  });
-};
-
-const buildTenantHost = (
-  options: LionServerOptions
-): TenantHost | undefined => {
-  if (options.tenantHost !== undefined) {
-    return options.tenantHost;
-  }
-  if (!options.multiTenant) {
-    return undefined;
-  }
-  return new TenantHost({
-    ...(options.compactOnHibernate === undefined
-      ? {}
-      : { compactOnHibernate: options.compactOnHibernate }),
-    ...(options.environment === undefined
-      ? {}
-      : { environment: options.environment }),
-    ...(options.idleTimeoutMs === undefined
-      ? {}
-      : { idleTimeoutMs: options.idleTimeoutMs }),
-    ...(options.limits === undefined ? {} : { limits: options.limits }),
-    ...(options.maxActiveTenants === undefined
-      ? {}
-      : { maxActiveTenants: options.maxActiveTenants }),
-    objectStore:
-      options.objectStore ??
-      options.objectStoreJournal?.objectStore ??
-      new MemoryObjectStore(),
-    ...(options.permissions === undefined
-      ? {}
-      : { permissions: options.permissions }),
-  });
-};
-
 const startPeriodicTask = (
   intervalMs: number,
   run: () => Promise<unknown>
@@ -1026,54 +690,6 @@ const startPeriodicTask = (
   return timer;
 };
 
-const extractTenantFromPath = (pathname: string): string | undefined => {
-  const prefix = TENANT_OR_THREAD_PREFIXES.find((p) => pathname.startsWith(p));
-  if (prefix === undefined) {
-    return undefined;
-  }
-  const rest = pathname.slice(prefix.length);
-  const slash = rest.indexOf("/");
-  return slash > 0 ? decodeURIComponent(rest.slice(0, slash)) : undefined;
-};
-
-const stripTenantPrefix = (pathname: string): string => {
-  if (!pathname.startsWith(TENANT_ROUTE_PREFIX)) {
-    return pathname;
-  }
-  const rest = pathname.slice(TENANT_ROUTE_PREFIX.length);
-  const slash = rest.indexOf("/");
-  return slash > 0 ? rest.slice(slash) : pathname;
-};
-
-const requiredScopeForRequest = (
-  method: string,
-  pathname: string
-): ApiKeyScope => {
-  const sub = stripTenantPrefix(pathname);
-  if (
-    sub === "/v1/compact" ||
-    sub === "/v1/clone" ||
-    sub === "/hibernate" ||
-    sub.startsWith("/v1/quorum/")
-  ) {
-    return "admin";
-  }
-  if (
-    method === "GET" ||
-    sub === "/v1/eval" ||
-    sub === "/v1/check" ||
-    sub === "/v1/watch" ||
-    sub === "/v1/preview-acts" ||
-    sub === "/v1/prolly/blocks" ||
-    sub === "/v1/prolly/diff" ||
-    sub === "/v1/ontology/search" ||
-    sub === "/v1/ontology/answerable"
-  ) {
-    return "read";
-  }
-  return "write";
-};
-
 const extractBearerToken = (req: http.IncomingMessage): string | undefined => {
   const header = req.headers.authorization;
   if (typeof header !== "string" || !header.startsWith("Bearer ")) {
@@ -1084,7 +700,7 @@ const extractBearerToken = (req: http.IncomingMessage): string | undefined => {
 
 const authorizeRequest = (
   req: http.IncomingMessage,
-  method: string,
+  _method: string,
   pathname: string,
   options: LionServerOptions
 ):
@@ -1094,33 +710,10 @@ const authorizeRequest = (
       readonly message: string;
       readonly ok: false;
     } => {
-  if (pathname === "/health") {
+  if (pathname === "/health" || options.authToken === undefined) {
     return { ok: true };
   }
   const token = extractBearerToken(req);
-  if (options.apiKeys !== undefined) {
-    const tenantId = extractTenantFromPath(pathname);
-    const scope = requiredScopeForRequest(method, pathname);
-    const checked = options.apiKeys.authenticate(token, scope, tenantId);
-    if (!checked.ok) {
-      return { code: checked.code, message: checked.reason, ok: false };
-    }
-    if (
-      tenantId === undefined &&
-      checked.record.tenants !== undefined &&
-      (pathname === "/v1/threads" || pathname === "/v1/tenants")
-    ) {
-      return {
-        code: "forbidden",
-        message: `Tenant-restricted API key "${checked.record.id}" cannot access cluster route "${pathname}".`,
-        ok: false,
-      };
-    }
-    return { ok: true };
-  }
-  if (options.authToken === undefined) {
-    return { ok: true };
-  }
   if (token === undefined) {
     return {
       code: "unauthorized",
@@ -1146,12 +739,9 @@ const authorizeRequest = (
 const setupBackgroundTimers = (
   options: LionServerOptions,
   session: LionRuntimeSession,
-  tenantHost: TenantHost | undefined,
   projections: ProjectionManager | undefined
 ): ReturnType<typeof setInterval>[] => {
-  const timers: ReturnType<typeof setInterval>[] = [] as ReturnType<
-    typeof setInterval
-  >[];
+  const timers: ReturnType<typeof setInterval>[] = [];
   if (
     options.replica &&
     options.replicaSyncMs !== undefined &&
@@ -1161,15 +751,6 @@ const setupBackgroundTimers = (
       startPeriodicTask(options.replicaSyncMs, () =>
         Effect.runPromise(session.syncReplica())
       )
-    );
-  }
-  if (tenantHost !== undefined && tenantHost.idleTimeoutMs > 0) {
-    const checkInterval = Math.min(
-      30_000,
-      Math.max(100, Math.floor(tenantHost.idleTimeoutMs / 2))
-    );
-    timers.push(
-      startPeriodicTask(checkInterval, () => tenantHost.hibernateIdle())
     );
   }
   if (
@@ -1202,24 +783,9 @@ const dispatchAuthenticatedRequest = async (params: {
   readonly req: http.IncomingMessage;
   readonly res: http.ServerResponse;
   readonly session: LionRuntimeSession;
-  readonly tenantHost: TenantHost | undefined;
   readonly url: URL;
 }): Promise<void> => {
-  const __d5 = params;
-  const ctx = __d5.ctx;
-  const method = __d5.method;
-  const projections = __d5.projections;
-  const req = __d5.req;
-  const res = __d5.res;
-  const session = __d5.session;
-  const tenantHost = __d5.tenantHost;
-  const url = __d5.url;
-  if (
-    tenantHost !== undefined &&
-    (await handleTenantRoute(tenantHost, method, url, req, res, ctx))
-  ) {
-    return;
-  }
+  const { ctx, method, projections, req, res, session, url } = params;
   if (
     await handleProjectionRoute(
       projections,
@@ -1284,31 +850,19 @@ export const startLionServer = async (
   if (
     !isLoopbackHost(host) &&
     options.authToken === undefined &&
-    options.apiKeys === undefined &&
     options.allowInsecureNoAuth !== true
   ) {
     throw new Error(
-      `Refusing to bind unauthenticated Lion server to non-loopback host "${host}". Configure authToken or apiKeys, or set allowInsecureNoAuth: true.`
+      `Refusing to bind unauthenticated Lion server to non-loopback host "${host}". Configure authToken or set allowInsecureNoAuth: true.`
     );
   }
-  const semaphore =
-    options.admission instanceof FairSemaphore
-      ? options.admission
-      : new FairSemaphore(options.admission);
   const session = await Effect.runPromise(LionRuntimeSession.create(options));
-  const tenantHost = buildTenantHost(options);
   const projections = await buildProjectionManager(options, session);
-  const timers = setupBackgroundTimers(
-    options,
-    session,
-    tenantHost,
-    projections
-  );
+  const timers = setupBackgroundTimers(options, session, projections);
   let boundPort: number = port;
   const server = http.createServer(async (req, res) => {
     const requestId = headerString(req, "x-request-id") ?? randomUUID();
     const ctx: RequestContext = { maxBodyBytes, requestId };
-    let releasePermit: (() => void) | undefined;
     try {
       const originHeader = headerString(req, "origin");
       const hostHeader = headerString(req, "host") ?? "";
@@ -1371,10 +925,6 @@ export const startLionServer = async (
         sendError(res, requestId, { code: auth.code, message: auth.message });
         return;
       }
-      if (url.pathname !== "/health") {
-        const tenantKey = extractTenantFromPath(url.pathname) ?? "default";
-        releasePermit = await semaphore.acquire(tenantKey);
-      }
       await dispatchAuthenticatedRequest({
         ctx,
         method,
@@ -1382,13 +932,10 @@ export const startLionServer = async (
         req,
         res,
         session,
-        tenantHost,
         url,
       });
     } catch (error) {
       sendCaughtError(res, requestId, error);
-    } finally {
-      releasePermit?.();
     }
   });
   server.headersTimeout = LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
@@ -1405,9 +952,6 @@ export const startLionServer = async (
       for (const timer of timers) {
         clearInterval(timer);
       }
-      if (tenantHost !== undefined) {
-        await tenantHost.close();
-      }
       server.closeAllConnections();
       return await new Promise<void>((resolve, reject) => {
         return server.close((err) => (err ? reject(err) : resolve()));
@@ -1415,9 +959,7 @@ export const startLionServer = async (
     },
     port: actualPort,
     ...(projections === undefined ? {} : { projections }),
-    semaphore,
     session,
-    ...(tenantHost === undefined ? {} : { tenantHost }),
     url: `http://${host}:${actualPort}`,
   };
 };
@@ -1432,7 +974,7 @@ const buildProjectionManager = async (
   if (options.projections === undefined || options.projections.length === 0) {
     return undefined;
   }
-  const backingStore = options.projectionObjectStore ?? options.objectStore;
+  const backingStore = options.projectionObjectStore;
   return await createProjectionManager({
     ...(backingStore === undefined ? {} : { objectStore: backingStore }),
     projections: options.projections,

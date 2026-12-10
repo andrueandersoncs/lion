@@ -80,7 +80,7 @@ describe("docs-model TypeScript AST CLI/MCP/HTTP symbol extractors", () => {
     const routes = extractHttpRoutesAst(cliServer);
     expect(cmds).toContain("fmt");
     expect(cmds).toContain("check");
-    expect(cmds).toContain("verify");
+    expect(cmds).toContain("holes");
     expect(tools).toContain("lion_check");
     expect(tools).toContain("lion_eval");
     expect(routes).toContain("/v1/eval");

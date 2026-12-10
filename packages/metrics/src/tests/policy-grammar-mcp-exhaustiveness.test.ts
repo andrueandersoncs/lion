@@ -169,7 +169,7 @@ describe("grammar-mcp-exhaustiveness modular policy invariant", () => {
         const coreAtoms = auditCoreGrammarAtoms(REPOSITORY);
         const mcpAtoms = auditMcpExhaustivenessAtoms(REPOSITORY);
         expect(coreAtoms.length).toBeGreaterThan(0);
-        expect(mcpAtoms.length).toBeGreaterThan(5);
+        expect(mcpAtoms.length).toBeGreaterThanOrEqual(5);
 
         const liveAtoms = collectGrammarMcpExhaustivenessAtoms(REPOSITORY);
         const liveReport = yield* evaluateRepoPolicy(

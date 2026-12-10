@@ -652,7 +652,7 @@
                 "quote",
                 {
                   "text": [
-                    "Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_patch` (zero-echo structural AST outline and patcher for Lion specs, UI apps, and JSON), `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), `lion_compact`, `lion_facts_since_written` (reporting `facts_since_written` deltas, retracted/withdrawn/superseded citations, and cooldown-bypassing refresh triggers), six strict-schema tenant-partitioned trace-to-memory tools (`lion_trace_ingest`, `lion_memory_distill`, `lion_memory_query` with optional hybrid BM25 + RaBitQ ANN `semanticQuery`, operator-gated `lion_memory_approve` checked via `timingSafeEqual` (enabled via `--operator-token` or `$LION_MCP_OPERATOR_TOKEN`), `lion_memory_audit`, and `lion_workflow_compile`), plus three focused Superlogical Rex workspace tools: `lion_rex_status`, `lion_rex_attention`, and `lion_rex_propose_write` (enforcing Lion's `unsafe_rex_write` Datalog invariant with kernel-verified `why` provenance). Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to `lion_eval`, `lion_search`, `lion_describe`, `lion_memory_query`, and `lion_memory_audit` payloads."
+                    "Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing the 5-tool Lion MCP surface: `lion_eval`, `lion_check`, `lion_query`, `lion_why`, and `lion_inspect`. Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to database payloads."
                   ]
                 }
               ]
@@ -760,18 +760,6 @@
                   ]
                 }
               ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "cli-ossie",
-                  "inline": true,
-                  "text": "`lion ossie <export|import>`"
-                }
-              ]
             ]
           ]
         }
@@ -781,38 +769,14 @@
       "doc_block",
       "cli",
       18,
-      "code",
-      [
-        "quote",
-        {
-          "code": "lion ossie export --database <path> [--out-dir <dir>] [--model-name <name>]\nlion ossie import <source> [--database <path>]",
-          "lang": "shell"
-        }
-      ]
-    ],
-    [
-      "doc_block",
-      "cli",
-      19,
       "ui",
       [
         "quote",
         {
-          "name": "cli-section-19",
+          "name": "cli-section-18",
           "program": [
             "ui/prose",
             ["quote", {}],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Exports governed Lion relation metadata (`description`, `synonyms`, `certified`, `references`, keys, and inferred FKs) into an Apache Ossie 3-file YAML bundle (`semantic_model.yaml`, `ontology.yaml`, `mapping.yaml`), or imports an Ossie bundle back into runnable Lion relation declarations."
-                  ]
-                }
-              ]
-            ],
             [
               "ui/heading",
               [
@@ -1083,31 +1047,10 @@
                   "rows": [
                     {
                       "cells": [
-                        "`lion ast <view|edit|done|abort|rename|move|find|refs|merge-file> ...`",
-                        "Grouped structural JSON-AST navigation, refactoring, and 3-way merge tools: `lion ast view <file> [--outline] [--max-items N] [--level 0|1|2] [--select <spec>] [--proofs]` (compact 1-line-per-symbol/UI-node outline with RFC 6902 pointers, progressive disclosure & `slice:Name` dependency slices), `lion ast edit <file> [--patch <json>|--remove-ui-id <id>|--ops <json>] [--dry-run] [--form <json>] [--name <def>] [--pending] [--proofs] [--rm <def>]` (zero-echo structural patching or atomic checked edits with `.lion/rejected/` snapshots and `pending_N` holes finished via `lion ast done` or reverted via `lion ast abort`), `lion ast rename <file> <old> <new>` (scope-aware semantic rename), `lion ast move <src> <name> <dst>` (cross-file move), `lion ast find <query> [<file...>] [--kind <kind>]`, `lion ast refs <name> [<file...>]`, and `lion ast merge-file <base> <ours> <theirs> [--out <path>]` (3-way structural merge encoding conflicts as typed `conflict_N` holes)."
-                      ],
-                      "entry": "lion ast"
-                    },
-                    {
-                      "cells": [
                         "`lion holes <file> [--live]`",
                         "Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers. Pass `--live` to run `@lionlang/core/evaluation/incomplete` (`runIncomplete`) and inspect partial values + captured lexical bindings."
                       ],
                       "entry": "lion holes"
-                    },
-                    {
-                      "cells": [
-                        "`lion verify <file> [--require-proven] [--cache <dir>] [--certify <path>]` / `lion verify cert <cert> [--artifact <file>]`",
-                        "Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) with interface-split content-addressed caching and optional standalone replayable release certificates, or independently verifies a release proof certificate against an artifact via `lion verify cert`."
-                      ],
-                      "entry": "lion verify"
-                    },
-                    {
-                      "cells": [
-                        "`lion doc [topic]`",
-                        "Offline documentation lookup with measured standard library Big-O `Cost:` annotations. See also `examples/learn-lion.json` for the single-file executable onboarding program."
-                      ],
-                      "entry": "lion doc"
                     },
                     {
                       "cells": [
@@ -1129,27 +1072,6 @@
                         "Exports a 100% offline single-file public HTML artifact (zero external font or CDN requests), a compact zero-runtime-bundle graph/diff viewer with `--static-graph` (automatically projecting declarative Lion `node`/`group`/`member`/`edge` architecture models into disjoint compound-group diagrams), or a zero-server `#deflate-raw` share URL with `--link`."
                       ],
                       "entry": "lion artifact"
-                    },
-                    {
-                      "cells": [
-                        "`lion skill install [--dir <path>] [--force]`",
-                        "Recursively installs Lion's agent skills (`lion-research`, `lion-reasoning`, `lion-arch` — including runtime `scripts/`, `references/`, and `assets/`, excluding `evals/`) into local coding-agent skill folders."
-                      ],
-                      "entry": "lion skill"
-                    },
-                    {
-                      "cells": [
-                        "`lion memory <ingest|distill|consolidate|query|audit|compile> ...`",
-                        "End-to-end trace-to-memory pipeline: ingests multi-format agent execution traces (`lion memory ingest <source> [--format auto|atif|otel|lion|jsonl] [--database <path>] [--program] [--redact] [--no-keep-text] [--trust-tier untrusted|verified_user|host_attested] [--run-id <id>]`) with secret redaction, SHA-256 content hashes, and deterministic `contaminated_pass` pre-screening into `trace_run`/`trace_step`/`trace_screening`/`stage1_trace_memory` facts; distills screened trace candidates through conjunctive DecisionFloors with proposal-only untrusted staging (`distill`); projects approved procedures and guardrails into cache-stable ascending-ID L0 entries (`consolidate`); runs bi-temporal and hybrid BM25 + RaBitQ ANN semantic retrieval honoring `excise()` tombstones (`query`); audits provenance, PoEM attestations, pending proposals, and tenant isolation (`audit`); and compiles `k &ge; 3` diverse clean-pass traces into deterministic typed Lion workflows gated by recurrence break-even `R &ge; C / (a - r)` and non-routing `GENERATE` invariants (`compile`)."
-                      ],
-                      "entry": "lion memory"
-                    },
-                    {
-                      "cells": [
-                        "`lion rex [status|setup|remove|lua|bridge|verify-contracts] [--config <path>] [--server <target[,target2]>] [--host <addr>] [--port <n>] [--bridge-url <url>] [--skip-reload]`",
-                        "Integrates Lion with Superlogical Rex: inspects live Rex status and attachment tier, idempotently installs or removes Lion's stateless Lua palette plugin with backup and `rex config check` rollback, prints the generated Lua plugin, runs the hardened loopback infinite-canvas bridge supporting multi-host federation (`--server <host>` / comma-separated `--server <h1,h2>`, live `/rex/host` host-switching, `<= 16` bounded hosts, collision-free host-scoped session/block IDs, non-overlapping per-host visual clustering, and one shared Datalog `attention_needed` relation) plus sub-50ms real-time binary PTY streaming over Rex's ticketed `data.connect` / `/api/data` (`rex.data.terminal.v1`) channel (with automatic Tier-1 `?format=vt` SSE fallback, OSC-52 and `rex1` nonce stripping, strict 64 KiB chunk caps, 4-predicate loopback WebSocket admission, and `unsafe_rex_write`-gated keystroke forwarding; also launchable via `lion repl --rex [--open]`), or runs `verify-contracts` to audit every declared Rex API schema, CLI flag, and generated Lua plugin live against the host binary."
-                      ],
-                      "entry": "lion rex"
                     },
                     {
                       "cells": [

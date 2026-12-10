@@ -1,7 +1,7 @@
 {
   "module": "storage",
   "package": "@lionlang/core",
-  "description": "Content-addressed Prolly B-tree storage and versioned v1/v2 columnar block codec.",
+  "description": "Content-addressed Prolly B-tree storage.",
   "symbols": [
     {
       "name": "MemoryBlockStore",
@@ -34,38 +34,6 @@
       "since": "0.25.0",
       "lifecycle": "stable",
       "notes": "Computes structural O(diff) deltas between two content-addressed Prolly roots."
-    },
-    {
-      "name": "columnarBlockCodec",
-      "subpath": "./logic/columnar-block-codec",
-      "kind": "constant",
-      "since": "0.27.0",
-      "lifecycle": "stable",
-      "notes": "Version-tagged v2 columnar dict/RLE/delta + deflate-raw codec with full v1 row-JSON decode compatibility."
-    },
-    {
-      "name": "v1BlockCodec",
-      "subpath": "./logic/columnar-block-codec",
-      "kind": "constant",
-      "since": "0.27.0",
-      "lifecycle": "stable",
-      "notes": "Legacy v1 UTF-8 JSON Prolly block encoder that decodes both v1 and v2 blocks for BWC verification."
-    },
-    {
-      "name": "decodeProllyBlock",
-      "subpath": "./logic/columnar-block-codec",
-      "kind": "function",
-      "since": "0.27.0",
-      "lifecycle": "stable",
-      "notes": "Decodes both v2 LCB2 columnar blocks (verifying embedded SHA-256) and legacy v1 UTF-8 JSON Prolly blocks."
-    },
-    {
-      "name": "inspectProllyBlock",
-      "subpath": "./logic/columnar-block-codec",
-      "kind": "function",
-      "since": "0.27.0",
-      "lifecycle": "stable",
-      "notes": "Inspects serialized Prolly block bytes for format version (1 or 2), compression status, and byte length."
     }
   ]
 }

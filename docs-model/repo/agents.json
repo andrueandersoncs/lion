@@ -42,7 +42,6 @@
           "bun run release <status|verify [--attest <dir>]>       # release status & tarball verification",
           "bun run scoreboard                                     # unified language health scoreboard",
           "lion [--incomplete] <file> && lion holes --live <file> # evaluate or inspect typed holes",
-          "lion ast view|edit|rename|move|find|refs <file>        # structural AST inspection & refactoring",
           "bun run packages/metrics/quality.ts [--no-proof]       # 6-cell quality proof & clone/cycle checks",
           "bun run packages/metrics/measure.ts --against main     # core complexity & surface deltas",
           "bun run packages/metrics/bench.ts [--against main]     # microbenchmarks",

@@ -521,7 +521,6 @@ const OPTION_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
   backfill: { type: "object" },
   certified: { type: "boolean" },
   description: { type: "string" },
-  fulltext: { items: { minLength: 1, type: "string" }, type: "array" },
   history: { type: "boolean" },
   key: STRING_OR_ARRAY,
   limit: { minimum: 0, type: "integer" },

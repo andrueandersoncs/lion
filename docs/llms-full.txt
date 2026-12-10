@@ -159,7 +159,7 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 328 (Verified on every build)
+- **Live examples**: 325 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -4540,24 +4540,21 @@ Result:
 }
 ```
 
-### Rewrite terms and decide SAT with kernel certificates using `proof/simp` and `proof/sat`
+### Prove integer invariants and decide SAT with kernel certificates using `proof/prove` and `proof/sat`
 
-`proof/simp` normalizes terms under directed rewrite rules and certifies equality with replayable `rewrite` / `rewrite-eq` certificates. `proof/sat` runs CDCL with 1-UIP clause learning and emits a satisfying model or an independently checkable RUP UNSAT certificate:
+`proof/prove` discharges quantified integer theorems directly and `proof/sat` runs CDCL with 1-UIP clause learning, emitting a satisfying model or an independently checkable RUP UNSAT certificate:
 
-**Example: Term rewriting (proof/simp) and CDCL SAT with RUP certificate (proof/sat)**
+**Example: Quantified arithmetic theorem (proof/prove) and CDCL SAT with RUP certificate (proof/sat)**
 
 ```json
 ["begin",
-  ["define", "rew",
-    ["proof/simp", {
-      "rules": ["quote", [[["+", "?x", 0], "?x"], [["*", "?x", 1], "?x"], [["*", "?x", 0], 0]]],
-      "term": ["quote", ["+", ["*", "n", 1], ["*", 7, 0]]],
-      "target": ["quote", ["*", "n", 1]]}]],
+  ["define", "thm",
+    ["proof/prove", ["not", ["exists", [["?n", "value/integer?"]],
+      ["not", ["=", ["number/add", ["number/multiply", "?n", 1], ["number/multiply", 7, 0]], "?n"]]]]]],
   ["define", "unsat",
     ["proof/sat", ["quote", ["and", ["implies", "a", "b"], ["implies", "b", "c"], "a", ["not", "c"]]]]],
-  {"simpEqual": ["object/get", "rew", "equal"],
-   "simpNormalForm": ["object/get", "rew", "normalForm"],
-   "simpValid": ["proof/valid?", ["object/get", "rew", "proof"]],
+  {"thmProved": ["object/get", "thm", "proved"],
+   "thmValid": ["proof/valid?", "thm"],
    "satSatisfiable": ["object/get", "unsat", "satisfiable"],
    "rupValid": ["proof/valid?", ["object/get", "unsat", "proof"]]}]
 ```
@@ -4566,9 +4563,8 @@ Result:
 
 ```json
 {
-  "simpEqual": true,
-  "simpNormalForm": "n",
-  "simpValid": true,
+  "thmProved": true,
+  "thmValid": true,
   "satSatisfiable": false,
   "rupValid": true
 }
@@ -4781,20 +4777,17 @@ Result:
 }
 ```
 
-### Verify algebraic rewrites (`proof/simp`) and quorum exclusion (`proof/sat`)
+### Verify conservation laws (`proof/prove`) and quorum exclusion (`proof/sat`)
 
-`proof/simp` normalizes terms with a replayable rewrite certificate, and `proof/sat` proves that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:
+`proof/prove` verifies integer conservation identities, and `proof/sat` proves that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:
 
-**Example: Z-set rewrite normalization and 3-node quorum RUP proof**
+**Example: Conservation identity and 3-node quorum RUP proof**
 
 ```json
 ["begin",
-  ["define", "simp",
-    ["proof/simp", {
-      "rules": ["quote", [[["zadd", "?x", 0], "?x"], [["zadd", "?x", ["zneg", "?x"]], 0]]],
-      "term": ["quote", ["zadd", 5, ["zadd", 3, ["zneg", 3]]]],
-      "target": ["quote", 5]
-    }]],
+  ["define", "cons",
+    ["proof/prove", ["not", ["exists", [["?x", "value/integer?"], ["?y", "value/integer?"]],
+      ["not", ["=", ["number/add", "?x", ["number/subtract", "?y", "?y"]], "?x"]]]]]],
   ["define", "quorum",
     ["proof/sat", ["quote",
       ["and",
@@ -4803,15 +4796,15 @@ Result:
         ["not", ["and", "a3", "b3"]],
         ["or", ["and", "a1", "a2"], ["and", "a1", "a3"], ["and", "a2", "a3"]],
         ["or", ["and", "b1", "b2"], ["and", "b1", "b3"], ["and", "b2", "b3"]]]]]],
-  {"simpEqual": ["object/get", "simp", "equal"], "simpValid": ["proof/valid?", ["object/get", "simp", "proof"]], "quorumSat": ["object/get", "quorum", "satisfiable"], "quorumValid": ["proof/valid?", ["object/get", "quorum", "proof"]]}]
+  {"consProved": ["object/get", "cons", "proved"], "consValid": ["proof/valid?", "cons"], "quorumSat": ["object/get", "quorum", "satisfiable"], "quorumValid": ["proof/valid?", ["object/get", "quorum", "proof"]]}]
 ```
 
 Result:
 
 ```json
 {
-  "simpEqual": true,
-  "simpValid": true,
+  "consProved": true,
+  "consValid": true,
   "quorumSat": false,
   "quorumValid": true
 }
@@ -4961,22 +4954,15 @@ Result:
 }
 ```
 
-### Structured chains (`proof/calc`), SMT bit-vectors & ADTs, general LTL, and WAL trace validation (`proof/trace`)
+### SMT bit-vectors & ADTs, general LTL, and WAL trace validation (`proof/trace`)
 
-`proof/calc` verifies transitive equational and inequality chains step by step; `proof/smt` extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo `forall` E-matching; `proof/liveness` checks general LTL formulas (`<>[]`, `[]<>`, `U`) and unbounded `variant` ranking functions; and `proof/trace` validates live concrete or WAL state logs against abstract specs:
+`proof/smt` extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo `forall` E-matching; `proof/liveness` checks general LTL formulas (`<>[]`, `[]<>`, `U`) and unbounded `variant` ranking functions; and `proof/trace` validates live concrete or WAL state logs against abstract specs:
 
-**Example: Calc chains, SMT bit-vectors/ADTs, LTL stabilization, and trace validation**
+**Example: SMT bit-vectors/ADTs, LTL stabilization, and trace validation**
 
 ```json
 ["begin",
-  ["define", "chain",
-    ["proof/calc", {
-      "assumptions": ["quote", [[">=", "x", 0]]],
-      "start": "x",
-      "steps": ["array/make",
-        {"op": "<=", "to": ["quote", ["+", "x", 2]]},
-        {"op": "<", "to": ["quote", ["+", ["+", "x", 2], 1]]}]
-    }]],
+  ["define", "thm", ["proof/smt", ["quote", ["and", [">=", "x", 0], ["not", ["<", "x", ["+", ["+", "x", 2], 1]]]]]]],
   ["define", "bv",
     ["proof/smt", {
       "vars": {"x": "bv8"},
@@ -5005,8 +4991,8 @@ Result:
       "actionProperty": ["lambda", ["s1", "s2"], ["number/greaterThanOrEqualTo", ["object/get", "s2", "epoch"], ["object/get", "s1", "epoch"]]],
       "trace": ["quote", [{"epoch": 0}, {"epoch": 1}, {"epoch": 1}, {"epoch": 2}]]
     }]],
-  {"calcOp": ["object/get", "chain", "op"],
-   "calcValid": ["proof/valid?", "chain"],
+  {"thmUnsat": ["boolean/not", ["object/get", "thm", "satisfiable"]],
+   "thmValid": ["proof/valid?", "thm"],
    "bvValid": ["proof/valid?", "bv"],
    "adtValid": ["proof/valid?", "adt"],
    "ltlHolds": ["object/get", "ltl", "holds"],
@@ -5019,8 +5005,8 @@ Result:
 
 ```json
 {
-  "calcOp": "<",
-  "calcValid": true,
+  "thmUnsat": true,
+  "thmValid": true,
   "bvValid": true,
   "adtValid": true,
   "ltlHolds": true,
@@ -5084,9 +5070,9 @@ Result:
 
 ### Named actions, action properties, and conditional rewriting
 
-`proof/invariant` accepts named `actions`, named `invariant` conjuncts, and TLA+-style `actionProperty` constraints; `proof/simp` supports guarded conditional rules `[lhs, rhs, when]` under `assumptions`; and `proof/smt` handles McCarthy array extensionality and E-graph-modulo `forall` E-matching:
+`proof/invariant` accepts named `actions`, named `invariant` conjuncts, and TLA+-style `actionProperty` constraints, and `proof/smt` handles McCarthy array extensionality and E-graph-modulo `forall` E-matching:
 
-**Example: Named actions, conditional proof/simp, and SMT array extensionality**
+**Example: Named actions and SMT array extensionality**
 
 ```json
 ["begin",
@@ -5098,13 +5084,6 @@ Result:
       "actions": {"bump": ["lambda", ["s", "s2"], ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s", "epoch"], 1]]]},
       "actionProperty": ["lambda", ["s", "s2"], ["number/greaterThanOrEqualTo", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]]]
     }]],
-  ["define", "condSimp",
-    ["proof/simp", {
-      "assumptions": ["quote", [[">=", "x", 0]]],
-      "rules": ["quote", [[["abs", "?a"], "?a", [">=", "?a", 0]]]],
-      "term": ["quote", ["abs", "x"]],
-      "target": "x"
-    }]],
   ["define", "ext",
     ["proof/smt",
       ["quote", ["and", ["!=", "a", "b"], ["=", ["select", "a", 0], 7], ["forall", ["i"], ["=", ["select", "a", "i"], ["select", "b", "i"]]]]]]],
@@ -5113,8 +5092,6 @@ Result:
       ["quote", ["and", ["=", "a", "b"], ["=", ["f", "a"], "c"], ["forall", ["x"], ["=", ["g", ["f", "x"]], "x"]], ["not", ["=", ["g", "c"], "b"]]]]]],
   {"invProved": ["object/get", "inv", "proved"],
    "invValid": ["proof/valid?", ["object/get", "inv", "proof"]],
-   "simpProved": ["object/get", "condSimp", "proved"],
-   "simpValid": ["proof/valid?", "condSimp"],
    "extUnsat": ["boolean/not", ["object/get", "ext", "satisfiable"]],
    "extValid": ["proof/valid?", "ext"],
    "ematchUnsat": ["boolean/not", ["object/get", "ematch", "satisfiable"]],
@@ -5127,8 +5104,6 @@ Result:
 {
   "invProved": true,
   "invValid": true,
-  "simpProved": true,
-  "simpValid": true,
   "extUnsat": true,
   "extValid": true,
   "ematchUnsat": true,
@@ -5140,7 +5115,7 @@ Result:
 
 Because Lion documentation itself is a Lion program, pages can run solvers at build time and render interactive-grade `ui/proof` cards directly into the document:
 
-#### proof/calc — Transitive Chain
+#### proof/smt — Linear Arithmetic
 
 - **x < (x + 2) + 1**: verified
 
@@ -7933,7 +7908,7 @@ Result:
 ```
 
 - Declares a relation in the current database and binds `name` to it in the global environment. Returns the relation, a function: calling it with one term per column builds a goal. Each term is a schema for its column: a value, a variable, a [pattern](#logic-patterns), or a predicate.
-- Column names must be distinct. Options are read as written, not evaluated. They are `"key"`, `"schema"`, `"merge"`, `"backfill"` (for monotonic additive schema evolution), `"history"` (boolean; when `false`, omits the relation's facts from `db/tx-log` and `db/history`), and optional semantic ontology metadata: `"description"` (string), `"synonyms"` (list of non-empty strings), `"fulltext"` (list of column names opted into lazy view-aware `db/search` indexing), `"certified"` (boolean), and `"references"` (record mapping a column name to `[targetRelation, targetColumn]`).
+- Column names must be distinct. Options are read as written, not evaluated. They are `"key"`, `"schema"`, `"merge"`, `"backfill"` (for monotonic additive schema evolution), `"history"` (boolean; when `false`, omits the relation's facts from `db/tx-log` and `db/history`), and optional semantic ontology metadata: `"description"` (string), `"synonyms"` (list of non-empty strings), `"certified"` (boolean), and `"references"` (record mapping a column name to `[targetRelation, targetColumn]`).
 - With a key, the relation holds at most one row per key: adding a fact whose key is present replaces the old row. A key can name one column or several.
 - With a merge, which needs a key, the rows a key gets combine instead: each column the merge names, outside the key, combines the values of every candidate with its aggregate, such as `"aggregate/min"`, `"aggregate/sum"`, or `"aggregate/count"`. Every fact of the relation and every row its rules give is a candidate, counted once, a fact never replaces another, and a column the merge does not name must agree. A rule's head gives a merged column plainly, or with the same aggregate. The relation is aggregated: it is derived in full before the rules that read it, and with a lattice aggregate, `"aggregate/min"`, `"aggregate/max"`, `"aggregate/shortest"`, or `"aggregate/union"`, it can go through recursion.
 - A relation whose rules aggregate merges the same way, with the aggregates of its rules' heads and the other columns of the head as its key: its facts, and the rows of its rules with plain heads, are candidates too, whatever order they come in.
@@ -10192,7 +10167,7 @@ Called on a list, each function combines the list. Called on anything else, it w
 | `["aggregate/collect", values]` | Every value, sorted, duplicates kept | `[]` |
 | `["aggregate/unique", values]` | The distinct values, sorted | `[]` |
 
-For approximate streaming distinct counts, opt into `approxStdlib` (or `@lionlang/core/modules/sketch`) for Otmar Ertl HyperLogLog join-semilattice sketches (`sketch/hll-empty`, `sketch/hll-add`, `sketch/hll-from`, `sketch/hll-merge`, `sketch/hll-estimate`, `sketch/approx-count-distinct`). Approximate sketches are strictly excluded from exact `stdlib`, `safeStdlib`, and symbolic proofs (`proof/prove`, `proof/bounds`, `proof/smt`).
+For exact streaming distinct counts, use `aggregate/unique` and `aggregate/count` (approximate HyperLogLog sketches are intentionally excluded so all aggregates remain exact across `stdlib` and proofs).
 
 A sum is exact, so adding the same numbers in another order, as the matches of a rule or the candidates of a key may come, gives the same number:
 
@@ -10392,10 +10367,6 @@ Checks TLA+-style temporal liveness over finite or unbounded state systems: `p ~
 
 Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (`concrete.vars`).
 
-#### `proof/bisim`
-
-Verifies relational bisimulation (`R <= Phi(R)`) and single-step coalgebra morphisms (`morphism` / `fmap` + `unfold` or `observe` + `step`) in explicit finite-state and unbounded symbolic SMT modes, closing one-way `proof/refines` stuttering blindness while enforcing pure callbacks and emitting zero-solver `proof/valid?` kernel certificates.
-
 #### `proof/invariant`
 
 Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state `actionProperty`, and `enabled` deadlock freedom) over unbounded symbolic state spaces, with named `actions`/`invariant` attribution, automated `k`-induction, and frame-based IC3/PDR + Farkas interpolation (`strengthen: true`).
@@ -10404,10 +10375,6 @@ Proves TLAPS-style inductive invariants (initiation, consecution, optional safet
 
 Apalache-style symbolic bounded model checking up to `depth`, checking `property`, two-state `actionProperty`, `traceInvariant`, and `enabled` deadlock freedom, returning a kernel-verifiable `bmc` certificate or a minimal symbolic counterexample trace.
 
-#### `proof/simp`
-
-Normalizes terms or proves equivalence under directed, conditional (`[lhs, rhs, when]`), or certified (`using`) rewrite rules with a kernel-replayable `rewrite` / `rewrite-eq` certificate.
-
 #### `proof/sat`
 
 CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP clause learning over DIMACS CNF or propositional formulas, returning a satisfying model, a kernel-verifiable RUP/LRAT UNSAT proof, or `unknown` on decision limit.
@@ -10415,10 +10382,6 @@ CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP claus
 #### `proof/smt`
 
 Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates and bounded equality saturation (UEQ), McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR (certifying `satisfiable: true` predicate models on EPR non-theorems), and multi-trigger E-graph `forall` E-matching with claim- and axiom-bound `dpll-t` certificates (returning sound `unknown` whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open). Uses hash-consed arena accounting (`arenaNodes`) and deterministic `rlimit` budgets (`rlimitUsed`) instead of wall-clock timeouts. Cost: Bounded by deterministic `rlimit` (O(rlimit)).
-
-#### `proof/calc`
-
-Lean-style structured equational and inequality reasoning chains (`=`, `<=`, `<`, `>=`, `>`), verifying every step via SMT or `proof/simp` and emitting a kernel-verifiable `calc` certificate.
 
 #### `proof/trace`
 
@@ -10431,10 +10394,6 @@ Verifies algebraic law bundles (`associative`, `commutative`, `idempotent`, `ide
 #### `proof/verify`
 
 Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) combining symbolic solving, deterministic fallback fuzzing, cross-checking of proven functions, and `requireProven` policy enforcement. Cost: Solver attempt + O(k) deterministic fuzz/cross-check runs.
-
-#### `proof/transport`
-
-Transports a verified proof certificate across a verified structure-preserving equivalence: either backwards across a replayable or symbolic `proof/refines` certificate (lifting an `inductive-invariant` or `k-induction` proof), or across a proved bijection (`domain`, `codomain`, `to`, `from`, discharging or verifying `leftInverse` and `rightInverse`), emitting a zero-solver kernel-checked `transport` certificate.
 
 **Example: proof**
 
@@ -10503,57 +10462,6 @@ Result:
 }
 ```
 
-**Example: Proof transport**
-
-```json
-["begin",
-  ["define", "src", ["proof/prove", ["not", ["exists", [["?x", "value/integer?"]], ["not", ["=", ["number/add", "?x", 0], "?x"]]]]]],
-  ["define", "tr", ["proof/transport", {
-    "source": "src",
-    "equivalence": {
-      "domain": "value/integer?",
-      "codomain": "value/integer?",
-      "to": ["lambda", ["x"], ["number/add", "x", 5]],
-      "from": ["lambda", ["y"], ["number/subtract", "y", 5]]
-    }
-  }]],
-  {"proved": ["object/get", "tr", "proved"], "valid": ["proof/valid?", "tr"]}]
-```
-
-Result:
-
-```json
-{"proved":true,"valid":true}
-```
-
-**Example: Proof bisimulation**
-
-```json
-["begin",
-  ["define", "b", ["proof/bisim", {
-    "left": {
-      "actions": ["array/make", "tick"],
-      "init": ["array/make", 0],
-      "observe": ["lambda", ["s"], ["number/remainder", "s", 2]],
-      "step": ["lambda", ["s", "act"], ["cond", [["=", "act", "tick"], ["number/remainder", ["number/add", "s", 1], 4]], ["else", null]]]
-    },
-    "right": {
-      "actions": ["array/make", "tick"],
-      "init": ["array/make", 0],
-      "observe": ["lambda", ["s"], "s"],
-      "step": ["lambda", ["s", "act"], ["cond", [["=", "act", "tick"], ["number/remainder", ["number/add", "s", 1], 2]], ["else", null]]]
-    },
-    "relation": ["lambda", ["l", "r"], ["=", ["number/remainder", "l", 2], "r"]]
-  }]],
-  {"proved": ["object/get", "b", "proved"], "bisimilar": ["object/get", "b", "bisimilar"], "checkedPairs": ["object/get", "b", "checkedPairs"], "valid": ["proof/valid?", "b"]}]
-```
-
-Result:
-
-```json
-{"proved":true,"bisimilar":true,"checkedPairs":4,"valid":true}
-```
-
 ### `time`
 
 Deterministic proleptic Gregorian UTC calendar and timestamp functions, with zero dependence on the host's local time zone. Instants are exact integer UTC milliseconds since `1970-01-01T00:00:00.000Z`.
@@ -10609,7 +10517,6 @@ Declarative hierarchical projection, reified transaction history, composable tem
 | Call | Gives |
 | --- | --- |
 | `["db/pull", relation, key, pattern]` | Projects a nested JSON document starting from the row matching `key` using an explicit-stack state machine. Pattern items may be `"*"`, column names, `{"attr", "as"?, "default"?}`, or reference hops `{"ref", "pattern"?, "attr"?, "as"?, "default"?, "limit"?, "depth"?}` (prefix `_` for reverse foreign-key hops; `"depth": "..."` for cycle-safe recursion). Returns `null` when no row matches. |
-| `["db/search", relation, query]` / `["db/search", relation, query, options]` / `["db/search", relation, field, query]` / `["db/search", relation, field, query, options]` | Full-text search over a relation. The 2–3 argument form runs exact integer TF-IDF full-text search over declared `fulltext` columns (returning `{"row", "score", "snippet", "matches"}` with `[[term]]` highlights). The 3–4 argument form scores a specific string column `field` using block-max WAND BM25, optional Optimal String Alignment fuzzy matching (`"fuzziness": 1 \| 2`), versioned analyzers (`"standard"`, `"lowercase"`, `"whitespace"`), and optional Reciprocal Rank Fusion (`"rrfLists"`, `"rrfK"`, `"rrfWeights"`), returning `{"id", "score", "row", "matchedTerms"?}`. Both forms compose across `assuming`, `db/as-of`, `db/since`, and `db/filter`. |
 | `["db/describe"]` / `["db/describe", relation]` / `["db/describe", relation, options]` | Bounded, view-aware introspection of one relation or all declared relations: returns `{"relation", "columns", "totalRows", "sampledRows", "cursor", "nextCursor", "truncated", "observedTypes", "payloadFields", "numericBounds", "samples"?}`. Options: `{"cursor"?, "limit"?, "includeSamples"?}` (`includeSamples` defaults to `false`). |
 | `["db/tx-log"]` | Chronological list of committed transaction records `{"tx", "timestampMs", "txData", "meta"?}`. |
 | `["db/tx-range"]` / `["db/tx-range", startTx]` / `["db/tx-range", startTx, endTx]` | Committed transaction records whose `tx` lies in `[startTx, endTx]`. |
@@ -10624,7 +10531,7 @@ Declarative hierarchical projection, reified transaction history, composable tem
 
 ```json
 ["begin",
-  ["relation", "item", ["id", "name"], {"key": "id", "fulltext": ["name"]}],
+  ["relation", "item", ["id", "name"], {"key": "id"}],
   ["relation", "price", ["item_id", "amount"], {"key": "item_id", "references": {"item_id": ["item", "id"]}}],
   ["relation", "scratch", ["k", "v"], {"history": false}],
   ["fact", ["item", "i1", "Widget"], ["price", "i1", 10], ["scratch", "s", 1]],
@@ -10632,7 +10539,6 @@ Declarative hierarchical projection, reified transaction history, composable tem
   ["define", "log", ["db/tx-log"]],
   ["define", "t1", ["object/get", ["array/head", "log"], "tx"]],
   {"pulled": ["db/pull", "item", "i1", ["quote", [{"attr": "name", "as": "title"}, {"ref": "_price", "attr": "amount", "as": "prices"}]]],
-   "searched": ["array/length", ["db/search", "item", "widget"]],
    "describedRows": ["object/get", ["db/describe", "item"], "totalRows"],
    "then": ["db/as-of", "t1", ["lambda", [], ["find", "?a", ["price", "i1", "?a"]]]],
    "after": ["db/since", "t1", ["lambda", [], ["find", "?a", ["price", "i1", "?a"]]]],
@@ -10641,8 +10547,7 @@ Declarative hierarchical projection, reified transaction history, composable tem
    "t1Datoms": ["array/length", ["db/tx-data", "t1"]],
    "historyCount": ["array/length", ["db/history", "price"]],
    "scratchHistory": ["array/length", ["db/history", "scratch"]],
-   "excisions": ["array/length", ["db/excisions"]],
-   "searchTop": ["object/get", ["array/head", ["db/search", "item", "name", "widget"]], "id"]}]
+   "excisions": ["array/length", ["db/excisions"]]}]
 ```
 
 Result:
@@ -10650,7 +10555,6 @@ Result:
 ```json
 {
   "pulled": {"title":"Widget","prices":[15]},
-  "searched": 1,
   "describedRows": 1,
   "then": [10],
   "after": [15],
@@ -10659,8 +10563,7 @@ Result:
   "t1Datoms": 2,
   "historyCount": 3,
   "scratchHistory": 0,
-  "excisions": 0,
-  "searchTop": "i1"
+  "excisions": 0
 }
 ```
 
@@ -11118,7 +11021,7 @@ Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled L
 lion mcp [--store <spec>] [--replica] [--read-only] [--max-steps <n>] [--max-facts <n>] [--operator-token <secret>]
 ```
 
-Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_patch` (zero-echo structural AST outline and patcher for Lion specs, UI apps, and JSON), `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), `lion_compact`, `lion_facts_since_written` (reporting `facts_since_written` deltas, retracted/withdrawn/superseded citations, and cooldown-bypassing refresh triggers), six strict-schema tenant-partitioned trace-to-memory tools (`lion_trace_ingest`, `lion_memory_distill`, `lion_memory_query` with optional hybrid BM25 + RaBitQ ANN `semanticQuery`, operator-gated `lion_memory_approve` checked via `timingSafeEqual` (enabled via `--operator-token` or `$LION_MCP_OPERATOR_TOKEN`), `lion_memory_audit`, and `lion_workflow_compile`), plus three focused Superlogical Rex workspace tools: `lion_rex_status`, `lion_rex_attention`, and `lion_rex_propose_write` (enforcing Lion's `unsafe_rex_write` Datalog invariant with kernel-verified `why` provenance). Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to `lion_eval`, `lion_search`, `lion_describe`, `lion_memory_query`, and `lion_memory_audit` payloads.
+Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing the 5-tool Lion MCP surface: `lion_eval`, `lion_check`, `lion_query`, `lion_why`, and `lion_inspect`. Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to database payloads.
 
 ### `lion diff <left> <right>`
 
@@ -11135,15 +11038,6 @@ lion schema [--mode <full|query|mutation>] [--strict] [--database <path>]
 ```
 
 Emits Draft 2020-12 JSON Schema for valid Lion programs or for a specific saved database's relations and arities, suitable for structured LLM tool outputs.
-
-### `lion ossie <export|import>`
-
-```shell
-lion ossie export --database <path> [--out-dir <dir>] [--model-name <name>]
-lion ossie import <source> [--database <path>]
-```
-
-Exports governed Lion relation metadata (`description`, `synonyms`, `certified`, `references`, keys, and inferred FKs) into an Apache Ossie 3-file YAML bundle (`semantic_model.yaml`, `ontology.yaml`, `mapping.yaml`), or imports an Ossie bundle back into runnable Lion relation declarations.
 
 ### `lion artifact`
 
@@ -11199,16 +11093,10 @@ Ingests JSON, JSONL, CSV, and TSV sources declaratively from a manifest or direc
 
 | Command | Meaning |
 | --- | --- |
-| `lion ast <view\|edit\|done\|abort\|rename\|move\|find\|refs\|merge-file> ...` | Grouped structural JSON-AST navigation, refactoring, and 3-way merge tools: `lion ast view <file> [--outline] [--max-items N] [--level 0\|1\|2] [--select <spec>] [--proofs]` (compact 1-line-per-symbol/UI-node outline with RFC 6902 pointers, progressive disclosure & `slice:Name` dependency slices), `lion ast edit <file> [--patch <json>\|--remove-ui-id <id>\|--ops <json>] [--dry-run] [--form <json>] [--name <def>] [--pending] [--proofs] [--rm <def>]` (zero-echo structural patching or atomic checked edits with `.lion/rejected/` snapshots and `pending_N` holes finished via `lion ast done` or reverted via `lion ast abort`), `lion ast rename <file> <old> <new>` (scope-aware semantic rename), `lion ast move <src> <name> <dst>` (cross-file move), `lion ast find <query> [<file...>] [--kind <kind>]`, `lion ast refs <name> [<file...>]`, and `lion ast merge-file <base> <ours> <theirs> [--out <path>]` (3-way structural merge encoding conflicts as typed `conflict_N` holes). |
 | `lion holes <file> [--live]` | Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers. Pass `--live` to run `@lionlang/core/evaluation/incomplete` (`runIncomplete`) and inspect partial values + captured lexical bindings. |
-| `lion verify <file> [--require-proven] [--cache <dir>] [--certify <path>]` / `lion verify cert <cert> [--artifact <file>]` | Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) with interface-split content-addressed caching and optional standalone replayable release certificates, or independently verifies a release proof certificate against an artifact via `lion verify cert`. |
-| `lion doc [topic]` | Offline documentation lookup with measured standard library Big-O `Cost:` annotations. See also `examples/learn-lion.json` for the single-file executable onboarding program. |
 | `lion anchor [check] [--root <dir>] [--model <file>] [--evidence <file>] [--no-reflexion] [--strict-secrets] [--deny-dir <dir>]` | Verifies verbatim byte-for-byte code-snippet anchors symlink-safely with exact-case and anti-self-reference (`.lion/`) checks plus credential-secret linting. Two-sided static import Reflexion checking against modeled edges is **ON by default** (pass `--no-reflexion` to disable), automatically matching workspace package or file granularity and reporting `convergent`, `divergent`, and `absent` edges. |
 | `lion fmt [--check] [--separate-evidence] <file...>` | Canonically formats declarative Lion JSON programs (idempotent, sorted commutative fact/relation/rule blocks while strictly preserving imperative `define`/`set!` order). Pass `--separate-evidence` to split `anchor`/`known_anchor` facts into a sibling `evidence.json` file. |
 | `lion artifact <file> [--out <path>] [--link] [--static-graph] [--viewer-url <url>]` | Exports a 100% offline single-file public HTML artifact (zero external font or CDN requests), a compact zero-runtime-bundle graph/diff viewer with `--static-graph` (automatically projecting declarative Lion `node`/`group`/`member`/`edge` architecture models into disjoint compound-group diagrams), or a zero-server `#deflate-raw` share URL with `--link`. |
-| `lion skill install [--dir <path>] [--force]` | Recursively installs Lion's agent skills (`lion-research`, `lion-reasoning`, `lion-arch` — including runtime `scripts/`, `references/`, and `assets/`, excluding `evals/`) into local coding-agent skill folders. |
-| `lion memory <ingest\|distill\|consolidate\|query\|audit\|compile> ...` | End-to-end trace-to-memory pipeline: ingests multi-format agent execution traces (`lion memory ingest <source> [--format auto\|atif\|otel\|lion\|jsonl] [--database <path>] [--program] [--redact] [--no-keep-text] [--trust-tier untrusted\|verified_user\|host_attested] [--run-id <id>]`) with secret redaction, SHA-256 content hashes, and deterministic `contaminated_pass` pre-screening into `trace_run`/`trace_step`/`trace_screening`/`stage1_trace_memory` facts; distills screened trace candidates through conjunctive DecisionFloors with proposal-only untrusted staging (`distill`); projects approved procedures and guardrails into cache-stable ascending-ID L0 entries (`consolidate`); runs bi-temporal and hybrid BM25 + RaBitQ ANN semantic retrieval honoring `excise()` tombstones (`query`); audits provenance, PoEM attestations, pending proposals, and tenant isolation (`audit`); and compiles `k &ge; 3` diverse clean-pass traces into deterministic typed Lion workflows gated by recurrence break-even `R &ge; C / (a - r)` and non-routing `GENERATE` invariants (`compile`). |
-| `lion rex [status\|setup\|remove\|lua\|bridge\|verify-contracts] [--config <path>] [--server <target[,target2]>] [--host <addr>] [--port <n>] [--bridge-url <url>] [--skip-reload]` | Integrates Lion with Superlogical Rex: inspects live Rex status and attachment tier, idempotently installs or removes Lion's stateless Lua palette plugin with backup and `rex config check` rollback, prints the generated Lua plugin, runs the hardened loopback infinite-canvas bridge supporting multi-host federation (`--server <host>` / comma-separated `--server <h1,h2>`, live `/rex/host` host-switching, `<= 16` bounded hosts, collision-free host-scoped session/block IDs, non-overlapping per-host visual clustering, and one shared Datalog `attention_needed` relation) plus sub-50ms real-time binary PTY streaming over Rex's ticketed `data.connect` / `/api/data` (`rex.data.terminal.v1`) channel (with automatic Tier-1 `?format=vt` SSE fallback, OSC-52 and `rex1` nonce stripping, strict 64 KiB chunk caps, 4-predicate loopback WebSocket admission, and `unsafe_rex_write`-gated keystroke forwarding; also launchable via `lion repl --rex [--open]`), or runs `verify-contracts` to audit every declared Rex API schema, CLI flag, and generated Lua plugin live against the host binary. |
 | `lion contract-diff <baseline> <proposed> [--strategy BACKWARD\|FORWARD\|FULL\|NONE] [--markdown] [--no-fail-on-breaking] [--root <dir>]` | Compares two AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, or JSON Schema contracts (JSON or YAML, with symlink-safe root-contained local `$ref` resolution) via `@lionlang/core` `schema/includes?` after reader-default relaxation, classifying `schema_breaking_change`, `message_removed`, `producer_removed`, and `consumer_removed` blast radius and failing CI by default on breaking changes (pass `--no-fail-on-breaking` to inspect without failing). Also supports `--scope-domain <domain>` on `lion mcp` and `lion serve` for native `db/filter` subgraph isolation and offline `ui://lion/arch/<scope>` MCP App views. |
 | `lion summarize [<file>] [--database <path>] [--relation <name>] [--derived] [--eval <json>] [--format json\|box\|markdown\|csv] [--tty-box] [--max-rows <n>] [--max-width <n>]` | One-command DuckDB-inspired column profiler computing `min`, `max`, exact `distinct`, `avg`, `std`, `q25`/`q50`/`q75` quartiles, `count`, `null_count`, and `null_percentage` across Lion databases (base facts or `--derived`), query results (`--eval`), and CSV/TSV/JSON/JSONL files — returning raw JSON unconditionally on non-TTY pipes unless `--format` is passed explicitly. |
 
@@ -11359,10 +11247,6 @@ Static CALM monotonicity analysis partitioning coordination-free confluent relat
 #### `@lionlang/core/evaluation/wire` — `encodeWireDag`, `decodeWireDag`, `stringifyWireDag`, `parseWireDag`
 
 Opt-in valid-JSON acyclic DAG wire codec (`$lion/dag`) deduplicating repeated subtrees via forward-only integer references with bounded expansion (`maxExpandedNodes`, `maxDepth`) to prevent billion-laughs bombs while keeping default `encodeWire`/`decodeWire` output unchanged.
-
-#### `@lionlang/core/logic/spine` & `@lionlang/core/logic/columnar-block-codec` — `LsmSpine`, `spillRelation`, `evictSpilledRelations`, `saveSpineToObjectStore`, `loadSpineFromObjectStore`, `columnarBlockCodec`, `createColumnarBlockCodec`, `encodeProllyBlock`, `decodeProllyBlock`, `inspectProllyBlock`, `v1BlockCodec`
-
-Out-of-core paged LSM Z-set relation spine backed by immutable Prolly SST runs, bounded LRU block cache, persistent manifests, lazy paged secondary column indexes, version-tagged v2 `LCB2` column-transposed dictionary/RLE/delta + `deflate-raw` block compression (gated at `>= 64` rows with strict non-expansion, embedded payload SHA-256 verification, and full v1 row-JSON backward compatibility), and transparent Datalog integration (direct O(log N + K) indexed `query` and `find` lookups without full hydration, plus demand hydration and mutation mirroring).
 
 #### `@lionlang/cli/client` — `LionClient`, `LionClientError`
 
@@ -11723,16 +11607,15 @@ Result:
 
 Extracts 132 of 142 non-test `@lionlang/core` modules from verified Lion specs; adds Lean 4 & TLA+ Wave 2 provers (LRAT SAT, BV/ADT/extensionality SMT, IC3/PDR, ranking liveness, LTL, `proof/calc`, `proof/trace`, `proof/transport`, EPR/FNT & UEQ E-graphs), dependent/inductive/symmetry schemas (`schema/fn`, `schema/dependent`, `schema/inductive`, `schema/elim`, `schema/scalarset`), the Datomic-style `db/*` suite (`db/pull`, `db/as-of`, `db/since`, `db/filter`, `db/history`, `db/tx-log`, `db/describe`, and TF-IDF/BM25/fuzzy/RRF `db/search`), `array/group-by`, reactive effect reconciliation, CALM tiers, DAG wire, and Kosha/Strata storage hardening; upgrades `@lionlang/cli` 0.25.0 with `lion ui verify|compile|calibrate`, fair DRR tenant admission, scoped hashed API keys, idempotent commits & actor threads, and `lion_describe`/content `lion_search` MCP tools; upgrades `@lionlang/ui` 0.3.0 with formal UI/UX verification, verified VDOM kernel, universal CSS containment, opaque islands, and `<lion-circuit-diagram>` Neural Circuit Diagrams; and ships `@lionlang/typesafe-ai` 0.1.1 with its verified `./binding-kernel` export.
 
-**Example: Release 0.26.0: temporal db/as-of & db/pull, db/search, schema/dependent, and array/group-by**
+**Example: Release 0.26.0: temporal db/as-of & db/pull, schema/dependent, and array/group-by**
 
 ```json
 ["begin",
-  ["relation", "service", ["id", "tier", "summary"], {"key": ["id"], "fulltext": ["summary"]}],
+  ["relation", "service", ["id", "tier", "summary"], {"key": ["id"]}],
   ["fact", ["service", "api", "gold", "low latency payments gateway"]],
   ["fact", ["service", "batch", "silver", "nightly billing ledger"]],
   ["define", "t1", ["object/get", ["array/at", ["db/tx-log"], -1], "tx"]],
   ["fact", ["service", "api", "platinum", "low latency global payments gateway"]],
-  ["define", "hits", ["db/search", "service", "payments gateway", {"limit": 5}]],
   ["define", "before", ["db/as-of", "t1", ["lambda", [], ["db/pull", "service", "api", ["quote", ["id", "tier"]]]]]],
   ["define", "dep",
     ["schema/dependent", "kind", ["schema/anyOf", "fixed", "percent"],
@@ -11742,7 +11625,6 @@ Extracts 132 of 142 non-test `@lionlang/core` modules from verified Lion specs; 
           ["else", {"amount": "value/number?"}]]]]],
   ["define", "byTier", ["array/group-by", ["query", ["service", "?id", "?tier", "?_"]], ["lambda", ["row"], ["object/get", "row", "tier"]]]],
   {"beforeTier": ["object/get", "before", "tier"],
-   "searchTopId": ["object/get", ["object/get", ["array/head", "hits"], "row"], "id"],
    "depValid": ["schema/fits?", {"kind": "percent", "amount": 25}, "dep"],
    "depInvalid": ["schema/fits?", {"kind": "percent", "amount": 150}, "dep"],
    "tiers": ["array/sort", ["object/keys", "byTier"]]}]
@@ -11753,7 +11635,6 @@ Result:
 ```json
 {
   "beforeTier": "gold",
-  "searchTopId": "api",
   "depValid": true,
   "depInvalid": false,
   "tiers": ["platinum","silver"]
@@ -12038,10 +11919,6 @@ Every numeric limit and HTTP error code on this page is checked by `bun run poli
 | Constant | Default | Enforcement |
 | --- | --- | --- |
 | `DEFAULT_MAX_BODY_BYTES` | `67108864` (64 MiB) | Hard HTTP request body cap in `lion serve`; both `Content-Length` and streaming chunks above the limit abort with `413 payload_too_large`. |
-| `DEFAULT_MAX_CONCURRENT_REQUESTS` | `16` | Concurrent execution permits in `FairSemaphore` before requests enter per-tenant deficit-round-robin queues. |
-| `DEFAULT_MAX_QUEUE_DEPTH` | `64` | Total queued requests across all tenants; when full, the newest waiter in the longest tenant queue is shed with `429 overloaded`. |
-| `DEFAULT_MAX_TENANT_QUEUE_DEPTH` | `16` | Maximum queued waiters for any single tenant before rejecting immediately with `429 overloaded`. |
-| `DEFAULT_QUEUE_TIMEOUT_MS` | `10000` (10 s) | Maximum time a request waits in the admission queue before returning `429 overloaded` with `Retry-After`. |
 | `DEFAULT_RETRY_AFTER_MS` | `1000` (1 s) | Default retry backoff emitted in `retry_after_ms` and the HTTP `Retry-After` header on retryable errors. |
 | `DEFAULT_GC_GRACE_MS` | `3600000` (1 h) | Default reader grace window for `POST /v1/compact` with `{"gc": true}` before retired objects are physically deleted. |
 | `DEFAULT_GC_ORPHAN_GRACE_MS` | `86400000` (24 h) | Default orphan protection window preventing GC from deleting newly uploaded objects not yet referenced by a manifest. |
@@ -12074,28 +11951,7 @@ Every HTTP response carries an `X-Request-Id` header (propagated from the reques
 
 Following Kosha's contract discipline, Lion explicitly distinguishes verified behavior from unmeasured claims. The following are **not yet measured** in this repository:
 
-- **Multi-region S3 / R2 WAN tail latency**: object-store persistence is verified against local filesystem, SQLite, and in-memory/mock S3 stores, not measured across cross-region cloud object stores under live packet loss.
-- **Multi-million-document disk-backed BM25 latency**: `db/search` builds an in-memory block-max WAND inverted index over the target relation's facts; persistent disk-segmented posting lists for multi-million-row corpora are not yet implemented or benchmarked.
-- **Byzantine fault tolerance**: quorum consensus and single-writer fencing assume crash-stop (non-Byzantine) participants with authenticated transport.
-
-**Example: Lexical BM25 and fuzzy search via db/search**
-
-```json
-["begin",
-  ["relation", "doc", ["id", "body"], {"key": ["id"]}],
-  ["fact",
-    ["doc", "d1", "breach of contract notice"],
-    ["doc", "d2", "receive the settlement notice"],
-    ["doc", "d3", "antitrust merger filing"]],
-  {"bm25": ["array/map", ["db/search", "doc", "body", "breach notice", {"limit": 2}], ["lambda", ["h"], ["object/get", "h", "id"]]],
-   "fuzzy": ["array/map", ["db/search", "doc", "body", "recieve", {"fuzziness": 1, "limit": 2}], ["lambda", ["h"], ["object/get", "h", "id"]]]}]
-```
-
-Result:
-
-```json
-{"bm25":["d1","d2"],"fuzzy":["d2"]}
-```
+- **Local persistence durability**: object-store persistence is verified against local filesystem, SQLite, and in-memory object stores.
 
 ---
 
@@ -12582,6 +12438,5 @@ TLC established a subtle soundness boundary: quotienting reachable states by a s
 | --- | --- | --- | --- |
 | Propositional & BV | 2WL + VSIDS + Luby CDCL | rup (LRAT hints) | Linear-time hinted RUP replay |
 | Combined Theories | Lazy DPLL(T) + Nelson-Oppen | dpll-t + atoms/axioms | Atom-bound theory lemma + RUP verification |
-| Algebraic Rewriting | Conditional proof/simp & proof/calc | rewrite / rewrite-eq / calc | Exact path/substitution + chain continuity replay |
 | Unbounded Safety | proof/invariant + k-induction + IC3/PDR | inductive-invariant / k-induction | Claim-bound initiation, per-action consecution, safety, actionProperty |
 | Temporal & Refinement | Generalized Büchi LTL, ranking variant, symbolic refines | liveness / ltl / symbolic-liveness / refinement / trace | Independent SCC fair-cycle, simulation, or SMT replay |

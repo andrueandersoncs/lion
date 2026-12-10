@@ -15,7 +15,6 @@ import { decodeWire, encodeWire, stringifyWire } from "@/evaluation/wire";
 import {
   copyOf,
   type ExcisionRecord,
-  ensureSpinesHydrated,
   exciseDatabase,
   LogicDatabase,
   listenDatabase,
@@ -775,10 +774,7 @@ export class JournaledDatabase extends JournalView {
         Effect.gen({ self: this }, function* () {
           yield* this.ensureClean();
           const pendingIdempotency = new Map<string, IdempotencyRecord>();
-          const rollbackSnapshot =
-            this._database.spines.size === 0
-              ? copyOf(this._database, [], "clone")
-              : undefined;
+          const rollbackSnapshot = copyOf(this._database, [], "clone");
           const { entry, exit, txReports } = yield* this.executeTx(
             program,
             options,
@@ -1036,15 +1032,9 @@ export class JournaledDatabase extends JournalView {
           const pendingEntries: JournalEntry[] = [];
           const pendingIdempotency = new Map<string, IdempotencyRecord>();
           let nextRev = this._revision;
-          const batchRollbackSnapshot =
-            this._database.spines.size === 0
-              ? copyOf(this._database, [], "clone")
-              : undefined;
+          const batchRollbackSnapshot = copyOf(this._database, [], "clone");
           for (const item of items) {
-            const itemRollbackSnapshot =
-              this._database.spines.size === 0
-                ? copyOf(this._database, [], "clone")
-                : undefined;
+            const itemRollbackSnapshot = copyOf(this._database, [], "clone");
             const res = yield* this.executeTx(
               item.program,
               item.options ?? {},
@@ -1175,7 +1165,7 @@ export class JournaledDatabase extends JournalView {
   ): Effect.Effect<Branch, EvaluationError> {
     return this.commitMutex.withPermit(
       Effect.gen({ self: this }, function* () {
-        yield* ensureSpinesHydrated(this._database);
+        yield* Effect.void;
         const baseRevision = this._revision;
         const forkedDb = copyOf(this._database, [], "clone");
         const cowStore = new ForkedJournalStore(

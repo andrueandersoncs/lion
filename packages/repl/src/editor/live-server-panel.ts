@@ -28,13 +28,6 @@ const buildConnectTab = (liveServer: LiveServerStateSnapshot): UiNode => {
       value: liveServer.config.baseUrl,
     }),
     ui("input", {
-      id: "ls-tenant",
-      label: "Tenant ID (optional)",
-      onChange: { field: "tenantId", type: "server-config" },
-      placeholder: "default",
-      value: liveServer.config.tenantId,
-    }),
-    ui("input", {
       id: "ls-token",
       label: "Auth Token (tab memory only)",
       onChange: { field: "authToken", type: "server-config" },

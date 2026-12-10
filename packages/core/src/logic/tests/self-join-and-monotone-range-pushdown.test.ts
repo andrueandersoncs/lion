@@ -12,8 +12,6 @@ import { Arbitrary, Effect, Exit, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
 import { compileRule } from "@/logic/compile";
 import { LogicDatabase } from "@/logic/database";
-import { MemoryBlockStore } from "@/logic/prolly";
-import { spillRelation } from "@/logic/spine";
 import { stdlib } from "@/modules";
 
 const groupValArb = Arbitrary.schema(
@@ -36,10 +34,6 @@ const thresholdArb = Arbitrary.schema(
 
 const custIdxArb = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 4 }))
-);
-
-const spineBoundArb = Arbitrary.schema(
-  Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 180 }))
 );
 
 describe("SelfJoinAggregate optimizer pass", () => {
@@ -429,133 +423,6 @@ describe("MonotonePreimage inversion and bound-key SortedColumnIndex seeks", () 
         )) as readonly number[];
         expect([...divRes].sort((x, y) => x - y)).toEqual([1, 2, 3]);
       })
-  );
-});
-
-describe("Dynamic join-filter min/max LsmSpine zone-map pushdown and EmptyResultPullup", () => {
-  it.effect.prop(
-    "matches in-memory Datalog for direct/monotone range pushdown, wide (>256) dynamic join-filter min/max pushdown, and zero-read EmptyResultPullup without hydrating spines",
-    {
-      b1: spineBoundArb,
-      b2: spineBoundArb,
-    },
-    ({ b1, b2 }) =>
-      Effect.gen(function* () {
-        const lo = Math.min(b1, b2);
-        const hi = Math.max(b1, b2);
-
-        const memDb = new LogicDatabase();
-        const spilledDb = new LogicDatabase();
-
-        // 400 spilled rows across many small flushed runs with monotonic keys
-        const bigFacts: unknown[] = [];
-        for (let i = 1; i <= 400; i += 1) {
-          bigFacts.push(["big_ord", i, i * 5]);
-        }
-        // Wide seed (>256 keys, exceeding MAX_PUSHDOWN_PROBES=256!) in [lo, lo + 279]
-        const wideSeedFacts: unknown[] = [];
-        for (let k = lo; k < lo + 280; k += 1) {
-          wideSeedFacts.push(["wide_seed", k]);
-        }
-
-        const setup = [
-          "begin",
-          ["relation", "big_ord", ["id", "amt"]],
-          ["relation", "wide_seed", ["id"]],
-          ["fact", ...bigFacts, ...wideSeedFacts],
-        ];
-        yield* run(setup, stdlib, { database: memDb });
-        yield* run(setup, stdlib, { database: spilledDb });
-
-        const backing = new MemoryBlockStore();
-        const spine = yield* spillRelation(spilledDb, "big_ord", backing, {
-          compactionThreshold: 100,
-          memtableLimit: 25,
-        });
-        expect(spilledDb.hydratedSpines.size).toBe(0);
-        expect(spine.columnZoneBounds(0)).toEqual({ max: 400, min: 1 });
-        expect(spine.columnZoneBounds(1)).toEqual({ max: 2000, min: 5 });
-
-        const queries: unknown[] = [
-          // 1. Direct numeric range predicate pushdown into LsmSpine.rangeLookup
-          [
-            "find",
-            "?id",
-            [
-              "and",
-              ["big_ord", "?id", "?amt"],
-              ["number/greaterThanOrEqualTo", "?id", lo],
-              ["number/lessThanOrEqualTo", "?id", hi],
-            ],
-          ],
-          // 2. Monotone-wrapped range pushdown (2 * ?amt + 10 >= 2 * (lo * 5) + 10)
-          [
-            "find",
-            "?id",
-            [
-              "and",
-              ["big_ord", "?id", "?amt"],
-              [
-                "number/greaterThanOrEqualTo",
-                ["number/add", ["number/multiply", "?amt", 2], 10],
-                lo * 10 + 10,
-              ],
-              ["number/lessThanOrEqualTo", "?amt", hi * 5],
-            ],
-          ],
-          // 3. Dynamic join-filter min/max pushdown when seed exceeds MAX_PUSHDOWN_PROBES (280 > 256)
-          [
-            "find",
-            "?amt",
-            ["and", ["wide_seed", "?id"], ["big_ord", "?id", "?amt"]],
-          ],
-        ];
-
-        for (const q of queries) {
-          const expected = yield* run(q, stdlib, { database: memDb });
-          const actual = yield* run(q, stdlib, { database: spilledDb });
-          expect(actual).toEqual(expected);
-        }
-
-        // 4. EmptyResultPullup: contradictory range AND zone-map disjoint range do ZERO extra block reads!
-        const readsBeforeEmpty =
-          spine.stats().cache.misses + spine.stats().cache.hits;
-        const emptyContradictory = yield* run(
-          [
-            "find",
-            "?id",
-            [
-              "and",
-              ["big_ord", "?id", "?amt"],
-              ["number/greaterThan", "?id", hi + 5],
-              ["number/lessThan", "?id", lo],
-            ],
-          ],
-          stdlib,
-          { database: spilledDb }
-        );
-        const emptyDisjointZone = yield* run(
-          [
-            "find",
-            "?id",
-            [
-              "and",
-              ["big_ord", "?id", "?amt"],
-              ["number/greaterThan", "?amt", 99_999],
-            ],
-          ],
-          stdlib,
-          { database: spilledDb }
-        );
-        const readsAfterEmpty =
-          spine.stats().cache.misses + spine.stats().cache.hits;
-
-        expect(emptyContradictory).toEqual([]);
-        expect(emptyDisjointZone).toEqual([]);
-        expect(readsAfterEmpty).toBe(readsBeforeEmpty);
-        expect(spilledDb.hydratedSpines.size).toBe(0);
-      }),
-    { arbitrary: { runs: 10 } }
   );
 });
 

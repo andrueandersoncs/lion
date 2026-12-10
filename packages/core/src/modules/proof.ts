@@ -5,9 +5,7 @@
 import { Effect, Schema } from "effect";
 import { expects, expectsText, logicError, takes } from "@/errors/evaluation";
 import { answer, isWriting } from "@/evaluation/asking";
-import { proveBisimulation } from "@/logic/bisim";
 import { proveBoundedModelCheck, proveInductiveInvariant } from "@/logic/bmc";
-import { runCalcProof } from "@/logic/calc";
 import type { LogicDatabase } from "@/logic/database";
 import {
   extractExplanationAssumptions,
@@ -16,12 +14,10 @@ import {
   verifyProof,
 } from "@/logic/proof";
 import { solveSat } from "@/logic/sat";
-import { runSimplifier } from "@/logic/simp";
 import { solveSmt } from "@/logic/smt";
 import { proveLiveness, proveRefinement } from "@/logic/temporal";
 import { isGoal, LogicForm, logicFunction } from "@/logic/terms";
 import { validateTrace } from "@/logic/trace";
-import { proveTransport } from "@/logic/transport";
 import { proveLaws, verifyFunction } from "@/logic/verify";
 import { over } from "@/modules/lib/shared";
 import { LionDatabaseService } from "@/services/database";
@@ -134,18 +130,14 @@ export const module = {
     "relation schemas"
   ),
   liveness: withDb(proveLiveness, specOf("a liveness")),
-  bisim: withDb(proveBisimulation, specOf("a bisimulation")),
   refines: withDb(proveRefinement, specOf("a refinement")),
   invariant: withDb(proveInductiveInvariant, specOf("an inductive invariant")),
   bmc: withDb(proveBoundedModelCheck, specOf("BMC spec")),
-  simp: takes(1, runSimplifier, specOf("a rewrite")),
   sat: takes(1, solveSat, "formula or clauses"),
   smt: takes(1, solveSmt, "formula or options"),
-  calc: takes(1, runCalcProof, specOf("a calc proof")),
   trace: takes(1, validateTrace, specOf("a trace validation")),
   facts: over([ExplanationRecord], extractExplanationFacts),
   assumptions: over([ExplanationRecord], extractExplanationAssumptions),
-  transport: withDb(proveTransport, specOf("a proof transport")),
   laws: withDb(proveLaws, specOf("an algebraic law")),
   verify: withDb(verifyFunction, specOf("a graduated verification")),
 };

@@ -1,5 +1,5 @@
 /**
- * Typed HTTP and SSE client SDK interfaces, method options, and wire result types extracted from packages/cli/src/client.ts.
+ * Typed HTTP and SSE client SDK interfaces, method options, and wire result types for `@lionlang/cli`.
  */
 
 import type { ProgramSchemaMode } from "@lionlang/core/logic/json-schema";
@@ -10,8 +10,6 @@ import type {
   OntologySearchHit,
 } from "@lionlang/core/logic/ontology";
 import type { ProllyRoot } from "@lionlang/core/logic/prolly";
-import type { QuorumStatus } from "@lionlang/core/logic/quorum";
-import type { OssieBundle } from "./ossie";
 
 export interface LionClientOptions {
   readonly authToken?: string;
@@ -19,7 +17,6 @@ export interface LionClientOptions {
   readonly fetchFn?: FetchLike;
   /** Default max retries for `commitWithRetry` on 409 ConflictError (default 8). */
   readonly maxOccRetries?: number;
-  readonly tenantId?: string;
 }
 
 export interface LionCommitResult {
@@ -151,28 +148,6 @@ export interface LionJoinPathResult {
   readonly to: string;
 }
 
-export interface LionExportOssieOptions {
-  readonly branch?: string;
-  readonly includeInferred?: boolean;
-  readonly modelName?: string;
-}
-
-export interface LionExportOssieResult {
-  readonly files: OssieBundle;
-  readonly format: "ossie";
-  readonly revision: number;
-}
-
-export interface LionListThreadsFilter {
-  readonly actor?: string;
-  readonly instance?: string;
-}
-
-export interface LionMergeThreadOptions {
-  readonly idempotencyKey?: string;
-  readonly requireBaseRevision?: boolean;
-}
-
 export interface LionWatchOptions {
   readonly branch?: string;
   readonly signal?: AbortSignal;
@@ -182,27 +157,3 @@ export type FetchLike = (
   input: Parameters<typeof fetch>[0],
   init?: Parameters<typeof fetch>[1]
 ) => Promise<Response>;
-
-export type LionQuorumStatus =
-  | { readonly enabled: false }
-  | (QuorumStatus & { readonly enabled: true });
-
-export type LionAllocateThreadOptions =
-  | {
-      readonly actor?: string;
-      readonly instance: string;
-      readonly name?: string;
-    }
-  | {
-      readonly forkState?: boolean;
-      readonly name?: string;
-      readonly parentThreadId: string;
-    };
-
-export type LionImportOssieInput =
-  | Partial<OssieBundle>
-  | {
-      readonly mappingYaml?: string;
-      readonly ontologyYaml?: string;
-      readonly semanticModelYaml: string;
-    };

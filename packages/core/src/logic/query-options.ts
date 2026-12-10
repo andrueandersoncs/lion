@@ -57,7 +57,6 @@ export const FORM_OPTIONS = {
       "merge",
       "backfill",
       "description",
-      "fulltext",
       "synonyms",
       "certified",
       "history",
@@ -342,7 +341,6 @@ const parseRelationMetadata = (
   {
     certified?: boolean;
     description?: string;
-    fulltext?: readonly string[];
     history?: boolean;
     references?: Readonly<Record<string, readonly [string, string]>>;
     synonyms?: readonly string[];
@@ -351,14 +349,12 @@ const parseRelationMetadata = (
 > => {
   const certified = raw.certified;
   const description = raw.description;
-  const fulltext = raw.fulltext;
   const history = raw.history;
   const references = raw.references;
   const synonyms = raw.synonyms;
   const out: {
     certified?: boolean;
     description?: string;
-    fulltext?: readonly string[];
     history?: boolean;
     references?: Readonly<Record<string, readonly [string, string]>>;
     synonyms?: readonly string[];
@@ -377,13 +373,6 @@ const parseRelationMetadata = (
       return fail(err);
     }
     out.synonyms = synonyms as readonly string[];
-  }
-  if (fulltext !== undefined) {
-    const err = validateStringListOption(name, "fulltext option", fulltext);
-    if (err !== undefined) {
-      return fail(err);
-    }
-    out.fulltext = fulltext as readonly string[];
   }
   if (certified !== undefined) {
     if (typeof certified !== "boolean") {

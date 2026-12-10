@@ -7,14 +7,9 @@ export default defineConfig([
       alwaysBundle: [/^@lionlang\/core(?:\/|$)/],
     },
     dts: {
-      entry: ["src/client.ts", "src/vector-ann.ts", "src/vector-ann-kernel.ts"],
+      entry: ["src/client.ts"],
     },
-    entry: [
-      "src/bin.ts",
-      "src/client.ts",
-      "src/vector-ann.ts",
-      "src/vector-ann-kernel.ts",
-    ],
+    entry: ["src/bin.ts", "src/client.ts"],
     exports: false,
   },
   {
@@ -22,7 +17,6 @@ export default defineConfig([
     deps: {
       neverBundle: [
         /^@lionlang\/core(?:\/|$)/,
-        /^@lionlang\/rex(?:\/|$)/,
         /^@lionlang\/typesafe-ai(?:\/|$)/,
       ],
     },

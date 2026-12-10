@@ -66,7 +66,7 @@ export const CLI_SUBCOMMAND_REGISTRY = [
         }
 
         const liveAtoms = collectCliDocsParityAtoms(REPOSITORY);
-        expect(liveAtoms.length).toBeGreaterThanOrEqual(23);
+        expect(liveAtoms.length).toBeGreaterThanOrEqual(10);
         for (const atom of liveAtoms) {
           const tuple = atom as readonly unknown[];
           expect(tuple[0]).toBe("cli_subcommand_doc");

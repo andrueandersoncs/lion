@@ -13,15 +13,12 @@ import {
   LionClient,
   LionClientError,
   type LionProllyDiffResult,
-  type LionQuorumStatus,
   type LionWatchEvent,
 } from "../../../cli/src/client.ts";
-import type { OssieBundle } from "../../../cli/src/ossie.ts";
 
 export interface LiveServerConfig {
   readonly authToken: string;
   readonly baseUrl: string;
-  readonly tenantId: string;
 }
 
 export interface LiveRelationSummary {
@@ -52,7 +49,6 @@ export interface LiveServerSnapshot {
   readonly invariants: number;
   readonly merkle: ProllyRoot & { readonly revision: number };
   readonly mode: string;
-  readonly quorum: LionQuorumStatus;
   readonly relations: readonly LiveRelationSummary[];
   readonly revision: number;
   readonly rules: number;
@@ -131,22 +127,12 @@ export interface LiveServerController extends LiveServerStateSnapshot {
   readonly disconnect: () => void;
   readonly dispose: () => void;
   readonly evalOnServer: (sourceText: string) => Promise<LiveExecutionResult>;
-  readonly exportOssieOnServer: () => Promise<OssieBundle>;
   readonly fetchSchemaOnServer: (mode: ProgramSchemaMode) => Promise<string>;
   readonly findJoinPathOnServer: (
     from: string,
     to: string
   ) => Promise<LiveJoinPathResult>;
   readonly getState: () => LiveServerStateSnapshot;
-  readonly importOssieOnServer: (
-    bundle:
-      | Partial<OssieBundle>
-      | {
-          readonly mappingYaml?: string;
-          readonly ontologyYaml?: string;
-          readonly semanticModelYaml: string;
-        }
-  ) => Promise<void>;
   readonly refresh: (targetBranch?: string) => Promise<void>;
   readonly searchOntologyOnServer: (
     query: string
@@ -182,8 +168,6 @@ export const ONTOLOGY_DEMO_SOURCE = `${JSON.stringify(["begin", ["relation", "su
 
 const STORAGE_URL_KEY = "lion.liveServer.baseUrl";
 
-const STORAGE_TENANT_KEY = "lion.liveServer.tenantId";
-
 const MAX_WATCH_EVENTS = 50;
 
 export const parseLionJson = (sourceText: string): unknown => {
@@ -218,12 +202,10 @@ export const createLiveServerClient = (
 ): LionClient => {
   const baseUrl = config.baseUrl.trim() || DEFAULT_SERVER_URL;
   const authToken = config.authToken.trim();
-  const tenantId = config.tenantId.trim();
   return new LionClient({
     ...(authToken === "" ? {} : { authToken }),
     baseUrl,
     ...(fetchFn === undefined ? {} : { fetchFn }),
-    ...(tenantId === "" ? {} : { tenantId }),
   });
 };
 
@@ -236,12 +218,10 @@ export const fetchServerSnapshot = async (
     client.inspect(targetBranch),
     client.calm(targetBranch),
     client.merkle(targetBranch),
-    client.quorumStatus().catch((): LionQuorumStatus => ({ enabled: false })),
   ]);
   const inspect = __d0[0];
   const calm = __d0[1];
   const merkle = __d0[2];
-  const quorum = __d0[3];
   const rawBranches = Array.isArray(inspect.branches)
     ? (inspect.branches as unknown[]).filter(
         (b): b is string => typeof b === "string"
@@ -266,7 +246,6 @@ export const fetchServerSnapshot = async (
     invariants: Number(inspect.invariants ?? 0),
     merkle,
     mode: typeof inspect.mode === "string" ? inspect.mode : "writer",
-    quorum,
     relations,
     revision: Number(inspect.revision ?? merkle.revision ?? 0),
     rules: Number(inspect.rules ?? 0),
@@ -277,17 +256,16 @@ export const fetchServerSnapshot = async (
 
 const readStoredConfig = (): LiveServerConfig => {
   if (typeof window === "undefined") {
-    return { authToken: "", baseUrl: DEFAULT_SERVER_URL, tenantId: "" };
+    return { authToken: "", baseUrl: DEFAULT_SERVER_URL };
   }
   try {
     return {
       authToken: "",
       baseUrl:
         window.localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_SERVER_URL,
-      tenantId: window.localStorage.getItem(STORAGE_TENANT_KEY) || "",
     };
-  } catch (_err) {
-    return { authToken: "", baseUrl: DEFAULT_SERVER_URL, tenantId: "" };
+  } catch {
+    return { authToken: "", baseUrl: DEFAULT_SERVER_URL };
   }
 };
 
@@ -331,7 +309,6 @@ export const createLiveServerController = (): LiveServerController => {
     if (typeof window !== "undefined") {
       try {
         window.localStorage.setItem(STORAGE_URL_KEY, config.baseUrl);
-        window.localStorage.setItem(STORAGE_TENANT_KEY, config.tenantId);
       } catch (_err) {}
     }
     return notify();
@@ -533,29 +510,6 @@ export const createLiveServerController = (): LiveServerController => {
       joinPathResult = res;
       return res;
     });
-  const exportOssieOnServer = () =>
-    withBusy(async () => {
-      const targetBranch = branch === "main" ? undefined : branch;
-      const res = await getClient().exportOssie(
-        targetBranch ? { branch: targetBranch } : {}
-      );
-      return res.files;
-    });
-  const importOssieOnServer = (
-    bundle:
-      | Partial<OssieBundle>
-      | {
-          readonly mappingYaml?: string;
-          readonly ontologyYaml?: string;
-          readonly semanticModelYaml: string;
-        }
-  ) =>
-    withBusy(async () => {
-      const client = getClient();
-      const targetBranch = branch === "main" ? undefined : branch;
-      await client.importOssie(bundle, targetBranch);
-      snapshot = await fetchServerSnapshot(client, branch);
-    });
   const runWatchLoop = async (
     client: LionClient,
     parsedQuery: unknown,
@@ -674,11 +628,9 @@ export const createLiveServerController = (): LiveServerController => {
       return error;
     },
     evalOnServer,
-    exportOssieOnServer,
     fetchSchemaOnServer,
     findJoinPathOnServer,
     getState,
-    importOssieOnServer,
     get joinPathResult() {
       return joinPathResult;
     },

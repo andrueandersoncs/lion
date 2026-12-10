@@ -13,9 +13,7 @@ export interface OntologyTabUiState {
   readonly answerQuestion: string;
   readonly joinFrom: string;
   readonly joinTo: string;
-  readonly ossieImportYaml: string;
   readonly searchQuery: string;
-  readonly showOssieImport: boolean;
 }
 
 export const buildOntologyTabUi = (
@@ -197,47 +195,6 @@ export const buildOntologyTabUi = (
         )
       : null,
   ];
-  const ossieChildren: (UiNode | null)[] = [
-    ui(
-      "row",
-      { gap: "sm", id: "ont-ossie-actions" },
-      ui("button", {
-        action: { type: "ontology-export-ossie" },
-        disabled: liveServer.busy,
-        id: "ont-export-ossie",
-        label: "Export OSSIE YAML",
-      }),
-      ui("button", {
-        action: { type: "ontology-toggle-import" },
-        id: "ont-toggle-import",
-        label: uiState.showOssieImport
-          ? "Hide OSSIE Import"
-          : "Import OSSIE YAML",
-        variant: "ghost",
-      })
-    ),
-    uiState.showOssieImport
-      ? ui(
-          "stack",
-          { gap: "sm", id: "ont-ossie-import-box" },
-          ui("textarea", {
-            id: "ont-ossie-yaml",
-            label: "OSSIE YAML / Bundle",
-            onChange: { field: "ossieImportYaml", type: "ontology-field" },
-            placeholder: "Paste OSSIE YAML...",
-            rows: 5,
-            value: uiState.ossieImportYaml,
-          }),
-          ui("button", {
-            action: { type: "ontology-import-ossie" },
-            disabled: liveServer.busy || uiState.ossieImportYaml.trim() === "",
-            id: "ont-import-ossie-submit",
-            label: "Commit OSSIE Bundle",
-            variant: "primary",
-          })
-        )
-      : null,
-  ];
   return ui(
     "stack",
     { gap: "md", id: "ontology-tab-root" },
@@ -263,11 +220,6 @@ export const buildOntologyTabUi = (
       "section",
       { id: "ont-search-sec", title: "Semantic Search & Answerability" },
       ...searchChildren
-    ),
-    ui(
-      "section",
-      { id: "ont-ossie-sec", title: "OSSIE Interchange" },
-      ...ossieChildren
     )
   );
 };

@@ -129,50 +129,6 @@
                     },
                     {
                       "cells": [
-                        "`DEFAULT_MAX_CONCURRENT_REQUESTS`",
-                        "`16`",
-                        "Concurrent execution permits in `FairSemaphore` before requests enter per-tenant deficit-round-robin queues."
-                      ],
-                      "data": {
-                        "guaranteeLimit": "DEFAULT_MAX_CONCURRENT_REQUESTS",
-                        "guaranteeValue": "16"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`DEFAULT_MAX_QUEUE_DEPTH`",
-                        "`64`",
-                        "Total queued requests across all tenants; when full, the newest waiter in the longest tenant queue is shed with `429 overloaded`."
-                      ],
-                      "data": {
-                        "guaranteeLimit": "DEFAULT_MAX_QUEUE_DEPTH",
-                        "guaranteeValue": "64"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`DEFAULT_MAX_TENANT_QUEUE_DEPTH`",
-                        "`16`",
-                        "Maximum queued waiters for any single tenant before rejecting immediately with `429 overloaded`."
-                      ],
-                      "data": {
-                        "guaranteeLimit": "DEFAULT_MAX_TENANT_QUEUE_DEPTH",
-                        "guaranteeValue": "16"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`DEFAULT_QUEUE_TIMEOUT_MS`",
-                        "`10000` (10 s)",
-                        "Maximum time a request waits in the admission queue before returning `429 overloaded` with `Retry-After`."
-                      ],
-                      "data": {
-                        "guaranteeLimit": "DEFAULT_QUEUE_TIMEOUT_MS",
-                        "guaranteeValue": "10000"
-                      }
-                    },
-                    {
-                      "cells": [
                         "`DEFAULT_RETRY_AFTER_MS`",
                         "`1000` (1 s)",
                         "Default retry backoff emitted in `retry_after_ms` and the HTTP `Retry-After` header on retryable errors."
@@ -477,113 +433,12 @@
                 "quote",
                 {
                   "items": [
-                    "**Multi-region S3 / R2 WAN tail latency**: object-store persistence is verified against local filesystem, SQLite, and in-memory/mock S3 stores, not measured across cross-region cloud object stores under live packet loss.",
-                    "**Multi-million-document disk-backed BM25 latency**: `db/search` builds an in-memory block-max WAND inverted index over the target relation's facts; persistent disk-segmented posting lists for multi-million-row corpora are not yet implemented or benchmarked.",
-                    "**Byzantine fault tolerance**: quorum consensus and single-writer fencing assume crash-stop (non-Byzantine) participants with authenticated transport."
+                    "**Local persistence durability**: object-store persistence is verified against local filesystem, SQLite, and in-memory object stores."
                   ]
                 }
               ]
             ]
           ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "guarantees",
-      3,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Lexical BM25 and fuzzy search via db/search",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "doc",
-              [
-                "id",
-                "body"
-              ],
-              {
-                "key": [
-                  "id"
-                ]
-              }
-            ],
-            [
-              "fact",
-              [
-                "doc",
-                "d1",
-                "breach of contract notice"
-              ],
-              [
-                "doc",
-                "d2",
-                "receive the settlement notice"
-              ],
-              [
-                "doc",
-                "d3",
-                "antitrust merger filing"
-              ]
-            ],
-            {
-              "bm25": [
-                "array/map",
-                [
-                  "db/search",
-                  "doc",
-                  "body",
-                  "breach notice",
-                  {
-                    "limit": 2
-                  }
-                ],
-                [
-                  "lambda",
-                  [
-                    "h"
-                  ],
-                  [
-                    "object/get",
-                    "h",
-                    "id"
-                  ]
-                ]
-              ],
-              "fuzzy": [
-                "array/map",
-                [
-                  "db/search",
-                  "doc",
-                  "body",
-                  "recieve",
-                  {
-                    "fuzziness": 1,
-                    "limit": 2
-                  }
-                ],
-                [
-                  "lambda",
-                  [
-                    "h"
-                  ],
-                  [
-                    "object/get",
-                    "h",
-                    "id"
-                  ]
-                ]
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"doc\", [\"id\", \"body\"], {\"key\": [\"id\"]}],\n  [\"fact\",\n    [\"doc\", \"d1\", \"breach of contract notice\"],\n    [\"doc\", \"d2\", \"receive the settlement notice\"],\n    [\"doc\", \"d3\", \"antitrust merger filing\"]],\n  {\"bm25\": [\"array/map\", [\"db/search\", \"doc\", \"body\", \"breach notice\", {\"limit\": 2}], [\"lambda\", [\"h\"], [\"object/get\", \"h\", \"id\"]]],\n   \"fuzzy\": [\"array/map\", [\"db/search\", \"doc\", \"body\", \"recieve\", {\"fuzziness\": 1, \"limit\": 2}], [\"lambda\", [\"h\"], [\"object/get\", \"h\", \"id\"]]]}]"
         }
       ]
     ]

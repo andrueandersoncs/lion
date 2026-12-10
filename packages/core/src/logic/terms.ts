@@ -48,8 +48,6 @@ export interface RelationMetadata {
   readonly certified?: boolean;
   /** Human-readable business meaning of this relation. */
   readonly description?: string;
-  /** Opt-in column names indexed for `db/search` full-text retrieval. */
-  readonly fulltext?: readonly string[];
   /** When false, omits this relation's facts from the in-memory `txLog` history. Defaults to true. */
   readonly history?: boolean;
   /** Declared foreign keys mapping column name -> [targetRelation, targetColumn]. */
@@ -1123,10 +1121,6 @@ export const mentioned = (term: unknown): readonly RelationInfo[] => {
 /** Canonical [logic] message for CALM coordination requirements. */
 export const calmCoordinationMsg = (subject: string, detail: string): string =>
   `CALM coordination required (${subject}): ${detail}.`;
-
-/** Canonical [logic] message for quorum consensus failures. */
-export const quorumConsensusMsg = (subject: string, detail: string): string =>
-  `Quorum consensus error (${subject}): ${detail}.`;
 
 /** Canonical [logic] warning when a query clause introduces a Cartesian product. */
 export const cartesianProductWarningMsg = (clauseText: string): string =>

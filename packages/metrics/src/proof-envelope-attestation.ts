@@ -2,9 +2,8 @@
  * Signed Ed25519 ProofEnvelope and lion check-certificate attestation helpers using ephemeral or env-provided keys (zero committed private keys) for release, policy, and quality runs.
  */
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkCertificateFile } from "@lionlang/cli/runtime";
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import {
   canonicalSortedJson,
@@ -246,7 +245,10 @@ export const writeAndCheckAttestationBundle = (
     `${JSON.stringify(bundle.envelope, null, 2)}\n`,
     "utf8"
   );
-  const checkCertificate = checkCertificateFile(certificatePath, artifactPath);
+  const checkCertificate = verifyReleaseCertificate(
+    JSON.parse(readFileSync(certificatePath, "utf8")),
+    readFileSync(artifactPath, "utf8")
+  );
   return {
     artifactPath,
     certificatePath,

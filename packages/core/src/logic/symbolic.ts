@@ -19,7 +19,6 @@ import {
   refuteCases,
 } from "@/logic/certificate";
 import { fits, inclusionNoValueMsg } from "@/logic/fit";
-import { isApproximateSketchOp } from "@/logic/hyperloglog-kernel";
 import {
   type NumberSym,
   numberSym,
@@ -432,10 +431,7 @@ export const withDefinitions = (
   return added.length === 0 ? constraints : [...added, ...constraints];
 };
 
-const refused = (what: string) =>
-  Effect.fail(
-    refusedError(isApproximateSketchOp(what) ? `approximate ${what}` : what)
-  );
+const refused = (what: string) => Effect.fail(refusedError(what));
 
 const refuse = (what: string): never => {
   throw refusedError(what);
@@ -1665,17 +1661,12 @@ const applyLambda = (
     inline(fn, info, args, ctx, depth, ctx.guard ?? TRUE)
   );
 
-/** Runs a concrete function call unless it is an opt-in approximate sketch operation excluded from exact symbolic proofs. */
-const applyConcreteOrRefuse = (fn: unknown, args: readonly Sym[]): Result => {
-  const name = nameOf(fn);
-  if (name !== undefined && isApproximateSketchOp(name)) {
-    return refused(name);
-  }
-  return Effect.map(
+/** Runs a concrete function call. */
+const applyConcreteOrRefuse = (fn: unknown, args: readonly Sym[]): Result =>
+  Effect.map(
     call(fn, ...args.map(plainOf)) as Effect.Effect<unknown, Error>,
     (value) => one(fromValue(value))
   );
-};
 
 /** Applies a function to symbolic values: a library function by what it does to them, a lambda by its body, and any function to values that hold no unknown by calling it. */
 const applyFunction = (

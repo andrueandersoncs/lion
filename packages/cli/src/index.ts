@@ -27,13 +27,6 @@ import {
   formatDiffCliOutput,
   loadGitBaseText,
 } from "./arch-commands.ts";
-import {
-  astCommand,
-  docCommand,
-  holesCommand,
-  skillCommand,
-  verifyCommand,
-} from "./ast-commands.ts";
 import { diffDatabases, inspectDatabase } from "./db-diff-ops.ts";
 import {
   formatCliOutput,
@@ -44,7 +37,7 @@ import {
   buildExecutionLimits,
   validateExecutionLimits,
 } from "./execution-limits-kernel.ts";
-import { memoryCommand } from "./memory-commands.ts";
+import { holesCommand } from "./holes-command.ts";
 import {
   createMonotonicProgressTracker,
   isQueryStatsEnvelope,
@@ -55,7 +48,6 @@ import {
   contractDiffCommand,
   ingestCommand,
   mcpCommand,
-  ossieCommand,
   schemaCommand,
   serveCommand,
 } from "./runtime-commands.ts";
@@ -69,12 +61,7 @@ import {
   summarizeRecords,
   summarizeTextFile,
 } from "./summarize.ts";
-import {
-  launchBuiltRepl,
-  rexCommandFlags,
-  runRexSubcommand,
-  uiCommand,
-} from "./ui-commands.ts";
+import { launchBuiltRepl, uiCommand } from "./ui-commands.ts";
 
 export const VERSION: string = cliPackageJson.version;
 
@@ -270,23 +257,9 @@ const replCommand = Command.make(
   "repl",
   {
     host,
-    open: Flag.Boolean("open").pipe(
-      Flag.withDescription("Open URL via rex-open / rex open"),
-      Flag.withDefault(false)
-    ),
     port,
-    rex: Flag.Boolean("rex").pipe(
-      Flag.withDescription("Start local Rex infinite-canvas bridge"),
-      Flag.withDefault(false)
-    ),
   },
-  (__p0) => {
-    const host = __p0.host;
-    const open = __p0.open;
-    const port = __p0.port;
-    const rex = __p0.rex;
-    return launchBuiltRepl({ host, open, port, replDirUrl: replDir, rex });
-  }
+  ({ host, port }) => launchBuiltRepl({ host, port, replDirUrl: replDir })
 ).pipe(Command.withDescription("Serve the Lion graph editor"));
 
 const workerScript = new URL("../dist/worker.js", import.meta.url);
@@ -338,12 +311,6 @@ const artifactCommand = buildArtifactCommand({
 const anchorCommand = buildAnchorCommand();
 
 const fmtCommand = buildFmtCommand();
-
-const rexCommand = Command.make("rex", rexCommandFlags, runRexSubcommand).pipe(
-  Command.withDescription(
-    "Integrate Lion with Superlogical Rex (status, setup, remove, lua, bridge)"
-  )
-);
 
 const splitBinding = (flag: string, spec: string) => {
   const eq = spec.indexOf("=");
@@ -1054,16 +1021,9 @@ export const CLI_SUBCOMMAND_REGISTRY = [
   { command: fmtCommand, name: "fmt" },
   { command: checkCommand, name: "check" },
   { command: holesCommand, name: "holes" },
-  { command: astCommand, name: "ast" },
-  { command: verifyCommand, name: "verify" },
-  { command: docCommand, name: "doc" },
-  { command: skillCommand, name: "skill" },
-  { command: rexCommand, name: "rex" },
   { command: schemaCommand, name: "schema" },
-  { command: ossieCommand, name: "ossie" },
   { command: ingestCommand, name: "ingest" },
   { command: contractDiffCommand, name: "contract-diff" },
-  { command: memoryCommand, name: "memory" },
   { command: inspectCommand, name: "inspect" },
   { command: summarizeCommand, name: "summarize" },
   { command: diffCommand, name: "diff" },

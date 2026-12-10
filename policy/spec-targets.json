@@ -1,10 +1,6 @@
 {
   "entries": [
     {
-      "spec": "specs/cli/admission-kernel.lion.json",
-      "target": "packages/cli/src/admission-kernel.ts"
-    },
-    {
       "spec": "specs/cli/arch-diff-kernel.lion.json",
       "target": "packages/cli/src/arch-diff-kernel.ts"
     },
@@ -13,28 +9,12 @@
       "target": "packages/cli/src/arch-kernel.ts"
     },
     {
-      "spec": "specs/cli/citation-ingest-kernel.lion.json",
-      "target": "packages/cli/src/citation-ingest-kernel.ts"
-    },
-    {
       "spec": "specs/cli/client-kernel.lion.json",
       "target": "packages/cli/src/client-kernel.ts"
     },
     {
       "spec": "specs/cli/contract-ingest-kernel.lion.json",
       "target": "packages/cli/src/contract-ingest-kernel.ts"
-    },
-    {
-      "spec": "specs/cli/csv-sniffer-kernel.lion.json",
-      "target": "packages/cli/src/csv-sniffer-kernel.ts"
-    },
-    {
-      "spec": "specs/cli/mcp-scope-kernel.lion.json",
-      "target": "packages/cli/src/mcp-scope-kernel.ts"
-    },
-    {
-      "spec": "specs/cli/ossie-kernel.lion.json",
-      "target": "packages/cli/src/ossie-kernel.ts"
     },
     {
       "spec": "specs/cli/projections-kernel.lion.json",
@@ -47,14 +27,6 @@
     {
       "spec": "specs/cli/storage-kernel.lion.json",
       "target": "packages/cli/src/storage-kernel.ts"
-    },
-    {
-      "spec": "specs/cli/tenants-kernel.lion.json",
-      "target": "packages/cli/src/tenants-kernel.ts"
-    },
-    {
-      "spec": "specs/cli/vector-ann-kernel.lion.json",
-      "target": "packages/cli/src/vector-ann-kernel.ts"
     },
     {
       "spec": "specs/autofix-patch.lion.json",
@@ -89,18 +61,6 @@
       "target": "packages/core/src/logic/aggregate-kernel.ts"
     },
     {
-      "spec": "specs/bisim-kernel.lion.json",
-      "target": "packages/core/src/logic/bisim-kernel.ts"
-    },
-    {
-      "spec": "specs/calc-kernel.lion.json",
-      "target": "packages/core/src/logic/calc-kernel.ts"
-    },
-    {
-      "spec": "specs/calc-ops.lion.json",
-      "target": "packages/core/src/logic/calc-ops.ts"
-    },
-    {
       "spec": "specs/calm-kernel.lion.json",
       "target": "packages/core/src/logic/calm-kernel.ts"
     },
@@ -123,14 +83,6 @@
     {
       "spec": "specs/event-sourcing-kernel.lion.json",
       "target": "packages/core/src/logic/event-sourcing-kernel.ts"
-    },
-    {
-      "spec": "specs/fts-kernel.lion.json",
-      "target": "packages/core/src/logic/fts-kernel.ts"
-    },
-    {
-      "spec": "specs/hyperloglog-kernel.lion.json",
-      "target": "packages/core/src/logic/hyperloglog-kernel.ts"
     },
     {
       "spec": "specs/invariant-cert-kernel.lion.json",
@@ -177,24 +129,12 @@
       "target": "packages/core/src/logic/query-options-kernel.ts"
     },
     {
-      "spec": "specs/quorum-core.lion.json",
-      "target": "packages/core/src/logic/quorum-core.ts"
-    },
-    {
       "spec": "specs/range-index-kernel.lion.json",
       "target": "packages/core/src/logic/range-index-kernel.ts"
     },
     {
       "spec": "specs/sat-kernel.lion.json",
       "target": "packages/core/src/logic/sat-kernel.ts"
-    },
-    {
-      "spec": "specs/search-index-kernel.lion.json",
-      "target": "packages/core/src/logic/search-index-kernel.ts"
-    },
-    {
-      "spec": "specs/simp-kernel.lion.json",
-      "target": "packages/core/src/logic/simp-kernel.ts"
     },
     {
       "spec": "specs/smt-arena-kernel.lion.json",
@@ -209,10 +149,6 @@
       "target": "packages/core/src/logic/sos-kernel.ts"
     },
     {
-      "spec": "specs/spine-kernel.lion.json",
-      "target": "packages/core/src/logic/spine-kernel.ts"
-    },
-    {
       "spec": "specs/temporal-kernel.lion.json",
       "target": "packages/core/src/logic/temporal-kernel.ts"
     },
@@ -223,10 +159,6 @@
     {
       "spec": "specs/trace-kernel.lion.json",
       "target": "packages/core/src/logic/trace-kernel.ts"
-    },
-    {
-      "spec": "specs/transport-kernel.lion.json",
-      "target": "packages/core/src/logic/transport-kernel.ts"
     },
     {
       "spec": "specs/verify-kernel.lion.json",
@@ -462,20 +394,13 @@
     }
   ],
   "targets": [
-    "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/arch-diff-kernel.ts",
     "packages/cli/src/arch-kernel.ts",
-    "packages/cli/src/citation-ingest-kernel.ts",
     "packages/cli/src/client-kernel.ts",
     "packages/cli/src/contract-ingest-kernel.ts",
-    "packages/cli/src/csv-sniffer-kernel.ts",
-    "packages/cli/src/mcp-scope-kernel.ts",
-    "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/projections-kernel.ts",
     "packages/cli/src/repl-server-kernel.ts",
     "packages/cli/src/storage-kernel.ts",
-    "packages/cli/src/tenants-kernel.ts",
-    "packages/cli/src/vector-ann-kernel.ts",
     "packages/core/src/analysis/autofix-patch.ts",
     "packages/core/src/evaluation/contract-elision-kernel.ts",
     "packages/core/src/evaluation/edit-distance-kernel.ts",
@@ -484,17 +409,12 @@
     "packages/core/src/evaluation/sandbox-kernel.ts",
     "packages/core/src/evaluation/wire-kernel.ts",
     "packages/core/src/logic/aggregate-kernel.ts",
-    "packages/core/src/logic/bisim-kernel.ts",
-    "packages/core/src/logic/calc-kernel.ts",
-    "packages/core/src/logic/calc-ops.ts",
     "packages/core/src/logic/calm-kernel.ts",
     "packages/core/src/logic/certificate-kernel.ts",
     "packages/core/src/logic/dpll-t-kernel.ts",
     "packages/core/src/logic/envelope-kernel.ts",
     "packages/core/src/logic/euf-kernel.ts",
     "packages/core/src/logic/event-sourcing-kernel.ts",
-    "packages/core/src/logic/fts-kernel.ts",
-    "packages/core/src/logic/hyperloglog-kernel.ts",
     "packages/core/src/logic/invariant-cert-kernel.ts",
     "packages/core/src/logic/journal-kernel.ts",
     "packages/core/src/logic/ltl-kernel.ts",
@@ -506,19 +426,14 @@
     "packages/core/src/logic/proof-kernel.ts",
     "packages/core/src/logic/pull-kernel.ts",
     "packages/core/src/logic/query-options-kernel.ts",
-    "packages/core/src/logic/quorum-core.ts",
     "packages/core/src/logic/range-index-kernel.ts",
     "packages/core/src/logic/sat-kernel.ts",
-    "packages/core/src/logic/search-index-kernel.ts",
-    "packages/core/src/logic/simp-kernel.ts",
     "packages/core/src/logic/smt-arena-kernel.ts",
     "packages/core/src/logic/smt-theory-kernel.ts",
     "packages/core/src/logic/sos-kernel.ts",
-    "packages/core/src/logic/spine-kernel.ts",
     "packages/core/src/logic/temporal-kernel.ts",
     "packages/core/src/logic/temporal-view-kernel.ts",
     "packages/core/src/logic/trace-kernel.ts",
-    "packages/core/src/logic/transport-kernel.ts",
     "packages/core/src/logic/verify-kernel.ts",
     "packages/core/src/logic/weights-kernel.ts",
     "packages/core/src/modules/graph-kernel.ts",

@@ -59,16 +59,12 @@ describe("cli client-kernel and client-helpers", () => {
       evName: slugArb,
       pathSeg: slugArb,
       status: statusArb,
-      tenant: slugArb,
       token: slugArb,
     },
-    ({ branch, evName, pathSeg, status, tenant, token }) => {
+    ({ branch, evName, pathSeg, status, token }) => {
       const base = stripTrailingSlashes("http://127.0.0.1:8080///");
       expect(base).toBe("http://127.0.0.1:8080");
-      expect(buildClientRouteUrl(base, `/v1/${pathSeg}`, tenant, false)).toBe(
-        `${base}/v1/tenants/${tenant}/v1/${pathSeg}`
-      );
-      expect(buildClientRouteUrl(base, `/v1/${pathSeg}`, tenant, true)).toBe(
+      expect(buildClientRouteUrl(base, `/v1/${pathSeg}`)).toBe(
         `${base}/v1/${pathSeg}`
       );
 

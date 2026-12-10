@@ -11,7 +11,7 @@ import {
   sliceByteRange,
 } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
-import { toLogicError } from "./s3-object-store.ts";
+import { toLogicError } from "./storage-helpers.ts";
 
 export interface SqlStorageDriver {
   readonly execute: (

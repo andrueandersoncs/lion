@@ -2344,7 +2344,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a snapshot leaves the schemas out",
     file: "packages/core/src/logic/snapshot-write.ts",
-    find: ",\n          ...parts.schemas.map((s) => s.form)",
+    find: ",\n        ...parts.schemas.map((s) => s.form)",
     replace: "",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -4808,13 +4808,6 @@ export const MUTATIONS: readonly Mutation[] = [
     tests: ["src/logic/tests/datomic.test.ts"],
   },
   {
-    name: "datomic: LazyProllySpine.lookup skips narrowing prefix to bound key columns",
-    file: "packages/core/src/logic/prolly.ts",
-    find: "  if (prefixVals.length > 0) {",
-    replace: "  if (false) {",
-    tests: ["src/logic/tests/datomic.test.ts"],
-  },
-  {
     name: "datomic: exciseDatabase skips scrubbing matching datoms from txLog",
     file: "packages/core/src/logic/database.ts",
     find: "if (\n          predicate({\n            relation: datom.relation,\n            tuple: datom.tuple,\n            tx: datom.tx,\n          })\n        ) {",
@@ -4833,13 +4826,6 @@ export const MUTATIONS: readonly Mutation[] = [
     file: "packages/core/src/evaluation/special-forms/logic.ts",
     find: "const guards = yield* evaluateExistsGuards(names, part);",
     replace: "const guards: readonly LogicForm[] = [];",
-    tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
-  },
-  {
-    name: "type-theory: transport-kernel accepts non-invariant source kinds in refinement transport",
-    file: "packages/core/src/logic/transport-kernel.ts",
-    find: '(kind === "inductive-invariant") || (kind === "k-induction")',
-    replace: "true",
     tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
   },
   {
@@ -4946,32 +4932,6 @@ export const MUTATIONS: readonly Mutation[] = [
     tests: ["src/logic/tests/durability-failpoints.test.ts"],
   },
   {
-    name: "citation-ingest: passesDecisionFloors ignores useful floor (averaging/relaxing conjunctive gate)",
-    file: "packages/cli/src/citation-ingest-kernel.ts",
-    package: "cli",
-    find: "  (grounded >= minGrounded) && (attribution >= minAttribution) && (selfContained >= minSelfContained) && (atomic >= minAtomic) && (useful >= minUseful) && (distinct >= minDistinct);",
-    replace:
-      "  (grounded >= minGrounded) && (attribution >= minAttribution) && (selfContained >= minSelfContained) && (atomic >= minAtomic) && (distinct >= minDistinct);",
-    tests: ["src/tests/citation-ingest.test.ts"],
-  },
-  {
-    name: "citation-ingest: factStands ignores explicit retraction when witnesses exist",
-    file: "packages/cli/src/citation-ingest-kernel.ts",
-    package: "cli",
-    find: "  !(retracted) && (witnessCount > 0);",
-    replace: "  (witnessCount > 0);",
-    tests: ["src/tests/citation-ingest.test.ts"],
-  },
-  {
-    name: "citation-ingest: needsFactRefresh forces invalidated citations to wait out cooldown",
-    file: "packages/cli/src/citation-ingest-kernel.ts",
-    package: "cli",
-    find: "  !(isManual) && (hasInvalidatedCitation || (hasNewEvidence && (cooldownElapsedMs >= cooldownMs)));",
-    replace:
-      "  !(isManual) && (hasNewEvidence && (cooldownElapsedMs >= cooldownMs));",
-    tests: ["src/tests/citation-ingest.test.ts"],
-  },
-  {
     name: "typesafe-shadow-kernel: meetsGraduationGate ignores minSamples floor",
     file: "packages/typesafe-ai/src/shadow-kernel.ts",
     package: "typesafe-ai",
@@ -4987,73 +4947,6 @@ export const MUTATIONS: readonly Mutation[] = [
     find: "  (auditCount >= minAudits) && (disagreements > maxDisagreements);",
     replace: "  disagreements > maxDisagreements;",
     tests: ["src/tests/shadow-proxy.test.ts"],
-  },
-  {
-    name: "cli-vector-ann-kernel: waveBudgetWithinLimit allows exceeding maxWaves",
-    file: "packages/cli/src/vector-ann-kernel.ts",
-    package: "cli",
-    find: "  (waves >= 0) && (maxWaves >= 1) && (waves <= maxWaves);",
-    replace: "  (waves >= 0) && (maxWaves >= 1);",
-    tests: ["src/tests/vector-ann.test.ts"],
-  },
-  {
-    name: "cli-vector-ann-kernel: rabitqCandidateSurvivesPruning drops exact boundary tie",
-    file: "packages/cli/src/vector-ann-kernel.ts",
-    package: "cli",
-    find: "  estLowerBoundMilli <= kthUpperBoundMilli;",
-    replace: "  estLowerBoundMilli < kthUpperBoundMilli;",
-    tests: ["src/tests/vector-ann.test.ts"],
-  },
-  {
-    name: "cli-vector-ann: scanProbedClusterCodes ignores live LogicDatabase excise() exclusion",
-    file: "packages/cli/src/vector-ann.ts",
-    package: "cli",
-    find: "if (\n        tombstones.has(docId) ||\n        (liveDbIds !== undefined && !liveDbIds.has(docId))\n      ) {",
-    replace: "      if (tombstones.has(docId)) {",
-    tests: ["src/tests/vector-ann.test.ts"],
-  },
-  {
-    name: "cli-vector-ann-codec: isDocExcluded ignores persisted tombstones",
-    file: "packages/cli/src/vector-ann-codec.ts",
-    package: "cli",
-    find: "  if (tombstones.has(id)) {",
-    replace: "  if (false && tombstones.has(id)) {",
-    tests: ["src/tests/vector-ann.test.ts"],
-  },
-  {
-    name: "cli-trace-ingest: redactTraceText skips secret scrubbing",
-    file: "packages/cli/src/trace-ingest.ts",
-    package: "cli",
-    find: "  for (const rule of SECRET_PATTERNS) {",
-    replace:
-      "  if (true) { return text; } for (const rule of SECRET_PATTERNS) {",
-    tests: ["src/tests/trace-ingest.test.ts"],
-  },
-  {
-    name: "cli-mcp-memory-tools: planMemoryDistillForSurface skips HOST_ONLY_MEMORY_RELATIONS block",
-    file: "packages/cli/src/mcp-memory-tools.ts",
-    package: "cli",
-    find: "    if (HOST_ONLY_MEMORY_RELATIONS.has(kind)) {",
-    replace: "    if (false && HOST_ONLY_MEMORY_RELATIONS.has(kind)) {",
-    tests: ["src/tests/memory-mcp.test.ts"],
-  },
-  {
-    name: "cli-mcp-memory-tools: lion_memory_approve bypasses timingSafeEqual operatorToken verification",
-    file: "packages/cli/src/mcp-memory-tools.ts",
-    package: "cli",
-    find: "if (\n    expectedBuf.length !== providedBuf.length ||\n    !timingSafeEqual(expectedBuf, providedBuf)\n  ) {",
-    replace:
-      "  if (false && ((expectedBuf.length !== providedBuf.length) || !(timingSafeEqual(expectedBuf, providedBuf)))) {",
-    tests: ["src/tests/memory-stage3.test.ts"],
-  },
-  {
-    name: "cli-memory-vector-index: hybridSearchMemoryRows omits database excise tombstone check",
-    file: "packages/cli/src/memory-vector-index.ts",
-    package: "cli",
-    find: "    const res = (yield* index.hybridSearch(qVec, options.queryText, {\n      database: db,\n      ...(options.excisedIds === undefined\n        ? {}\n        : { excisedIds: options.excisedIds }),\n      idColumn: idCol,\n      limit,\n      relationName: options.relation,\n    })) as HybridSearchResult;",
-    replace:
-      "    const res = (yield* index.hybridSearch(qVec, options.queryText, {\n      idColumn: idCol,\n      limit,\n      relationName: options.relation,\n    })) as HybridSearchResult;",
-    tests: ["src/tests/memory-stage3.test.ts"],
   },
   {
     name: "policy-unsanitized-git-spawn: skips raw process.env spread check",

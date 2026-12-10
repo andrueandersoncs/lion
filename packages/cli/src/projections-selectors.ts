@@ -4,11 +4,7 @@
 
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { encodeWire } from "@lionlang/core/evaluation/wire";
-import {
-  ensureSpinesHydrated,
-  type LogicDatabase,
-  type TxDatom,
-} from "@lionlang/core/logic/database";
+import type { LogicDatabase, TxDatom } from "@lionlang/core/logic/database";
 import type { JournalStore } from "@lionlang/core/logic/journal";
 import type {
   ObjectStore,
@@ -438,12 +434,11 @@ const evaluateWhereEntities = async (
   return matched;
 };
 
-export const collectActiveEntityFacts = async (
+export const collectActiveEntityFacts = (
   db: LogicDatabase,
   entityId: string,
   entityColumn: number
 ): Promise<readonly MaterializedEntityFact[]> => {
-  await Effect.runPromise(ensureSpinesHydrated(db));
   const out: MaterializedEntityFact[] = [] as MaterializedEntityFact[];
   for (const relation of [...db.facts.keys()].sort()) {
     const rows = db.facts.get(relation);
@@ -463,7 +458,7 @@ export const collectActiveEntityFacts = async (
       out.push({ relation, tuple: item.tuple });
     }
   }
-  return out;
+  return Promise.resolve(out);
 };
 
 export const collectAllActiveEntities = async (
@@ -471,7 +466,6 @@ export const collectAllActiveEntities = async (
   selector: ProjectionSelector | undefined,
   environment: Record<string, unknown>
 ): Promise<readonly string[]> => {
-  await Effect.runPromise(ensureSpinesHydrated(db));
   const entityCol = selector?.entityColumn ?? 0;
   const relFilter =
     selector?.relations === undefined ? undefined : new Set(selector.relations);
@@ -631,7 +625,6 @@ export const selectChangedEntities = async (
       ? new Set(touchedByRelOrField)
       : new Set(touchedAll);
   if (kinds !== undefined) {
-    await Effect.runPromise(ensureSpinesHydrated(dbAtWatermark));
     const activeKinds = activeEntitiesOfKind(
       dbAtWatermark,
       typeRel,

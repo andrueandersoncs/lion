@@ -4657,6 +4657,14 @@
         "The … of \"…\" requires …, got …."
       ],
       "relation-metadata"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Cannot decode …: …."
+      ],
+      "object-store-journal"
     ]
   ]
 ]

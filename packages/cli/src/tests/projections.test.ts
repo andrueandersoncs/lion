@@ -1,7 +1,4 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation/evaluate";
 import { openJournal } from "@lionlang/core/logic/journal";
 import {
   MemoryObjectStore,
@@ -10,7 +7,6 @@ import {
 } from "@lionlang/core/logic/object-store";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
-import { ApiKeyRegistry } from "../admission.ts";
 import { createProjectionManager } from "../projections.ts";
 import {
   canAdvanceChunkKey,
@@ -147,22 +143,6 @@ describe("durable watermark projections verified kernel properties", () => {
       }
     }
   );
-
-  it("formal TLA+/invariant spec proves generation & stop fencing and catches all 3 negative bug models", async () => {
-    const specPath = resolve(
-      import.meta.dirname,
-      "../../specs/durable-projections-tla.lion.json"
-    );
-    const program = JSON.parse(readFileSync(specPath, "utf8")) as unknown;
-    const result = (await Effect.runPromise(
-      run(program, { ...safeStdlib })
-    )) as Record<string, unknown>;
-    expect(result.fencing_valid).toBe(true);
-    expect(result.fencing_proved).toBe(true);
-    expect(result.zombie_bug_caught).toBe(true);
-    expect(result.stop_bug_caught).toBe(true);
-    expect(result.chunk_bug_caught).toBe(true);
-  });
 });
 
 describe("ProjectionManager durable watermark projections", () => {
@@ -797,16 +777,13 @@ describe("ProjectionManager durable watermark projections", () => {
   });
 });
 
-describe("HTTP /v1/projections routes and ApiKeyRegistry scopes", () => {
+describe("HTTP /v1/projections routes and bearer auth", () => {
   it("exposes list, status, dead-letters, tick, start/stop, backfill, replay, and discard over HTTP", async () => {
-    const keys = new ApiKeyRegistry();
-    const readKey = keys.create({ id: "reader", scopes: ["read"] });
-    const writeKey = keys.create({ id: "writer", scopes: ["read", "write"] });
-
+    const token = "proj-secret";
     let failSink = true;
     const delivered: ProjectionDelivery[] = [];
     const server = await startLionServer({
-      apiKeys: keys,
+      authToken: token,
       port: 0,
       projections: [
         {
@@ -828,32 +805,30 @@ describe("HTTP /v1/projections routes and ApiKeyRegistry scopes", () => {
     try {
       const req = (
         path: string,
-        opts: { body?: unknown; method?: string; token: string }
+        opts: { body?: unknown; method?: string; token?: string } = {}
       ) =>
         fetch(`${server.url}${path}`, {
           ...(opts.body === undefined
             ? {}
             : { body: JSON.stringify(opts.body) }),
           headers: {
-            authorization: `Bearer ${opts.token}`,
+            ...(opts.token === undefined
+              ? {}
+              : { authorization: `Bearer ${opts.token}` }),
             "content-type": "application/json",
           },
           method: opts.method ?? "GET",
         });
 
-      // Read-only key can inspect projections & dead-letters, forbidden on mutations.
-      const listRes = await req("/v1/projections", { token: readKey.secret });
+      const unauth = await req("/v1/projections");
+      expect(unauth.status).toBe(401);
+
+      const listRes = await req("/v1/projections", { token });
       expect(listRes.status).toBe(200);
       const listJson = (await listRes.json()) as {
         projections: { name: string }[];
       };
       expect(listJson.projections.map((p) => p.name)).toEqual(["http-proj"]);
-
-      const forbiddenStop = await req("/v1/projections/http-proj/stop", {
-        method: "POST",
-        token: readKey.secret,
-      });
-      expect(forbiddenStop.status).toBe(403);
 
       // Commit data and tick -> moves to dead-letters.
       const commitRes = await req("/v1/commit", {
@@ -865,18 +840,18 @@ describe("HTTP /v1/projections routes and ApiKeyRegistry scopes", () => {
           ],
         },
         method: "POST",
-        token: writeKey.secret,
+        token,
       });
       expect(commitRes.status).toBe(200);
 
       const tickRes = await req("/v1/projections/http-proj/tick", {
         method: "POST",
-        token: writeKey.secret,
+        token,
       });
       expect(tickRes.status).toBe(200);
 
       const dlRes = await req("/v1/projections/http-proj/dead-letters", {
-        token: readKey.secret,
+        token,
       });
       expect(dlRes.status).toBe(200);
       const dlJson = (await dlRes.json()) as {
@@ -889,12 +864,12 @@ describe("HTTP /v1/projections routes and ApiKeyRegistry scopes", () => {
       const replayRes = await req("/v1/projections/http-proj/replay", {
         body: { mode: "dead-letters" },
         method: "POST",
-        token: writeKey.secret,
+        token,
       });
       expect(replayRes.status).toBe(200);
       await req("/v1/projections/http-proj/tick", {
         method: "POST",
-        token: writeKey.secret,
+        token,
       });
       expect(delivered).toHaveLength(1);
       expect(delivered[0]?.entities).toEqual(["x1"]);
@@ -904,7 +879,7 @@ describe("HTTP /v1/projections routes and ApiKeyRegistry scopes", () => {
         (
           await req("/v1/projections/http-proj/stop", {
             method: "POST",
-            token: writeKey.secret,
+            token,
           })
         ).status
       ).toBe(200);
@@ -912,7 +887,7 @@ describe("HTTP /v1/projections routes and ApiKeyRegistry scopes", () => {
         (
           await req("/v1/projections/http-proj/start", {
             method: "POST",
-            token: writeKey.secret,
+            token,
           })
         ).status
       ).toBe(200);
@@ -921,7 +896,7 @@ describe("HTTP /v1/projections routes and ApiKeyRegistry scopes", () => {
           await req("/v1/projections/http-proj/replay", {
             body: { mode: "from-start" },
             method: "POST",
-            token: writeKey.secret,
+            token,
           })
         ).status
       ).toBe(200);
@@ -929,7 +904,7 @@ describe("HTTP /v1/projections routes and ApiKeyRegistry scopes", () => {
         (
           await req("/v1/projections/http-proj/backfill", {
             method: "POST",
-            token: writeKey.secret,
+            token,
           })
         ).status
       ).toBe(200);
@@ -938,7 +913,7 @@ describe("HTTP /v1/projections routes and ApiKeyRegistry scopes", () => {
           await req("/v1/projections/http-proj/dead-letters/discard", {
             body: {},
             method: "POST",
-            token: writeKey.secret,
+            token,
           })
         ).status
       ).toBe(200);

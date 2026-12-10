@@ -28,6 +28,7 @@ export default defineConfig({
     "src/viewport-controller.ts",
     "src/share-codec.ts",
     "src/proof-inspect.ts",
+    "src/search.ts",
     "src/session.ts",
     "src/worker-rpc.ts",
     "src/why-answers.ts",

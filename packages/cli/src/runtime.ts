@@ -1,5 +1,6 @@
 /**
- * Public @lionlang/cli/runtime subpath barrel re-exporting MCP stdio/HTTP runtime servers and sessions, OSSIE bundle export/import, and loopback HTTP/SSE admission utilities.
+ * Public `@lionlang/cli/runtime` subpath barrel re-exporting MCP stdio/HTTP runtime servers,
+ * declarative ingestion, projections, and loopback HTTP utilities.
  */
 
 export {
@@ -7,8 +8,6 @@ export {
   classifyLoopbackHttpAdmission,
   createSseHub,
   DEFAULT_MAX_BODY_BYTES,
-  FairSemaphore,
-  type FairSemaphoreOptions,
   isAllowedCorsOrigin,
   isCrossSiteFetchMetadata,
   isExactLoopbackHostHeader,
@@ -27,10 +26,14 @@ export {
   type SseHub,
   timingSafeTokenEqual,
   toErrorBody,
-} from "./admission.ts";
-export { checkCertificateFile } from "./ast-tools.ts";
+} from "./http-utils.ts";
 export {
-  type IngestionFinding,
+  type ContractEdgeRecord,
+  type ContractIngestFinding,
+  type ContractIngestReport,
+  type ContractMessageRecord,
+  type ContractServiceRecord,
+  type CsvDialectOptions,
   type IngestionManifest,
   type IngestionReject,
   type IngestionReport,
@@ -39,7 +42,6 @@ export {
   ingestContractSpecFromFile,
   ingestCsvText,
   ingestInMemory,
-  sniffCsv,
 } from "./ingest.ts";
 export {
   extractErrorInfo,
@@ -48,20 +50,8 @@ export {
   type JsonRpcResponse,
   type LionMcpOptions,
   LionRuntimeSession,
-  type QuorumPeerConfig,
   serveMcpStdio,
 } from "./mcp.ts";
-export {
-  auditMemorySurface,
-  MEMORY_SURFACE_SCHEMA_FORMS,
-  planMemoryApproveForSurface,
-} from "./mcp-memory-tools.ts";
-export {
-  exportOssieBundle,
-  importOssieBundle,
-  OSSIE_EXPORT_FILES,
-  type OssieBundle,
-} from "./ossie.ts";
 export {
   createProjectionManager,
   type ProjectionManager,

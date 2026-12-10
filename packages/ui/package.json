@@ -33,6 +33,7 @@
     "./oracle": "./dist/oracle.mjs",
     "./pagination-kernel": "./dist/pagination-kernel.mjs",
     "./proof-inspect": "./dist/proof-inspect.mjs",
+    "./search": "./dist/search.mjs",
     "./session": "./dist/session.mjs",
     "./share-codec": "./dist/share-codec.mjs",
     "./skills": "./dist/skills.mjs",

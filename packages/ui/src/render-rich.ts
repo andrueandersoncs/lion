@@ -2,7 +2,6 @@
  * Rich UI, native <dialog>, opaque ui/island, and Popover API (popover, menu, tooltip, palette, toast) lowering for @lionlang/ui.
  */
 
-import { LexicalIndex } from "@lionlang/core/logic/search-index";
 import { layoutGraph } from "./geometry-scene.ts";
 import {
   clampDiffProgress,
@@ -15,6 +14,7 @@ import {
   shortenDottedLabels,
   unionGraphForDiff,
 } from "./graph-layout-ops.ts";
+import { LexicalIndex } from "./search.ts";
 import { isUiNode, type UiChild, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h, svgEl } from "./vdom.ts";
 import { isSafeHrefProtocol, normalizeCodeSpanContent } from "./vdom-kernel.ts";

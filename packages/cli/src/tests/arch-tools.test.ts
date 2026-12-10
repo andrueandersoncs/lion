@@ -46,7 +46,6 @@ import {
   splitModelAndEvidence,
   verifyAnchorsInRepo,
 } from "../arch-ops.ts";
-import { installSkills } from "../ast-tools.ts";
 
 const REPO_ROOT = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -401,46 +400,7 @@ describe("@lionlang/cli Markdown PR diff & #deflate-raw share links", () => {
   );
 });
 
-describe("@lionlang/cli recursive skill install & lion-arch rule kernel", () => {
-  it.prop(
-    "installSkills copies all runtime skill trees (references/, assets/, scripts/) excluding evals/",
-    {
-      subName: identArb,
-    },
-    ({ subName }) => {
-      const targetRoot = mkdtempSync(join(tmpdir(), `lion-skills-${subName}-`));
-      try {
-        const res = installSkills({
-          dir: targetRoot,
-          force: true,
-          repoRoot: REPO_ROOT,
-        });
-        const names = res.map((r) => r.skill);
-        expect(names).toContain("lion-arch");
-        expect(names).toContain("lion-research");
-        expect(names).toContain("lion-reasoning");
-        expect(res.every((r) => r.files >= 1)).toBe(true);
-        // Runtime assets & references are copied
-        expect(
-          existsSync(join(targetRoot, "lion-arch", "references", "schema.md"))
-        ).toBe(true);
-        expect(
-          existsSync(join(targetRoot, "lion-arch", "assets", "arch-rules.json"))
-        ).toBe(true);
-        expect(
-          existsSync(join(targetRoot, "lion-research", "scripts", "replay.mjs"))
-        ).toBe(true);
-        // Evals are excluded
-        expect(existsSync(join(targetRoot, "lion-research", "evals"))).toBe(
-          false
-        );
-      } finally {
-        rmSync(targetRoot, { force: true, recursive: true });
-      }
-    },
-    { arbitrary: { runs: 6 } }
-  );
-
+describe("@lionlang/cli lion-arch rule kernel", () => {
   it.effect.prop(
     "skills/lion-arch/assets/arch-rules.json derives transitive reachability, cycles, via hops, and layer violations",
     {

@@ -1,12 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import type { QueryStatsReport } from "@lionlang/core/logic/datomic";
-import { safeStdlib, stdlib } from "@lionlang/core/modules";
+import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   formatCliOutput,
@@ -381,51 +381,5 @@ describe("DuckBox TTY Table Renderer, lion summarize Profiler, and Visual Query-
       expect(b.pct).toBe(a.pct);
       expect(renderMonotonicProgressBar(b)).toContain("80%");
     });
-  });
-
-  describe("Executable Lion Formal Proofs & TLA+ Behavioral Model", () => {
-    it.effect(
-      "all 6 formal proofs (proof/prove, proof/smt, proof/bounds) verify with proof/valid? = true",
-      () =>
-        Effect.gen(function* () {
-          const specPath = resolve(
-            import.meta.dirname,
-            "../../specs/duckbox-summarize-and-profiler-formal.lion.json"
-          );
-          const spec = JSON.parse(readFileSync(specPath, "utf8")) as unknown;
-          const results = (yield* run(spec as never, safeStdlib)) as readonly {
-            readonly holds: boolean;
-            readonly name: string;
-            readonly valid: boolean;
-          }[];
-          expect(results).toHaveLength(6);
-          for (const item of results) {
-            expect(item.holds, `${item.name} holds`).toBe(true);
-            expect(item.valid, `${item.name} valid`).toBe(true);
-          }
-        })
-    );
-
-    it.effect(
-      "all 5 TLA+ behavioral checks (invariant, 2 injected-bug BMC counterexamples, liveness + wf, refines) pass with proof/valid? = true",
-      () =>
-        Effect.gen(function* () {
-          const specPath = resolve(
-            import.meta.dirname,
-            "../../specs/duckbox-summarize-and-profiler-tla.lion.json"
-          );
-          const spec = JSON.parse(readFileSync(specPath, "utf8")) as unknown;
-          const results = (yield* run(spec as never, safeStdlib)) as readonly {
-            readonly holds: boolean;
-            readonly name: string;
-            readonly valid: boolean;
-          }[];
-          expect(results).toHaveLength(5);
-          for (const item of results) {
-            expect(item.holds, `${item.name} holds`).toBe(true);
-            expect(item.valid, `${item.name} valid`).toBe(true);
-          }
-        })
-    );
   });
 });

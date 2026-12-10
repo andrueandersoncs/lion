@@ -7,7 +7,7 @@ import {
   DEFAULT_BM25_K1,
   IDENTIFIER_ANALYZER,
   tokenizeText,
-} from "@lionlang/core/logic/search-index";
+} from "@lionlang/ui/search";
 import {
   clampStaticBm25Limit,
   maxFuzzyEditsForTokenLength,

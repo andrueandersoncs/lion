@@ -396,7 +396,7 @@
       [
         "quote",
         {
-          "name": "Release 0.26.0: temporal db/as-of & db/pull, db/search, schema/dependent, and array/group-by",
+          "name": "Release 0.26.0: temporal db/as-of & db/pull, schema/dependent, and array/group-by",
           "program": [
             "begin",
             [
@@ -410,9 +410,6 @@
               {
                 "key": [
                   "id"
-                ],
-                "fulltext": [
-                  "summary"
                 ]
               }
             ],
@@ -456,18 +453,6 @@
                 "api",
                 "platinum",
                 "low latency global payments gateway"
-              ]
-            ],
-            [
-              "define",
-              "hits",
-              [
-                "db/search",
-                "service",
-                "payments gateway",
-                {
-                  "limit": 5
-                }
               ]
             ],
             [
@@ -587,18 +572,6 @@
                 "before",
                 "tier"
               ],
-              "searchTopId": [
-                "object/get",
-                [
-                  "object/get",
-                  [
-                    "array/head",
-                    "hits"
-                  ],
-                  "row"
-                ],
-                "id"
-              ],
               "depValid": [
                 "schema/fits?",
                 {
@@ -624,7 +597,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"service\", [\"id\", \"tier\", \"summary\"], {\"key\": [\"id\"], \"fulltext\": [\"summary\"]}],\n  [\"fact\", [\"service\", \"api\", \"gold\", \"low latency payments gateway\"]],\n  [\"fact\", [\"service\", \"batch\", \"silver\", \"nightly billing ledger\"]],\n  [\"define\", \"t1\", [\"object/get\", [\"array/at\", [\"db/tx-log\"], -1], \"tx\"]],\n  [\"fact\", [\"service\", \"api\", \"platinum\", \"low latency global payments gateway\"]],\n  [\"define\", \"hits\", [\"db/search\", \"service\", \"payments gateway\", {\"limit\": 5}]],\n  [\"define\", \"before\", [\"db/as-of\", \"t1\", [\"lambda\", [], [\"db/pull\", \"service\", \"api\", [\"quote\", [\"id\", \"tier\"]]]]]],\n  [\"define\", \"dep\",\n    [\"schema/dependent\", \"kind\", [\"schema/anyOf\", \"fixed\", \"percent\"],\n      [\"lambda\", [\"k\"],\n        [\"cond\",\n          [[\"=\", \"k\", \"percent\"], {\"amount\": [\"schema/allOf\", \"value/number?\", [\"lambda\", [\"n\"], [\"and\", [\"number/greaterThanOrEqualTo\", \"n\", 0], [\"number/lessThanOrEqualTo\", \"n\", 100]]]]}],\n          [\"else\", {\"amount\": \"value/number?\"}]]]]],\n  [\"define\", \"byTier\", [\"array/group-by\", [\"query\", [\"service\", \"?id\", \"?tier\", \"?_\"]], [\"lambda\", [\"row\"], [\"object/get\", \"row\", \"tier\"]]]],\n  {\"beforeTier\": [\"object/get\", \"before\", \"tier\"],\n   \"searchTopId\": [\"object/get\", [\"object/get\", [\"array/head\", \"hits\"], \"row\"], \"id\"],\n   \"depValid\": [\"schema/fits?\", {\"kind\": \"percent\", \"amount\": 25}, \"dep\"],\n   \"depInvalid\": [\"schema/fits?\", {\"kind\": \"percent\", \"amount\": 150}, \"dep\"],\n   \"tiers\": [\"array/sort\", [\"object/keys\", \"byTier\"]]}]"
+          "source": "[\"begin\",\n  [\"relation\", \"service\", [\"id\", \"tier\", \"summary\"], {\"key\": [\"id\"]}],\n  [\"fact\", [\"service\", \"api\", \"gold\", \"low latency payments gateway\"]],\n  [\"fact\", [\"service\", \"batch\", \"silver\", \"nightly billing ledger\"]],\n  [\"define\", \"t1\", [\"object/get\", [\"array/at\", [\"db/tx-log\"], -1], \"tx\"]],\n  [\"fact\", [\"service\", \"api\", \"platinum\", \"low latency global payments gateway\"]],\n  [\"define\", \"before\", [\"db/as-of\", \"t1\", [\"lambda\", [], [\"db/pull\", \"service\", \"api\", [\"quote\", [\"id\", \"tier\"]]]]]],\n  [\"define\", \"dep\",\n    [\"schema/dependent\", \"kind\", [\"schema/anyOf\", \"fixed\", \"percent\"],\n      [\"lambda\", [\"k\"],\n        [\"cond\",\n          [[\"=\", \"k\", \"percent\"], {\"amount\": [\"schema/allOf\", \"value/number?\", [\"lambda\", [\"n\"], [\"and\", [\"number/greaterThanOrEqualTo\", \"n\", 0], [\"number/lessThanOrEqualTo\", \"n\", 100]]]]}],\n          [\"else\", {\"amount\": \"value/number?\"}]]]]],\n  [\"define\", \"byTier\", [\"array/group-by\", [\"query\", [\"service\", \"?id\", \"?tier\", \"?_\"]], [\"lambda\", [\"row\"], [\"object/get\", \"row\", \"tier\"]]]],\n  {\"beforeTier\": [\"object/get\", \"before\", \"tier\"],\n   \"depValid\": [\"schema/fits?\", {\"kind\": \"percent\", \"amount\": 25}, \"dep\"],\n   \"depInvalid\": [\"schema/fits?\", {\"kind\": \"percent\", \"amount\": 150}, \"dep\"],\n   \"tiers\": [\"array/sort\", [\"object/keys\", \"byTier\"]]}]"
         }
       ]
     ]

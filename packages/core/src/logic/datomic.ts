@@ -7,13 +7,24 @@ import { type LogicError, logicError } from "@/errors/evaluation";
 import type { Literal } from "@/logic/compile";
 import {
   copyOf,
-  ensureSpinesHydrated,
   type LogicDatabase,
   type TxDatom,
   type TxRecord,
 } from "@/logic/database";
-import { clampDescribeCount } from "@/logic/fts-kernel";
 import { type QueryObserver, type Tuple, TupleSet } from "@/logic/model";
+
+const clampDescribeCount = (
+  total: number,
+  cursor: number,
+  limit: number
+): number => {
+  if (total <= 0 || cursor >= total) {
+    return 0;
+  }
+  const start = Math.max(0, cursor);
+  return limit < 0 ? total - start : Math.min(limit, total - start);
+};
+
 import { discoverForeignKeys } from "@/logic/ontology";
 import {
   clampPullLimit,
@@ -78,7 +89,6 @@ export interface NumericBound {
 export interface RelationDescription {
   readonly columns: readonly string[];
   readonly cursor: number;
-  readonly fulltext?: readonly string[];
   readonly nextCursor: number | null;
   readonly numericBounds: Readonly<Record<string, NumericBound>>;
   readonly observedTypes: Readonly<Record<string, readonly string[]>>;
@@ -229,7 +239,6 @@ export const filterDatabase = <E, R>(
   predicate: (datom: FilterDatomInput) => Effect.Effect<boolean, E, R>
 ): Effect.Effect<LogicDatabase, E | LogicError, R> =>
   Effect.gen(function* () {
-    yield* ensureSpinesHydrated(database);
     const view = copyOf(database, [], "shell");
     const latestTx = new Map<
       string,
@@ -650,7 +659,6 @@ export const pullFromDatabase = (
   pattern: readonly unknown[]
 ): Effect.Effect<Record<string, unknown> | null, LogicError> =>
   Effect.gen(function* () {
-    yield* ensureSpinesHydrated(database);
     const rel = database.relations.get(relationName);
     if (rel === undefined) {
       return yield* dbApiError("db/pull", "unknown relation", relationName);
@@ -899,9 +907,6 @@ const describeOneRelation = (
   return {
     columns: Array.from(relation.columns),
     cursor,
-    ...(relation.fulltext === undefined
-      ? {}
-      : { fulltext: Array.from(relation.fulltext) }),
     nextCursor,
     numericBounds: colStats.numericBounds,
     observedTypes: colStats.observedTypes,

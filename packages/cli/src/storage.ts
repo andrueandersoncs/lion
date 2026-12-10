@@ -1,5 +1,5 @@
 /**
- * Concrete I/O ObjectStore adapters (FsObjectStore, DiskCachedObjectStore, S3ObjectStore, SqlObjectStore, SqliteObjectStore) and verified store-spec openers (openObjectStoreFromSpec, openStoreFromSpec) for @lionlang/cli.
+ * Concrete I/O ObjectStore adapters (FsObjectStore, SqlObjectStore, SqliteObjectStore) and verified store-spec openers (openObjectStoreFromSpec, openStoreFromSpec).
  */
 
 import { mkdir } from "node:fs/promises";
@@ -11,28 +11,13 @@ import {
   type ObjectStore,
   ObjectStoreJournalStore,
   openObjectStoreJournal,
-  probeObjectStoreConditionalWrites,
 } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
-import {
-  DiskCachedObjectStore,
-  type DiskCachedObjectStoreOptions,
-} from "./disk-cached-object-store.ts";
 import { FsObjectStore } from "./fs-object-store.ts";
-import {
-  S3ObjectStore,
-  type S3ObjectStoreOptions,
-  toLogicError,
-} from "./s3-object-store.ts";
 import { SqlObjectStore, type SqlStorageDriver } from "./sql-object-store.ts";
-import { isS3CasProbeAccepted, shouldProbeS3Cas } from "./storage-kernel.ts";
+import { toLogicError } from "./storage-helpers.ts";
 
-export {
-  DiskCachedObjectStore,
-  type DiskCachedObjectStoreOptions,
-} from "./disk-cached-object-store.ts";
 export { FsObjectStore } from "./fs-object-store.ts";
-export { S3ObjectStore, type S3ObjectStoreOptions } from "./s3-object-store.ts";
 export { SqlObjectStore, type SqlStorageDriver } from "./sql-object-store.ts";
 
 export interface RawSqliteStatement {
@@ -54,24 +39,14 @@ export interface OpenedObjectStore {
   readonly prefix: string;
 }
 
-export interface OpenObjectStoreOptions {
-  readonly cacheDir?: string;
-  readonly cacheMaxBytes?: number;
-  readonly s3?: Partial<S3ObjectStoreOptions>;
-}
+export type OpenObjectStoreOptions = Record<string, never>;
 
 export interface OpenedStore extends OpenedObjectStore {
-  readonly casMode?: "multi_writer" | "single_writer";
   readonly journalStore: ObjectStoreJournalStore;
 }
 
 export interface OpenStoreOptions {
-  readonly allowSingleWriterFallback?: boolean;
-  readonly cacheDir?: string;
-  readonly cacheMaxBytes?: number;
   readonly replica?: boolean;
-  readonly s3?: Partial<S3ObjectStoreOptions>;
-  readonly skipCasProbe?: boolean;
 }
 
 const SQLITE_PRAGMAS: string =
@@ -139,27 +114,12 @@ const openNativeSqlite = async (dbPath: string): Promise<RawSqliteDb> => {
   return db;
 };
 
-/** Parses a `--store` specification into a concrete `ObjectStore` + prefix (`sqlite://`, `s3://`, `file://`, or local path). */
+/** Parses a `--store` specification into a concrete `ObjectStore` + prefix (`sqlite://`, `file://`, or local path). */
 export const openObjectStoreFromSpec = (
   spec: string,
-  options: OpenObjectStoreOptions = {}
+  _options: OpenObjectStoreOptions = {}
 ): Effect.Effect<OpenedObjectStore, LogicError> =>
   Effect.gen(function* () {
-    const wrapCache = (store: ObjectStore) => {
-      if (options.cacheDir === undefined) {
-        return store;
-      }
-      const cacheOptions = (
-        options.cacheMaxBytes === undefined
-          ? { backing: store, cacheDir: options.cacheDir }
-          : {
-              backing: store,
-              cacheDir: options.cacheDir,
-              maxBytes: options.cacheMaxBytes,
-            }
-      ) as DiskCachedObjectStoreOptions;
-      return new DiskCachedObjectStore(cacheOptions);
-    };
     if (spec.startsWith("sqlite://")) {
       const dbPath = spec.slice(9);
       if (dbPath === "") {
@@ -172,71 +132,23 @@ export const openObjectStoreFromSpec = (
       const sqlite = yield* SqliteObjectStore.open(dbPath);
       return {
         close: () => sqlite.close(),
-        objectStore: wrapCache(sqlite),
+        objectStore: sqlite,
         prefix: "",
       };
     }
-    if (spec.startsWith("s3://")) {
-      const rest = spec.slice(5);
-      const slash = rest.indexOf("/");
-      const bucket = slash < 0 ? rest : rest.slice(0, slash);
-      const prefix = slash < 0 ? "" : rest.slice(slash + 1);
-      if (bucket === "") {
-        return yield* Effect.fail(
-          new LogicError({
-            message: `Invalid S3 store URL "${spec}": expected s3://<bucket>[/<prefix>].`,
-          })
-        );
-      }
-      return {
-        objectStore: wrapCache(
-          new S3ObjectStore({ ...(options.s3 ?? {}), bucket })
-        ),
-        prefix,
-      };
-    }
     const dir = spec.startsWith("file://") ? fileURLToPath(spec) : spec;
-    return { objectStore: wrapCache(new FsObjectStore(dir)), prefix: "" };
+    return { objectStore: new FsObjectStore(dir), prefix: "" };
   });
 
-/** Parses a `--store` specification into a concrete `ObjectStoreJournalStore`, probing S3 `If-None-Match: *` enforcement for writers unless skipped or replica mode is set. */
+/** Parses a `--store` specification into a concrete `ObjectStoreJournalStore`. */
 export const openStoreFromSpec = (
   spec: string,
   options: OpenStoreOptions = {}
 ): Effect.Effect<OpenedStore, LogicError> =>
   Effect.gen(function* () {
-    const opened = yield* openObjectStoreFromSpec(spec, options);
-    let casMode = undefined as "multi_writer" | "single_writer" | undefined;
-    if (
-      shouldProbeS3Cas(
-        spec.startsWith("s3://"),
-        options.replica === true,
-        options.skipCasProbe === true
-      )
-    ) {
-      const probe = yield* probeObjectStoreConditionalWrites(
-        opened.objectStore,
-        opened.prefix
-      );
-      if (
-        !isS3CasProbeAccepted(
-          probe.supported,
-          options.allowSingleWriterFallback === true
-        )
-      ) {
-        return yield* Effect.fail(
-          new LogicError({
-            message: `S3 endpoint for "${spec}" did not enforce If-None-Match: * conditional writes; pass allowSingleWriterFallback: true to open in single_writer mode.`,
-          })
-        );
-      }
-      casMode = probe.mode;
-    }
+    const opened = yield* openObjectStoreFromSpec(spec);
     const journalStore = options.replica
       ? new ObjectStoreJournalStore(opened.objectStore, opened.prefix)
       : yield* openObjectStoreJournal(opened.objectStore, opened.prefix);
-    if (casMode === undefined) {
-      return { ...opened, journalStore };
-    }
-    return { ...opened, casMode, journalStore };
+    return { ...opened, journalStore };
   });

@@ -21,8 +21,6 @@
     "./client": "./dist/client.mjs",
     "./runtime": "./dist/runtime.mjs",
     "./storage": "./dist/storage.mjs",
-    "./vector-ann": "./dist/vector-ann.mjs",
-    "./vector-ann-kernel": "./dist/vector-ann-kernel.mjs",
     "./package.json": "./package.json"
   },
   "files": [
@@ -37,7 +35,6 @@
     "@effect/vitest": "4.1.2",
     "@types/node": "latest",
     "@lionlang/repl": "workspace:*",
-    "@lionlang/rex": "workspace:*",
     "@lionlang/typesafe-ai": "workspace:*",
     "@lionlang/core": "workspace:*",
     "@lionlang/ui": "workspace:*",

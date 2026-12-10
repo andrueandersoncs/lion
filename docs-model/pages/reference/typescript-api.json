@@ -433,13 +433,6 @@
                       "entry": "encodeWireDag"
                     },
                     {
-                      "label": "`@lionlang/core/logic/spine` & `@lionlang/core/logic/columnar-block-codec` — `LsmSpine`, `spillRelation`, `evictSpilledRelations`, `saveSpineToObjectStore`, `loadSpineFromObjectStore`, `columnarBlockCodec`, `createColumnarBlockCodec`, `encodeProllyBlock`, `decodeProllyBlock`, `inspectProllyBlock`, `v1BlockCodec`",
-                      "value": [
-                        "Out-of-core paged LSM Z-set relation spine backed by immutable Prolly SST runs, bounded LRU block cache, persistent manifests, lazy paged secondary column indexes, version-tagged v2 `LCB2` column-transposed dictionary/RLE/delta + `deflate-raw` block compression (gated at `>= 64` rows with strict non-expansion, embedded payload SHA-256 verification, and full v1 row-JSON backward compatibility), and transparent Datalog integration (direct O(log N + K) indexed `query` and `find` lookups without full hydration, plus demand hydration and mutation mirroring)."
-                      ],
-                      "entry": "LsmSpine"
-                    },
-                    {
                       "label": "`@lionlang/cli/client` — `LionClient`, `LionClientError`",
                       "value": [
                         "Zero-dependency typed HTTP + SSE client SDK for `lion serve` with lossless wire encoding for exact rationals, automatic OCC retry (`commitWithRetry`), idempotent commit receipts (`getCommitReceipt`), counterfactual act previews (`previewActs`), multi-tenant scoping (`.tenant(id)`), hierarchical actor threads (`allocateThread`, `listThreads`, `threadLineage`, `mergeThread`), streaming SSE `watch()` async iterators, CALM/Prolly sync, and hibernation controls."

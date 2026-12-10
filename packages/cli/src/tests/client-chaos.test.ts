@@ -1,5 +1,6 @@
 import http from "node:http";
 import { describe, expect, it } from "@effect/vitest";
+import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { sameValue } from "@lionlang/core/logic/terms";
 import { Arbitrary, Effect, Schema } from "effect";
 import { LionClient, LionClientError, type LionWatchEvent } from "../client.ts";
@@ -10,9 +11,9 @@ const smallInt = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))
 );
 
-describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip mesh", () => {
+describe("LionClient SDK and 3-node partition-heal gossip mesh", () => {
   it.effect.prop(
-    "round-trips exact rationals, handles OCC retries, streams SSE watch deltas, and scopes tenants via LionClient",
+    "round-trips exact rationals, handles OCC retries, and streams SSE watch deltas via LionClient",
     {
       num: smallInt,
       v1: smallInt,
@@ -24,13 +25,12 @@ describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip
         const sqlite = await Effect.runPromise(
           SqliteObjectStore.open(":memory:")
         );
+        const osj = await Effect.runPromise(openObjectStoreJournal(sqlite));
         const server = await startLionServer({
           authToken: token,
-          maxActiveTenants: 4,
-          multiTenant: true,
-          objectStore: sqlite,
+          objectStoreJournal: osj,
           port: 0,
-          spillThreshold: 5,
+          store: osj,
         });
         try {
           // Unauthenticated client gets LionClientError(401).
@@ -56,7 +56,6 @@ describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip
             ["relation", "item", ["k", "v"], { key: ["k"] }],
             ["fact", ...facts],
           ]);
-          expect(server.session.database.spines.has("item")).toBe(true);
 
           const evalRes = await client.eval([
             "find",
@@ -117,17 +116,6 @@ describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip
                 e.added.includes(v1)
             )
           ).toBe(true);
-
-          // Multi-tenant client isolation + hibernation.
-          const acme = client.tenant("acme");
-          await acme.commit([
-            "begin",
-            ["relation", "kv", ["k", "v"]],
-            ["fact", ["kv", "x", v2]],
-          ]);
-          await acme.hibernate();
-          const woke = await acme.eval(["find", "?v", ["kv", "x", "?v"]]);
-          expect(woke.value).toEqual([v2]);
         } finally {
           await server.close();
           sqlite.close();

@@ -716,36 +716,12 @@ describe("formal verification of Lion core engine protocols", () => {
     { arbitrary: { runs: 10 } }
   );
 
-  it.effect.prop(
-    "Z-Set monoid rewrite (proof/simp) and 3-node Quorum majority exclusion (proof/sat RUP certificate)",
-    { w: initWeightArb },
-    ({ w }) =>
+  it.effect(
+    "3-node Quorum majority exclusion (proof/sat RUP certificate)",
+    () =>
       Effect.gen(function* () {
         const program = [
           "begin",
-          [
-            "define",
-            "simp",
-            [
-              "proof/simp",
-              {
-                rules: [
-                  "quote",
-                  [
-                    [["zadd", "?x", 0], "?x"],
-                    [["zadd", 0, "?x"], "?x"],
-                    [["zadd", "?x", ["zneg", "?x"]], 0],
-                    [["zneg", 0], 0],
-                  ],
-                ],
-                target: ["quote", w],
-                term: [
-                  "quote",
-                  ["zadd", ["zadd", w, ["zneg", 0]], ["zadd", 7, ["zneg", 7]]],
-                ],
-              },
-            ],
-          ],
           // 3 nodes (1,2,3); each casts at most one vote (not (vAi & vBi));
           // prove UNSAT that both A and B win >=2 of 3 votes!
           [
@@ -786,8 +762,6 @@ describe("formal verification of Lion core engine protocols", () => {
               "proof/valid?",
               ["object/get", "sat_quorum", "proof"],
             ],
-            simpEqual: ["object/get", "simp", "equal"],
-            simpValid: ["proof/valid?", ["object/get", "simp", "proof"]],
           },
         ];
 
@@ -795,15 +769,10 @@ describe("formal verification of Lion core engine protocols", () => {
           readonly quorumProved: boolean;
           readonly quorumSat: boolean;
           readonly quorumValid: boolean;
-          readonly simpEqual: boolean;
-          readonly simpValid: boolean;
         };
-        expect(out.simpEqual).toBe(true);
-        expect(out.simpValid).toBe(true);
         expect(out.quorumSat).toBe(false);
         expect(out.quorumProved).toBe(true);
         expect(out.quorumValid).toBe(true);
-      }),
-    { arbitrary: { runs: 10 } }
+      })
   );
 });

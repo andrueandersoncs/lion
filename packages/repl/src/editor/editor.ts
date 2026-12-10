@@ -1,10 +1,5 @@
 import { pathToPointer } from "@lionlang/core/analysis/analyze";
 import type { ProgramSchemaMode } from "@lionlang/core/logic/json-schema";
-import {
-  type LionRexCanvasElement,
-  registerLionRexCanvasElement,
-} from "@lionlang/rex/canvas";
-import { createRexCanvasController } from "@lionlang/rex/canvas-controller";
 import { createBrowserHostBridge } from "@lionlang/ui/browser-runtime";
 import { renderUi } from "@lionlang/ui/dom";
 import { valueAtPath } from "./document";
@@ -26,10 +21,6 @@ import {
   type PaletteCommandItem,
   type ReplToastState,
 } from "./repl-ui";
-import {
-  buildRexCanvasIslandUi,
-  parseRexCanvasBridgeParams,
-} from "./rex-canvas-ui";
 import {
   type LionSemanticGraphElement,
   registerSemanticGraphElement,
@@ -98,17 +89,8 @@ const isActionPayload = (value: unknown): value is ActionPayload =>
 
 export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   registerSemanticGraphElement();
-  registerLionRexCanvasElement();
   const editor = createEditorController();
   const liveServer = createLiveServerController();
-  const rexParams = parseRexCanvasBridgeParams(
-    typeof window === "undefined" ? "" : window.location.search
-  );
-  let rexCanvasOpen = rexParams.enabled;
-  const rexCanvas = createRexCanvasController({
-    bridgeUrl: rexParams.bridgeUrl,
-    token: rexParams.token,
-  });
   let narrow =
     typeof window !== "undefined" &&
     window.matchMedia("(max-width: 899px)").matches;
@@ -145,9 +127,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       answerQuestion: "Total approved vendor freight delivery qty",
       joinFrom: "",
       joinTo: "",
-      ossieImportYaml: "",
       searchQuery: "vendor",
-      showOssieImport: false,
     },
     peerUrl: "",
   };
@@ -454,13 +434,6 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
         label: "Search graph",
         shortcut: "/",
       },
-      {
-        group: "Navigate",
-        id: "toggle-rex-canvas",
-        label: rexCanvasOpen
-          ? "Switch to Semantic Graph"
-          : "Open Rex Infinite Canvas",
-      },
     ];
   };
   const executePaletteCommand = (commandId: string) => {
@@ -518,10 +491,6 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       case "focus-search":
         searchInput.focus();
         break;
-      case "toggle-rex-canvas":
-        rexCanvasOpen = !rexCanvasOpen;
-        render();
-        break;
       default:
         break;
     }
@@ -565,37 +534,6 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       case "ontology-answerable":
         liveServer
           .checkAnswerableOnServer(serverPanel.ontology.answerQuestion)
-          .catch(handleError);
-        return true;
-      case "ontology-export-ossie":
-        liveServer
-          .exportOssieOnServer()
-          .then((files) => {
-            const firstYaml = Object.values(files)[0] ?? "";
-            navigator.clipboard?.writeText(firstYaml)?.catch(() => undefined);
-            return showToast(
-              `Exported ${Object.keys(files).length} OSSIE file(s)`,
-              "ok"
-            );
-          })
-          .catch(handleError);
-        return true;
-      case "ontology-toggle-import":
-        serverPanel = {
-          ...serverPanel,
-          ontology: {
-            ...serverPanel.ontology,
-            showOssieImport: !serverPanel.ontology.showOssieImport,
-          },
-        };
-        render();
-        return true;
-      case "ontology-import-ossie":
-        liveServer
-          .importOssieOnServer({
-            semanticModelYaml: serverPanel.ontology.ossieImportYaml,
-          })
-          .then(() => showToast("Imported OSSIE ontology", "ok"))
           .catch(handleError);
         return true;
       default:
@@ -853,22 +791,6 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       paletteQuery = "";
       return render();
     },
-    "rex-simulate-approval": () => {
-      return rexCanvas
-        .simulateApproval()
-        .then((note) => showToast(note, "ok"))
-        .catch(handleError);
-    },
-    "rex-sync": () => {
-      return rexCanvas
-        .sync()
-        .then(() => showToast("Synced Rex workspace", "ok"))
-        .catch(handleError);
-    },
-    "rex-toggle-view": () => {
-      rexCanvasOpen = !rexCanvasOpen;
-      return render();
-    },
     "palette-query": (_, value) => {
       paletteQuery = String(value ?? "");
       return render();
@@ -1096,16 +1018,6 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     serverOpen = true;
     return render();
   });
-  const rexBtn = createEl("button", "repl-btn repl-btn-outline", {
-    "aria-label": "Toggle Rex Infinite Canvas",
-    "data-testid": "toggle-rex-canvas",
-    type: "button",
-  });
-  rexBtn.textContent = "Rex Canvas";
-  rexBtn.addEventListener("click", () => {
-    rexCanvasOpen = !rexCanvasOpen;
-    return render();
-  });
   const paletteBtn = createEl("button", "repl-btn repl-btn-outline", {
     "aria-label": "Open command palette",
     type: "button",
@@ -1126,7 +1038,6 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     jevKeyBtn,
     runBtn,
     serverBtn,
-    rexBtn,
     paletteBtn
   );
   headerEl.append(brandGroup, docGroup, rightGroup);
@@ -1454,49 +1365,6 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     return evalDockHost.replaceChildren(section);
   };
   const renderStageIsland = (ed: ReturnType<typeof editor.getState>) => {
-    if (rexCanvasOpen) {
-      const rc = rexCanvas.getState();
-      renderUi(buildRexCanvasIslandUi(rc), graphIslandHost, {
-        onAction: handleUiAction,
-        theme: "dark",
-      });
-      const rexEl = graphIslandHost.querySelector(
-        "lion-rex-canvas"
-      ) as LionRexCanvasElement | null;
-      if (rexEl) {
-        rexEl.setState({
-          apiRevision: rc.apiRevision,
-          ...(rc.bridgeUrl ? { bridgeUrl: rc.bridgeUrl } : {}),
-          ...(rexParams.token ? { bridgeToken: rexParams.token } : {}),
-          connected: rc.connected,
-          edges: rc.edges,
-          onFocusBlock: (sessionId, blockId) => {
-            return rexCanvas
-              .focusBlock(sessionId, blockId)
-              .then(() => showToast(`Focused ${blockId} in Rex`, "ok"))
-              .catch(handleError);
-          },
-          onLayoutChange: (tiles) => {
-            return rexCanvas.persistLayout(tiles).catch(handleError);
-          },
-          onSendWrite: (sessionId, blockId, text, approved) =>
-            rexCanvas.sendWrite(sessionId, blockId, text, approved),
-          activeHostId: rc.activeHostId,
-          attentionNeeded: rc.attentionNeeded,
-          hostFilter: rc.hostFilter,
-          hostSwitchError: rc.hostSwitchError,
-          hosts: rc.hosts,
-          onHostFilterChange: (hostFilter) =>
-            rexCanvas.setHostFilter(hostFilter),
-          onSwitchHost: (serverOrHostId) =>
-            rexCanvas.switchHost(serverOrHostId),
-          revision: rc.revision,
-          tier: rc.tier,
-          tiles: rc.tiles,
-        });
-      }
-      return;
-    }
     renderUi(buildGraphIslandUi(ed.graphStale), graphIslandHost, {
       theme: "light",
     });
@@ -1567,8 +1435,6 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       ls.status === "connected"
         ? `${ls.branch} · r${ls.snapshot?.revision ?? 0}`
         : "Server";
-    rexBtn.textContent = rexCanvasOpen ? "Graph" : "Rex Canvas";
-    contextBar.hidden = rexCanvasOpen;
     editor.setExtraBindings(
       ls.snapshot ? ls.snapshot.relations.map((r) => r.name) : []
     );
@@ -1636,7 +1502,6 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   mediaQuery?.addEventListener("change", onMediaChange);
   const unsubEditor = editor.subscribe(render);
   const unsubServer = liveServer.subscribe(render);
-  const unsubRex = rexCanvas.subscribe(render);
   render();
   return {
     dispose: () => {
@@ -1646,11 +1511,9 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       mediaQuery?.removeEventListener("change", onMediaChange);
       unsubEditor();
       unsubServer();
-      unsubRex();
       hostBridge.dispose();
       editor.dispose();
       liveServer.dispose();
-      return rexCanvas.dispose();
     },
   };
 };
