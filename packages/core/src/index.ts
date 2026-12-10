@@ -14,6 +14,11 @@ import type {
   DatabasePermissions,
   ExecutionLimits,
 } from "./evaluation/sandbox.ts";
+import {
+  computeZSetDelta,
+  type ZSetDeltaOptions,
+  type ZSetDeltaReport,
+} from "./logic/calm.ts";
 import { LogicDatabase } from "./logic/database.ts";
 import { safeStdlib, stdlib } from "./modules/index.ts";
 import type { LionExpressionType } from "./schemas/lion-expression.ts";
@@ -24,6 +29,8 @@ export { type LionDslExpr, l } from "./dsl.ts";
 export type {
   AnswerabilityReport,
   CalmAnalysis,
+  CalmProofResult,
+  CalmProofSpec,
   DescribeRelationOptions,
   EmptyFilterDiagnostic,
   ForeignKeyEdge,
@@ -33,9 +40,15 @@ export type {
   PreviewProposedActsOptions,
   PreviewProposedActsResult,
   ProposedAct,
+  ProposedActDeltaItem,
   ProposedActProofItem,
+  ReconcilerCalmSummary,
   RelationCalmSummary,
   RelationDescription,
+  ZSetDeltaEntry,
+  ZSetDeltaOptions,
+  ZSetDeltaReport,
+  ZSetGuarantee,
 } from "./effect.ts";
 export {
   ConflictError,
@@ -43,7 +56,12 @@ export {
   PermissionError,
 } from "./errors/evaluation.ts";
 export { readJson, writeJson } from "./evaluation/reading.ts";
-export { analyzeCalm, extractMonotonicDelta } from "./logic/calm.ts";
+export {
+  analyzeCalm,
+  extractMonotonicDelta,
+  proveCalm,
+  verifyCalmCertificate,
+} from "./logic/calm.ts";
 export { LogicDatabase } from "./logic/database.ts";
 export { MemoryJournalStore, openJournal } from "./logic/journal.ts";
 export {
@@ -126,6 +144,16 @@ export const prove = (
   options?: unknown
 ): Promise<unknown> =>
   evalLion(l.prove(goalOrSpec, options), { database, environment: stdlib });
+
+/** Computes counterfactual Z-set (`+1` / `-1`) relation deltas for `candidateChanges` without mutating `database`. */
+export const zsetDelta = (
+  database: LogicDatabase,
+  candidateChanges: unknown,
+  options?: ZSetDeltaOptions
+): Promise<ZSetDeltaReport> =>
+  Effect.runPromise(
+    computeZSetDelta(database, candidateChanges, stdlib, options)
+  );
 
 export interface CheckDiagnostic {
   readonly at: string;

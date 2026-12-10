@@ -29,11 +29,23 @@ export {
 } from "./evaluation/wire.ts";
 export type {
   CalmAnalysis,
+  CalmProofResult,
+  CalmProofSpec,
   CoordinationKind,
   CoordinationPoint,
   MonotonicDelta,
+  ZSetDeltaEntry,
+  ZSetDeltaOptions,
+  ZSetDeltaReport,
+  ZSetGuarantee,
 } from "./logic/calm.ts";
-export { analyzeCalm, extractMonotonicDelta } from "./logic/calm.ts";
+export {
+  analyzeCalm,
+  computeZSetDelta,
+  extractMonotonicDelta,
+  proveCalm,
+  verifyCalmCertificate,
+} from "./logic/calm.ts";
 export type { EffectTier } from "./logic/calm-kernel.ts";
 export {
   copyOf,
@@ -106,7 +118,9 @@ export type {
   PreviewProposedActsOptions,
   PreviewProposedActsResult,
   ProposedAct,
+  ProposedActDeltaItem,
   ProposedActProofItem,
+  ReconcilerCalmSummary,
 } from "./logic/reconcile.ts";
 export {
   previewActs,

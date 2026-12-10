@@ -11,6 +11,7 @@ import {
   logicError,
   takes,
 } from "@/errors/evaluation";
+import { verifyCalmCertificate } from "@/logic/calm";
 import {
   checksProof,
   contradictionCertificate,
@@ -559,10 +560,13 @@ const verifyArrayClaimBinding = (
 
 const verifyStringClaimBinding = (proof: unknown, claim: string): boolean =>
   isPlainObject(proof) &&
-  proof.kind === "induction" &&
-  proof.basis === "rules" &&
-  (proof.target === claim ||
-    (Array.isArray(proof.target) && proof.target.includes(claim)));
+  ((proof.kind === "induction" &&
+    proof.basis === "rules" &&
+    (proof.target === claim ||
+      (Array.isArray(proof.target) && proof.target.includes(claim)))) ||
+    (proof.kind === "calm" &&
+      Array.isArray(proof.target) &&
+      proof.target.includes(claim)));
 
 const verifyOptimizeClaim = (
   proof: Record<string, unknown>,
@@ -599,6 +603,10 @@ const verifyClaimBinding = (proof: unknown, claim: unknown): boolean => {
   }
   if (typeof claim === "string") {
     return verifyStringClaimBinding(proof, claim);
+  }
+  const relClaim = relationOf(claim)?.name;
+  if (relClaim !== undefined) {
+    return verifyStringClaimBinding(proof, relClaim);
   }
   if (Array.isArray(claim)) {
     if (inner?.kind === "dpll-t") {
@@ -2830,6 +2838,7 @@ const KINDED_PROOF_VERIFIERS: Readonly<
 > = {
   ...THEORY_CERT_VERIFIERS,
   bmc: (proof) => verifyBmcKernel(proof, verifyProofValue),
+  calm: verifyCalmCertificate,
   cases: (proof) => verifyCasesProof(proof, verifyProofValue),
   "inductive-invariant": (proof) =>
     verifyInductiveInvariantKernel(proof, verifyProofValue),

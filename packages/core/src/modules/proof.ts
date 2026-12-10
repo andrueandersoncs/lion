@@ -7,6 +7,7 @@ import { Effect, Schema } from "effect";
 import { expects, expectsText, logicError, takes } from "@/errors/evaluation";
 import { answer, isWriting } from "@/evaluation/asking";
 import { proveBoundedModelCheck, proveInductiveInvariant } from "@/logic/bmc";
+import { proveCalm } from "@/logic/calm";
 import type { LogicDatabase } from "@/logic/database";
 import {
   extractExplanationAssumptions,
@@ -66,6 +67,22 @@ type ModeHandler = (
   optionsOrSchema: unknown
 ) => Effect.Effect<unknown, unknown, unknown>;
 
+const calmRelationName = (value: unknown): string | undefined =>
+  typeof value === "string" ? value : relationOf(value)?.name;
+
+const calmSpecFromObject = (spec: Record<string, unknown>) => {
+  const relation = calmRelationName(spec.relation);
+  const relations = Array.isArray(spec.relations)
+    ? spec.relations
+        .map(calmRelationName)
+        .filter((r): r is string => r !== undefined)
+    : undefined;
+  return {
+    ...(relation === undefined ? {} : { relation }),
+    ...(relations === undefined ? {} : { relations }),
+  };
+};
+
 const PROVE_MODE_HANDLERS: Readonly<Record<string, ModeHandler>> = {
   bmc: (spec) =>
     withDatabase((db) => proveBoundedModelCheck(db, spec)) as Effect.Effect<
@@ -73,6 +90,10 @@ const PROVE_MODE_HANDLERS: Readonly<Record<string, ModeHandler>> = {
       unknown,
       unknown
     >,
+  calm: (spec) =>
+    withDatabase((db) =>
+      Effect.succeed(proveCalm(db, calmSpecFromObject(spec)))
+    ) as Effect.Effect<unknown, unknown, unknown>,
   invariant: (spec) =>
     withDatabase((db) => proveInductiveInvariant(db, spec)) as Effect.Effect<
       unknown,

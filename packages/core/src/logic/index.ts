@@ -5,11 +5,23 @@
 export { LATTICE_AGGREGATES } from "./aggregates.ts";
 export type {
   CalmAnalysis,
+  CalmProofResult,
+  CalmProofSpec,
   CoordinationKind,
   CoordinationPoint,
   MonotonicDelta,
+  ZSetDeltaEntry,
+  ZSetDeltaOptions,
+  ZSetDeltaReport,
+  ZSetGuarantee,
 } from "./calm.ts";
-export { analyzeCalm, extractMonotonicDelta } from "./calm.ts";
+export {
+  analyzeCalm,
+  computeZSetDelta,
+  extractMonotonicDelta,
+  proveCalm,
+  verifyCalmCertificate,
+} from "./calm.ts";
 export type { EffectTier } from "./calm-kernel.ts";
 export { classifyEffectTier } from "./calm-kernel.ts";
 export { headsOf } from "./compile.ts";
@@ -166,7 +178,9 @@ export type {
   PreviewProposedActsOptions,
   PreviewProposedActsResult,
   ProposedAct,
+  ProposedActDeltaItem,
   ProposedActProofItem,
+  ReconcilerCalmSummary,
 } from "./reconcile.ts";
 export {
   checkTrajectory,

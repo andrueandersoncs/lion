@@ -5,6 +5,13 @@
 import { Effect, Exit } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
+import {
+  analyzeCalm,
+  type CalmProofResult,
+  type CoordinationPoint,
+  proveCalm,
+} from "@/logic/calm";
+import type { EffectTier } from "@/logic/calm-kernel";
 import { copyOf, type LogicDatabase } from "@/logic/database";
 import {
   type JournaledDatabase,
@@ -62,6 +69,20 @@ export interface ProposedActProofItem {
   readonly why: unknown;
 }
 
+export interface ProposedActDeltaItem {
+  readonly act: ProposedAct;
+  readonly weight: 1 | -1;
+  readonly why: unknown;
+}
+
+export interface ReconcilerCalmSummary {
+  readonly confluent: boolean;
+  readonly coordinationFree: boolean;
+  readonly effectTier: EffectTier;
+  readonly points: readonly CoordinationPoint[];
+  readonly proof: CalmProofResult;
+}
+
 export interface PreviewProposedActsOptions {
   readonly candidateChanges?: unknown;
   readonly environment?: Record<string, unknown>;
@@ -73,6 +94,8 @@ export interface PreviewProposedActsResult {
   readonly acts: readonly ProposedActProofItem[];
   readonly added: readonly ProposedAct[];
   readonly all: readonly ProposedAct[];
+  readonly calm: ReconcilerCalmSummary;
+  readonly deltas: readonly ProposedActDeltaItem[];
   readonly ok: boolean;
   readonly proofs: readonly unknown[];
   readonly removed: readonly ProposedAct[];
@@ -312,16 +335,29 @@ export const previewProposedActs = (
         changes.length === 0 ? expr : ["assuming", ...changes, expr],
         environment
       );
+    const analysis = analyzeCalm(db);
+    const calmProof = db.relations.has(rel)
+      ? proveCalm(db, { relation: rel })
+      : proveCalm(db);
+    const calm: ReconcilerCalmSummary = {
+      confluent: calmProof.proved,
+      coordinationFree: analysis.coordinationFree,
+      effectTier: analysis.effectTiers[rel] ?? "cartesian",
+      points: calmProof.points,
+      proof: calmProof,
+    };
     const all = db.relations.has(rel)
       ? toProposedActs(yield* evalInView(wantFind(protocol)))
       : [];
     const acts: ProposedActProofItem[] = [];
+    const whyByKey = new Map<string, unknown>();
     for (const act of all) {
       const provenance = yield* evalInView([
         "why",
         [rel, quoteData(act.id), quoteData(act.kind), quoteData(act.payload)],
       ]);
       acts.push({ act, why: provenance });
+      whyByKey.set(actKey(act), provenance);
     }
     const proofs: unknown[] = [];
     for (const goal of invariantGoals ?? []) {
@@ -332,13 +368,29 @@ export const previewProposedActs = (
     );
     const beforeKeys = new Set(before.map(actKey));
     const afterKeys = new Set(all.map(actKey));
+    const added = all.filter((act) => !beforeKeys.has(actKey(act)));
+    const removed = before.filter((act) => !afterKeys.has(actKey(act)));
+    const deltas: ProposedActDeltaItem[] = added.map((act) => ({
+      act,
+      weight: 1 as const,
+      why: whyByKey.get(actKey(act)),
+    }));
+    for (const act of removed) {
+      const whyRemoved = yield* evalInView([
+        "why",
+        [rel, quoteData(act.id), quoteData(act.kind), quoteData(act.payload)],
+      ]);
+      deltas.push({ act, weight: -1, why: whyRemoved });
+    }
     return {
       acts,
-      added: all.filter((act) => !beforeKeys.has(actKey(act))),
+      added,
       all,
+      calm,
+      deltas,
       ok,
       proofs,
-      removed: before.filter((act) => !afterKeys.has(actKey(act))),
+      removed,
     };
   });
 

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { l } from "../../dsl.ts";
+import { computeZSetDelta, viewDatabaseAsOf } from "../../effect.ts";
 import { run } from "../../evaluation/evaluate.ts";
 import {
   analyzeCalm as analyzeCalmDirect,
@@ -16,8 +17,11 @@ import {
   previewProposedActs,
   probeEmptyQuery,
   prove,
+  proveCalm,
   query,
+  verifyProof,
   why,
+  zsetDelta,
 } from "../../index.ts";
 import { stdlib } from "../../modules/index.ts";
 import { module as proofModule } from "../../modules/proof.ts";
@@ -337,6 +341,8 @@ describe("7-Gem Cohesion Matrix & Curated @lionlang/core Surface", () => {
         const db = new LogicDatabase();
         const res = (yield* run(program, stdlib, { database: db })) as {
           readonly asOfPull: { readonly invoices?: readonly unknown[] };
+          readonly calmPeakProved: boolean;
+          readonly calmPeakValid: boolean;
           readonly currentPull: { readonly invoices?: readonly unknown[] };
           readonly livenessHolds: boolean;
           readonly livenessValid: boolean;
@@ -347,6 +353,8 @@ describe("7-Gem Cohesion Matrix & Curated @lionlang/core Surface", () => {
           readonly smtReserveValid: boolean;
         };
         expect(res.asOfPull.invoices?.length).toBe(1);
+        expect(res.calmPeakProved).toBe(true);
+        expect(res.calmPeakValid).toBe(true);
         expect(res.currentPull.invoices?.length).toBe(2);
         expect(res.peakCalm.calm.confluent).toBe(true);
         expect(res.smtReserveProved).toBe(true);
@@ -409,4 +417,294 @@ describe("7-Gem Cohesion Matrix & Curated @lionlang/core Surface", () => {
     };
     expect(p.proved).toBe(true);
   });
+
+  it.effect(
+    "Bridge 1 (G2 x G4): proof/prove mode:'calm' produces kernel-verified CALM certificates and rejects forged or coordinated proofs",
+    () =>
+      Effect.gen(function* () {
+        const db = new LogicDatabase();
+        yield* run(
+          [
+            "begin",
+            [
+              "relation",
+              "peak_balance",
+              ["acct", "amt"],
+              { key: ["acct"], merge: { amt: "aggregate/max" } },
+            ],
+            ["relation", "base_event", ["id", "acct"]],
+            ["relation", "derived_ok", ["id"]],
+            ["relation", "flagged", ["id"]],
+            ["fact", ["peak_balance", "a1", 100], ["base_event", "e1", "a1"]],
+            ["rule", ["derived_ok", "?id"], ["base_event", "?id", "?_"]],
+            [
+              "rule",
+              ["flagged", "?id"],
+              ["base_event", "?id", "?a"],
+              ["not", ["peak_balance", "?a", 999]],
+            ],
+          ],
+          stdlib,
+          { database: db }
+        );
+
+        const peakCert = (yield* run(
+          ["proof/prove", { mode: "calm", relation: "peak_balance" }],
+          stdlib,
+          { database: db }
+        )) as Record<string, unknown>;
+        expect(peakCert.proved).toBe(true);
+        expect(peakCert.zsetGuarantee).toBe("lattice-monotone");
+        expect(peakCert.retractionFree).toBe(false);
+        expect(verifyProof(peakCert)).toBe(true);
+        expect(verifyProof(peakCert, "peak_balance")).toBe(true);
+        expect(verifyProof(peakCert, "flagged")).toBe(false);
+
+        const appendCert = proveCalm(db, { relation: "derived_ok" });
+        expect(appendCert.proved).toBe(true);
+        expect(appendCert.zsetGuarantee).toBe("append-only");
+        expect(appendCert.retractionFree).toBe(true);
+        expect(verifyProof(appendCert, "derived_ok")).toBe(true);
+
+        const flaggedCert = (yield* run(
+          ["proof/prove", { mode: "calm", relation: "flagged" }],
+          stdlib,
+          { database: db }
+        )) as Record<string, unknown>;
+        expect(flaggedCert.proved).toBe(false);
+        expect(flaggedCert.zsetGuarantee).toBe("retracting");
+        expect(verifyProof(flaggedCert)).toBe(false);
+
+        // Forged certificate with coordinated points or tampered flags must fail kernel verification
+        const forged = {
+          ...peakCert,
+          points: [
+            { kind: "negation", reason: "forged", target: "peak_balance" },
+          ],
+        };
+        expect(verifyProof(forged)).toBe(false);
+        expect(verifyProof({ ...appendCert, target: ["flagged"] })).toBe(false);
+      })
+  );
+
+  it.effect.prop(
+    "Bridge 2 (G2 x G5): positive unkeyed CALM relations emit strictly +1 retraction-free Z-set deltas while lattice-merged CALM relations never delete keys",
+    {
+      batch: Schema.Array(
+        Schema.Struct({
+          id: intBetween(1, 20),
+          amt: intBetween(10, 300),
+        })
+      ),
+    },
+    ({ batch }) =>
+      Effect.gen(function* () {
+        const db = new LogicDatabase();
+        yield* run(
+          [
+            "begin",
+            ["relation", "evt", ["id", "acct", "amt"]],
+            ["relation", "pos_view", ["id", "acct"]],
+            [
+              "relation",
+              "peak_acct",
+              ["acct", "amt"],
+              { key: ["acct"], merge: { amt: "aggregate/max" } },
+            ],
+            ["fact", ["evt", "e0", "a1", 50], ["peak_acct", "a1", 50]],
+            ["rule", ["pos_view", "?id", "?a"], ["evt", "?id", "?a", "?_"]],
+          ],
+          stdlib,
+          { database: db }
+        );
+
+        const posCert = proveCalm(db, { relation: "pos_view" });
+        expect(posCert.proved).toBe(true);
+        expect(posCert.zsetGuarantee).toBe("append-only");
+
+        const peakCert = proveCalm(db, { relation: "peak_acct" });
+        expect(peakCert.proved).toBe(true);
+        expect(peakCert.zsetGuarantee).toBe("lattice-monotone");
+
+        const newFacts = [
+          [
+            "fact",
+            ["evt", "e_new", "a1", 75],
+            ...batch.map((b, i) => ["evt", `b${i}_${b.id}`, "a1", b.amt]),
+          ],
+        ];
+        const deltaReport = yield* computeZSetDelta(db, newFacts, stdlib, {
+          relations: ["pos_view"],
+        });
+        expect(deltaReport.lostCount).toBe(0);
+        expect(deltaReport.retractionFree).toBe(true);
+        expect(deltaReport.entries.every((e) => e.weight === 1)).toBe(true);
+        expect(deltaReport.maintenanceModes.pos_view).toBe("followed");
+
+        // Lattice merge moves upward monotonically without deleting the key
+        const maxBatch = Math.max(100, ...batch.map((b) => b.amt));
+        const latticeDelta = yield* computeZSetDelta(
+          db,
+          [["fact", ["peak_acct", "a1", maxBatch]]],
+          stdlib,
+          { relations: ["peak_acct"] }
+        );
+        const gainedAmts = latticeDelta.entries
+          .filter((e) => e.weight === 1)
+          .map((e) => Number(e.tuple[1]));
+        expect(gainedAmts).toEqual([maxBatch]);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "Bridge 3 & 4 (G2 x G7 & G5 x G1/G3/G7): previewProposedActs attaches CALM confluence proofs and signed +1/-1 Z-set deltas with why provenance",
+    { amt: txAmountArb },
+    ({ amt }) =>
+      Effect.gen(function* () {
+        const monotonicDb = new LogicDatabase();
+        yield* run(
+          [
+            "begin",
+            ["relation", "item", ["id", "state", "amt"]],
+            ["relation", "want_act", ["id", "kind", "payload"]],
+            ["fact", ["item", "i1", "ready", 100]],
+            [
+              "rule",
+              [
+                "want_act",
+                ["string/concat", "ship:", "?id"],
+                "ship",
+                { id: "?id", amt: "?amt" },
+              ],
+              ["item", "?id", "ready", "?amt"],
+            ],
+          ],
+          stdlib,
+          { database: monotonicDb }
+        );
+
+        const dryRun = yield* previewProposedActs(monotonicDb, {
+          candidateChanges: [
+            ["retract", ["item", "i1", "ready", 100]],
+            ["fact", ["item", "i2", "ready", amt]],
+          ],
+        });
+        expect(dryRun.calm.confluent).toBe(true);
+        expect(verifyProof(dryRun.calm.proof, "want_act")).toBe(true);
+        expect(dryRun.added.map((a) => a.id)).toEqual(["ship:i2"]);
+        expect(dryRun.removed.map((a) => a.id)).toEqual(["ship:i1"]);
+
+        const plus = dryRun.deltas.filter((d) => d.weight === 1);
+        const minus = dryRun.deltas.filter((d) => d.weight === -1);
+        expect(plus.length).toBe(1);
+        expect(minus.length).toBe(1);
+        expect((plus[0]?.why as Record<string, unknown>)?.fact).toBeDefined();
+        expect(
+          (minus[0]?.why as Record<string, unknown>)?.absent
+        ).toBeDefined();
+
+        // Promise wrapper computeZSetDelta/zsetDelta agrees on signed +1/-1 provenance without mutating source
+        const promiseReport = yield* Effect.promise(() =>
+          zsetDelta(
+            monotonicDb,
+            [
+              ["retract", ["item", "i1", "ready", 100]],
+              ["fact", ["item", "i2", "ready", amt]],
+            ],
+            { explain: true, relations: ["want_act"] }
+          )
+        );
+        expect(promiseReport.gainedCount).toBe(1);
+        expect(promiseReport.lostCount).toBe(1);
+        expect(promiseReport.retractionFree).toBe(false);
+
+        // Non-monotonic reconciler with negation must report calm.confluent === false
+        const coordDb = new LogicDatabase();
+        yield* run(
+          [
+            "begin",
+            ["relation", "item", ["id", "state"]],
+            ["relation", "blocked", ["id"]],
+            ["relation", "want_act", ["id", "kind", "payload"]],
+            ["fact", ["item", "i1", "ready"]],
+            [
+              "rule",
+              ["want_act", "?id", "ship", { id: "?id" }],
+              ["item", "?id", "ready"],
+              ["not", ["blocked", "?id"]],
+            ],
+          ],
+          stdlib,
+          { database: coordDb }
+        );
+        const coordDry = yield* previewProposedActs(coordDb);
+        expect(coordDry.calm.confluent).toBe(false);
+        expect(coordDry.calm.points.length).toBeGreaterThan(0);
+        expect(verifyProof(coordDry.calm.proof)).toBe(false);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "Orthogonal COMPAT equivalence: G1 x G2 (db/as-of preserves historical CALM) and G4 x G5 (incremental Z-set matches batch proofs)",
+    { deltaAmt: intBetween(1, 200) },
+    ({ deltaAmt }) =>
+      Effect.gen(function* () {
+        const journal = yield* openJournal(new MemoryJournalStore(), stdlib);
+        yield* journal.commit([
+          "begin",
+          ["relation", "ledger", ["id", "val"], { key: ["id"] }],
+          ["relation", "mono_sum", ["total"]],
+          ["fact", ["ledger", "k1", 100]],
+          [
+            "rule",
+            ["mono_sum", ["aggregate/sum", "?v"]],
+            ["ledger", "?_", "?v"],
+          ],
+        ]);
+        const tx1 = journal.revision;
+        const calmAtTx1 = analyzeCalmDirect(journal.database);
+
+        yield* journal.commit(["fact", ["ledger", "k2", deltaAmt]]);
+        const historicalDb = viewDatabaseAsOf(journal.database, tx1);
+        expect(analyzeCalmDirect(historicalDb)).toEqual(calmAtTx1);
+        expect(
+          yield* run(["query", ["mono_sum", "?v"]], stdlib, {
+            database: historicalDb,
+          })
+        ).toEqual([{ v: 100 }]);
+
+        // Incremental Z-set DB vs fresh batch DB agree identically under proof/prove
+        const freshDb = new LogicDatabase();
+        yield* run(
+          [
+            "begin",
+            ["relation", "ledger", ["id", "val"], { key: ["id"] }],
+            ["relation", "mono_sum", ["total"]],
+            ["fact", ["ledger", "k1", 100], ["ledger", "k2", deltaAmt]],
+            [
+              "rule",
+              ["mono_sum", ["aggregate/sum", "?v"]],
+              ["ledger", "?_", "?v"],
+            ],
+          ],
+          stdlib,
+          { database: freshDb }
+        );
+        const incProof = (yield* run(
+          ["proof/prove", ["mono_sum", 100 + deltaAmt]],
+          stdlib,
+          { database: journal.database }
+        )) as { readonly proved: boolean };
+        const freshProof = (yield* run(
+          ["proof/prove", ["mono_sum", 100 + deltaAmt]],
+          stdlib,
+          { database: freshDb }
+        )) as { readonly proved: boolean };
+        expect(incProof.proved).toBe(true);
+        expect(freshProof.proved).toBe(true);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
 });

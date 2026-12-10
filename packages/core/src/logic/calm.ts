@@ -16,7 +16,7 @@ import {
   joinEffectTiers,
 } from "@/logic/calm-kernel";
 import { type CompiledRule, headsOf } from "@/logic/compile";
-import { type LogicDatabase, writtenRules } from "@/logic/database";
+import { copyOf, type LogicDatabase, writtenRules } from "@/logic/database";
 import { factsName, originalName } from "@/logic/magic-kernel";
 import { isOpaque, mentioned } from "@/logic/strata";
 import {
@@ -24,8 +24,10 @@ import {
   addMapSet,
   calmCoordinationMsg,
   DeferredCall,
+  isPlainObject,
   LogicForm,
   type RelationInfo,
+  valueKey,
 } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
@@ -53,6 +55,50 @@ export interface MonotonicDelta {
   readonly facts: readonly (readonly unknown[])[];
   readonly kind: "lion-monotonic-delta";
   readonly version: 1;
+}
+
+export type ZSetGuarantee = "append-only" | "lattice-monotone" | "retracting";
+
+export interface CalmProofSpec {
+  readonly relation?: string;
+  readonly relations?: readonly string[];
+}
+
+export interface CalmProofResult {
+  readonly confluentRelations: readonly string[];
+  readonly coordinatedRelations: readonly string[];
+  readonly coordinationFree: boolean;
+  readonly effectTiers: Readonly<Record<string, EffectTier>>;
+  readonly invariantCount: number;
+  readonly kind: "calm";
+  readonly points: readonly CoordinationPoint[];
+  readonly proved: boolean;
+  readonly retractionFree: boolean;
+  readonly scope: "database" | "relations";
+  readonly target: readonly string[];
+  readonly zsetGuarantee: ZSetGuarantee;
+}
+
+export interface ZSetDeltaEntry {
+  readonly relation: string;
+  readonly tuple: readonly unknown[];
+  readonly weight: 1 | -1;
+  readonly why?: unknown;
+}
+
+export interface ZSetDeltaOptions {
+  readonly explain?: boolean;
+  readonly relations?: readonly string[];
+}
+
+export interface ZSetDeltaReport {
+  readonly calmConfluentRelations: readonly string[];
+  readonly calmCoordinatedRelations: readonly string[];
+  readonly entries: readonly ZSetDeltaEntry[];
+  readonly gainedCount: number;
+  readonly lostCount: number;
+  readonly maintenanceModes: Readonly<Record<string, string>>;
+  readonly retractionFree: boolean;
 }
 
 export type CoordinationKind =
@@ -430,4 +476,303 @@ export const mergeMonotonicDelta = (
     const revBefore = database.revision;
     yield* run(["fact", ...decodedFacts], environment, { database });
     return database.revision === revBefore ? 0 : decodedFacts.length;
+  });
+
+const resolveCalmTarget = (
+  database: LogicDatabase,
+  spec?: CalmProofSpec
+): {
+  readonly scope: "database" | "relations";
+  readonly target: readonly string[];
+} => {
+  const explicit = [
+    ...(spec?.relation === undefined ? [] : [spec.relation]),
+    ...(spec?.relations ?? []),
+  ];
+  if (explicit.length > 0) {
+    return {
+      scope: "relations",
+      target: [...new Set(explicit)].sort(),
+    };
+  }
+  return {
+    scope: "database",
+    target: [...database.relations.keys()].sort(),
+  };
+};
+
+const classifyZSetGuarantee = (
+  database: LogicDatabase,
+  target: readonly string[],
+  proved: boolean
+): ZSetGuarantee => {
+  if (!proved) {
+    return "retracting";
+  }
+  const hasMergeLattice = target.some(
+    (name) => database.relations.get(name)?.merge !== undefined
+  );
+  return hasMergeLattice ? "lattice-monotone" : "append-only";
+};
+
+/** Produces a checkable CALM coordination-freedom & Z-set monotonicity proof certificate for a database or target relation set. */
+export const proveCalm = (
+  database: LogicDatabase,
+  spec?: CalmProofSpec
+): CalmProofResult => {
+  const analysis = analyzeCalm(database);
+  const confluentSet = new Set(analysis.confluentRelations);
+  const { scope, target } = resolveCalmTarget(database, spec);
+  const targetSet = new Set(target);
+  const unknownPoints: CoordinationPoint[] = target
+    .filter((name) => !database.relations.has(name))
+    .map((name) => ({
+      kind: "dependency",
+      reason: calmCoordMsg(name, "unknown relation"),
+      target: name,
+    }));
+  const points =
+    scope === "database"
+      ? [...analysis.points, ...unknownPoints]
+      : [
+          ...analysis.points.filter((point) => targetSet.has(point.target)),
+          ...unknownPoints,
+        ];
+  const proved =
+    scope === "database"
+      ? analysis.coordinationFree && unknownPoints.length === 0
+      : target.length > 0 &&
+        unknownPoints.length === 0 &&
+        target.every((name) => confluentSet.has(name));
+  const effectTiers: Record<string, EffectTier> = Object.fromEntries(
+    target.map((name) => [name, analysis.effectTiers[name] ?? "cartesian"])
+  );
+  const zsetGuarantee = classifyZSetGuarantee(database, target, proved);
+  return {
+    confluentRelations: analysis.confluentRelations,
+    coordinatedRelations: analysis.coordinatedRelations,
+    coordinationFree: analysis.coordinationFree,
+    effectTiers,
+    invariantCount: database.invariants.length,
+    kind: "calm",
+    points,
+    proved,
+    retractionFree: zsetGuarantee === "append-only",
+    scope,
+    target,
+    zsetGuarantee,
+  };
+};
+
+const isStringList = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === "string");
+
+const isValidEffectTier = (value: unknown): value is EffectTier =>
+  value === "cartesian" || value === "markov" || value === "linear";
+
+const hasValidCalmCollections = (cert: Record<string, unknown>): boolean =>
+  isStringList(cert.target) &&
+  isStringList(cert.confluentRelations) &&
+  isStringList(cert.coordinatedRelations) &&
+  Array.isArray(cert.points) &&
+  cert.points.length === 0;
+
+const hasValidCalmGuarantee = (cert: Record<string, unknown>): boolean =>
+  (cert.zsetGuarantee === "append-only" ||
+    cert.zsetGuarantee === "lattice-monotone") &&
+  cert.retractionFree === (cert.zsetGuarantee === "append-only");
+
+const hasValidCalmTiers = (
+  tiers: unknown,
+  target: readonly string[]
+): boolean =>
+  isPlainObject(tiers) &&
+  target.every((name) => isValidEffectTier(tiers[name]));
+
+const hasValidCalmHeader = (cert: Record<string, unknown>): boolean =>
+  cert.kind === "calm" &&
+  cert.proved === true &&
+  (cert.scope === "database" || cert.scope === "relations") &&
+  hasValidCalmCollections(cert) &&
+  hasValidCalmGuarantee(cert) &&
+  typeof cert.invariantCount === "number" &&
+  Number.isInteger(cert.invariantCount) &&
+  cert.invariantCount >= 0;
+
+const hasValidCalmTargets = (cert: Record<string, unknown>): boolean => {
+  const target = cert.target as readonly string[];
+  if (cert.scope === "relations" && target.length === 0) {
+    return false;
+  }
+  const confluent = new Set(cert.confluentRelations as readonly string[]);
+  const coordinated = new Set(cert.coordinatedRelations as readonly string[]);
+  if (
+    target.some((name) => !confluent.has(name) || coordinated.has(name)) ||
+    !hasValidCalmTiers(cert.effectTiers, target)
+  ) {
+    return false;
+  }
+  return (
+    cert.scope !== "database" ||
+    (cert.coordinationFree === true &&
+      isDatabaseCoordinationFree(
+        coordinated.size,
+        cert.invariantCount as number
+      ))
+  );
+};
+
+/** Trusted checker for CALM proof certificates produced by `proveCalm` / `proof/prove`. */
+export const verifyCalmCertificate = (cert: Record<string, unknown>): boolean =>
+  hasValidCalmHeader(cert) && hasValidCalmTargets(cert);
+
+const normalizeDeltaProgram = (candidateChanges: unknown): unknown => {
+  if (Array.isArray(candidateChanges) && candidateChanges.length === 0) {
+    return undefined;
+  }
+  if (
+    Array.isArray(candidateChanges) &&
+    typeof candidateChanges.at(0) !== "string"
+  ) {
+    return ["begin", ...candidateChanges];
+  }
+  return candidateChanges;
+};
+
+const materializeRelationRows = (
+  database: LogicDatabase,
+  relationName: string,
+  environment: Readonly<Record<string, unknown>>
+): Effect.Effect<Map<string, readonly unknown[]>, EvaluationError> =>
+  Effect.gen(function* () {
+    const rel = database.relations.get(relationName);
+    const out = new Map<string, readonly unknown[]>();
+    if (rel === undefined) {
+      return out;
+    }
+    const vars = rel.columns.map((_, index) => `?c${index}`);
+    const rows = (yield* run(["query", [relationName, ...vars]], environment, {
+      database,
+    })) as readonly Record<string, unknown>[];
+    for (const row of rows) {
+      const tuple = rel.columns.map((_, index) => row[`c${index}`]);
+      out.set(valueKey(tuple), tuple);
+    }
+    return out;
+  });
+
+const snapshotRelations = (
+  database: LogicDatabase,
+  targets: readonly string[],
+  environment: Readonly<Record<string, unknown>>
+): Effect.Effect<
+  Map<string, Map<string, readonly unknown[]>>,
+  EvaluationError
+> =>
+  Effect.gen(function* () {
+    const out = new Map<string, Map<string, readonly unknown[]>>();
+    for (const name of targets) {
+      out.set(
+        name,
+        yield* materializeRelationRows(database, name, environment)
+      );
+    }
+    return out;
+  });
+
+const buildZSetEntriesForRelation = (
+  database: LogicDatabase,
+  relationName: string,
+  before: ReadonlyMap<string, readonly unknown[]>,
+  after: ReadonlyMap<string, readonly unknown[]>,
+  environment: Readonly<Record<string, unknown>>,
+  explain: boolean
+): Effect.Effect<readonly ZSetDeltaEntry[], EvaluationError> =>
+  Effect.gen(function* () {
+    const entries: ZSetDeltaEntry[] = [];
+    for (const [key, tuple] of after) {
+      if (!before.has(key)) {
+        const provenance = explain
+          ? yield* run(
+              ["why", [relationName, ...tuple.map((v) => ["quote", v])]],
+              environment,
+              { database }
+            )
+          : undefined;
+        entries.push({
+          relation: relationName,
+          tuple,
+          weight: 1,
+          ...(explain ? { why: provenance } : {}),
+        });
+      }
+    }
+    for (const [key, tuple] of before) {
+      if (!after.has(key)) {
+        const provenance = explain
+          ? yield* run(
+              ["why", [relationName, ...tuple.map((v) => ["quote", v])]],
+              environment,
+              { database }
+            )
+          : undefined;
+        entries.push({
+          relation: relationName,
+          tuple,
+          weight: -1,
+          ...(explain ? { why: provenance } : {}),
+        });
+      }
+    }
+    return entries;
+  });
+
+/** Computes counterfactual Z-set (`+1` / `-1`) relation deltas for `candidateChanges` without mutating `database`, reporting IVM maintenance modes, CALM classification, and optional `why` provenance per delta. */
+export const computeZSetDelta = (
+  database: LogicDatabase,
+  candidateChanges: unknown,
+  environment: Readonly<Record<string, unknown>>,
+  options: ZSetDeltaOptions = {}
+): Effect.Effect<ZSetDeltaReport, EvaluationError> =>
+  Effect.gen(function* () {
+    const copy = copyOf(database);
+    const targets =
+      options.relations === undefined
+        ? [...copy.relations.keys()].sort()
+        : [...new Set(options.relations)].sort();
+    const before = yield* snapshotRelations(copy, targets, environment);
+    const program = normalizeDeltaProgram(candidateChanges);
+    if (program !== undefined) {
+      yield* run(program, environment, { database: copy });
+    }
+    const maintenanceModes: Record<string, string> = {};
+    for (const name of targets) {
+      maintenanceModes[name] = copy.model?.last.get(name) ?? "fresh";
+    }
+    const after = yield* snapshotRelations(copy, targets, environment);
+    const explain = options.explain === true;
+    const entries: ZSetDeltaEntry[] = [];
+    for (const name of targets) {
+      const relEntries = yield* buildZSetEntriesForRelation(
+        copy,
+        name,
+        before.get(name) ?? new Map(),
+        after.get(name) ?? new Map(),
+        environment,
+        explain
+      );
+      entries.push(...relEntries);
+    }
+    const gainedCount = entries.filter((entry) => entry.weight === 1).length;
+    const lostCount = entries.filter((entry) => entry.weight === -1).length;
+    const calm = analyzeCalm(copy);
+    return {
+      calmConfluentRelations: calm.confluentRelations,
+      calmCoordinatedRelations: calm.coordinatedRelations,
+      entries,
+      gainedCount,
+      lostCount,
+      maintenanceModes,
+      retractionFree: lostCount === 0,
+    };
   });

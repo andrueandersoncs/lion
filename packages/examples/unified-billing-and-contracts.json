@@ -179,8 +179,18 @@
       }
     ]
   ],
+  [
+    "define",
+    "calm_peak_proof",
+    [
+      "proof/prove",
+      { "mode": "calm", "relation": "peak_balance" }
+    ]
+  ],
   {
     "asOfPull": "snapshot_before",
+    "calmPeakProved": ["object/get", "calm_peak_proof", "proved"],
+    "calmPeakValid": ["proof/valid?", "calm_peak_proof", "peak_balance"],
     "currentPull": "snapshot_now",
     "hypotheticalWhy": "hypothetical_settle_why",
     "peakCalm": "peak_calm",

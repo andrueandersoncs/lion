@@ -10329,11 +10329,11 @@ Checks proof values with a small trusted kernel (without invoking the solver), p
 
 #### `proof/valid?`
 
-Whether a proof value (linear refutation certificate, Omega integer split tree, case split, induction proof, lemma composition, `proof/prove`, `proof/bounds`, or `proof/optimize` result, or `why` derivation) checks out under the trusted kernel. With a second `claim` argument (such as `{"atLeast": 0.28}`, a relation name, or a ground fact), also checks that the proof establishes that exact claim.
+Whether a proof value (linear refutation certificate, Omega integer split tree, case split, induction proof, lemma composition, CALM coordination-freedom certificate, `proof/prove`, `proof/bounds`, or `proof/optimize` result, or `why` derivation) checks out under the trusted kernel. With a second `claim` argument (such as `{"atLeast": 0.28}`, a relation name, or a ground fact), also checks that the proof establishes that exact claim.
 
 #### `proof/prove`
 
-Unified prover entrypoint dispatching closed universal goals (`["not", ["exists", ...]]`), empirical goals, rule induction (`"rel", schema` or relation-to-schema maps), CDCL SAT (`clauses` or `{ mode: "sat" }`), lazy DPLL(T) SMT (`formula` with LIA/LRA, SOS, EUF, arrays, BV, ADTs, EPR/Skolemization, deterministic `rlimit`), TLAPS inductive invariants with IC3/PDR strengthening (`invariant`, `vars`, `init`, `next`/`step`), bounded model checking (`depth`/`bound`, `property`), stuttering-invariant refinement (`concrete`, `abstract`, `map`), trace validation (`trace`), algebraic law bundles (`op`, `laws`), and graduated 5-state verification (`fn`/`eqUpto`), returning kernel-verifiable certificates for `proof/valid?`.
+Unified prover entrypoint dispatching closed universal goals (`["not", ["exists", ...]]`), empirical goals, rule induction (`"rel", schema` or relation-to-schema maps), CALM coordination-freedom & Z-set monotonicity proofs (`{ mode: "calm", relation?, relations? }`), CDCL SAT (`clauses` or `{ mode: "sat" }`), lazy DPLL(T) SMT (`formula` with LIA/LRA, SOS, EUF, arrays, BV, ADTs, EPR/Skolemization, deterministic `rlimit`), TLAPS inductive invariants with IC3/PDR strengthening (`invariant`, `vars`, `init`, `next`/`step`), bounded model checking (`depth`/`bound`, `property`), stuttering-invariant refinement (`concrete`, `abstract`, `map`), trace validation (`trace`), algebraic law bundles (`op`, `laws`), and graduated 5-state verification (`fn`/`eqUpto`), returning kernel-verifiable certificates for `proof/valid?`.
 
 #### `proof/bounds`
 
@@ -11170,9 +11170,9 @@ History-independent, SHA-256 content-addressed Prolly trees with localized prefi
 
 SlateDB-inspired object-store journal using numbered CAS manifests, `writerEpoch` zombie-writer fencing with content-scoped `writeId` retry disambiguation on ambiguous WAL `412` retries, startup `If-None-Match: *` capability probing (`probeObjectStoreConditionalWrites`), optional byte-range reads (`getRange` / `readObjectRange` / `sliceByteRange`), snapshot pinning, mark-and-sweep GC of obsolete checkpoints and unreachable Prolly blocks, zero-copy prefix cloning (`cloneToPrefix`), shared content-addressed Prolly blocks (encoded by default with `columnarBlockCodec` under dual SHA-256 verification and full v1 row-JSON backward compatibility), and a Cloudflare Durable Objects adapter.
 
-#### `@lionlang/core/logic` & `@lionlang/core/logic` — `analyzeCalm`, `extractMonotonicDelta`, `mergeMonotonicDelta`, `classifyEffectTier`, `isCopyNatural`, `isDiscardNatural`, `joinEffectTiers`
+#### `@lionlang/core` & `@lionlang/core/logic` — `analyzeCalm`, `proveCalm`, `verifyCalmCertificate`, `computeZSetDelta`, `zsetDelta`, `extractMonotonicDelta`, `mergeMonotonicDelta`, `classifyEffectTier`, `isCopyNatural`, `isDiscardNatural`, `joinEffectTiers`
 
-Static CALM monotonicity analysis partitioning coordination-free confluent relations (including lattice-merged keys) from non-monotonic points of order, plus three-tier categorical effect stratification (`effectTiers`: `"cartesian"` copy+discard-natural, `"markov"` discard-only probabilistic/non-deterministic, and `"linear"` stateful/I/O) enforced by the `markov-copy-risk` and `linear-drop-in-rule` lints in `@lionlang/core/analysis`, and order-independent monotonic delta exchange.
+Static CALM monotonicity analysis partitioning coordination-free confluent relations (including lattice-merged keys) from non-monotonic points of order, kernel-checkable CALM coordination-freedom & Z-set monotonicity proof certificates (`proveCalm` / `verifyCalmCertificate`), counterfactual Z-set (`+1`/`-1`) relation delta computation with `why` provenance (`computeZSetDelta` / `zsetDelta`), three-tier categorical effect stratification (`effectTiers`: `"cartesian"` copy+discard-natural, `"markov"` discard-only probabilistic/non-deterministic, and `"linear"` stateful/I/O), and order-independent monotonic delta exchange.
 
 #### `@lionlang/core/evaluation` — `encodeWireDag`, `decodeWireDag`, `stringifyWireDag`, `parseWireDag`
 
