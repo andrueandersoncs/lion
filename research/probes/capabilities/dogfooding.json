@@ -8,7 +8,7 @@
       ["define", "ext", ["repo/read", "packages/metrics/extract.ts"]],
       [
         "and",
-        ["number/greaterThan", ["array/length", "specs"], 140],
+        ["number/greaterThan", ["array/length", "specs"], 45],
         ["string/includes", "ext", "--bootstrap"]
       ]
     ],

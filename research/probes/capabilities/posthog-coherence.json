@@ -10,8 +10,8 @@
       [
         "and",
         ["string/includes", "p", ["quote", "proof/sensitivity"]],
-        ["string/includes", "p", ["quote", "\"refines\""]],
-        ["string/includes", "p", ["quote", "\"liveness\""]],
+        ["string/includes", "p", ["quote", "refines:"]],
+        ["string/includes", "p", ["quote", "liveness:"]],
         ["string/includes", "p", ["quote", "\"valid?\""]],
         ["string/includes", "m", ["quote", "findStaleMutations"]],
         ["string/includes", "e", ["quote", "extract"]]

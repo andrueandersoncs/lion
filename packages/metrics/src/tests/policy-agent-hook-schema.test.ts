@@ -109,7 +109,7 @@ describe("agent-hook-schema modular policy gate", () => {
         innerIssues.some((i) => i.includes("non-worktree-safe-command"))
       ).toBe(true);
 
-      // 3. Freshly installed repo passes with 0 atoms (both with claude-only and with antigravity)
+      // 3. Freshly installed Claude hooks pass with 0 atoms; .agents/hooks.json is forbidden
       const dir = mkdtempSync(join(tmpdir(), `lion-hook-policy-${slug}-`));
       try {
         mkdirSync(join(dir, "packages", "cli"), { recursive: true });
@@ -119,10 +119,20 @@ describe("agent-hook-schema modular policy gate", () => {
           "utf8"
         );
         installHooks({ cwd: dir, hosts: ["claude"] });
-        expect(collectAgentHookSchemaAtoms(dir)).toEqual([]);
-        installHooks({ cwd: dir, hosts: ["claude", "antigravity"] });
         const atoms = collectAgentHookSchemaAtoms(dir);
         expect(atoms).toEqual([]);
+
+        installHooks({ cwd: dir, hosts: ["antigravity"] });
+        const forbiddenAtoms = collectAgentHookSchemaAtoms(dir);
+        expect(forbiddenAtoms).toContainEqual([
+          "agent_hook_schema_problem",
+          ["quote", ".agents/hooks.json"],
+          ["quote", "forbidden"],
+          [
+            "quote",
+            "Antigravity hooks are permanently removed; delete .agents/hooks.json",
+          ],
+        ]);
       } finally {
         rmSync(dir, { force: true, recursive: true });
       }

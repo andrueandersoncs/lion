@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lion Capability Atlas — Full Sweep Across All 11 Packages</title>
-  <meta name="description" content="Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI subcommands, 45 UI primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.">
+  <meta name="description" content="Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 182 verified-kernel specs / 999 theorems, 29 special forms, 216 stdlib functions, 28 proof certificate kinds, 24 CLI subcommands, 45 UI primitives, 36 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.">
   <style>/*
  * Default themeable stylesheet for `@lionlang/ui/dom`.
  *
@@ -908,6 +908,7 @@
 
 .lion-ui-why-trigger {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 0.35rem;
   align-items: center;
   cursor: pointer;
@@ -3581,7 +3582,7 @@ body {
       &quot;muted&quot;,
       &quot;Coq Extraction / Self-Hosted Compiler&quot;,
       &quot;Self-Hosting Compiler, Verified Extraction &amp; Static Meta-Tooling&quot;,
-      &quot;Lion-to-TS compiler written &amp; proved in Lion (3-stage bootstrap across 445 specs &amp; 490 theorems), TS-to-Lion spec lifter, self-hosted Datalog linter, RFC 6902 autofix, and typed-hole AST refactoring.&quot;,
+      &quot;Lion-to-TS compiler written &amp; proved in Lion (3-stage bootstrap across 182 verified-kernel specs &amp; 999 theorems), self-hosted Datalog linter, RFC 6902 autofix, and typed-hole AST refactoring.&quot;,
       &quot;@lionlang/metrics · @lionlang/core · @lionlang/cli&quot;,
       [
         &quot;quote&quot;,
@@ -3594,7 +3595,7 @@ body {
       [
         &quot;quote&quot;,
         [
-          &quot;445 Specs / 490 Thms&quot;,
+          &quot;182 Specs / 999 Thms&quot;,
           &quot;Stage 1 === Stage 2&quot;,
           &quot;12 Datalog Lints&quot;,
           &quot;Typed-Hole Refactor&quot;
@@ -3606,7 +3607,6 @@ body {
           &quot;specs/lion-compiler.lion.json&quot;,
           &quot;packages/metrics/src/lion-compiler.ts&quot;,
           &quot;packages/metrics/src/extract-ts.ts&quot;,
-          &quot;packages/metrics/src/spec-lift.ts&quot;,
           &quot;packages/core/src/analysis/analyze.ts&quot;,
           &quot;packages/core/src/analysis/lint.ts&quot;,
           &quot;packages/core/src/analysis/autofix.ts&quot;,
@@ -3619,14 +3619,12 @@ body {
           {
             &quot;title&quot;: &quot;Self-Hosted Verified Compiler &amp; 3-Stage Bootstrap&quot;,
             &quot;bullets&quot;: [
-              &quot;specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): Lion-to-TypeScript compiler extracted to lion-compiler.ts above a locked 2-file Stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts). Supports number/bigint modes, O(1) lookup tables, self-tail-recursion -&gt; while(true) lowering, Effect generators, and declarative ESM barrels.&quot;,
-              &quot;445 specs across all 11 packages: 108 verified-kernel specs + 337 compiled-module specs totaling 490 theorems checked by proof/valid? before TS emission. In @lionlang/core, 153 of 163 non-test files are extracted above a 10-file TS host boundary.&quot;,
-              &quot;bun run extract --bootstrap: proves Stage 1 === Stage 2 byte-for-byte, verifies Stage-0/Stage-1 parity on all 445 specs, enforces CORE_COMPLEXITY_CEILING = 14, runs TS/Bun transpiler checks, and provides self-healing Stage-0 recovery.&quot;,
-              &quot;TS -&gt; Lion Spec Lifter (extract --lift &lt;file.ts&gt;): deterministic TS AST -&gt; LionModuleSpec lifter with JSDoc extraction and fail-closed verification; spec-manifest.ts auto-syncs policy/spec-targets.json, .gitattributes, and biome.jsonc.&quot;
+              &quot;specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): Lion-to-TypeScript compiler extracted to lion-compiler.ts above a locked Stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts, extract-ts-stmts.ts). Supports number/bigint modes, O(1) lookup tables, self-tail-recursion -&gt; while(true) lowering, Effect generators, and declarative ESM barrels.&quot;,
+              &quot;182 verified-kernel specs totaling 999 theorems checked by proof/valid? before TS emission. In @lionlang/core, 51 of 180 non-test files are extracted above a 129-file TS host boundary.&quot;,
+              &quot;bun run extract --bootstrap: proves Stage 1 === Stage 2 byte-for-byte, verifies Stage-0/Stage-1 parity on all specs, enforces CORE_COMPLEXITY_CEILING = 14, runs TS/Bun transpiler checks, and provides self-healing Stage-0 recovery.&quot;
             ],
             &quot;symbols&quot;: [
               &quot;bun run extract --bootstrap&quot;,
-              &quot;extract --lift&quot;,
               &quot;lion-compiler.lion.json&quot;,
               &quot;spec-grammar-rules&quot;,
               &quot;outer-boundary-kernel&quot;
@@ -3665,7 +3663,7 @@ body {
           }
         ]
       ],
-      &quot;9 self-hosting-meta coq extraction / self-hosted compiler self-hosting compiler, verified extraction &amp; static meta-tooling lion-to-ts compiler written &amp; proved in lion (3-stage bootstrap across 445 specs &amp; 490 theorems), ts-to-lion spec lifter, self-hosted datalog linter, rfc 6902 autofix, and typed-hole ast refactoring. self-hosting, ops &amp; quality @lionlang/metrics @lionlang/core @lionlang/cli 445 specs / 490 thms stage 1 === stage 2 12 datalog lints typed-hole refactor specs/lion-compiler.lion.json packages/metrics/src/lion-compiler.ts packages/metrics/src/extract-ts.ts packages/metrics/src/spec-lift.ts packages/core/src/analysis/analyze.ts packages/core/src/analysis/lint.ts packages/core/src/analysis/autofix.ts packages/cli/src/ast-commands.ts self-hosted verified compiler &amp; 3-stage bootstrap specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): lion-to-typescript compiler extracted to lion-compiler.ts above a locked 2-file stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts). supports number/bigint modes, o(1) lookup tables, self-tail-recursion -&gt; while(true) lowering, effect generators, and declarative esm barrels. 445 specs across all 11 packages: 108 verified-kernel specs + 337 compiled-module specs totaling 490 theorems checked by proof/valid? before ts emission. in @lionlang/core, 153 of 163 non-test files are extracted above a 10-file ts host boundary. bun run extract --bootstrap: proves stage 1 === stage 2 byte-for-byte, verifies stage-0/stage-1 parity on all 445 specs, enforces core_complexity_ceiling = 14, runs ts/bun transpiler checks, and provides self-healing stage-0 recovery. ts -&gt; lion spec lifter (extract --lift &lt;file.ts&gt;): deterministic ts ast -&gt; lionmodulespec lifter with jsdoc extraction and fail-closed verification; spec-manifest.ts auto-syncs policy/spec-targets.json, .gitattributes, and biome.jsonc. bun run extract --bootstrap extract --lift lion-compiler.lion.json spec-grammar-rules outer-boundary-kernel static analysis, self-hosted datalog linting &amp; rfc 6902 autofix scope-aware static analyzer (analysis/analyze.ts, checks.ts): builds rfc 6902 semanticnode ast with static arity checks, duplicate params, unreachable cond/match branches, closed-schema exhaustiveness, unsafe rule/find heads, and bare-call typo suggestions. 12 self-hosted datalog lint rules (analysis/lint.ts): materializes ast + live db uniqueness profile facts and evaluates rules in lion itself (list_written_as_call, multi_goal_question, bare_var_in_fact, mixed_aggregate_relation, join_fanout, proxy_length_rule, prose_claim, unclosed_resource, shared_toctou_race, strict_boolean_guard, markov_copy_risk, linear_drop_in_rule) plus extractholes. rfc 6902 autofix engine (analysis/autofix.ts, autofix-patch.ts): pure verified json patch suggestions for typos, list-as-call wrapping, multi-goal query/find wrapping, and quoting bare logic vars in facts. analyze lintprogram extractholes suggestfixes applyjsonpatches typed-hole ast refactoring &amp; graduated verification cli full ast refactoring suite (@lionlang/cli): lion view (--level 0|1|2, --select, --proofs), lion holes, lion edit (atomic checked edit with --pending hole conversion &amp; .lion/rejected/ archive), lion done / lion abort, lion rename (lexical/quote-aware), lion move, lion find / lion refs, lion merge-file (3-way json-ast merge encoding conflicts as typed func/hole), lion fmt (--check, --separate-evidence), lion verify (interface-split cached + --certify), lion check-certificate, and lion doc (offline docs + big-o stdlib costs). lion view lion holes lion edit lion rename lion merge-file lion verify lion fmt lion doc&quot;
+      &quot;9 self-hosting-meta coq extraction / self-hosted compiler self-hosting compiler, verified extraction &amp; static meta-tooling lion-to-ts compiler written &amp; proved in lion (3-stage bootstrap across 182 verified-kernel specs &amp; 999 theorems), self-hosted datalog linter, rfc 6902 autofix, and typed-hole ast refactoring. self-hosting, ops &amp; quality @lionlang/metrics @lionlang/core @lionlang/cli 182 specs / 999 thms stage 1 === stage 2 12 datalog lints typed-hole refactor specs/lion-compiler.lion.json packages/metrics/src/lion-compiler.ts packages/metrics/src/extract-ts.ts packages/core/src/analysis/analyze.ts packages/core/src/analysis/lint.ts packages/core/src/analysis/autofix.ts packages/cli/src/ast-commands.ts self-hosted verified compiler &amp; 3-stage bootstrap specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): lion-to-typescript compiler extracted to lion-compiler.ts above a locked stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts, extract-ts-stmts.ts). supports number/bigint modes, o(1) lookup tables, self-tail-recursion -&gt; while(true) lowering, effect generators, and declarative esm barrels. 182 verified-kernel specs totaling 999 theorems checked by proof/valid? before ts emission. in @lionlang/core, 51 of 180 non-test files are extracted above a 129-file ts host boundary. bun run extract --bootstrap: proves stage 1 === stage 2 byte-for-byte, verifies stage-0/stage-1 parity on all specs, enforces core_complexity_ceiling = 14, runs ts/bun transpiler checks, and provides self-healing stage-0 recovery. bun run extract --bootstrap lion-compiler.lion.json spec-grammar-rules outer-boundary-kernel static analysis, self-hosted datalog linting &amp; rfc 6902 autofix scope-aware static analyzer (analysis/analyze.ts, checks.ts): builds rfc 6902 semanticnode ast with static arity checks, duplicate params, unreachable cond/match branches, closed-schema exhaustiveness, unsafe rule/find heads, and bare-call typo suggestions. 12 self-hosted datalog lint rules (analysis/lint.ts): materializes ast + live db uniqueness profile facts and evaluates rules in lion itself (list_written_as_call, multi_goal_question, bare_var_in_fact, mixed_aggregate_relation, join_fanout, proxy_length_rule, prose_claim, unclosed_resource, shared_toctou_race, strict_boolean_guard, markov_copy_risk, linear_drop_in_rule) plus extractholes. rfc 6902 autofix engine (analysis/autofix.ts, autofix-patch.ts): pure verified json patch suggestions for typos, list-as-call wrapping, multi-goal query/find wrapping, and quoting bare logic vars in facts. analyze lintprogram extractholes suggestfixes applyjsonpatches typed-hole ast refactoring &amp; graduated verification cli full ast refactoring suite (@lionlang/cli): lion view (--level 0|1|2, --select, --proofs), lion holes, lion edit (atomic checked edit with --pending hole conversion &amp; .lion/rejected/ archive), lion done / lion abort, lion rename (lexical/quote-aware), lion move, lion find / lion refs, lion merge-file (3-way json-ast merge encoding conflicts as typed func/hole), lion fmt (--check, --separate-evidence), lion verify (interface-split cached + --certify), lion check-certificate, and lion doc (offline docs + big-o stdlib costs). lion view lion holes lion edit lion rename lion merge-file lion verify lion fmt lion doc&quot;
     ],
     [
       &quot;cap_family&quot;,
@@ -4327,7 +4325,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/metrics&quot;,
       0,
-      353,
+      67,
       &quot;Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release&quot;,
       &quot;#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy&quot;,
       [
@@ -4345,7 +4343,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/core&quot;,
       1,
-      170,
+      51,
       &quot;153/163 files spec-extracted above a 10-file TS host boundary: Lisp evaluator, exact math, schemas, Datalog±, Datomic, Lean prover, SAT/SMT/Opt, TLA+, Prolly/LSM/ObjectStore/CALM/Quorum, analysis/lint&quot;,
       &quot;#1 Scheme / Racket · #2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #4 Datomic / DataScript · #5 Lean 4 / Coq · #6 Z3 / CP-SAT / E-Graphs · #7 TLA+ / Apalache / TLAPS / TLC · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler&quot;,
       [
@@ -4368,7 +4366,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/ui&quot;,
       2,
-      49,
+      14,
       &quot;45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts&quot;,
       &quot;#10 Verified UI / Formal UX / Moldable IDE&quot;,
       [
@@ -4383,7 +4381,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/cli&quot;,
       3,
-      66,
+      16,
       &quot;29 CLI subcommands, HTTP/SSE/MCP server, S3/SQLite ObjectStores, multi-tenant hibernation, FairSemaphore, SPANN/RaBitQ ANN, OSSIE YAML, citation ingest, AST refactoring, anchor/Reflexion, LionClient&quot;,
       &quot;#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 JAZ Harness / TypeSafe AI / AlexNot · #14 Executable Docs / History / Agent Skills&quot;,
       [
@@ -4405,7 +4403,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/repl&quot;,
       4,
-      26,
+      3,
       &quot;Plain Vite + @lionlang/ui Web IDE: &lt;lion-semantic-graph&gt; Fold Map Editor, Proof Inspector, Moldable Inspector, Live Server &amp; Ontology Panel, &lt;lion-rex-canvas&gt; xterm.js tiles&quot;,
       &quot;#10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal&quot;,
       [
@@ -4421,7 +4419,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/site-runtime&quot;,
       5,
-      25,
+      4,
       &quot;Diátaxis docs compiler, live blog publishing, Web Worker playground, doc probes &amp; speed budgets, llms.txt, sharded Research Viewer, live HEAD capability probes, artifact gallery&quot;,
       &quot;#14 Executable Docs / History / Agent Skills&quot;,
       [
@@ -4436,7 +4434,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/history&quot;,
       6,
-      20,
+      2,
       &quot;Executable project history (457 notes, 33 releases, 176 probes), reified plan_complete plans, 8 sandboxed repo/* probes, CHANGELOG/DECISIONS rendering, auto-fresh dist&quot;,
       &quot;#14 Executable Docs / History / Agent Skills&quot;,
       [
@@ -4451,7 +4449,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/agent&quot;,
       7,
-      44,
+      14,
       &quot;JAZ declarative harness, recursive/parallel CoW subagents, BudgetPool, hooks, ATIF-v1.6 replay, metaOptimize, sentence grounding, AlexNot codelets/consolidation, SubQ Savant &amp; Fireworks AI SDK v7&quot;,
       &quot;#12 JAZ Harness / TypeSafe AI / AlexNot · #11 Superlogical Rex Terminal&quot;,
       [
@@ -4467,7 +4465,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/rex&quot;,
       8,
-      22,
+      8,
       &quot;Superlogical Rex OSC 7501/7577, Lua plugin, Datalog workspace conductor, RexShellAdapter, Rex MCP, loopback canvas bridge, &lt;lion-rex-canvas&gt;, verified VT100 kernel&quot;,
       &quot;#11 Superlogical Rex Terminal&quot;,
       [
@@ -4482,7 +4480,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/typesafe-ai&quot;,
       9,
-      5,
+      2,
       &quot;TypeSafe AI Jev typesafe/* System-One bindings + Understudy shadow distillation proxy (Wilson 95% graduation, drift audit, Datalog rule export)&quot;,
       &quot;#12 JAZ Harness / TypeSafe AI / AlexNot&quot;,
       [
@@ -4497,7 +4495,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;packages/examples&quot;,
       10,
-      5,
+      1,
       &quot;24 flagship Lion JSON studios/blueprints + 6 TS scripts including Cloudflare Durable Objects LionTenantActor&quot;,
       &quot;#8 SlateDB / Prolly / Raft / CALM / Vector ANN · #16 Flagship Interactive Studios&quot;,
       [
@@ -7108,9 +7106,9 @@ body {
     [
       &quot;ref_section&quot;,
       &quot;policy&quot;,
-      &quot;76 Modular Policy Invariants + 69 Core Invariants&quot;,
+      &quot;75 Modular Policy Invariants + 69 Core Invariants&quot;,
       &quot;Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.&quot;,
-      76,
+      75,
       [
         &quot;quote&quot;,
         [
@@ -7742,17 +7740,6 @@ body {
             &quot;items&quot;: [
               {
                 &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
-                &quot;name&quot;: &quot;tcb-safe-boundary&quot;,
-                &quot;searchText&quot;: &quot;tcb-safe-boundary auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)&quot;,
-                &quot;tag&quot;: &quot;&quot;
-              }
-            ],
-            &quot;name&quot;: &quot;Additional Policy Invariants (1)&quot;
-          },
-          {
-            &quot;items&quot;: [
-              {
-                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
                 &quot;name&quot;: &quot;schema-form-reconcile&quot;,
                 &quot;searchText&quot;: &quot;schema-form-reconcile auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)&quot;,
                 &quot;tag&quot;: &quot;&quot;
@@ -7934,9 +7921,9 @@ body {
           {
             &quot;items&quot;: [
               {
-                &quot;desc&quot;: &quot;Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI subcommands, 45 UI primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.&quot;,
+                &quot;desc&quot;: &quot;Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 182 verified-kernel specs / 999 theorems, 29 special forms, 216 stdlib functions, 28 proof certificate kinds, 24 CLI subcommands, 45 UI primitives, 36 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.&quot;,
                 &quot;name&quot;: &quot;capability-atlas.json&quot;,
-                &quot;searchText&quot;: &quot;capability-atlas.json interactive, zero-loss capability sweep of the entire lion monorepo: 16 capability families, all 11 packages + python sdk, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 cli subcommands, 45 ui primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.  registered studio showcase apps (1)&quot;,
+                &quot;searchText&quot;: &quot;capability-atlas.json interactive, zero-loss capability sweep of the entire lion monorepo: 16 capability families, all 11 packages + python sdk, 182 verified-kernel specs / 999 theorems, 29 special forms, 216 stdlib functions, 28 proof certificate kinds, 24 cli subcommands, 45 ui primitives, 36 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.  registered studio showcase apps (1)&quot;,
                 &quot;tag&quot;: &quot;&quot;
               }
             ],
@@ -7949,7 +7936,7 @@ body {
       &quot;arch_layer&quot;,
       &quot;core&quot;,
       &quot;01&quot;,
-      &quot;Layer 1 — @lionlang/core (153 spec-extracted + 10 TS host boundary)&quot;,
+      &quot;Layer 1 — @lionlang/core (51 verified-kernel + 129 TS host boundary)&quot;,
       [
         &quot;quote&quot;,
         [
@@ -8062,7 +8049,7 @@ body {
           {
             &quot;id&quot;: &quot;self-hosting-meta&quot;,
             &quot;title&quot;: &quot;#9 Self-Hosting &amp; Meta-Tooling&quot;,
-            &quot;subtitle&quot;: &quot;445 specs, 490 theorems, Stage 1 === Stage 2, 12 Datalog lints&quot;,
+            &quot;subtitle&quot;: &quot;182 verified specs, 999 theorems, Stage 1 === Stage 2, 12 Datalog lints&quot;,
             &quot;badge&quot;: &quot;Compiler&quot;,
             &quot;tone&quot;: &quot;muted&quot;
           },
@@ -8204,16 +8191,16 @@ body {
           [
             &quot;number/add&quot;,
             182,
-            603
+            0
           ],
-          785
+          182
         ],
         [
           &quot;=&quot;,
           [
             &quot;number/add&quot;,
-            170,
-            10
+            51,
+            129
           ],
           180
         ],
@@ -9077,7 +9064,7 @@ body {
                     &quot;tone&quot;: &quot;accent&quot;
                   },
                   {
-                    &quot;label&quot;: &quot;785 Specs · 1219 Theorems&quot;,
+                    &quot;label&quot;: &quot;182 Specs · 999 Theorems&quot;,
                     &quot;tone&quot;: &quot;ok&quot;
                   },
                   {
@@ -9090,7 +9077,7 @@ body {
                   }
                 ]
               ],
-              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 785 SPECS · 1219 THEOREMS&quot;,
+              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 182 SPECS · 999 THEOREMS&quot;,
               &quot;subtitle&quot;: &quot;Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.&quot;,
               &quot;title&quot;: &quot;Lion Capability Atlas&quot;
             }
@@ -9120,7 +9107,7 @@ body {
             [
               &quot;ui/metric&quot;,
               {
-                &quot;caption&quot;: &quot;182 verified-kernel · 603 compiled-module&quot;,
+                &quot;caption&quot;: &quot;182 verified-kernel · 999 theorems&quot;,
                 &quot;label&quot;: &quot;Declarative Lion Specs&quot;,
                 &quot;tone&quot;: &quot;ok&quot;,
                 &quot;value&quot;: [
@@ -9143,7 +9130,7 @@ body {
                 &quot;caption&quot;: &quot;28 kernel cert kinds · 20 proof/* ops&quot;,
                 &quot;label&quot;: &quot;Reference Entries&quot;,
                 &quot;tone&quot;: &quot;accent&quot;,
-                &quot;value&quot;: &quot;485&quot;
+                &quot;value&quot;: &quot;484&quot;
               }
             ]
           ],
@@ -9177,7 +9164,7 @@ body {
                     &quot;label&quot;: &quot;Packages &amp; Specs&quot;
                   },
                   {
-                    &quot;badge&quot;: &quot;485&quot;,
+                    &quot;badge&quot;: &quot;484&quot;,
                     &quot;id&quot;: &quot;reference&quot;,
                     &quot;label&quot;: &quot;Complete Reference Index&quot;
                   },
@@ -9910,7 +9897,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;01&quot;,
-                        &quot;subtitle&quot;: &quot;785 declarative Lion specs (182 verified-kernel + 603 compiled-module) carrying 1219 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
+                        &quot;subtitle&quot;: &quot;182 verified-kernel Lion specs carrying 999 kernel-verified theorems across workspace packages.&quot;,
                         &quot;title&quot;: &quot;Self-Hosted Spec Distribution by Package&quot;
                       },
                       [
@@ -10631,8 +10618,8 @@ body {
                         &quot;ui/section&quot;,
                         {
                           &quot;step&quot;: &quot;04&quot;,
-                          &quot;subtitle&quot;: &quot;170 of 180 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.&quot;,
-                          &quot;title&quot;: &quot;Exact 10-File Core TS Host Boundary&quot;
+                          &quot;subtitle&quot;: &quot;51 of 180 non-test files in @lionlang/core are generated from verified Lion specs; only these 129 files remain handwritten TypeScript.&quot;,
+                          &quot;title&quot;: &quot;Exact 129-File Core TS Host Boundary&quot;
                         },
                         [
                           &quot;ui/list&quot;,
@@ -10643,60 +10630,774 @@ body {
                                 {
                                   &quot;badge&quot;: &quot;#1&quot;,
                                   &quot;id&quot;: &quot;host-1&quot;,
-                                  &quot;title&quot;: &quot;packages/core/src/errors/evaluation.ts&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/analysis/analyze.ts&quot;,
                                   &quot;tone&quot;: &quot;muted&quot;
                                 },
                                 {
                                   &quot;badge&quot;: &quot;#2&quot;,
                                   &quot;id&quot;: &quot;host-2&quot;,
-                                  &quot;title&quot;: &quot;packages/core/src/schemas/evaluation.ts&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/analysis/autofix.ts&quot;,
                                   &quot;tone&quot;: &quot;muted&quot;
                                 },
                                 {
                                   &quot;badge&quot;: &quot;#3&quot;,
                                   &quot;id&quot;: &quot;host-3&quot;,
-                                  &quot;title&quot;: &quot;packages/core/src/schemas/json-primitive.ts&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/analysis/checks.ts&quot;,
                                   &quot;tone&quot;: &quot;muted&quot;
                                 },
                                 {
                                   &quot;badge&quot;: &quot;#4&quot;,
                                   &quot;id&quot;: &quot;host-4&quot;,
-                                  &quot;title&quot;: &quot;packages/core/src/schemas/lion-expression.ts&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/analysis/lint.ts&quot;,
                                   &quot;tone&quot;: &quot;muted&quot;
                                 },
                                 {
                                   &quot;badge&quot;: &quot;#5&quot;,
                                   &quot;id&quot;: &quot;host-5&quot;,
-                                  &quot;title&quot;: &quot;packages/core/src/schemas/number.ts&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/errors/evaluation.ts&quot;,
                                   &quot;tone&quot;: &quot;muted&quot;
                                 },
                                 {
                                   &quot;badge&quot;: &quot;#6&quot;,
                                   &quot;id&quot;: &quot;host-6&quot;,
-                                  &quot;title&quot;: &quot;packages/core/src/services/asker.ts&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/asking.ts&quot;,
                                   &quot;tone&quot;: &quot;muted&quot;
                                 },
                                 {
                                   &quot;badge&quot;: &quot;#7&quot;,
                                   &quot;id&quot;: &quot;host-7&quot;,
-                                  &quot;title&quot;: &quot;packages/core/src/services/checking.ts&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/ast-walk.ts&quot;,
                                   &quot;tone&quot;: &quot;muted&quot;
                                 },
                                 {
                                   &quot;badge&quot;: &quot;#8&quot;,
                                   &quot;id&quot;: &quot;host-8&quot;,
-                                  &quot;title&quot;: &quot;packages/core/src/services/database.ts&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/base-forms/array.ts&quot;,
                                   &quot;tone&quot;: &quot;muted&quot;
                                 },
                                 {
                                   &quot;badge&quot;: &quot;#9&quot;,
                                   &quot;id&quot;: &quot;host-9&quot;,
-                                  &quot;title&quot;: &quot;packages/core/src/services/evaluation.ts&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/base-forms/primitive.ts&quot;,
                                   &quot;tone&quot;: &quot;muted&quot;
                                 },
                                 {
                                   &quot;badge&quot;: &quot;#10&quot;,
                                   &quot;id&quot;: &quot;host-10&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/base-forms/record.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#11&quot;,
+                                  &quot;id&quot;: &quot;host-11&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/compiled.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#12&quot;,
+                                  &quot;id&quot;: &quot;host-12&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/environment.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#13&quot;,
+                                  &quot;id&quot;: &quot;host-13&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/evaluate.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#14&quot;,
+                                  &quot;id&quot;: &quot;host-14&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/hoisting.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#15&quot;,
+                                  &quot;id&quot;: &quot;host-15&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/incomplete.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#16&quot;,
+                                  &quot;id&quot;: &quot;host-16&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/profile.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#17&quot;,
+                                  &quot;id&quot;: &quot;host-17&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/reading.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#18&quot;,
+                                  &quot;id&quot;: &quot;host-18&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/sandbox.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#19&quot;,
+                                  &quot;id&quot;: &quot;host-19&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/special-forms/begin.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#20&quot;,
+                                  &quot;id&quot;: &quot;host-20&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/special-forms/cond.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#21&quot;,
+                                  &quot;id&quot;: &quot;host-21&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/special-forms/define.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#22&quot;,
+                                  &quot;id&quot;: &quot;host-22&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/special-forms/delay.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#23&quot;,
+                                  &quot;id&quot;: &quot;host-23&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/special-forms/eval.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#24&quot;,
+                                  &quot;id&quot;: &quot;host-24&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/special-forms/function.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#25&quot;,
+                                  &quot;id&quot;: &quot;host-25&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/special-forms/lambda.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#26&quot;,
+                                  &quot;id&quot;: &quot;host-26&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/special-forms/logic.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#27&quot;,
+                                  &quot;id&quot;: &quot;host-27&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/special-forms/match.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#28&quot;,
+                                  &quot;id&quot;: &quot;host-28&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/special-forms/quote.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#29&quot;,
+                                  &quot;id&quot;: &quot;host-29&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/special-forms/set.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#30&quot;,
+                                  &quot;id&quot;: &quot;host-30&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/evaluation/wire.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#31&quot;,
+                                  &quot;id&quot;: &quot;host-31&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/aggregates.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#32&quot;,
+                                  &quot;id&quot;: &quot;host-32&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/algorithms.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#33&quot;,
+                                  &quot;id&quot;: &quot;host-33&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/asof-join.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#34&quot;,
+                                  &quot;id&quot;: &quot;host-34&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/bisim.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#35&quot;,
+                                  &quot;id&quot;: &quot;host-35&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/bmc.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#36&quot;,
+                                  &quot;id&quot;: &quot;host-36&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/calc.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#37&quot;,
+                                  &quot;id&quot;: &quot;host-37&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/calm.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#38&quot;,
+                                  &quot;id&quot;: &quot;host-38&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/certificate.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#39&quot;,
+                                  &quot;id&quot;: &quot;host-39&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/columnar-block-codec.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#40&quot;,
+                                  &quot;id&quot;: &quot;host-40&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/compile.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#41&quot;,
+                                  &quot;id&quot;: &quot;host-41&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/database.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#42&quot;,
+                                  &quot;id&quot;: &quot;host-42&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/datomic.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#43&quot;,
+                                  &quot;id&quot;: &quot;host-43&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/envelope.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#44&quot;,
+                                  &quot;id&quot;: &quot;host-44&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/euf.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#45&quot;,
+                                  &quot;id&quot;: &quot;host-45&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/event-sourcing.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#46&quot;,
+                                  &quot;id&quot;: &quot;host-46&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/explain.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#47&quot;,
+                                  &quot;id&quot;: &quot;host-47&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/fit.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#48&quot;,
+                                  &quot;id&quot;: &quot;host-48&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/fts.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#49&quot;,
+                                  &quot;id&quot;: &quot;host-49&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/hyperloglog.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#50&quot;,
+                                  &quot;id&quot;: &quot;host-50&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/iejoin.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#51&quot;,
+                                  &quot;id&quot;: &quot;host-51&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/inclusion.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#52&quot;,
+                                  &quot;id&quot;: &quot;host-52&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/induction.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#53&quot;,
+                                  &quot;id&quot;: &quot;host-53&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/journal.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#54&quot;,
+                                  &quot;id&quot;: &quot;host-54&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/json-schema.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#55&quot;,
+                                  &quot;id&quot;: &quot;host-55&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/listing.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#56&quot;,
+                                  &quot;id&quot;: &quot;host-56&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/ltl.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#57&quot;,
+                                  &quot;id&quot;: &quot;host-57&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/magic.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#58&quot;,
+                                  &quot;id&quot;: &quot;host-58&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/maintain.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#59&quot;,
+                                  &quot;id&quot;: &quot;host-59&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/model.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#60&quot;,
+                                  &quot;id&quot;: &quot;host-60&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/object-store.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#61&quot;,
+                                  &quot;id&quot;: &quot;host-61&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/obligation-ir.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#62&quot;,
+                                  &quot;id&quot;: &quot;host-62&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/ontology.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#63&quot;,
+                                  &quot;id&quot;: &quot;host-63&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/pdr.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#64&quot;,
+                                  &quot;id&quot;: &quot;host-64&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/polynomial.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#65&quot;,
+                                  &quot;id&quot;: &quot;host-65&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/prolly.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#66&quot;,
+                                  &quot;id&quot;: &quot;host-66&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/proof.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#67&quot;,
+                                  &quot;id&quot;: &quot;host-67&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/query-options.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#68&quot;,
+                                  &quot;id&quot;: &quot;host-68&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/quorum.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#69&quot;,
+                                  &quot;id&quot;: &quot;host-69&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/range-index.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#70&quot;,
+                                  &quot;id&quot;: &quot;host-70&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/reasons.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#71&quot;,
+                                  &quot;id&quot;: &quot;host-71&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/reconcile.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#72&quot;,
+                                  &quot;id&quot;: &quot;host-72&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/sat.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#73&quot;,
+                                  &quot;id&quot;: &quot;host-73&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/search-index.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#74&quot;,
+                                  &quot;id&quot;: &quot;host-74&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/self-join-aggregate.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#75&quot;,
+                                  &quot;id&quot;: &quot;host-75&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/simp.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#76&quot;,
+                                  &quot;id&quot;: &quot;host-76&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/smt-theories.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#77&quot;,
+                                  &quot;id&quot;: &quot;host-77&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/smt.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#78&quot;,
+                                  &quot;id&quot;: &quot;host-78&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/snapshot-write.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#79&quot;,
+                                  &quot;id&quot;: &quot;host-79&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/snapshot.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#80&quot;,
+                                  &quot;id&quot;: &quot;host-80&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/solver.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#81&quot;,
+                                  &quot;id&quot;: &quot;host-81&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/spine-pushdown.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#82&quot;,
+                                  &quot;id&quot;: &quot;host-82&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/spine.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#83&quot;,
+                                  &quot;id&quot;: &quot;host-83&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/strata.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#84&quot;,
+                                  &quot;id&quot;: &quot;host-84&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/symbolic-temporal.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#85&quot;,
+                                  &quot;id&quot;: &quot;host-85&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/symbolic.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#86&quot;,
+                                  &quot;id&quot;: &quot;host-86&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/symbols.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#87&quot;,
+                                  &quot;id&quot;: &quot;host-87&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/temporal.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#88&quot;,
+                                  &quot;id&quot;: &quot;host-88&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/terms.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#89&quot;,
+                                  &quot;id&quot;: &quot;host-89&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/trace.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#90&quot;,
+                                  &quot;id&quot;: &quot;host-90&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/transition-spec.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#91&quot;,
+                                  &quot;id&quot;: &quot;host-91&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/transport.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#92&quot;,
+                                  &quot;id&quot;: &quot;host-92&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/verify.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#93&quot;,
+                                  &quot;id&quot;: &quot;host-93&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/watch.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#94&quot;,
+                                  &quot;id&quot;: &quot;host-94&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/weights.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#95&quot;,
+                                  &quot;id&quot;: &quot;host-95&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/logic/window-segment-tree.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#96&quot;,
+                                  &quot;id&quot;: &quot;host-96&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/aggregate.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#97&quot;,
+                                  &quot;id&quot;: &quot;host-97&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/array.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#98&quot;,
+                                  &quot;id&quot;: &quot;host-98&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/boolean.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#99&quot;,
+                                  &quot;id&quot;: &quot;host-99&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/console.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#100&quot;,
+                                  &quot;id&quot;: &quot;host-100&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/db.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#101&quot;,
+                                  &quot;id&quot;: &quot;host-101&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/func.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#102&quot;,
+                                  &quot;id&quot;: &quot;host-102&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/graph.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#103&quot;,
+                                  &quot;id&quot;: &quot;host-103&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/index.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#104&quot;,
+                                  &quot;id&quot;: &quot;host-104&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/lib/continuations.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#105&quot;,
+                                  &quot;id&quot;: &quot;host-105&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/lib/encoding.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#106&quot;,
+                                  &quot;id&quot;: &quot;host-106&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/lib/expected.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#107&quot;,
+                                  &quot;id&quot;: &quot;host-107&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/lib/guard.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#108&quot;,
+                                  &quot;id&quot;: &quot;host-108&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/lib/mock.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#109&quot;,
+                                  &quot;id&quot;: &quot;host-109&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/lib/numerals.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#110&quot;,
+                                  &quot;id&quot;: &quot;host-110&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/lib/shared.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#111&quot;,
+                                  &quot;id&quot;: &quot;host-111&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/number.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#112&quot;,
+                                  &quot;id&quot;: &quot;host-112&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/object.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#113&quot;,
+                                  &quot;id&quot;: &quot;host-113&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/proof.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#114&quot;,
+                                  &quot;id&quot;: &quot;host-114&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/quantity.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#115&quot;,
+                                  &quot;id&quot;: &quot;host-115&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/schema.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#116&quot;,
+                                  &quot;id&quot;: &quot;host-116&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/sketch.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#117&quot;,
+                                  &quot;id&quot;: &quot;host-117&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/string.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#118&quot;,
+                                  &quot;id&quot;: &quot;host-118&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/time.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#119&quot;,
+                                  &quot;id&quot;: &quot;host-119&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/modules/value.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#120&quot;,
+                                  &quot;id&quot;: &quot;host-120&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/numbers/exact.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#121&quot;,
+                                  &quot;id&quot;: &quot;host-121&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/schemas/evaluation.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#122&quot;,
+                                  &quot;id&quot;: &quot;host-122&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/schemas/json-primitive.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#123&quot;,
+                                  &quot;id&quot;: &quot;host-123&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/schemas/lion-expression.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#124&quot;,
+                                  &quot;id&quot;: &quot;host-124&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/schemas/number.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#125&quot;,
+                                  &quot;id&quot;: &quot;host-125&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/services/asker.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#126&quot;,
+                                  &quot;id&quot;: &quot;host-126&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/services/checking.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#127&quot;,
+                                  &quot;id&quot;: &quot;host-127&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/services/database.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#128&quot;,
+                                  &quot;id&quot;: &quot;host-128&quot;,
+                                  &quot;title&quot;: &quot;packages/core/src/services/evaluation.ts&quot;,
+                                  &quot;tone&quot;: &quot;muted&quot;
+                                },
+                                {
+                                  &quot;badge&quot;: &quot;#129&quot;,
+                                  &quot;id&quot;: &quot;host-129&quot;,
                                   &quot;title&quot;: &quot;packages/core/src/types/evaluation.ts&quot;,
                                   &quot;tone&quot;: &quot;muted&quot;
                                 }
@@ -10816,7 +11517,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;06&quot;,
-                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (182 + 603 = 785 specs, 170 + 10 = 180 core files, 9 + 20 = 29 special forms).&quot;,
+                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (182 + 0 = 182 specs, 51 + 129 = 180 core files, 9 + 20 = 29 special forms).&quot;,
                         &quot;title&quot;: &quot;Live Inventory Accounting Proof&quot;
                       },
                       [
@@ -11784,7 +12485,7 @@ body {
       "muted",
       "Coq Extraction / Self-Hosted Compiler",
       "Self-Hosting Compiler, Verified Extraction & Static Meta-Tooling",
-      "Lion-to-TS compiler written & proved in Lion (3-stage bootstrap across 445 specs & 490 theorems), TS-to-Lion spec lifter, self-hosted Datalog linter, RFC 6902 autofix, and typed-hole AST refactoring.",
+      "Lion-to-TS compiler written & proved in Lion (3-stage bootstrap across 182 verified-kernel specs & 999 theorems), self-hosted Datalog linter, RFC 6902 autofix, and typed-hole AST refactoring.",
       "@lionlang/metrics · @lionlang/core · @lionlang/cli",
       [
         "quote",
@@ -11797,7 +12498,7 @@ body {
       [
         "quote",
         [
-          "445 Specs / 490 Thms",
+          "182 Specs / 999 Thms",
           "Stage 1 === Stage 2",
           "12 Datalog Lints",
           "Typed-Hole Refactor"
@@ -11809,7 +12510,6 @@ body {
           "specs/lion-compiler.lion.json",
           "packages/metrics/src/lion-compiler.ts",
           "packages/metrics/src/extract-ts.ts",
-          "packages/metrics/src/spec-lift.ts",
           "packages/core/src/analysis/analyze.ts",
           "packages/core/src/analysis/lint.ts",
           "packages/core/src/analysis/autofix.ts",
@@ -11822,14 +12522,12 @@ body {
           {
             "title": "Self-Hosted Verified Compiler & 3-Stage Bootstrap",
             "bullets": [
-              "specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): Lion-to-TypeScript compiler extracted to lion-compiler.ts above a locked 2-file Stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts). Supports number/bigint modes, O(1) lookup tables, self-tail-recursion -\u003e while(true) lowering, Effect generators, and declarative ESM barrels.",
-              "445 specs across all 11 packages: 108 verified-kernel specs + 337 compiled-module specs totaling 490 theorems checked by proof/valid? before TS emission. In @lionlang/core, 153 of 163 non-test files are extracted above a 10-file TS host boundary.",
-              "bun run extract --bootstrap: proves Stage 1 === Stage 2 byte-for-byte, verifies Stage-0/Stage-1 parity on all 445 specs, enforces CORE_COMPLEXITY_CEILING = 14, runs TS/Bun transpiler checks, and provides self-healing Stage-0 recovery.",
-              "TS -\u003e Lion Spec Lifter (extract --lift \u003cfile.ts\u003e): deterministic TS AST -\u003e LionModuleSpec lifter with JSDoc extraction and fail-closed verification; spec-manifest.ts auto-syncs policy/spec-targets.json, .gitattributes, and biome.jsonc."
+              "specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): Lion-to-TypeScript compiler extracted to lion-compiler.ts above a locked Stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts, extract-ts-stmts.ts). Supports number/bigint modes, O(1) lookup tables, self-tail-recursion -\u003e while(true) lowering, Effect generators, and declarative ESM barrels.",
+              "182 verified-kernel specs totaling 999 theorems checked by proof/valid? before TS emission. In @lionlang/core, 51 of 180 non-test files are extracted above a 129-file TS host boundary.",
+              "bun run extract --bootstrap: proves Stage 1 === Stage 2 byte-for-byte, verifies Stage-0/Stage-1 parity on all specs, enforces CORE_COMPLEXITY_CEILING = 14, runs TS/Bun transpiler checks, and provides self-healing Stage-0 recovery."
             ],
             "symbols": [
               "bun run extract --bootstrap",
-              "extract --lift",
               "lion-compiler.lion.json",
               "spec-grammar-rules",
               "outer-boundary-kernel"
@@ -11868,7 +12566,7 @@ body {
           }
         ]
       ],
-      "9 self-hosting-meta coq extraction / self-hosted compiler self-hosting compiler, verified extraction & static meta-tooling lion-to-ts compiler written & proved in lion (3-stage bootstrap across 445 specs & 490 theorems), ts-to-lion spec lifter, self-hosted datalog linter, rfc 6902 autofix, and typed-hole ast refactoring. self-hosting, ops & quality @lionlang/metrics @lionlang/core @lionlang/cli 445 specs / 490 thms stage 1 === stage 2 12 datalog lints typed-hole refactor specs/lion-compiler.lion.json packages/metrics/src/lion-compiler.ts packages/metrics/src/extract-ts.ts packages/metrics/src/spec-lift.ts packages/core/src/analysis/analyze.ts packages/core/src/analysis/lint.ts packages/core/src/analysis/autofix.ts packages/cli/src/ast-commands.ts self-hosted verified compiler & 3-stage bootstrap specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): lion-to-typescript compiler extracted to lion-compiler.ts above a locked 2-file stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts). supports number/bigint modes, o(1) lookup tables, self-tail-recursion -\u003e while(true) lowering, effect generators, and declarative esm barrels. 445 specs across all 11 packages: 108 verified-kernel specs + 337 compiled-module specs totaling 490 theorems checked by proof/valid? before ts emission. in @lionlang/core, 153 of 163 non-test files are extracted above a 10-file ts host boundary. bun run extract --bootstrap: proves stage 1 === stage 2 byte-for-byte, verifies stage-0/stage-1 parity on all 445 specs, enforces core_complexity_ceiling = 14, runs ts/bun transpiler checks, and provides self-healing stage-0 recovery. ts -\u003e lion spec lifter (extract --lift \u003cfile.ts\u003e): deterministic ts ast -\u003e lionmodulespec lifter with jsdoc extraction and fail-closed verification; spec-manifest.ts auto-syncs policy/spec-targets.json, .gitattributes, and biome.jsonc. bun run extract --bootstrap extract --lift lion-compiler.lion.json spec-grammar-rules outer-boundary-kernel static analysis, self-hosted datalog linting & rfc 6902 autofix scope-aware static analyzer (analysis/analyze.ts, checks.ts): builds rfc 6902 semanticnode ast with static arity checks, duplicate params, unreachable cond/match branches, closed-schema exhaustiveness, unsafe rule/find heads, and bare-call typo suggestions. 12 self-hosted datalog lint rules (analysis/lint.ts): materializes ast + live db uniqueness profile facts and evaluates rules in lion itself (list_written_as_call, multi_goal_question, bare_var_in_fact, mixed_aggregate_relation, join_fanout, proxy_length_rule, prose_claim, unclosed_resource, shared_toctou_race, strict_boolean_guard, markov_copy_risk, linear_drop_in_rule) plus extractholes. rfc 6902 autofix engine (analysis/autofix.ts, autofix-patch.ts): pure verified json patch suggestions for typos, list-as-call wrapping, multi-goal query/find wrapping, and quoting bare logic vars in facts. analyze lintprogram extractholes suggestfixes applyjsonpatches typed-hole ast refactoring & graduated verification cli full ast refactoring suite (@lionlang/cli): lion view (--level 0|1|2, --select, --proofs), lion holes, lion edit (atomic checked edit with --pending hole conversion & .lion/rejected/ archive), lion done / lion abort, lion rename (lexical/quote-aware), lion move, lion find / lion refs, lion merge-file (3-way json-ast merge encoding conflicts as typed func/hole), lion fmt (--check, --separate-evidence), lion verify (interface-split cached + --certify), lion check-certificate, and lion doc (offline docs + big-o stdlib costs). lion view lion holes lion edit lion rename lion merge-file lion verify lion fmt lion doc"
+      "9 self-hosting-meta coq extraction / self-hosted compiler self-hosting compiler, verified extraction & static meta-tooling lion-to-ts compiler written & proved in lion (3-stage bootstrap across 182 verified-kernel specs & 999 theorems), self-hosted datalog linter, rfc 6902 autofix, and typed-hole ast refactoring. self-hosting, ops & quality @lionlang/metrics @lionlang/core @lionlang/cli 182 specs / 999 thms stage 1 === stage 2 12 datalog lints typed-hole refactor specs/lion-compiler.lion.json packages/metrics/src/lion-compiler.ts packages/metrics/src/extract-ts.ts packages/core/src/analysis/analyze.ts packages/core/src/analysis/lint.ts packages/core/src/analysis/autofix.ts packages/cli/src/ast-commands.ts self-hosted verified compiler & 3-stage bootstrap specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): lion-to-typescript compiler extracted to lion-compiler.ts above a locked stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts, extract-ts-stmts.ts). supports number/bigint modes, o(1) lookup tables, self-tail-recursion -\u003e while(true) lowering, effect generators, and declarative esm barrels. 182 verified-kernel specs totaling 999 theorems checked by proof/valid? before ts emission. in @lionlang/core, 51 of 180 non-test files are extracted above a 129-file ts host boundary. bun run extract --bootstrap: proves stage 1 === stage 2 byte-for-byte, verifies stage-0/stage-1 parity on all specs, enforces core_complexity_ceiling = 14, runs ts/bun transpiler checks, and provides self-healing stage-0 recovery. bun run extract --bootstrap lion-compiler.lion.json spec-grammar-rules outer-boundary-kernel static analysis, self-hosted datalog linting & rfc 6902 autofix scope-aware static analyzer (analysis/analyze.ts, checks.ts): builds rfc 6902 semanticnode ast with static arity checks, duplicate params, unreachable cond/match branches, closed-schema exhaustiveness, unsafe rule/find heads, and bare-call typo suggestions. 12 self-hosted datalog lint rules (analysis/lint.ts): materializes ast + live db uniqueness profile facts and evaluates rules in lion itself (list_written_as_call, multi_goal_question, bare_var_in_fact, mixed_aggregate_relation, join_fanout, proxy_length_rule, prose_claim, unclosed_resource, shared_toctou_race, strict_boolean_guard, markov_copy_risk, linear_drop_in_rule) plus extractholes. rfc 6902 autofix engine (analysis/autofix.ts, autofix-patch.ts): pure verified json patch suggestions for typos, list-as-call wrapping, multi-goal query/find wrapping, and quoting bare logic vars in facts. analyze lintprogram extractholes suggestfixes applyjsonpatches typed-hole ast refactoring & graduated verification cli full ast refactoring suite (@lionlang/cli): lion view (--level 0|1|2, --select, --proofs), lion holes, lion edit (atomic checked edit with --pending hole conversion & .lion/rejected/ archive), lion done / lion abort, lion rename (lexical/quote-aware), lion move, lion find / lion refs, lion merge-file (3-way json-ast merge encoding conflicts as typed func/hole), lion fmt (--check, --separate-evidence), lion verify (interface-split cached + --certify), lion check-certificate, and lion doc (offline docs + big-o stdlib costs). lion view lion holes lion edit lion rename lion merge-file lion verify lion fmt lion doc"
     ],
     [
       "cap_family",
@@ -12530,7 +13228,7 @@ body {
       "pkg_row",
       "@lionlang/metrics",
       0,
-      353,
+      67,
       "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
       [
@@ -12548,7 +13246,7 @@ body {
       "pkg_row",
       "@lionlang/core",
       1,
-      170,
+      51,
       "153/163 files spec-extracted above a 10-file TS host boundary: Lisp evaluator, exact math, schemas, Datalog±, Datomic, Lean prover, SAT/SMT/Opt, TLA+, Prolly/LSM/ObjectStore/CALM/Quorum, analysis/lint",
       "#1 Scheme / Racket · #2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #4 Datomic / DataScript · #5 Lean 4 / Coq · #6 Z3 / CP-SAT / E-Graphs · #7 TLA+ / Apalache / TLAPS / TLC · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler",
       [
@@ -12571,7 +13269,7 @@ body {
       "pkg_row",
       "@lionlang/ui",
       2,
-      49,
+      14,
       "45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts",
       "#10 Verified UI / Formal UX / Moldable IDE",
       [
@@ -12586,7 +13284,7 @@ body {
       "pkg_row",
       "@lionlang/cli",
       3,
-      66,
+      16,
       "29 CLI subcommands, HTTP/SSE/MCP server, S3/SQLite ObjectStores, multi-tenant hibernation, FairSemaphore, SPANN/RaBitQ ANN, OSSIE YAML, citation ingest, AST refactoring, anchor/Reflexion, LionClient",
       "#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 JAZ Harness / TypeSafe AI / AlexNot · #14 Executable Docs / History / Agent Skills",
       [
@@ -12608,7 +13306,7 @@ body {
       "pkg_row",
       "@lionlang/repl",
       4,
-      26,
+      3,
       "Plain Vite + @lionlang/ui Web IDE: \u003clion-semantic-graph\u003e Fold Map Editor, Proof Inspector, Moldable Inspector, Live Server & Ontology Panel, \u003clion-rex-canvas\u003e xterm.js tiles",
       "#10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal",
       [
@@ -12624,7 +13322,7 @@ body {
       "pkg_row",
       "@lionlang/site-runtime",
       5,
-      25,
+      4,
       "Diátaxis docs compiler, live blog publishing, Web Worker playground, doc probes & speed budgets, llms.txt, sharded Research Viewer, live HEAD capability probes, artifact gallery",
       "#14 Executable Docs / History / Agent Skills",
       [
@@ -12639,7 +13337,7 @@ body {
       "pkg_row",
       "@lionlang/history",
       6,
-      20,
+      2,
       "Executable project history (457 notes, 33 releases, 176 probes), reified plan_complete plans, 8 sandboxed repo/* probes, CHANGELOG/DECISIONS rendering, auto-fresh dist",
       "#14 Executable Docs / History / Agent Skills",
       [
@@ -12654,7 +13352,7 @@ body {
       "pkg_row",
       "@lionlang/agent",
       7,
-      44,
+      14,
       "JAZ declarative harness, recursive/parallel CoW subagents, BudgetPool, hooks, ATIF-v1.6 replay, metaOptimize, sentence grounding, AlexNot codelets/consolidation, SubQ Savant & Fireworks AI SDK v7",
       "#12 JAZ Harness / TypeSafe AI / AlexNot · #11 Superlogical Rex Terminal",
       [
@@ -12670,7 +13368,7 @@ body {
       "pkg_row",
       "@lionlang/rex",
       8,
-      22,
+      8,
       "Superlogical Rex OSC 7501/7577, Lua plugin, Datalog workspace conductor, RexShellAdapter, Rex MCP, loopback canvas bridge, \u003clion-rex-canvas\u003e, verified VT100 kernel",
       "#11 Superlogical Rex Terminal",
       [
@@ -12685,7 +13383,7 @@ body {
       "pkg_row",
       "@lionlang/typesafe-ai",
       9,
-      5,
+      2,
       "TypeSafe AI Jev typesafe/* System-One bindings + Understudy shadow distillation proxy (Wilson 95% graduation, drift audit, Datalog rule export)",
       "#12 JAZ Harness / TypeSafe AI / AlexNot",
       [
@@ -12700,7 +13398,7 @@ body {
       "pkg_row",
       "packages/examples",
       10,
-      5,
+      1,
       "24 flagship Lion JSON studios/blueprints + 6 TS scripts including Cloudflare Durable Objects LionTenantActor",
       "#8 SlateDB / Prolly / Raft / CALM / Vector ANN · #16 Flagship Interactive Studios",
       [
@@ -15311,9 +16009,9 @@ body {
     [
       "ref_section",
       "policy",
-      "76 Modular Policy Invariants + 69 Core Invariants",
+      "75 Modular Policy Invariants + 69 Core Invariants",
       "Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.",
-      76,
+      75,
       [
         "quote",
         [
@@ -15945,17 +16643,6 @@ body {
             "items": [
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "tcb-safe-boundary",
-                "searchText": "tcb-safe-boundary auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "schema-form-reconcile",
                 "searchText": "schema-form-reconcile auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
                 "tag": ""
@@ -16137,9 +16824,9 @@ body {
           {
             "items": [
               {
-                "desc": "Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI subcommands, 45 UI primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.",
+                "desc": "Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 182 verified-kernel specs / 999 theorems, 29 special forms, 216 stdlib functions, 28 proof certificate kinds, 24 CLI subcommands, 45 UI primitives, 36 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.",
                 "name": "capability-atlas.json",
-                "searchText": "capability-atlas.json interactive, zero-loss capability sweep of the entire lion monorepo: 16 capability families, all 11 packages + python sdk, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 cli subcommands, 45 ui primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.  registered studio showcase apps (1)",
+                "searchText": "capability-atlas.json interactive, zero-loss capability sweep of the entire lion monorepo: 16 capability families, all 11 packages + python sdk, 182 verified-kernel specs / 999 theorems, 29 special forms, 216 stdlib functions, 28 proof certificate kinds, 24 cli subcommands, 45 ui primitives, 36 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.  registered studio showcase apps (1)",
                 "tag": ""
               }
             ],
@@ -16152,7 +16839,7 @@ body {
       "arch_layer",
       "core",
       "01",
-      "Layer 1 — @lionlang/core (153 spec-extracted + 10 TS host boundary)",
+      "Layer 1 — @lionlang/core (51 verified-kernel + 129 TS host boundary)",
       [
         "quote",
         [
@@ -16265,7 +16952,7 @@ body {
           {
             "id": "self-hosting-meta",
             "title": "#9 Self-Hosting & Meta-Tooling",
-            "subtitle": "445 specs, 490 theorems, Stage 1 === Stage 2, 12 Datalog lints",
+            "subtitle": "182 verified specs, 999 theorems, Stage 1 === Stage 2, 12 Datalog lints",
             "badge": "Compiler",
             "tone": "muted"
           },
@@ -16407,16 +17094,16 @@ body {
           [
             "number/add",
             182,
-            603
+            0
           ],
-          785
+          182
         ],
         [
           "=",
           [
             "number/add",
-            170,
-            10
+            51,
+            129
           ],
           180
         ],
@@ -17280,7 +17967,7 @@ body {
                     "tone": "accent"
                   },
                   {
-                    "label": "785 Specs · 1219 Theorems",
+                    "label": "182 Specs · 999 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -17293,7 +17980,7 @@ body {
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 785 SPECS · 1219 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 182 SPECS · 999 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -17323,7 +18010,7 @@ body {
             [
               "ui/metric",
               {
-                "caption": "182 verified-kernel · 603 compiled-module",
+                "caption": "182 verified-kernel · 999 theorems",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -17346,7 +18033,7 @@ body {
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "485"
+                "value": "484"
               }
             ]
           ],
@@ -17380,7 +18067,7 @@ body {
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "485",
+                    "badge": "484",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -18113,7 +18800,7 @@ body {
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "785 declarative Lion specs (182 verified-kernel + 603 compiled-module) carrying 1219 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
+                        "subtitle": "182 verified-kernel Lion specs carrying 999 kernel-verified theorems across workspace packages.",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -18834,8 +19521,8 @@ body {
                         "ui/section",
                         {
                           "step": "04",
-                          "subtitle": "170 of 180 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.",
-                          "title": "Exact 10-File Core TS Host Boundary"
+                          "subtitle": "51 of 180 non-test files in @lionlang/core are generated from verified Lion specs; only these 129 files remain handwritten TypeScript.",
+                          "title": "Exact 129-File Core TS Host Boundary"
                         },
                         [
                           "ui/list",
@@ -18846,60 +19533,774 @@ body {
                                 {
                                   "badge": "#1",
                                   "id": "host-1",
-                                  "title": "packages/core/src/errors/evaluation.ts",
+                                  "title": "packages/core/src/analysis/analyze.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#2",
                                   "id": "host-2",
-                                  "title": "packages/core/src/schemas/evaluation.ts",
+                                  "title": "packages/core/src/analysis/autofix.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#3",
                                   "id": "host-3",
-                                  "title": "packages/core/src/schemas/json-primitive.ts",
+                                  "title": "packages/core/src/analysis/checks.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#4",
                                   "id": "host-4",
-                                  "title": "packages/core/src/schemas/lion-expression.ts",
+                                  "title": "packages/core/src/analysis/lint.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#5",
                                   "id": "host-5",
-                                  "title": "packages/core/src/schemas/number.ts",
+                                  "title": "packages/core/src/errors/evaluation.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#6",
                                   "id": "host-6",
-                                  "title": "packages/core/src/services/asker.ts",
+                                  "title": "packages/core/src/evaluation/asking.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#7",
                                   "id": "host-7",
-                                  "title": "packages/core/src/services/checking.ts",
+                                  "title": "packages/core/src/evaluation/ast-walk.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#8",
                                   "id": "host-8",
-                                  "title": "packages/core/src/services/database.ts",
+                                  "title": "packages/core/src/evaluation/base-forms/array.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#9",
                                   "id": "host-9",
-                                  "title": "packages/core/src/services/evaluation.ts",
+                                  "title": "packages/core/src/evaluation/base-forms/primitive.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#10",
                                   "id": "host-10",
+                                  "title": "packages/core/src/evaluation/base-forms/record.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#11",
+                                  "id": "host-11",
+                                  "title": "packages/core/src/evaluation/compiled.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#12",
+                                  "id": "host-12",
+                                  "title": "packages/core/src/evaluation/environment.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#13",
+                                  "id": "host-13",
+                                  "title": "packages/core/src/evaluation/evaluate.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#14",
+                                  "id": "host-14",
+                                  "title": "packages/core/src/evaluation/hoisting.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#15",
+                                  "id": "host-15",
+                                  "title": "packages/core/src/evaluation/incomplete.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#16",
+                                  "id": "host-16",
+                                  "title": "packages/core/src/evaluation/profile.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#17",
+                                  "id": "host-17",
+                                  "title": "packages/core/src/evaluation/reading.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#18",
+                                  "id": "host-18",
+                                  "title": "packages/core/src/evaluation/sandbox.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#19",
+                                  "id": "host-19",
+                                  "title": "packages/core/src/evaluation/special-forms/begin.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#20",
+                                  "id": "host-20",
+                                  "title": "packages/core/src/evaluation/special-forms/cond.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#21",
+                                  "id": "host-21",
+                                  "title": "packages/core/src/evaluation/special-forms/define.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#22",
+                                  "id": "host-22",
+                                  "title": "packages/core/src/evaluation/special-forms/delay.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#23",
+                                  "id": "host-23",
+                                  "title": "packages/core/src/evaluation/special-forms/eval.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#24",
+                                  "id": "host-24",
+                                  "title": "packages/core/src/evaluation/special-forms/function.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#25",
+                                  "id": "host-25",
+                                  "title": "packages/core/src/evaluation/special-forms/lambda.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#26",
+                                  "id": "host-26",
+                                  "title": "packages/core/src/evaluation/special-forms/logic.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#27",
+                                  "id": "host-27",
+                                  "title": "packages/core/src/evaluation/special-forms/match.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#28",
+                                  "id": "host-28",
+                                  "title": "packages/core/src/evaluation/special-forms/quote.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#29",
+                                  "id": "host-29",
+                                  "title": "packages/core/src/evaluation/special-forms/set.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#30",
+                                  "id": "host-30",
+                                  "title": "packages/core/src/evaluation/wire.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#31",
+                                  "id": "host-31",
+                                  "title": "packages/core/src/logic/aggregates.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#32",
+                                  "id": "host-32",
+                                  "title": "packages/core/src/logic/algorithms.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#33",
+                                  "id": "host-33",
+                                  "title": "packages/core/src/logic/asof-join.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#34",
+                                  "id": "host-34",
+                                  "title": "packages/core/src/logic/bisim.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#35",
+                                  "id": "host-35",
+                                  "title": "packages/core/src/logic/bmc.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#36",
+                                  "id": "host-36",
+                                  "title": "packages/core/src/logic/calc.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#37",
+                                  "id": "host-37",
+                                  "title": "packages/core/src/logic/calm.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#38",
+                                  "id": "host-38",
+                                  "title": "packages/core/src/logic/certificate.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#39",
+                                  "id": "host-39",
+                                  "title": "packages/core/src/logic/columnar-block-codec.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#40",
+                                  "id": "host-40",
+                                  "title": "packages/core/src/logic/compile.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#41",
+                                  "id": "host-41",
+                                  "title": "packages/core/src/logic/database.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#42",
+                                  "id": "host-42",
+                                  "title": "packages/core/src/logic/datomic.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#43",
+                                  "id": "host-43",
+                                  "title": "packages/core/src/logic/envelope.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#44",
+                                  "id": "host-44",
+                                  "title": "packages/core/src/logic/euf.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#45",
+                                  "id": "host-45",
+                                  "title": "packages/core/src/logic/event-sourcing.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#46",
+                                  "id": "host-46",
+                                  "title": "packages/core/src/logic/explain.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#47",
+                                  "id": "host-47",
+                                  "title": "packages/core/src/logic/fit.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#48",
+                                  "id": "host-48",
+                                  "title": "packages/core/src/logic/fts.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#49",
+                                  "id": "host-49",
+                                  "title": "packages/core/src/logic/hyperloglog.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#50",
+                                  "id": "host-50",
+                                  "title": "packages/core/src/logic/iejoin.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#51",
+                                  "id": "host-51",
+                                  "title": "packages/core/src/logic/inclusion.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#52",
+                                  "id": "host-52",
+                                  "title": "packages/core/src/logic/induction.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#53",
+                                  "id": "host-53",
+                                  "title": "packages/core/src/logic/journal.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#54",
+                                  "id": "host-54",
+                                  "title": "packages/core/src/logic/json-schema.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#55",
+                                  "id": "host-55",
+                                  "title": "packages/core/src/logic/listing.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#56",
+                                  "id": "host-56",
+                                  "title": "packages/core/src/logic/ltl.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#57",
+                                  "id": "host-57",
+                                  "title": "packages/core/src/logic/magic.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#58",
+                                  "id": "host-58",
+                                  "title": "packages/core/src/logic/maintain.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#59",
+                                  "id": "host-59",
+                                  "title": "packages/core/src/logic/model.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#60",
+                                  "id": "host-60",
+                                  "title": "packages/core/src/logic/object-store.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#61",
+                                  "id": "host-61",
+                                  "title": "packages/core/src/logic/obligation-ir.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#62",
+                                  "id": "host-62",
+                                  "title": "packages/core/src/logic/ontology.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#63",
+                                  "id": "host-63",
+                                  "title": "packages/core/src/logic/pdr.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#64",
+                                  "id": "host-64",
+                                  "title": "packages/core/src/logic/polynomial.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#65",
+                                  "id": "host-65",
+                                  "title": "packages/core/src/logic/prolly.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#66",
+                                  "id": "host-66",
+                                  "title": "packages/core/src/logic/proof.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#67",
+                                  "id": "host-67",
+                                  "title": "packages/core/src/logic/query-options.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#68",
+                                  "id": "host-68",
+                                  "title": "packages/core/src/logic/quorum.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#69",
+                                  "id": "host-69",
+                                  "title": "packages/core/src/logic/range-index.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#70",
+                                  "id": "host-70",
+                                  "title": "packages/core/src/logic/reasons.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#71",
+                                  "id": "host-71",
+                                  "title": "packages/core/src/logic/reconcile.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#72",
+                                  "id": "host-72",
+                                  "title": "packages/core/src/logic/sat.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#73",
+                                  "id": "host-73",
+                                  "title": "packages/core/src/logic/search-index.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#74",
+                                  "id": "host-74",
+                                  "title": "packages/core/src/logic/self-join-aggregate.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#75",
+                                  "id": "host-75",
+                                  "title": "packages/core/src/logic/simp.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#76",
+                                  "id": "host-76",
+                                  "title": "packages/core/src/logic/smt-theories.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#77",
+                                  "id": "host-77",
+                                  "title": "packages/core/src/logic/smt.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#78",
+                                  "id": "host-78",
+                                  "title": "packages/core/src/logic/snapshot-write.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#79",
+                                  "id": "host-79",
+                                  "title": "packages/core/src/logic/snapshot.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#80",
+                                  "id": "host-80",
+                                  "title": "packages/core/src/logic/solver.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#81",
+                                  "id": "host-81",
+                                  "title": "packages/core/src/logic/spine-pushdown.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#82",
+                                  "id": "host-82",
+                                  "title": "packages/core/src/logic/spine.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#83",
+                                  "id": "host-83",
+                                  "title": "packages/core/src/logic/strata.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#84",
+                                  "id": "host-84",
+                                  "title": "packages/core/src/logic/symbolic-temporal.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#85",
+                                  "id": "host-85",
+                                  "title": "packages/core/src/logic/symbolic.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#86",
+                                  "id": "host-86",
+                                  "title": "packages/core/src/logic/symbols.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#87",
+                                  "id": "host-87",
+                                  "title": "packages/core/src/logic/temporal.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#88",
+                                  "id": "host-88",
+                                  "title": "packages/core/src/logic/terms.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#89",
+                                  "id": "host-89",
+                                  "title": "packages/core/src/logic/trace.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#90",
+                                  "id": "host-90",
+                                  "title": "packages/core/src/logic/transition-spec.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#91",
+                                  "id": "host-91",
+                                  "title": "packages/core/src/logic/transport.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#92",
+                                  "id": "host-92",
+                                  "title": "packages/core/src/logic/verify.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#93",
+                                  "id": "host-93",
+                                  "title": "packages/core/src/logic/watch.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#94",
+                                  "id": "host-94",
+                                  "title": "packages/core/src/logic/weights.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#95",
+                                  "id": "host-95",
+                                  "title": "packages/core/src/logic/window-segment-tree.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#96",
+                                  "id": "host-96",
+                                  "title": "packages/core/src/modules/aggregate.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#97",
+                                  "id": "host-97",
+                                  "title": "packages/core/src/modules/array.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#98",
+                                  "id": "host-98",
+                                  "title": "packages/core/src/modules/boolean.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#99",
+                                  "id": "host-99",
+                                  "title": "packages/core/src/modules/console.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#100",
+                                  "id": "host-100",
+                                  "title": "packages/core/src/modules/db.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#101",
+                                  "id": "host-101",
+                                  "title": "packages/core/src/modules/func.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#102",
+                                  "id": "host-102",
+                                  "title": "packages/core/src/modules/graph.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#103",
+                                  "id": "host-103",
+                                  "title": "packages/core/src/modules/index.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#104",
+                                  "id": "host-104",
+                                  "title": "packages/core/src/modules/lib/continuations.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#105",
+                                  "id": "host-105",
+                                  "title": "packages/core/src/modules/lib/encoding.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#106",
+                                  "id": "host-106",
+                                  "title": "packages/core/src/modules/lib/expected.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#107",
+                                  "id": "host-107",
+                                  "title": "packages/core/src/modules/lib/guard.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#108",
+                                  "id": "host-108",
+                                  "title": "packages/core/src/modules/lib/mock.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#109",
+                                  "id": "host-109",
+                                  "title": "packages/core/src/modules/lib/numerals.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#110",
+                                  "id": "host-110",
+                                  "title": "packages/core/src/modules/lib/shared.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#111",
+                                  "id": "host-111",
+                                  "title": "packages/core/src/modules/number.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#112",
+                                  "id": "host-112",
+                                  "title": "packages/core/src/modules/object.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#113",
+                                  "id": "host-113",
+                                  "title": "packages/core/src/modules/proof.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#114",
+                                  "id": "host-114",
+                                  "title": "packages/core/src/modules/quantity.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#115",
+                                  "id": "host-115",
+                                  "title": "packages/core/src/modules/schema.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#116",
+                                  "id": "host-116",
+                                  "title": "packages/core/src/modules/sketch.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#117",
+                                  "id": "host-117",
+                                  "title": "packages/core/src/modules/string.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#118",
+                                  "id": "host-118",
+                                  "title": "packages/core/src/modules/time.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#119",
+                                  "id": "host-119",
+                                  "title": "packages/core/src/modules/value.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#120",
+                                  "id": "host-120",
+                                  "title": "packages/core/src/numbers/exact.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#121",
+                                  "id": "host-121",
+                                  "title": "packages/core/src/schemas/evaluation.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#122",
+                                  "id": "host-122",
+                                  "title": "packages/core/src/schemas/json-primitive.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#123",
+                                  "id": "host-123",
+                                  "title": "packages/core/src/schemas/lion-expression.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#124",
+                                  "id": "host-124",
+                                  "title": "packages/core/src/schemas/number.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#125",
+                                  "id": "host-125",
+                                  "title": "packages/core/src/services/asker.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#126",
+                                  "id": "host-126",
+                                  "title": "packages/core/src/services/checking.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#127",
+                                  "id": "host-127",
+                                  "title": "packages/core/src/services/database.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#128",
+                                  "id": "host-128",
+                                  "title": "packages/core/src/services/evaluation.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#129",
+                                  "id": "host-129",
                                   "title": "packages/core/src/types/evaluation.ts",
                                   "tone": "muted"
                                 }
@@ -19019,7 +20420,7 @@ body {
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (182 + 603 = 785 specs, 170 + 10 = 180 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (182 + 0 = 182 specs, 51 + 129 = 180 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

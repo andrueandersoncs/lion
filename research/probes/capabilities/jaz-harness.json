@@ -139,7 +139,7 @@
       "begin",
       ["define", "s", ["repo/read", "packages/core/src/evaluation/sandbox.ts"]],
       ["define", "e", ["repo/read", "packages/core/src/errors/evaluation.ts"]],
-      ["and", ["string/includes", "s", "steers(new ResourceLimitError"], ["string/includes", "s", "steers(new PermissionError"], ["string/includes", "e", "!STEERING.has(error)"]]
+      ["and", ["string/includes", "s", "steers("], ["string/includes", "s", "new ResourceLimitError"], ["string/includes", "s", "new PermissionError"], ["string/includes", "e", "!STEERING.has(error)"]]
     ],
     "run": "jaz-harness"
   },

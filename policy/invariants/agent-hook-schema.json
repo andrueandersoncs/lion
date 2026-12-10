@@ -6,7 +6,7 @@
     ["config_path", "kind", "detail"],
     {
       "certified": true,
-      "description": "Multi-host agent hook config drift, wrong Antigravity hooks.json schema (Claude-style top-level hooks or Write|Edit matchers), or non-worktree-safe relative CLI hook command",
+      "description": "Claude Code hook config drift or forbidden .agents/hooks.json (Antigravity hooks permanently removed)",
       "key": ["config_path", "kind", "detail"]
     }
   ],
@@ -16,16 +16,16 @@
       "policy_hint",
       "agent-hook-schema-problem",
       "run `bun packages/cli/dist/bin.mjs hook install --host claude` (and `--host antigravity` if `.agents/hooks.json` is present) to repair {subject} ({detail})"
+    ],
+    [
+      "policy_hint",
+      "agent-hook-schema-problem",
+      "run `bun packages/cli/dist/bin.mjs hook install --host claude` (and delete .agents/hooks.json if present) to repair {subject} ({detail})"
     ]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "agent-hook-schema-problem",
-      "?config_path",
-      "?detail"
-    ],
+    ["policy_violation", "agent-hook-schema-problem", "?config_path", "?detail"],
     ["agent_hook_schema_problem", "?config_path", "?kind", "?msg"],
     ["=", "?detail", ["string/concat", "?kind", ": ", "?msg"]]
   ]

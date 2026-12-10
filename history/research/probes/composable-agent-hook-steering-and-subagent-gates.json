@@ -84,11 +84,13 @@
       "begin",
       ["define", "claude", ["repo/read", ["quote", ".claude/settings.json"]]],
       ["define", "codex_files", ["repo/files", ["quote", ".codex"]]],
+      ["define", "agy_files", ["repo/files", ["quote", ".agents"]]],
       ["define", "has_codex", ["array/includes?", "codex_files", ["quote", ".codex/hooks.json"]]],
+      ["define", "has_agy", ["array/includes?", "agy_files", ["quote", ".agents/hooks.json"]]],
       [
         "cond",
         [
-          "has_codex",
+          ["and", "has_codex", ["boolean/not", "has_agy"]],
           [
             "begin",
             ["define", "codex", ["repo/read", ["quote", ".codex/hooks.json"]]],

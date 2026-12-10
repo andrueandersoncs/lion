@@ -1,0 +1,64 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "proofs-against-an-independent-universe",
+      "2026-12-10",
+      "A comprehensiveness proof now has to survive a universe it didn't write",
+      "Research proofs of comprehensiveness are checked against a scope universe built without seeing the proof; the first check caught a proof that had quietly missed a module.",
+      [
+        "quote",
+        [
+          "research",
+          "proofs",
+          "policy"
+        ]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Lion's research runs prove they covered their whole scope. But a proof over a universe its author listed, partitioned however the author chose, can only show the author agreed with themself. A research run now ships a universe file, `research/universes/<run>.json`, built from disk with read-only `repo/files` and `repo/json` that refuse to open the proof, and `bun run policy` proves with `proof/prove` and `proof/valid?` that the proof accounts for every item in it."
+            ]
+          },
+          {
+            "kind": "metrics",
+            "items": [
+              {
+                "label": "Real gap found on first run",
+                "value": "1",
+                "note": "the dogfooding proof omitted core_module:sketch yet reported itself valid"
+              },
+              {
+                "label": "Dead hint functions deleted to pay for it",
+                "value": "75",
+                "note": "538 lines; tooling ratio fell to ≈1558‰"
+              }
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "What changed"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Before, the policy only checked that a proof file contained the strings `proof/prove`, `proof/valid?` and `assuming`, and it silently skipped runs registered in quoted form. Both gaps are closed, and runs framed from 2026-12-09 on must ship a universe."
+            ]
+          },
+          {
+            "kind": "code",
+            "label": "Run the check",
+            "lang": "bash",
+            "code": "bun run policy"
+          }
+        ]
+      ]
+    ]
+  ]
+]

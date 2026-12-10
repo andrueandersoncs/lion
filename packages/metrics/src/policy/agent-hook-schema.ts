@@ -1,8 +1,8 @@
 /**
- * Modular policy collector enforcing `.claude/settings.json` hook sync and (when present) Antigravity's native `.agents/hooks.json` named-hook schema, worktree-safe CLI hook resolution, and zero config drift.
+ * Modular policy collector enforcing Claude Code .claude/settings.json hook sync and forbidding .agents/hooks.json (Antigravity hooks permanently removed).
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   ANTIGRAVITY_LION_HOOK_NAME,
@@ -79,31 +79,26 @@ export const auditAntigravityHooksJson = (
   }
 };
 
-/** Collects agent_hook_schema_problem Lion fact atoms for .claude/settings.json and (when present) .agents/hooks.json. */
+/** Collects agent_hook_schema_problem Lion fact atoms for .claude/settings.json drift and forbids .agents/hooks.json. */
 export const collectAgentHookSchemaAtoms = (
   repoRoot: string
 ): readonly unknown[] => {
   const atoms = [] as unknown[];
   const root = resolve(repoRoot);
   const agyPath = join(root, ".agents", "hooks.json");
-  const hasAgy = existsSync(agyPath);
-  if (hasAgy) {
-    for (const issue of auditAntigravityHooksJson(
-      readFileSync(agyPath, "utf8")
-    )) {
-      atoms.push([
-        "agent_hook_schema_problem",
-        ["quote", ".agents/hooks.json"],
-        ["quote", "schema"],
-        ["quote", issue],
-      ]);
-    }
+  if (existsSync(agyPath)) {
+    atoms.push([
+      "agent_hook_schema_problem",
+      ["quote", ".agents/hooks.json"],
+      ["quote", "forbidden"],
+      [
+        "quote",
+        "Antigravity hooks are permanently removed; delete .agents/hooks.json",
+      ],
+    ]);
   }
   try {
-    const chk = checkHooks({
-      cwd: root,
-      hosts: hasAgy ? ["claude", "antigravity"] : ["claude"],
-    });
+    const chk = checkHooks({ cwd: root, hosts: ["claude"] });
     for (const rep of chk.reports) {
       if (!rep.inSync) {
         const detail = `missing=[${rep.missingEvents.join(",")}] drifted=[${rep.driftedEvents.join(",")}]`;
@@ -119,7 +114,7 @@ export const collectAgentHookSchemaAtoms = (
     const msg = err instanceof Error ? err.message : String(err);
     atoms.push([
       "agent_hook_schema_problem",
-      ["quote", ".agents/hooks.json"],
+      ["quote", ".claude/settings.json"],
       ["quote", "check_error"],
       ["quote", msg],
     ]);

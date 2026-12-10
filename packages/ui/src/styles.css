@@ -901,9 +901,9 @@
 
 .lion-ui-why-trigger {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 0.35rem;
   align-items: center;
-  white-space: nowrap;
   cursor: pointer;
   list-style: none;
   border-bottom: 1px dotted var(--lion-ui-muted);
