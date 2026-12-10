@@ -9121,30 +9121,78 @@
       "runtimeOnly": true
     },
     {
+      "name": "verifyUiUx",
+      "export": true,
+      "params": [
+        [
+          "spec",
+          "UiUxSpec"
+        ],
+        [
+          "options",
+          "VerifyUiUxOptions = {  }"
+        ]
+      ],
+      "returns": "Effect.Effect<UiUxVerificationResult, unknown>",
+      "runtimeOnly": true,
       "body": [
         "effect/gen",
         [
           "define",
-          "db",
+          "env",
           [
-            "new",
-            "LogicDatabase"
+            "??",
+            [
+              ".",
+              "BASE_UI_UX_DATALOG_CACHE",
+              "env"
+            ],
+            [
+              "object/spread",
+              [
+                "...",
+                "stdlib"
+              ],
+              [
+                "...",
+                [
+                  "makeUiBindings"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "BASE_UI_UX_DATALOG_CACHE",
+              "env"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "set!",
+            [
+              ".",
+              "BASE_UI_UX_DATALOG_CACHE",
+              "env"
+            ],
+            "env"
           ]
         ],
         [
           "define",
-          "env",
+          "db",
           [
-            "object/spread",
+            "yield*",
             [
-              "...",
-              "stdlib"
-            ],
-            [
-              "...",
-              [
-                "makeUiBindings"
-              ]
+              "getBaseUiUxDatalogShell",
+              "env"
             ]
           ]
         ],
@@ -9184,28 +9232,102 @@
           ]
         ],
         [
-          "yield*",
+          "define",
+          "customRules",
           [
-            "run",
+            "??",
             [
-              "buildDatalogProgram",
-              "facts",
+              ".",
+              "spec",
+              "customRules"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "deltaForms",
+          [
+            "array/make",
+            [
+              "spread",
               [
-                "??",
+                "cond",
                 [
-                  ".",
-                  "spec",
-                  "customRules"
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "facts",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "fact"
+                      ],
+                      [
+                        "spread",
+                        [
+                          "quoteFactAtoms",
+                          "facts"
+                        ]
+                      ]
+                    ]
+                  ]
                 ],
                 [
-                  "array/make"
+                  "else",
+                  [
+                    "array/make"
+                  ]
                 ]
               ]
             ],
-            "env",
-            {
-              "database": "db"
-            }
+            [
+              "spread",
+              "customRules"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "deltaForms",
+              "length"
+            ],
+            0
+          ],
+          [
+            "yield*",
+            [
+              "run",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "begin"
+                ],
+                [
+                  "spread",
+                  "deltaForms"
+                ]
+              ],
+              "env",
+              {
+                "database": "db"
+              }
+            ]
           ]
         ],
         [
@@ -9462,22 +9584,7 @@
             }
           ]
         ]
-      ],
-      "export": true,
-      "name": "verifyUiUx",
-      "params": [
-        [
-          "spec",
-          "UiUxSpec"
-        ],
-        [
-          "options",
-          "VerifyUiUxOptions",
-          {}
-        ]
-      ],
-      "returns": "Effect.Effect<UiUxVerificationResult, unknown>",
-      "runtimeOnly": true
+      ]
     },
     {
       "body": [
@@ -9901,6 +10008,96 @@
       ],
       "returns": "Effect.Effect<VerifiedUiProgramResult, unknown>",
       "runtimeOnly": true
+    },
+    {
+      "name": "getBaseUiUxDatalogShell",
+      "export": false,
+      "params": [
+        [
+          "env",
+          "Record<string, unknown>"
+        ]
+      ],
+      "returns": "Effect.Effect<LogicDatabase, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "BASE_UI_UX_DATALOG_CACHE",
+              "db"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "seed",
+              [
+                "new",
+                "LogicDatabase"
+              ]
+            ],
+            [
+              "yield*",
+              [
+                "run",
+                [
+                  "buildDatalogProgram",
+                  [
+                    "array/make"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "env",
+                {
+                  "database": "seed"
+                }
+              ]
+            ],
+            [
+              "set!",
+              [
+                ".",
+                "BASE_UI_UX_DATALOG_CACHE",
+                "db"
+              ],
+              "seed"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "copyOf",
+            [
+              "as",
+              [
+                ".",
+                "BASE_UI_UX_DATALOG_CACHE",
+                "db"
+              ],
+              "LogicDatabase"
+            ],
+            [
+              "array/make"
+            ],
+            [
+              "quote",
+              "shell"
+            ]
+          ]
+        ]
+      ]
     }
   ],
   "module": "ui-verify",
@@ -9923,6 +10120,7 @@
     {
       "from": "@lionlang/core/logic/database",
       "names": [
+        "copyOf",
         "LogicDatabase"
       ]
     },
@@ -11265,6 +11463,27 @@
           4
         ]
       ]
+    },
+    {
+      "export": false,
+      "name": "BASE_UI_UX_DATALOG_CACHE",
+      "runtimeOnly": true,
+      "value": {
+        "db": [
+          "as",
+          [
+            "undefined"
+          ],
+          "LogicDatabase | undefined"
+        ],
+        "env": [
+          "as",
+          [
+            "undefined"
+          ],
+          "Record<string, unknown> | undefined"
+        ]
+      }
     }
   ]
 }

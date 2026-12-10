@@ -65,38 +65,75 @@ const insideRepo = (repository: string, relPath: string): string | undefined => 
   return from.startsWith("..") || isAbsolute(from) ? undefined : full;
 };
 
-const walkFiles = (root: string, dir: string, out: string[]): void => {
+const walkFiles = (root: string, dir: string, out: string[], dirCache: Map<string, readonly string[]> | undefined): void => {
+  if (dirCache !== undefined) {
+    const cached = dirCache.get(dir);
+    if (cached !== undefined) {
+      for (const item of cached) {
+        out.push(item);
+      }
+      return;
+    }
+  }
   if (!(existsSync(dir))) {
+    if (dirCache !== undefined) {
+      dirCache.set(dir, []);
+    }
     return;
   }
   const st = statSync(dir);
   if (st.isFile()) {
-    out.push((relative(root, dir)).replaceAll("\\", "/"));
+    const rel = (relative(root, dir)).replaceAll("\\", "/");
+    if (dirCache !== undefined) {
+      dirCache.set(dir, [rel]);
+    }
+    out.push(rel);
     return;
   }
+  const localOut: string[] = [];
   for (const entry of readdirSync(dir, { "withFileTypes": true })) {
     if (SKIPPED_DIRS.has(entry.name)) {
       continue;
     }
     const next = join(dir, entry.name);
     if (entry.isDirectory()) {
-      walkFiles(root, next, out);
+      walkFiles(root, next, localOut, dirCache);
     } else if (entry.isFile()) {
-      out.push((relative(root, next)).replaceAll("\\", "/"));
+      localOut.push((relative(root, next)).replaceAll("\\", "/"));
     }
+  }
+  if (dirCache !== undefined) {
+    dirCache.set(dir, localOut);
+  }
+  for (const item of localOut) {
+    out.push(item);
   }
 };
 
-const listRepoFiles = (repository: string, pattern: string): string[] => {
+const listRepoFiles = (repository: string, pattern: string, dirCache: Map<string, readonly string[]> | undefined, globCache: Map<string, readonly string[]> | undefined): readonly string[] => {
+  if (globCache !== undefined) {
+    const hit = globCache.get(pattern);
+    if (hit !== undefined) {
+      return hit;
+    }
+  }
   const cleaned = pattern.replace(LEADING_DOT_SLASH_RE, "");
   if (!(HAS_GLOB_RE.test(cleaned))) {
     const abs = insideRepo(repository, cleaned);
     if (!((abs && existsSync(abs)))) {
-      return [];
+      const empty: readonly string[] = [];
+      if (globCache !== undefined) {
+        globCache.set(pattern, empty);
+      }
+      return empty;
     }
     const out: string[] = [];
-    walkFiles(repository, abs, out);
-    return out.sort();
+    walkFiles(repository, abs, out, dirCache);
+    out.sort();
+    if (globCache !== undefined) {
+      globCache.set(pattern, out);
+    }
+    return out;
   }
   const parts = cleaned.split("/");
   const baseParts: string[] = [];
@@ -109,12 +146,20 @@ const listRepoFiles = (repository: string, pattern: string): string[] => {
   const baseDir = baseParts.length > 0 ? baseParts.join("/") : ".";
   const absBase = insideRepo(repository, baseDir);
   if (!((absBase && existsSync(absBase)))) {
-    return [];
+    const empty: readonly string[] = [];
+    if (globCache !== undefined) {
+      globCache.set(pattern, empty);
+    }
+    return empty;
   }
   const all: string[] = [];
-  walkFiles(repository, absBase, all);
+  walkFiles(repository, absBase, all, dirCache);
   const re = globToRegExp(cleaned);
-  return (all.filter(((p) => re.test(p)))).sort();
+  const matched = (all.filter(((p) => re.test(p)))).sort();
+  if (globCache !== undefined) {
+    globCache.set(pattern, matched);
+  }
+  return matched;
 };
 
 const hasExportModifier = (node: Node): boolean =>
@@ -175,14 +220,19 @@ const extractExportsFromSource = (source: string): string[] => {
 };
 
 export const createCapabilityProbeEnv = (repository: string): Record<string, unknown> => {
-  const readCache = new Map<string, string>();
+  const readCache = new Map<string, string | null>();
+  const exportsCache = new Map<string, readonly string[]>();
+  const jsonCache = new Map<string, unknown>();
+  const dirWalkCache = new Map<string, readonly string[]>();
+  const globResultCache = new Map<string, readonly string[]>();
   const readCached = (relPath: string) => {
   const cached = readCache.get(relPath);
   if (cached !== undefined) {
-    return cached;
+    return cached === null ? undefined : cached;
   }
   const abs = insideRepo(repository, relPath);
   if (!((abs && existsSync(abs))) || (statSync(abs)).isDirectory()) {
+    readCache.set(relPath, null);
     return undefined;
   }
   const text = readFileSync(abs, "utf8");
@@ -190,12 +240,18 @@ export const createCapabilityProbeEnv = (repository: string): Record<string, unk
   return text;
 };
   return { ...(stdlib), "lion/special-form?": over([Schema.String], ((name) => ((SPECIAL_FORM_NAMES as readonly string[])).includes(name))), "repo/exports": overEffect([Schema.String], ((relPath) => {
+  const cached = exportsCache.get(relPath);
+  if (cached !== undefined) {
+    return Effect.succeed(cached);
+  }
   const text = readCached(relPath);
   if (text === undefined) {
     return logicError(`repo/exports: file not found: ${relPath}`);
   }
-  return Effect.succeed(extractExportsFromSource(text));
-})), "repo/files": over([Schema.String], ((pattern) => listRepoFiles(repository, pattern))), "repo/includes-normalized?": over([Schema.String, Schema.String], ((haystack, needle) => (normalizeSnippet(haystack)).includes(normalizeSnippet(needle)))), "repo/includes-tokens?": over([Schema.String, Schema.Array(Schema.String)], ((haystack, tokens) => {
+  const parsed = extractExportsFromSource(text);
+  exportsCache.set(relPath, parsed);
+  return Effect.succeed(parsed);
+})), "repo/files": over([Schema.String], ((pattern) => listRepoFiles(repository, pattern, dirWalkCache, globResultCache))), "repo/includes-normalized?": over([Schema.String, Schema.String], ((haystack, needle) => (normalizeSnippet(haystack)).includes(normalizeSnippet(needle)))), "repo/includes-tokens?": over([Schema.String, Schema.Array(Schema.String)], ((haystack, tokens) => {
   let cursor = 0;
   for (const tok of tokens) {
     const at = haystack.indexOf(tok, cursor);
@@ -206,12 +262,17 @@ export const createCapabilityProbeEnv = (repository: string): Record<string, unk
   }
   return true;
 })), "repo/json": overEffect([Schema.String], ((relPath) => {
+  if (jsonCache.has(relPath)) {
+    return Effect.succeed(jsonCache.get(relPath));
+  }
   const text = readCached(relPath);
   if (text === undefined) {
     return logicError(`repo/json: file not found: ${relPath}`);
   }
   try {
-    return Effect.succeed((JSON.parse(text) as unknown));
+    const parsed = JSON.parse(text) as unknown;
+    jsonCache.set(relPath, parsed);
+    return Effect.succeed(parsed);
   } catch (err) {
     return logicError(`repo/json: invalid JSON in ${relPath}: ${String(err)}`);
   }
