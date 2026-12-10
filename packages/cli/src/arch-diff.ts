@@ -70,16 +70,16 @@ export const normalizeSchemaForCompat = (
     return { known: false, lionSchema: undefined };
   }
   const rec = rawSchema as Record<string, unknown>;
-  if (rec["type"] === "record" && Array.isArray(rec["fields"])) {
+  if (rec.type === "record" && Array.isArray(rec.fields)) {
     const shape = {} as Record<string, unknown>;
-    for (const f of rec["fields"] as unknown[]) {
+    for (const f of rec.fields as unknown[]) {
       if (isPlainObject(f)) {
         const fr = f as Record<string, unknown>;
-        const fn = String(fr["name"] ?? "");
+        const fn = String(fr.name ?? "");
         if (fn.length === 0) {
           continue;
         }
-        const inner = convertAvroToLionSchema(fr["type"]);
+        const inner = convertAvroToLionSchema(fr.type);
         const hasDefault = Object.hasOwn(fr, "default");
         shape[fn] = hasDefault ? ["schema/optional", inner] : inner;
       }
@@ -87,15 +87,15 @@ export const normalizeSchemaForCompat = (
     return { known: true, lionSchema: shape };
   }
   if (
-    isPlainObject(rec["properties"]) ||
-    typeof rec["type"] === "string" ||
-    Array.isArray(rec["enum"])
+    isPlainObject(rec.properties) ||
+    typeof rec.type === "string" ||
+    Array.isArray(rec.enum)
   ) {
-    if (!isPlainObject(rec["properties"])) {
+    if (!isPlainObject(rec.properties)) {
       return { known: true, lionSchema: convertJsonSchemaToLionSchema(rec) };
     }
-    const props = rec["properties"] as Record<string, unknown>;
-    const reqArr = rec["required"];
+    const props = rec.properties as Record<string, unknown>;
+    const reqArr = rec.required;
     const reqSet = new Set<string>();
     if (Array.isArray(reqArr)) {
       for (const rq of reqArr) {
@@ -177,7 +177,7 @@ export const checkDirectionalSchemaCompat = (
       strategy,
       verdict,
     };
-  } catch (evalErr) {
+  } catch (_evalErr) {
     return {
       breaking: null,
       newSubOld: false,

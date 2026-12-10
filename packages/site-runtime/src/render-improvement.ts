@@ -132,7 +132,7 @@ const improvementAssetHref = (file: string, version?: string): string => {
 /** Extracts the leading natural note sequence number from an improvement note filename, defaulting to 999999. */
 export const extractNoteOrder = (fileName: string): number => {
   const matched = fileName.match(LEADING_ORDER_RE);
-  return matched && matched[1] ? Number(matched[1]) : 999_999;
+  return matched?.[1] ? Number(matched[1]) : 999_999;
 };
 
 const humanizeNoteId = (noteId: string): string => {
@@ -349,7 +349,7 @@ export const loadImprovementRecord = (repoRoot: string): ImprovementRecord => {
         triesSet.add(tries);
         const dir = directionMap.get(tries);
         if (dir) {
-          dir.beliefCount = dir.beliefCount + 1;
+          dir.beliefCount += 1;
         }
       }
       if (highlights.length < 3 && stmt.length > 0) {
@@ -375,7 +375,7 @@ export const loadImprovementRecord = (repoRoot: string): ImprovementRecord => {
       const val = item.value;
       if (score && (typeof val === "number" || typeof val === "string")) {
         const typedVal = val as number | string;
-        score.observationCount = score.observationCount + 1;
+        score.observationCount += 1;
         if (score.firstValue === undefined) {
           score.firstValue = typedVal;
           score.firstSource = src;
@@ -402,7 +402,7 @@ export const loadImprovementRecord = (repoRoot: string): ImprovementRecord => {
     for (const tried of obsTriesInNote) {
       const dir = directionMap.get(tried);
       if (dir) {
-        dir.observationNotes = dir.observationNotes + 1;
+        dir.observationNotes += 1;
       }
     }
     notes.push({

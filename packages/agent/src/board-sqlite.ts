@@ -204,13 +204,13 @@ const tryCommitBoardViaDatalogRpc = async (
       string,
       unknown
     >;
-    const pid = Number(raw["pid"] ?? 0);
+    const pid = Number(raw.pid ?? 0);
     if (pid <= 0 || pid === process.pid) {
       return undefined;
     }
     process.kill(pid, 0);
-    const u = String(raw["url"] ?? "").trim();
-    const t = String(raw["token"] ?? "").trim();
+    const u = String(raw.url ?? "").trim();
+    const t = String(raw.token ?? "").trim();
     if (
       t.length < 16 ||
       !(
@@ -239,12 +239,12 @@ const tryCommitBoardViaDatalogRpc = async (
     const txt = await resp.text();
     const parsed =
       txt.trim().length > 0 ? (JSON.parse(txt) as Record<string, unknown>) : {};
-    const rev = Number(parsed["revision"] ?? 0);
-    if (resp.status === 200 && parsed["ok"] === true) {
+    const rev = Number(parsed.revision ?? 0);
+    if (resp.status === 200 && parsed.ok === true) {
       return { ok: true, revision: rev };
     }
     return {
-      error: String(parsed["error"] ?? "Datalog RPC board commit failed"),
+      error: String(parsed.error ?? "Datalog RPC board commit failed"),
       ok: false,
       revision: rev,
     };

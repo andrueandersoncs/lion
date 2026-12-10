@@ -119,8 +119,8 @@ export const loadResearchLedger = (
     }
     const obj = parsed as { readonly entries?: readonly LedgerEntry[] } | null;
     return obj !== null && Array.isArray(obj.entries) ? obj.entries : [];
-  } catch (err) {
-    err;
+  } catch (_err) {
+    _err;
     return [];
   }
 };
@@ -161,17 +161,17 @@ export const loadResearchLedgerFromSqlite = async (
       ])
     )) as readonly Record<string, unknown>[];
     return rows.map((r: Record<string, unknown>) => ({
-      branchName: String(r["branch_name"] ?? ""),
-      channel: String(r["channel"] ?? ""),
-      costCents: Number(r["cost_cents"] ?? 0),
-      dateCompact: String(r["date_compact"] ?? ""),
-      domain: String(r["domain"] ?? ""),
-      id: String(r["id"] ?? ""),
-      level: String(r["level"] ?? ""),
-      outcome: String(r["outcome"] ?? ""),
-      promoted: r["promoted"] === true,
-      tokens: Number(r["tokens"] ?? 0),
-      weekKey: String(r["week_key"] ?? ""),
+      branchName: String(r.branch_name ?? ""),
+      channel: String(r.channel ?? ""),
+      costCents: Number(r.cost_cents ?? 0),
+      dateCompact: String(r.date_compact ?? ""),
+      domain: String(r.domain ?? ""),
+      id: String(r.id ?? ""),
+      level: String(r.level ?? ""),
+      outcome: String(r.outcome ?? ""),
+      promoted: r.promoted === true,
+      tokens: Number(r.tokens ?? 0),
+      weekKey: String(r.week_key ?? ""),
     }));
   } finally {
     sqlite.close();

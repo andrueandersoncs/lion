@@ -158,7 +158,7 @@ const digestsMatch = (header: Uint8Array, actual: Uint8Array): boolean => {
   }
   let diff = 0;
   for (let i = 0; i < 32; i += 1) {
-    diff = diff | ((header[6 + i] ?? 0) ^ (actual[i] ?? 0));
+    diff |= (header[6 + i] ?? 0) ^ (actual[i] ?? 0);
   }
   return diff === 0;
 };
@@ -435,9 +435,9 @@ const parseSpineRowExact = (raw: string): ParsedSpineRow | undefined => {
     ) {
       return undefined;
     }
-    const k = parsed["k"];
-    const t = parsed["t"];
-    const w = parsed["w"];
+    const k = parsed.k;
+    const t = parsed.t;
+    const w = parsed.w;
     if (typeof k !== "string" || !Array.isArray(t) || typeof w !== "number") {
       return undefined;
     }

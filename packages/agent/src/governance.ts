@@ -849,6 +849,8 @@ const partitionHookEffects = (
       case "blackboard-write":
         buckets.bbWrites.push({ key: effect.key, value: effect.value });
         break;
+      default:
+        break;
     }
   }
   return buckets;

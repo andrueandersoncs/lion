@@ -1,5 +1,5 @@
 /**
- * Modular policy collector enforcing Antigravity's native .agents/hooks.json named-hook schema, worktree-safe CLI hook resolution, and zero config drift across Antigravity and Claude Code hooks.
+ * Modular policy collector enforcing `.claude/settings.json` hook sync and (when present) Antigravity's native `.agents/hooks.json` named-hook schema, worktree-safe CLI hook resolution, and zero config drift.
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -79,14 +79,15 @@ export const auditAntigravityHooksJson = (
   }
 };
 
-/** Collects agent_hook_schema_problem Lion fact atoms for .agents/hooks.json and .claude/settings.json. */
+/** Collects agent_hook_schema_problem Lion fact atoms for .claude/settings.json and (when present) .agents/hooks.json. */
 export const collectAgentHookSchemaAtoms = (
   repoRoot: string
 ): readonly unknown[] => {
   const atoms = [] as unknown[];
   const root = resolve(repoRoot);
   const agyPath = join(root, ".agents", "hooks.json");
-  if (existsSync(agyPath)) {
+  const hasAgy = existsSync(agyPath);
+  if (hasAgy) {
     for (const issue of auditAntigravityHooksJson(
       readFileSync(agyPath, "utf8")
     )) {
@@ -97,16 +98,12 @@ export const collectAgentHookSchemaAtoms = (
         ["quote", issue],
       ]);
     }
-  } else {
-    atoms.push([
-      "agent_hook_schema_problem",
-      ["quote", ".agents/hooks.json"],
-      ["quote", "missing"],
-      ["quote", ".agents/hooks.json does not exist"],
-    ]);
   }
   try {
-    const chk = checkHooks({ cwd: root, hosts: ["claude", "antigravity"] });
+    const chk = checkHooks({
+      cwd: root,
+      hosts: hasAgy ? ["claude", "antigravity"] : ["claude"],
+    });
     for (const rep of chk.reports) {
       if (!rep.inSync) {
         const detail = `missing=[${rep.missingEvents.join(",")}] drifted=[${rep.driftedEvents.join(",")}]`;

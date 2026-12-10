@@ -1267,14 +1267,15 @@ export const runRexCliAction = async (
   }
   if (opts.action === "bridge") {
     const parsedServers = parseServerFlagList(opts.server);
+    const activeServer = parsedServers.at(-1);
     const bridge = await startRexBridge({
       host: opts.host,
       port: opts.port,
       seedDemoIfNoServer: true,
       streamEvents: true,
-      ...(parsedServers.length > 0
+      ...(activeServer !== undefined && parsedServers.length > 0
         ? {
-            activeServer: parsedServers[parsedServers.length - 1],
+            activeServer,
             servers: parsedServers,
           }
         : {}),

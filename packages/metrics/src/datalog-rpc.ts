@@ -277,12 +277,12 @@ export const discoverLiveDatalogRpcEndpoint = (
       string,
       unknown
     >;
-    const pid = Number(raw["pid"] ?? 0);
-    const port = Number(raw["port"] ?? 0);
-    const startedAtMs = Number(raw["startedAtMs"] ?? 0);
-    const url = String(raw["url"] ?? "").trim();
-    const token = String(raw["token"] ?? "").trim();
-    const recStore = String(raw["storePath"] ?? "").trim();
+    const pid = Number(raw.pid ?? 0);
+    const port = Number(raw.port ?? 0);
+    const startedAtMs = Number(raw.startedAtMs ?? 0);
+    const url = String(raw.url ?? "").trim();
+    const token = String(raw.token ?? "").trim();
+    const recStore = String(raw.storePath ?? "").trim();
     const usable = isDatalogRpcEndpointUsable(
       pid,
       selfPid,
@@ -692,11 +692,11 @@ export const tryOpenRemoteDatalogSession = async (
       endpoint.token,
       "/api/datalog/meta"
     );
-    if (metaResp.status !== 200 || metaResp.data["ok"] !== true) {
+    if (metaResp.status !== 200 || metaResp.data.ok !== true) {
       return undefined;
     }
     const relMap = new Map<string, unknown>();
-    syncRelationsMap(relMap, metaResp.data["relations"]);
+    syncRelationsMap(relMap, metaResp.data.relations);
     const remoteSession: {
       commit?: (
         program: unknown,
@@ -717,7 +717,7 @@ export const tryOpenRemoteDatalogSession = async (
     } = {
       database: { facts: new Map<string, unknown>(), relations: relMap },
       isRemoteRpc: true,
-      revision: Number(metaResp.data["revision"] ?? 0),
+      revision: Number(metaResp.data.revision ?? 0),
       rpcToken: endpoint.token,
       rpcUrl: endpoint.url,
     };
@@ -733,27 +733,27 @@ export const tryOpenRemoteDatalogSession = async (
           );
           if (resp.status === 409) {
             const curRev = Number(
-              resp.data["currentRevision"] ?? remoteSession.revision
+              resp.data.currentRevision ?? remoteSession.revision
             );
             remoteSession.revision = curRev;
             throw new ConflictError({
               actual: curRev,
               expected: Number(commitOptions?.expectedRevision ?? 0),
-              message: String(resp.data["error"] ?? "OCC revision conflict"),
+              message: String(resp.data.error ?? "OCC revision conflict"),
             });
           }
-          if (resp.status !== 200 || resp.data["ok"] !== true) {
+          if (resp.status !== 200 || resp.data.ok !== true) {
             throw new Error(
               String(
-                resp.data["error"] ?? `Datalog RPC commit HTTP ${resp.status}`
+                resp.data.error ?? `Datalog RPC commit HTTP ${resp.status}`
               )
             );
           }
           remoteSession.revision = Number(
-            resp.data["revision"] ?? remoteSession.revision
+            resp.data.revision ?? remoteSession.revision
           );
-          syncRelationsMap(relMap, resp.data["relations"]);
-          return (resp.data["result"] ?? {
+          syncRelationsMap(relMap, resp.data.relations);
+          return (resp.data.result ?? {
             revision: remoteSession.revision,
           }) as Record<string, unknown>;
         },
@@ -768,18 +768,16 @@ export const tryOpenRemoteDatalogSession = async (
             "/api/datalog/eval",
             { program }
           );
-          if (resp.status !== 200 || resp.data["ok"] !== true) {
+          if (resp.status !== 200 || resp.data.ok !== true) {
             throw new Error(
-              String(
-                resp.data["error"] ?? `Datalog RPC eval HTTP ${resp.status}`
-              )
+              String(resp.data.error ?? `Datalog RPC eval HTTP ${resp.status}`)
             );
           }
           remoteSession.revision = Number(
-            resp.data["revision"] ?? remoteSession.revision
+            resp.data.revision ?? remoteSession.revision
           );
-          syncRelationsMap(relMap, resp.data["relations"]);
-          return (resp.data["result"] ?? {
+          syncRelationsMap(relMap, resp.data.relations);
+          return (resp.data.result ?? {
             revision: remoteSession.revision,
             value: [],
           }) as Record<string, unknown>;
@@ -794,11 +792,11 @@ export const tryOpenRemoteDatalogSession = async (
             endpoint.token,
             "/api/datalog/meta"
           );
-          if (resp.status === 200 && resp.data["ok"] === true) {
+          if (resp.status === 200 && resp.data.ok === true) {
             remoteSession.revision = Number(
-              resp.data["revision"] ?? remoteSession.revision
+              resp.data.revision ?? remoteSession.revision
             );
-            syncRelationsMap(relMap, resp.data["relations"]);
+            syncRelationsMap(relMap, resp.data.relations);
           }
           return { revision: remoteSession.revision };
         },
@@ -862,17 +860,17 @@ export const tryCompactViaRemoteDatalogRpc = async (
       "/api/datalog/compact",
       {}
     );
-    if (resp.status !== 200 || resp.data["ok"] !== true) {
+    if (resp.status !== 200 || resp.data.ok !== true) {
       return undefined;
     }
     return {
-      afterBytes: Number(resp.data["afterBytes"] ?? 0),
-      beforeBytes: Number(resp.data["beforeBytes"] ?? 0),
-      checkpointRevision: Number(resp.data["checkpointRevision"] ?? 0),
-      deletedBlocks: Number(resp.data["deletedBlocks"] ?? 0),
-      deletedManifests: Number(resp.data["deletedManifests"] ?? 0),
-      deletedWalObjects: Number(resp.data["deletedWalObjects"] ?? 0),
-      storePath: String(resp.data["storePath"] ?? resolve(storePath)),
+      afterBytes: Number(resp.data.afterBytes ?? 0),
+      beforeBytes: Number(resp.data.beforeBytes ?? 0),
+      checkpointRevision: Number(resp.data.checkpointRevision ?? 0),
+      deletedBlocks: Number(resp.data.deletedBlocks ?? 0),
+      deletedManifests: Number(resp.data.deletedManifests ?? 0),
+      deletedWalObjects: Number(resp.data.deletedWalObjects ?? 0),
+      storePath: String(resp.data.storePath ?? resolve(storePath)),
     };
   } catch (_cmpRpcErr) {
     return undefined;
@@ -899,8 +897,8 @@ export const tryFetchRemotePromptGuardrails = async (
       "/api/datalog/guardrails",
       { limit, queryText }
     );
-    if (resp.status === 200 && Array.isArray(resp.data["guardrails"])) {
-      return resp.data["guardrails"] as readonly unknown[];
+    if (resp.status === 200 && Array.isArray(resp.data.guardrails)) {
+      return resp.data.guardrails as readonly unknown[];
     }
     return [];
   } catch (_grErr) {

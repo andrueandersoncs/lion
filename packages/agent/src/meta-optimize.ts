@@ -156,7 +156,7 @@ const runSubagentWorker = async (state: {
   const total = state.requests.length;
   while (state.fatalError === undefined && state.nextIdx < total) {
     const idx = state.nextIdx;
-    state["nextIdx"] = idx + 1;
+    state.nextIdx = idx + 1;
     const req = state.requests[idx];
     if (req !== undefined) {
       try {
@@ -164,7 +164,7 @@ const runSubagentWorker = async (state: {
         state.results[idx] = res;
       } catch (err) {
         if (state.fatalError === undefined) {
-          state["fatalError"] = err;
+          state.fatalError = err;
         }
         return;
       }

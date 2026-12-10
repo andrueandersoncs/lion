@@ -246,7 +246,7 @@ export const recordLiveFleetWaveSnapshot = (
     const outPath = resolveLiveFleetStatePath(repoRoot, storePath);
     mkdirSync(dirname(outPath), { recursive: true });
     writeFileSync(outPath, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
-  } catch (persistErr) {
+  } catch (_persistErr) {
     undefined;
   }
   return snapshot;
@@ -278,7 +278,7 @@ export const pruneLiveFleetStateOnExit = (
     const outPath = resolveLiveFleetStatePath(repoRoot, storePath);
     mkdirSync(dirname(outPath), { recursive: true });
     writeFileSync(outPath, `${JSON.stringify(pruned, null, 2)}\n`, "utf8");
-  } catch (persistErr) {
+  } catch (_persistErr) {
     undefined;
   }
   return pruned;
@@ -309,7 +309,7 @@ export const readLiveFleetSnapshot = (
       return pruneLiveFleetSnapshot(parsed, completedTaskIds, [], {});
     }
     return parsed;
-  } catch (readErr) {
+  } catch (_readErr) {
     return undefined;
   }
 };

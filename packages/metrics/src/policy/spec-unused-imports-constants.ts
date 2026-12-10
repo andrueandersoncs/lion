@@ -223,9 +223,8 @@ export const findUnusedSpecImportsAndConstants = (
     : ([] as unknown[]);
   const constRefSets = [] as Set<string>[];
   const refsForImports = new Set<string>(nonConstRefs);
-  for (let ci = 0; ci < constsArr.length; ci += 1) {
+  for (const cItem of constsArr) {
     const cSet = new Set<string>();
-    const cItem = constsArr[ci];
     if (typeof cItem === "object" && cItem !== null) {
       const cRec = cItem as Record<string, unknown>;
       collectTypeStringIdents(cRec.type, cSet);

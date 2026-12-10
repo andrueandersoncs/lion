@@ -46,7 +46,7 @@ export const buildClientHeaders = (
     headers["content-type"] = "application/json; charset=utf-8";
   }
   if (authToken !== undefined) {
-    headers["authorization"] = `Bearer ${authToken}`;
+    headers.authorization = `Bearer ${authToken}`;
   }
   return headers;
 };

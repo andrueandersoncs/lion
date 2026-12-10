@@ -513,14 +513,12 @@ export const compileTracesToWorkflow = async (
             request.availableBindings ?? DEFAULT_HOST_WORKFLOW_BINDINGS,
           executeTool:
             hoDeps.executeTool ??
-            (async (
-              _tool: string,
-              _args: Readonly<Record<string, unknown>>
-            ) => {
-              throw new Error(
-                "No heldOutDeps.executeTool configured for held-out validation."
-              );
-            }),
+            ((_tool: string, _args: Readonly<Record<string, unknown>>) =>
+              Promise.reject(
+                new Error(
+                  "No heldOutDeps.executeTool configured for held-out validation."
+                )
+              )),
           journal: cowBranch.journal,
         },
         { input: hc.input, taskFamily: graph.taskFamily, workflowId: graph.id }
@@ -744,7 +742,7 @@ export const dispatchCompiledWorkflow = async (
         );
       }
       state[node.id] = lastOutput;
-      state["lastOutput"] = lastOutput;
+      state.lastOutput = lastOutput;
       trace.push({ kind: "EXECUTE", nodeId: node.id, output: lastOutput });
       cursor = node.next ?? null;
     } else if (node.kind === "DECIDE") {

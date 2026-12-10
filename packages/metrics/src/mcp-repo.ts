@@ -1366,7 +1366,7 @@ export const acquireSharedWriteLock = async (
       if (action === "reclaim_stale") {
         try {
           unlinkSync(lockPath);
-        } catch (uErr) {
+        } catch (_uErr) {
           undefined;
         }
         attempt += 1;
@@ -1395,7 +1395,7 @@ export const releasePidLockFile = (lockPath: string): void => {
     if (parsed.pid === process.pid) {
       unlinkSync(lockPath);
     }
-  } catch (err) {
+  } catch (_err) {
     undefined;
   }
 };
@@ -1446,7 +1446,7 @@ export const queryWorkChangesSince = (
       .evalReadOnly(["db/tx-log"])
       .pipe(Effect.orElseSucceed(() => undefined));
     const txLog = (txRes?.value ?? []) as readonly { readonly tx?: number }[];
-    const lastTxEntry = txLog[txLog.length - 1];
+    const lastTxEntry = txLog.at(-1);
     const latestTx = Number(lastTxEntry?.tx ?? 0);
     if (!session.database.relations.has("work/task")) {
       return { cutoffTx, latestTx, revision: session.revision, tasks: [] };
@@ -1610,7 +1610,7 @@ export const reconcileSchemaRuleForms = (
     ) as readonly Record<string, unknown>[];
     const plan = planSchemaFormReconcile(
       desiredKeys,
-      storedRows.map((r: Record<string, unknown>) => String(r["form"] ?? ""))
+      storedRows.map((r: Record<string, unknown>) => String(r.form ?? ""))
     );
     if (plan.toAdd.length === 0 && plan.toRetract.length === 0) {
       return { added: 0, deferred: 0, retracted: 0 };

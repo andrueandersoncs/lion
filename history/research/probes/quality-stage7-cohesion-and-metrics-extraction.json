@@ -30,7 +30,7 @@
             [
               "string/includes",
               "src",
-              "c[\"value\"]"
+              "c.value"
             ]
           ],
           [

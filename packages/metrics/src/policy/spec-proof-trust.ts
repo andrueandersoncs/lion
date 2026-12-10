@@ -87,7 +87,7 @@ export const collectSpecProofTrustAtoms = (
     let parsed = undefined as SpecShape | undefined;
     try {
       parsed = JSON.parse(readFileSync(absPath, "utf8")) as SpecShape;
-    } catch (err) {
+    } catch (_err) {
       continue;
     }
     if (parsed === undefined) {

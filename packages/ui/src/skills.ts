@@ -436,7 +436,7 @@ const mergeSingleHardBudget = (
   for (const key of MIN_BUDGET_KEYS) {
     const next = minDefined(
       out[key] as number | undefined,
-      (b ?? {})[key] as number | undefined
+      b?.[key] as number | undefined
     );
     if (next !== undefined) {
       out[key] = next;
@@ -446,7 +446,7 @@ const mergeSingleHardBudget = (
     const merged = maxDefined(
       maxDefined(
         out[key] as number | undefined,
-        (b ?? {})[key] as number | undefined
+        b?.[key] as number | undefined
       ),
       topLevelMaxForKey(hard, key)
     );
@@ -455,7 +455,7 @@ const mergeSingleHardBudget = (
     }
   }
   for (const key of BOOL_BUDGET_KEYS) {
-    if ((b ?? {})[key] === true) {
+    if (b?.[key] === true) {
       out[key] = true;
     }
   }

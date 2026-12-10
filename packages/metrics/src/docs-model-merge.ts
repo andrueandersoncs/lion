@@ -266,7 +266,7 @@ const parseDocsModelRepoDoc = (
   let parsed = undefined as unknown;
   try {
     parsed = JSON.parse(text);
-  } catch (err) {
+  } catch (_err) {
     return undefined;
   }
   if (!Array.isArray(parsed) || parsed.length < 2 || parsed[0] !== "begin") {

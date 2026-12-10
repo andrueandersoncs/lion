@@ -303,7 +303,7 @@ const evaluateAstBatch = (
       state.seen.add(astKey);
       const res = yield* evaluateCandidateAst({ ast, ...evalOpts });
       if (!res.ok) {
-        state.timedOutOrFailedCount = state.timedOutOrFailedCount + 1;
+        state.timedOutOrFailedCount += 1;
         continue;
       }
       state.population.push(res.candidate);

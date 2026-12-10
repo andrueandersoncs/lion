@@ -104,7 +104,7 @@ export const checkOptionRecord = (
   }
   const unknownKey = Object.keys(options).find((key) => !names.includes(key));
   if (unknownKey !== undefined) {
-    const known = names.length === 1 ? "" : "";
+    const _known = names.length === 1 ? "" : "";
     return fail(
       `Unknown ${form} option "${unknownKey}"; allowed: ${(names.map((name) => `"${name}"`)).join(", ")}.`
     );

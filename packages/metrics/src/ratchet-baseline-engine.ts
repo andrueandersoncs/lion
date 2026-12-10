@@ -20,7 +20,7 @@ import {
   type RatchetDirection,
 } from "./ratchet-floor-kernel.ts";
 
-export type ShrinkOnlyBaselineEntry = {
+export interface ShrinkOnlyBaselineEntry {
   readonly citedDecision?: string;
   readonly id: string;
   readonly keys: readonly string[];
@@ -29,13 +29,13 @@ export type ShrinkOnlyBaselineEntry = {
   readonly scope: string;
   readonly sha256: string;
   readonly targetId?: string;
-};
+}
 
-export type ShrinkOnlyBaselineLedger = {
+export interface ShrinkOnlyBaselineLedger {
   readonly description?: string;
   readonly entries: readonly ShrinkOnlyBaselineEntry[];
   readonly version: number;
-};
+}
 
 export type ShrinkOnlyBaselineViolationKind =
   | "shrink-only-baseline-hash-mismatch"
@@ -43,27 +43,27 @@ export type ShrinkOnlyBaselineViolationKind =
   | "shrink-only-baseline-retraction-blocked"
   | "shrink-only-baseline-missing-citation";
 
-export type ShrinkOnlyBaselineViolation = {
+export interface ShrinkOnlyBaselineViolation {
   readonly detail: string;
   readonly kind: ShrinkOnlyBaselineViolationKind;
   readonly scope: string;
-};
+}
 
-export type ShrinkOnlyBaselineScopeSummary = {
+export interface ShrinkOnlyBaselineScopeSummary {
   readonly effectiveKeys: readonly string[];
   readonly entryCount: number;
   readonly scope: string;
-};
+}
 
-export type ShrinkOnlyBaselineAudit = {
+export interface ShrinkOnlyBaselineAudit {
   readonly ok: boolean;
   readonly scopes: readonly ShrinkOnlyBaselineScopeSummary[];
   readonly violations: readonly ShrinkOnlyBaselineViolation[];
-};
+}
 
 export type InvariantFloorEntryKind = "ceiling" | "floor" | "policy-rule";
 
-export type InvariantFloorEntry = {
+export interface InvariantFloorEntry {
   readonly defaultCeiling?: number;
   readonly direction: RatchetDirection;
   readonly enforces: string;
@@ -71,9 +71,9 @@ export type InvariantFloorEntry = {
   readonly kind: InvariantFloorEntryKind;
   readonly source: string;
   readonly value: number;
-};
+}
 
-export type InvariantFloorSnapshot = {
+export interface InvariantFloorSnapshot {
   readonly citedDecision?: string;
   readonly entries: readonly InvariantFloorEntry[];
   readonly id: string;
@@ -82,13 +82,13 @@ export type InvariantFloorSnapshot = {
   readonly retiredOrWidenedIds?: readonly string[];
   readonly sha256: string;
   readonly targetId?: string;
-};
+}
 
-export type InvariantFloorLedger = {
+export interface InvariantFloorLedger {
   readonly description?: string;
   readonly snapshots: readonly InvariantFloorSnapshot[];
   readonly version: number;
-};
+}
 
 export type InvariantFloorViolationKind =
   | "invariant-floor-hash-mismatch"
@@ -97,25 +97,25 @@ export type InvariantFloorViolationKind =
   | "invariant-floor-retraction-blocked"
   | "invariant-floor-missing-citation";
 
-export type InvariantFloorViolation = {
+export interface InvariantFloorViolation {
   readonly detail: string;
   readonly id: string;
   readonly kind: InvariantFloorViolationKind;
-};
+}
 
-export type InvariantFloorAudit = {
+export interface InvariantFloorAudit {
   readonly ceilingCount: number;
   readonly ok: boolean;
   readonly policyRuleCount: number;
   readonly snapshotCount: number;
   readonly violations: readonly InvariantFloorViolation[];
-};
+}
 
-export type CitationCheckResult = {
+export interface CitationCheckResult {
   readonly missing: readonly string[];
   readonly reason: string;
   readonly valid: boolean;
-};
+}
 
 export const RATCHET_BASELINE_FILE: string = "policy/ratchet-baseline.json";
 

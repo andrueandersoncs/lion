@@ -238,8 +238,8 @@ export const enqueueDiscoveredFollowups = async (
   const existingTasks = [] as { readonly id: string; readonly title: string }[];
   let parentTitle = "";
   for (const row of existingRows) {
-    const rid = String(row["id"] ?? "");
-    const rt = String(row["title"] ?? "");
+    const rid = String(row.id ?? "");
+    const rt = String(row.title ?? "");
     if (rid === parentTaskId) {
       parentTitle = rt;
     }

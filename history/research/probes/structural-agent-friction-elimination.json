@@ -163,7 +163,7 @@
               "extractCli",
               [
                 "quote",
-                "--scaffold-module"
+                "--scaffold-kernel"
               ]
             ]
           ],

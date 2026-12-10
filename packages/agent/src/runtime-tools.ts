@@ -477,7 +477,7 @@ const walkConfinedFiles = (
       }
     }
     for (let si = 0; si < subdirs.length; si += 1) {
-      stack.push(subdirs[subdirs.length - 1 - si] ?? "");
+      stack.push(subdirs.at(-1 - si) ?? "");
     }
   }
   return out;

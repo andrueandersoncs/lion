@@ -273,14 +273,14 @@ const buildGraphPayload = (
   const nodeSet = new Set<string>();
   const edges = [] as MoldableGraphEdge[];
   for (const row of rows) {
-    const fromVal = formatCell(row["from"] || row["source"]);
-    const toVal = formatCell(row["to"] || row["target"]);
+    const fromVal = formatCell(row.from || row.source);
+    const toVal = formatCell(row.to || row.target);
     if (fromVal === "—" || toVal === "—") {
       continue;
     }
     nodeSet.add(fromVal);
     nodeSet.add(toVal);
-    const rawLbl = row["label"] || row["relation"] || row["kind"];
+    const rawLbl = row.label || row.relation || row.kind;
     edges.push({
       from: fromVal,
       label: rawLbl === undefined ? "" : formatCell(rawLbl),
@@ -319,7 +319,7 @@ const buildChartPayload = (
       labelCol !== undefined && row[labelCol] !== undefined
         ? formatCell(row[labelCol])
         : `Row ${idx}`;
-    const statusVal = row["status"] || row["verdict"];
+    const statusVal = row.status || row.verdict;
     const tone =
       typeof statusVal === "string" ? classifyVerdictTone(statusVal) : "accent";
     points.push({ display: String(rawNum), label: lbl, tone, value: rawNum });
@@ -344,8 +344,8 @@ const buildTimelinePayload = (
         ? formatCell(row[titleCol])
         : tVal;
     const detailVal =
-      row["detail"] || row["summary"] || row["description"] || row["caveat"];
-    const statusVal = row["status"] || row["verdict"];
+      row.detail || row.summary || row.description || row.caveat;
+    const statusVal = row.status || row.verdict;
     const tone =
       typeof statusVal === "string" ? classifyVerdictTone(statusVal) : "accent";
     items.push({
@@ -375,19 +375,19 @@ export const extractMoldableInspection = (
     return null;
   }
   if (isRecord(value)) {
-    const decl = value["$moldable"] || value["$view"];
+    const decl = value.$moldable || value.$view;
     if (isRecord(decl)) {
       const customKind =
-        typeof decl["kind"] === "string" ? (decl["kind"] as string) : "table";
+        typeof decl.kind === "string" ? (decl.kind as string) : "table";
       const title =
-        typeof decl["title"] === "string"
-          ? (decl["title"] as string)
+        typeof decl.title === "string"
+          ? (decl.title as string)
           : "Custom Moldable View";
       const subtitle =
-        typeof decl["subtitle"] === "string"
-          ? (decl["subtitle"] as string)
+        typeof decl.subtitle === "string"
+          ? (decl.subtitle as string)
           : "Declared inline via $moldable descriptor";
-      const rawRows = value["rows"] || value["items"] || value["data"];
+      const rawRows = value.rows || value.items || value.data;
       const rows = Array.isArray(rawRows) ? rawRows.filter(isRecord) : [];
       const shape = collectKeysAndNumerics(rows);
       const graphPayload = buildGraphPayload(rows);
@@ -397,8 +397,8 @@ export const extractMoldableInspection = (
         shape.numericKeys
       );
       const timelineItems = buildTimelinePayload(rows, shape.presentKeys);
-      const rawAdded = value["added"];
-      const rawRemoved = value["removed"];
+      const rawAdded = value.added;
+      const rawRemoved = value.removed;
       const diffAdded = Array.isArray(rawAdded) ? rawAdded.map(formatCell) : [];
       const diffRemoved = Array.isArray(rawRemoved)
         ? rawRemoved.map(formatCell)
@@ -622,8 +622,8 @@ const buildCaveatAuditBody = (inspection: MoldableInspection): UiNode => {
   let idx = 0;
   for (const row of inspection.rows) {
     idx += 1;
-    const cand = formatCell(row["candidate"]);
-    const verdictRaw = formatCell(row["verdict"] || row["status"]);
+    const cand = formatCell(row.candidate);
+    const verdictRaw = formatCell(row.verdict || row.status);
     const tone = classifyVerdictTone(verdictRaw);
     if (tone === "ok") {
       okCount += 1;
@@ -634,7 +634,7 @@ const buildCaveatAuditBody = (inspection: MoldableInspection): UiNode => {
     if (tone === "error") {
       errCount += 1;
     }
-    const caveatVal = row["caveat"] || row["caveats"];
+    const caveatVal = row.caveat || row.caveats;
     cards.push(
       ui(
         "card",
@@ -647,12 +647,12 @@ const buildCaveatAuditBody = (inspection: MoldableInspection): UiNode => {
             { id: `moldable-audit-verdict-${idx}`, tone },
             verdictRaw
           ),
-          row["core_loc"] === undefined
+          row.core_loc === undefined
             ? null
             : ui(
                 "badge",
                 { id: `moldable-audit-core-${idx}`, tone: "muted" },
-                `core LOC: ${formatCell(row["core_loc"])}`
+                `core LOC: ${formatCell(row.core_loc)}`
               )
         ),
         caveatVal === undefined

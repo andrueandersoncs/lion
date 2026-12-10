@@ -202,7 +202,7 @@ const readSessionSeenKeys = (cwd: string, sessionId: string): string[] => {
       return [] as string[];
     }
     return rawKeys.filter((k) => typeof k === "string") as string[];
-  } catch (err) {
+  } catch (_err) {
     return [] as string[];
   }
 };
@@ -220,7 +220,7 @@ const writeSessionSeenKeys = (
       `${JSON.stringify({ seenKeys }, null, 2)}\n`,
       "utf8"
     );
-  } catch (err) {}
+  } catch (_err) {}
 };
 
 const appendAntigravitySpool = (
@@ -234,7 +234,7 @@ const appendAntigravitySpool = (
   if (existsSync(spoolPath)) {
     try {
       prev = readFileSync(spoolPath, "utf8");
-    } catch (err) {
+    } catch (_err) {
       prev = "";
     }
   }
@@ -244,7 +244,7 @@ const appendAntigravitySpool = (
   try {
     mkdirSync(dirname(spoolPath), { recursive: true });
     writeFileSync(spoolPath, bounded, "utf8");
-  } catch (err) {}
+  } catch (_err) {}
   return bounded;
 };
 
@@ -257,7 +257,7 @@ const flushAntigravitySpool = (cwd: string, sessionId: string): string => {
     const text = readFileSync(spoolPath, "utf8");
     rmSync(spoolPath, { force: true });
     return text.trim();
-  } catch (err) {
+  } catch (_err) {
     return "";
   }
 };
@@ -591,13 +591,13 @@ export const runContributors = async (
     for (const fn of commits) {
       try {
         await fn();
-      } catch (err) {}
+      } catch (_err) {}
     }
   }
   for (const fn of alwaysCommits) {
     try {
       await fn();
-    } catch (err) {}
+    } catch (_err) {}
   }
   if (persistSession && emittedKeys.length > 0) {
     writeSessionSeenKeys(cwd, sessionId, seenKeys);
@@ -669,7 +669,7 @@ const runSessionGroundingContributor = (
     try {
       const raw = readFileSync(convPath, "utf8");
       lines.push(truncateContextToLimit(raw.trim(), 1600));
-    } catch (err) {}
+    } catch (_err) {}
   }
   if (existsSync(lexPath)) {
     try {
@@ -733,7 +733,7 @@ const runSessionGroundingContributor = (
       if (lexLines.length > 0) {
         lines.push(`Project Lexicon:\n${lexLines.join("\n")}`);
       }
-    } catch (err) {}
+    } catch (_err) {}
   }
   if (lines.length === 0) {
     return undefined;
@@ -845,7 +845,7 @@ const runPreToolAdviceSnapshotContributor = (
         }
         const fromSpec = arrow.from;
         const parts = fromSpec.split("/");
-        const stem = parts[parts.length - 1] ?? fromSpec;
+        const stem = parts.at(-1) ?? fromSpec;
         if (
           incomingText.includes("from ") &&
           (incomingText.includes(fromSpec) ||
@@ -897,7 +897,7 @@ const runPreToolAdviceSnapshotContributor = (
           continue;
         }
         const srcParts = srcPath.split("/");
-        const srcBase = srcParts[srcParts.length - 1] ?? srcPath;
+        const srcBase = srcParts.at(-1) ?? srcPath;
         const srcStem = srcBase.replace(/\.(?:ts|tsx)$/, "");
         if (
           srcStem.length >= 3 &&
@@ -939,7 +939,7 @@ const runPreToolAdviceSnapshotContributor = (
       }
     }
     return undefined;
-  } catch (err) {
+  } catch (_err) {
     return undefined;
   }
 };
@@ -984,7 +984,7 @@ const runPostToolReadTraceContributor = (
         mkdirSync(dirname(tracePath), { recursive: true });
         const line = `${JSON.stringify({ at: Date.now(), kind: "read", path: normRel, sessionId: sid })}\n`;
         appendFileSync(tracePath, line, "utf8");
-      } catch (err) {}
+      } catch (_err) {}
     },
   };
 };
@@ -1016,7 +1016,7 @@ const runSubagentStopGateContributor = (
     if (existsSync(p)) {
       try {
         JSON.parse(readFileSync(p, "utf8"));
-      } catch (err) {
+      } catch (_err) {
         return {
           reason: `Invalid JSON in living architecture artifact: ${p}`,
           refuse: true,
@@ -1048,7 +1048,7 @@ const runSubagentStopGateContributor = (
           refuse: true,
         };
       }
-    } catch (err) {
+    } catch (_err) {
       return {
         reason: "Unreadable .lion/cache/hooks/subagent-gate.json (fail-closed)",
         refuse: true,
@@ -1120,7 +1120,7 @@ const runCoordSessionSyncContributor = (
         updateCoordSessionBriefHash(storePath, agentId, nextHash),
       context: brief.text,
     };
-  } catch (err) {
+  } catch (_err) {
     return undefined;
   }
 };
@@ -1176,7 +1176,7 @@ const runCoordPreToolLockContributor = (
       return { preToolDecision: decision, preToolReason: reason };
     }
     return { context: reason, dedupeKey: `coord:lock:${peerId}:${relPath}` };
-  } catch (err) {
+  } catch (_err) {
     return undefined;
   }
 };
@@ -1219,7 +1219,7 @@ const runCoordPostToolActivityContributor = (
           mode: "write",
           path: relPath,
         });
-      } catch (err) {}
+      } catch (_err) {}
     },
   };
 };
@@ -1237,7 +1237,7 @@ const runCoordStopReleaseContributor = (
     alwaysCommit: () => {
       try {
         releaseCoordSessionLocks(storePath, agentId, "idle");
-      } catch (err) {}
+      } catch (_err) {}
     },
   };
 };
@@ -1272,7 +1272,7 @@ const runCoordEventLogContributor = (
           host,
           pathOrTool,
         });
-      } catch (err) {}
+      } catch (_err) {}
     },
   };
 };

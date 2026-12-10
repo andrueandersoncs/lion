@@ -35,10 +35,10 @@ export const isHllSketch = (value: unknown): value is HllSketch => {
     return false;
   }
   const rec = value as Record<string, unknown>;
-  const p = rec["p"];
-  const regs = rec["registers"];
+  const p = rec.p;
+  const regs = rec.registers;
   if (
-    rec["kind"] !== "hll" ||
+    rec.kind !== "hll" ||
     typeof p !== "number" ||
     !Number.isInteger(p) ||
     !hllPrecisionValid(p) ||
@@ -57,7 +57,7 @@ export const hash64Value = (value: unknown): bigint => {
   const text = valueKey(value);
   let h = FNV_OFFSET_64;
   for (let i = 0; i < text.length; i += 1) {
-    h = h ^ BigInt(text.charCodeAt(i));
+    h ^= BigInt(text.charCodeAt(i));
     h = (h * FNV_PRIME_64) & MASK_64;
   }
   h = ((h ^ (h >> 30n)) * SPLITMIX_C1) & MASK_64;

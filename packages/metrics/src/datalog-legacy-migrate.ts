@@ -260,7 +260,7 @@ export const migrateAndDropLegacySqliteWorkTables = async (
       string,
       unknown
     >[]) {
-      const id = String(r["t"] ?? "");
+      const id = String(r.t ?? "");
       if (id.length > 0) {
         existingDoneTasks.add(id);
       }
@@ -274,9 +274,9 @@ export const migrateAndDropLegacySqliteWorkTables = async (
       string,
       unknown
     >[]) {
-      const id = String(r["t"] ?? "");
-      const aid = String(r["a"] ?? "");
-      const ep = Number(r["e"] ?? 0);
+      const id = String(r.t ?? "");
+      const aid = String(r.a ?? "");
+      const ep = Number(r.e ?? 0);
       if (id.length > 0) {
         const prev = existingLeases.get(id);
         if (prev === undefined || ep >= prev.epoch) {
@@ -296,9 +296,9 @@ export const migrateAndDropLegacySqliteWorkTables = async (
       string,
       unknown
     >[]) {
-      const t = String(r["t"] ?? "");
-      const p = String(r["p"] ?? "");
-      const m = String(r["m"] ?? "write");
+      const t = String(r.t ?? "");
+      const p = String(r.p ?? "");
+      const m = String(r.m ?? "write");
       if (t.length > 0 && p.length > 0) {
         existingLocks.push({ mode: m, pathPrefix: p, taskId: t });
       }
@@ -312,8 +312,8 @@ export const migrateAndDropLegacySqliteWorkTables = async (
       string,
       unknown
     >[]) {
-      const b = String(r["b"] ?? "");
-      const t = String(r["t"] ?? "");
+      const b = String(r.b ?? "");
+      const t = String(r.t ?? "");
       if (b.length > 0 && t.length > 0) {
         const set = blocksAdj.get(b) ?? new Set<string>();
         set.add(t);
@@ -344,7 +344,7 @@ export const migrateAndDropLegacySqliteWorkTables = async (
       unknown
     >[]) {
       passedGates.add(
-        `${String(r["t"] ?? "")}|${String(r["v"] ?? "")}|${Number(r["e"] ?? 0)}`
+        `${String(r.t ?? "")}|${String(r.v ?? "")}|${Number(r.e ?? 0)}`
       );
     }
   }
@@ -354,11 +354,11 @@ export const migrateAndDropLegacySqliteWorkTables = async (
   let needStreakRel = false;
   let needHbRel = false;
   for (const t of rawTasks) {
-    const tid = String(t["task_id"] ?? "");
+    const tid = String(t.task_id ?? "");
     if (tid.length === 0) {
       continue;
     }
-    const rawSt = String(t["status"] ?? "open");
+    const rawSt = String(t.status ?? "open");
     const st = existingDoneTasks.has(tid)
       ? "done"
       : rawSt === "quarantined"
@@ -367,12 +367,12 @@ export const migrateAndDropLegacySqliteWorkTables = async (
     atoms.push([
       "work/task",
       ["quote", tid],
-      ["quote", String(t["title"] ?? tid)],
-      ["quote", String(t["magnitude"] ?? "S")],
+      ["quote", String(t.title ?? tid)],
+      ["quote", String(t.magnitude ?? "S")],
       ["quote", st],
-      Number(t["created_at_ms"] ?? nowMs),
+      Number(t.created_at_ms ?? nowMs),
     ]);
-    for (const blk of parseLegacyStringArray(t["blocked_by_json"])) {
+    for (const blk of parseLegacyStringArray(t.blocked_by_json)) {
       if (
         blk.length > 0 &&
         blk !== tid &&
@@ -384,26 +384,26 @@ export const migrateAndDropLegacySqliteWorkTables = async (
         atoms.push(["work/blocks", ["quote", blk], ["quote", tid]]);
       }
     }
-    if (Number(t["expedited"] ?? 0) === 1) {
+    if (Number(t.expedited ?? 0) === 1) {
       needExpRel = true;
       atoms.push([
         "work/task_expedite",
         ["quote", tid],
         1,
         ["quote", "migrated"],
-        Number(t["expedited_at_ms"] ?? nowMs),
+        Number(t.expedited_at_ms ?? nowMs),
       ]);
     }
   }
   for (const l of rawLeases) {
-    const tid = String(l["task_id"] ?? "");
-    const aid = String(l["agent_id"] ?? "");
+    const tid = String(l.task_id ?? "");
+    const aid = String(l.agent_id ?? "");
     if (tid.length === 0 || aid.length === 0) {
       continue;
     }
     const prevLease = existingLeases.get(tid);
     let ep = reconcileMigratedLeaseEpoch(
-      Math.trunc(Number(l["epoch"] ?? 1)),
+      Math.trunc(Number(l.epoch ?? 1)),
       prevLease?.epoch ?? 0,
       prevLease !== undefined && prevLease.agentId === aid
     );
@@ -411,10 +411,10 @@ export const migrateAndDropLegacySqliteWorkTables = async (
       ep += 1;
     }
     existingLeases.set(tid, { agentId: aid, epoch: ep });
-    const exp = Number(l["expires_at_ms"] ?? 0);
+    const exp = Number(l.expires_at_ms ?? 0);
     atoms.push(["work/lease", ["quote", tid], ["quote", aid], ep, exp]);
     if (exp > nowMs) {
-      for (const sl of parseLegacyScopeLocks(l["scope_locks_json"])) {
+      for (const sl of parseLegacyScopeLocks(l.scope_locks_json)) {
         const pref = String(sl.pathPrefix ?? "").trim();
         const md = sl.mode === "read" ? "read" : "write";
         if (
@@ -432,8 +432,8 @@ export const migrateAndDropLegacySqliteWorkTables = async (
         }
       }
     }
-    const pid = Number(l["pid"] ?? 0);
-    const br = String(l["branch"] ?? "");
+    const pid = Number(l.pid ?? 0);
+    const br = String(l.branch ?? "");
     if (pid > 0 || br.length > 0) {
       needHbRel = true;
       atoms.push([
@@ -443,14 +443,14 @@ export const migrateAndDropLegacySqliteWorkTables = async (
         ep,
         pid,
         ["quote", br],
-        ["quote", String(l["phase"] ?? "running")],
-        Number(l["heartbeat_at_ms"] ?? nowMs),
+        ["quote", String(l.phase ?? "running")],
+        Number(l.heartbeat_at_ms ?? nowMs),
       ]);
     }
   }
   for (const m of rawMerges) {
-    const mid = String(m["item_id"] ?? "");
-    const br = String(m["branch"] ?? "");
+    const mid = String(m.item_id ?? "");
+    const br = String(m.branch ?? "");
     if (mid.length === 0 || br.length === 0) {
       continue;
     }
@@ -458,10 +458,10 @@ export const migrateAndDropLegacySqliteWorkTables = async (
       "work/merge_item",
       ["quote", mid],
       ["quote", br],
-      ["quote", String(m["base_sha"] ?? "")],
-      ["quote", String(m["head_sha"] ?? "")],
-      Math.max(1, Number(m["epoch"] ?? 1)),
-      ["quote", String(m["status"] ?? "queued")],
+      ["quote", String(m.base_sha ?? "")],
+      ["quote", String(m.head_sha ?? "")],
+      Math.max(1, Number(m.epoch ?? 1)),
+      ["quote", String(m.status ?? "queued")],
     ]);
   }
   if (expediteStreak > 0) {

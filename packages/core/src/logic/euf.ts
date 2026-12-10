@@ -290,9 +290,7 @@ export class EGraph {
   private isAnyEqual(
     pairs: readonly (readonly [string, string])[] | undefined
   ): boolean {
-    return (
-      pairs !== undefined && pairs.some(([lhs, rhs]) => this.areEqual(lhs, rhs))
-    );
+    return Boolean(pairs?.some(([lhs, rhs]) => this.areEqual(lhs, rhs)));
   }
 
   private seedUnaryApps(

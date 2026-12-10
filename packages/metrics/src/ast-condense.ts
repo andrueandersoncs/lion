@@ -283,7 +283,7 @@ const collectRankedTemplates = (
       if (entry === undefined) {
         candidateMap.set(spec.templateKey, { count: 1, spec });
       } else {
-        entry.count = entry.count + 1;
+        entry.count += 1;
       }
     }
   }

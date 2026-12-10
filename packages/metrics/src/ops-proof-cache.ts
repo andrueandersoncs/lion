@@ -152,11 +152,11 @@ export const isValidOpsProofCheckArray = (value: unknown): boolean => {
     }
     const rec = item as Record<string, unknown>;
     if (
-      typeof rec["name"] !== "string" ||
-      typeof rec["kind"] !== "string" ||
-      typeof rec["detail"] !== "string" ||
-      typeof rec["holds"] !== "boolean" ||
-      typeof rec["valid"] !== "boolean"
+      typeof rec.name !== "string" ||
+      typeof rec.kind !== "string" ||
+      typeof rec.detail !== "string" ||
+      typeof rec.holds !== "boolean" ||
+      typeof rec.valid !== "boolean"
     ) {
       return false;
     }
@@ -254,9 +254,9 @@ export const readCachedOpsProofProgram = (
       unknown
     >;
     const keyMatches =
-      parsed["version"] === OPS_PROOF_CACHE_VERSION &&
-      parsed["cacheKey"] === cacheKey;
-    const rawChecks = parsed["checks"];
+      parsed.version === OPS_PROOF_CACHE_VERSION &&
+      parsed.cacheKey === cacheKey;
+    const rawChecks = parsed.checks;
     const entryValid = isValidOpsProofCheckArray(rawChecks);
     if (shouldServeCachedProof(force, disabled, keyMatches, entryValid)) {
       const checks = rawChecks as readonly OpsProofCheckEntry[];
@@ -318,8 +318,8 @@ const readLockMetadata = (
       string,
       unknown
     >;
-    const pid = parsed["pid"];
-    const createdAtMs = parsed["createdAtMs"];
+    const pid = parsed.pid;
+    const createdAtMs = parsed.createdAtMs;
     if (typeof pid === "number" && typeof createdAtMs === "number") {
       return { createdAtMs, pid };
     }

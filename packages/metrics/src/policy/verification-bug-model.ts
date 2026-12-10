@@ -54,10 +54,10 @@ const collectSpecDefinitionsPass = (
       head === "proof/liveness" ||
       head === "proof/refines"
     ) {
-      state.positiveModelCount = state.positiveModelCount + 1;
+      state.positiveModelCount += 1;
     }
     if (head === "proof/bmc") {
-      state.bmcModelCount = state.bmcModelCount + 1;
+      state.bmcModelCount += 1;
     }
     if (
       head === "define" &&
@@ -143,7 +143,7 @@ const recordNegativeEqPair = (
       state.negativeVars.add(holdsVar);
     }
     if (isInlineBmcProvedGet(lhs)) {
-      state.inlineNegativeCount = state.inlineNegativeCount + 1;
+      state.inlineNegativeCount += 1;
     }
   }
   if (rhs === true) {
@@ -175,7 +175,7 @@ const collectNegativeBugModelPass = (
         state.negativeVars.add(holdsVar);
       }
       if (isInlineBmcProvedGet(arg)) {
-        state.inlineNegativeCount = state.inlineNegativeCount + 1;
+        state.inlineNegativeCount += 1;
       }
     }
     if (

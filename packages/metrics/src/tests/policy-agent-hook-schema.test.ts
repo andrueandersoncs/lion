@@ -109,7 +109,7 @@ describe("agent-hook-schema modular policy gate", () => {
         innerIssues.some((i) => i.includes("non-worktree-safe-command"))
       ).toBe(true);
 
-      // 3. Freshly installed repo passes with 0 atoms
+      // 3. Freshly installed repo passes with 0 atoms (both with claude-only and with antigravity)
       const dir = mkdtempSync(join(tmpdir(), `lion-hook-policy-${slug}-`));
       try {
         mkdirSync(join(dir, "packages", "cli"), { recursive: true });
@@ -118,6 +118,8 @@ describe("agent-hook-schema modular policy gate", () => {
           '{"name":"@lionlang/cli"}\n',
           "utf8"
         );
+        installHooks({ cwd: dir, hosts: ["claude"] });
+        expect(collectAgentHookSchemaAtoms(dir)).toEqual([]);
         installHooks({ cwd: dir, hosts: ["claude", "antigravity"] });
         const atoms = collectAgentHookSchemaAtoms(dir);
         expect(atoms).toEqual([]);

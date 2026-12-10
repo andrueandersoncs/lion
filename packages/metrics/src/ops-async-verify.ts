@@ -345,7 +345,7 @@ export const shouldLaunchOpsAsyncVerify = (
 };
 
 /** Runs one non-blocking verification check command inside cwd with bounded timeout and captures concise failure tail diagnostics. */
-const runSingleAsyncVerifyCommand = async (
+const runSingleAsyncVerifyCommand = (
   cwd: string,
   command: string,
   args: readonly string[],
@@ -445,8 +445,8 @@ export const enqueueAsyncVerifyFixTasks = async (
         const activeIds = [] as string[];
         const allIds = new Set<string>();
         for (const r of rows) {
-          const rid = String(r["id"] ?? "");
-          const rst = String(r["st"] ?? "");
+          const rid = String(r.id ?? "");
+          const rst = String(r.st ?? "");
           allIds.add(rid);
           if (rst === "open" || rst === "claimed" || rst === "merging") {
             activeIds.push(rid);

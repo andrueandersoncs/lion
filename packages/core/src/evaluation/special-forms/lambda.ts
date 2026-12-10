@@ -328,8 +328,7 @@ export const enter = (
   if (
     contract !== undefined &&
     (contract.checks.some((c) => c !== undefined) ||
-      (contract.dependentChecks !== undefined &&
-        contract.dependentChecks.some((c) => c !== undefined)))
+      contract.dependentChecks?.some((c) => c !== undefined))
   ) {
     return andThen(
       checked(lambda, contract, args, depth),
@@ -428,10 +427,7 @@ const runBody = (
   const returnSchema = lambda.contract?.returns;
   if (
     returnSchema !== undefined &&
-    !shouldElideSite(
-      lambda.provenSites !== undefined && lambda.provenSites.has("return"),
-      true
-    )
+    !shouldElideSite(lambda.provenSites?.has("return") ?? false, true)
   ) {
     return checkReturn(lambda, result, returnSchema, depth);
   }

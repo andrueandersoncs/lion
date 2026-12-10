@@ -387,7 +387,7 @@ const lowerRecordExpr = (
     }
   }
   if (cleanFields > 0 || Object.keys(record).length === 0) {
-    ctx.completeCount = ctx.completeCount + 1;
+    ctx.completeCount += 1;
   }
   return { expr: out, holeId: null };
 };
@@ -437,7 +437,7 @@ const lowerDefineExpr = (
   const varName = items[1];
   const rhs = lowerNode(items[2], `${pointer}/2`, "unknown", ctx);
   if (rhs.holeId === null) {
-    ctx.completeCount = ctx.completeCount + 1;
+    ctx.completeCount += 1;
   } else {
     ctx.holeBindings[varName] = rhs.holeId;
   }
@@ -498,7 +498,7 @@ const lowerCondExpr = (
     );
     return wrapHoleStep(prop, items);
   }
-  ctx.completeCount = ctx.completeCount + 1;
+  ctx.completeCount += 1;
   return { expr: out, holeId: null };
 };
 
@@ -550,7 +550,7 @@ const lowerMatchExpr = (
       out.push(clause);
     }
   }
-  ctx.completeCount = ctx.completeCount + 1;
+  ctx.completeCount += 1;
   return { expr: out, holeId: null };
 };
 
@@ -577,7 +577,7 @@ const lowerFactForm = (
     }
   }
   if (kept.length > 1) {
-    ctx.completeCount = ctx.completeCount + 1;
+    ctx.completeCount += 1;
     return { expr: kept, holeId: null };
   }
   if (droppedIds.length > 0) {
@@ -593,7 +593,7 @@ const lowerFactForm = (
     );
     return wrapHoleStep(prop, items);
   }
-  ctx.completeCount = ctx.completeCount + 1;
+  ctx.completeCount += 1;
   return { expr: items, holeId: null };
 };
 
@@ -704,7 +704,7 @@ const lowerProofForm = (
     };
     return { expr: ["quote", cert], holeId: h === null ? null : h.id };
   }
-  ctx.completeCount = ctx.completeCount + 1;
+  ctx.completeCount += 1;
   return { expr: items, holeId: null };
 };
 
@@ -723,7 +723,7 @@ const lowerLogicForm = (
   const found: string[] = [] as string[];
   collectNestedHoles(items, pointer, ctx, found);
   if (found.length === 0) {
-    ctx.completeCount = ctx.completeCount + 1;
+    ctx.completeCount += 1;
     return { expr: items, holeId: null };
   }
   if (head === "rule" || head === "relation" || head === "invariant") {
@@ -755,7 +755,7 @@ const lowerArrayMakeExpr = (
     const step = lowerNode(items[i], `${pointer}/${i}`, "unknown", ctx);
     out.push(step.expr);
   }
-  ctx.completeCount = ctx.completeCount + 1;
+  ctx.completeCount += 1;
   return { expr: out, holeId: null };
 };
 
@@ -781,7 +781,7 @@ const lowerLambdaExpr = (
   for (let i = 2; i < items.length; i += 1) {
     out.push(items[i]);
   }
-  ctx.completeCount = ctx.completeCount + 1;
+  ctx.completeCount += 1;
   return { expr: out, holeId: null };
 };
 
@@ -820,7 +820,7 @@ const lowerCallExpr = (
     );
     return wrapHoleStep(prop, items);
   }
-  ctx.completeCount = ctx.completeCount + 1;
+  ctx.completeCount += 1;
   return { expr: out, holeId: null };
 };
 
@@ -832,7 +832,7 @@ const lowerSpecialHead = (
   ctx: LowerContext
 ): LowerStep | null => {
   if (head === "quote") {
-    ctx.completeCount = ctx.completeCount + 1;
+    ctx.completeCount += 1;
     return { expr: items, holeId: null };
   }
   if (head === "begin") {

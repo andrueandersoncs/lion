@@ -61,8 +61,7 @@ export const resolveDefaultAgentShellAdapter = (
 ): RexShellAdapter | undefined => {
   const env = options.env ?? process.env;
   const rexFlag =
-    options.rexFlag === true ||
-    (options.argv !== undefined && options.argv.includes("--rex"));
+    options.rexFlag === true || (options.argv?.includes("--rex") ?? false);
   const enabled = shouldEnableRexSupervision(
     rexFlag,
     env.REX_BLOCK ?? "",

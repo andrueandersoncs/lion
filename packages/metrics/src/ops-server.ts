@@ -372,10 +372,10 @@ export const startOpsServer = async (
         })),
         conductor: conductorStatus,
       };
-    } catch (syncErr) {
+    } catch (_syncErr) {
       try {
         replicaHandle.close();
-      } catch (closeErr) {
+      } catch (_closeErr) {
         undefined;
       }
       replicaHandle = await openSharedQueueSession(repoRoot, storePath, {
@@ -563,7 +563,7 @@ export const startOpsServer = async (
     action: Record<string, unknown>,
     value: unknown
   ) => {
-    const type = String(action["type"] ?? "");
+    const type = String(action.type ?? "");
     if (!isAllowedOpsAction(type)) {
       throw new Error(`Unsupported ops action: ${type}`);
     }
@@ -616,7 +616,7 @@ export const startOpsServer = async (
     }
     if (type === "run-jaz-eval") {
       const suite = normalizeOpsJazEvalSuite(
-        String(action["suite"] ?? "trace-memory")
+        String(action.suite ?? "trace-memory")
       );
       const runningEval = procs.filter(
         (p) => p.status === "running" && p.command.includes("jaz-eval")
@@ -672,8 +672,8 @@ export const startOpsServer = async (
       }
     }
     if (type === "archive-run") {
-      const tid = String(action["taskId"] ?? "");
-      const ep = Number(action["epoch"] ?? 1);
+      const tid = String(action.taskId ?? "");
+      const ep = Number(action.epoch ?? 1);
       const rid = `${tid}-e${ep}`;
       const archived = archiveWorkerRunReportFiles(
         repoRoot,
@@ -776,7 +776,7 @@ export const startOpsServer = async (
     if (type === "verify-models") {
       proofChecks = await runOpsFormalVerificationAsync(
         repoRoot,
-        action["force"] === true
+        action.force === true
       );
       const okCnt = proofChecks.filter(
         (pr: OpsProofCheckResult) => pr.holds && pr.valid
@@ -1317,7 +1317,7 @@ export const startOpsServer = async (
         );
         lastClockedExpiredSig = expiredSig;
         lastClockAdvanceMs = tickNowMs;
-      } catch (expErr) {
+      } catch (_expErr) {
         undefined;
       }
     }
@@ -1414,7 +1414,7 @@ export const startOpsServer = async (
             lastReconcileAtMs = tickNowMs;
             try {
               await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
-            } catch (recErr) {
+            } catch (_recErr) {
               undefined;
             }
           }

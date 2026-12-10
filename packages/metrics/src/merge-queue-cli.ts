@@ -340,7 +340,7 @@ const acquireMergeQueueLock = (
       if (action === "reclaim_stale") {
         try {
           unlinkSync(lockPath);
-        } catch (unlinkErr) {
+        } catch (_unlinkErr) {
           undefined;
         }
       }
@@ -472,9 +472,9 @@ const runGitSpeculativeMergeCycleBody = async (
       resolveSharedProjectDbPath(repoRoot, options.storePath)
     )
   ) {
-    await withSharedQueueRetry(repoRoot, options.storePath, async (_h) => {
-      return;
-    });
+    await withSharedQueueRetry(repoRoot, options.storePath, (_h) =>
+      Promise.resolve()
+    );
   }
   if (useDb && !dryRun && explicitBranches.length === 0) {
     const recRep = await recoverStaleMergeQueueItems(
@@ -968,8 +968,8 @@ const runGitSpeculativeMergeCycleBody = async (
           if (parentTid !== undefined) {
             for (const pRow of existingTaskRows) {
               if (
-                String(pRow["id"] ?? "") === parentTid &&
-                String(pRow["status"] ?? "") === "done"
+                String(pRow.id ?? "") === parentTid &&
+                String(pRow.status ?? "") === "done"
               ) {
                 parentDone = true;
               }
@@ -986,10 +986,10 @@ const runGitSpeculativeMergeCycleBody = async (
           let attemptCount = 0;
           let hasActive = false;
           for (const tRow of existingTaskRows) {
-            const tid = String(tRow["id"] ?? "");
+            const tid = String(tRow.id ?? "");
             if (tid.startsWith(prefix)) {
               attemptCount += 1;
-              const tst = String(tRow["status"] ?? "");
+              const tst = String(tRow.status ?? "");
               if (tst !== "done") {
                 hasActive = true;
               }
@@ -1039,7 +1039,7 @@ const runGitSpeculativeMergeCycleBody = async (
       for (const pb of postDedup.prunedBranches) {
         prunedBranches.push(pb);
       }
-    } catch (dedupErr) {
+    } catch (_dedupErr) {
       undefined;
     }
   }
@@ -1064,7 +1064,7 @@ const runGitSpeculativeMergeCycleBody = async (
               branchPromoted.push(pRow.taskId);
             }
           }
-        } catch (promErr) {
+        } catch (_promErr) {
           undefined;
         }
         try {
@@ -1075,7 +1075,7 @@ const runGitSpeculativeMergeCycleBody = async (
             effectiveStorePath,
             branchPromoted
           );
-        } catch (finErr) {
+        } catch (_finErr) {
           undefined;
         }
       } else {
@@ -1243,7 +1243,7 @@ export const reconcileMergeQueueInRepo = async (
           String(r.status ?? "") === "bisected"
       );
     needsWork = hasStuckTesting || tRows.length > 0;
-  } catch (roErr) {
+  } catch (_roErr) {
     ro.close();
     return empty;
   }

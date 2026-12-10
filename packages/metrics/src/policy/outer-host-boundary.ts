@@ -252,10 +252,10 @@ const countPackageRoles = (
     const rel = relative(repoRoot, abs).replaceAll("\\", "/");
     const source = readFileSync(abs, "utf8");
     const role = classifySourceHostRole(rel, source);
-    counts.total = counts.total + 1;
-    counts[ROLE_FIELD_MAP[role]] = counts[ROLE_FIELD_MAP[role]] + 1;
+    counts.total += 1;
+    counts[ROLE_FIELD_MAP[role]] += 1;
     if (isHostBoundaryRole(role)) {
-      counts.hostLoc = counts.hostLoc + source.split("\n").length;
+      counts.hostLoc += source.split("\n").length;
     }
   }
   return { pkg, ...counts };

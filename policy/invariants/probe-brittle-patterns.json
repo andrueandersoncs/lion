@@ -26,7 +26,7 @@
     ["probe_ref", "detail"],
     {
       "certified": true,
-      "description": "Positive substring check asserting a hardcoded site gallery or app count literal (e.g. '<span>7 Apps</span>' or 'Explore 19 interactive Lion apps') in history/research/probes/*.json instead of deriving counts dynamically from site-catalog.lion.json",
+      "description": "Positive substring check asserting a hardcoded site gallery or app count literal (e.g. '<span>7 Apps</span>' or 'Explore 19 interactive Lion apps') in history/research/probes/*.json instead of deriving counts dynamically from site-catalog.ts",
       "key": ["probe_ref", "detail"]
     }
   ],
@@ -45,7 +45,7 @@
     [
       "policy_hint",
       "probe-hardcoded-catalog-count",
-      "derive the gallery app count dynamically from specs/site-runtime/site-catalog.lion.json in {subject} ({detail}) instead of hardcoding a positive count substring"
+      "derive the gallery app count dynamically from packages/site-runtime/src/site-catalog.ts in {subject} ({detail}) instead of hardcoding a positive count substring"
     ]
   ],
   [

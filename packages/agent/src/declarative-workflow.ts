@@ -607,7 +607,7 @@ export const recordOpticResidualRef = (
   const hasSpillRelation =
     host.journal.database.relations.has("tool_output_spill");
   if (mustSpill && hasSpillRelation) {
-    OPTIC_SPILL_COUNTER_STATE["next"] = OPTIC_SPILL_COUNTER_STATE.next + 1;
+    OPTIC_SPILL_COUNTER_STATE.next += 1;
     const spillId = `optic-res:${stageId}:${host.journal.revision}:${OPTIC_SPILL_COUNTER_STATE.next}`;
     Effect.runSync(
       host.journal.commit([
@@ -1212,7 +1212,7 @@ export const runWorkflowOpticFeedbackLoop = async (
     }
     iter += 1;
   }
-  const lastResult = history[history.length - 1];
+  const lastResult = history.at(-1);
   return {
     converged,
     finalParams: currentParams,

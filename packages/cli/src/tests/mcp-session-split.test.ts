@@ -42,7 +42,7 @@ import {
 } from "../mcp-sync-ops.ts";
 
 const domainArb = Arbitrary.schema(
-  Schema.String.check(Schema.isPattern(/^[a-z]{3,8}$/))
+  Schema.String.check(Schema.isPattern(/^dom_[a-z]{3,8}$/))
 );
 const branchNameArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^br_[a-z]{3,8}$/))

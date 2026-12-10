@@ -73,7 +73,7 @@ export const renderIndexHtml = ({
     bodyClass: "landing-page",
     footerHtml,
     generatedComment:
-      "Generated from Lion site catalog & docs-model/ by `bun run docs`. Edit `specs/site-runtime/render-index.lion.json` or `site-catalog.lion.json`, not this file.",
+      "Generated from Lion site catalog & docs-model/ by `bun run docs`. Edit `packages/site-runtime/src/render-index.ts` or `site-catalog.ts`, not this file.",
     headHtml:
       '    <script>\n    "use strict";\n    document.documentElement.classList.add("js");\n    </script>',
     mainId: "top",

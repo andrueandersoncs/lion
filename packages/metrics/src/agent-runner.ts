@@ -489,7 +489,7 @@ export const parseAgyStreamJson = (
     let obj: Record<string, unknown> = {};
     try {
       obj = JSON.parse(line) as Record<string, unknown>;
-    } catch (parseErr) {
+    } catch (_parseErr) {
       continue;
     }
     const evName = obj.event;
@@ -695,7 +695,7 @@ const prepareAgentInvocation = (
     if (cmd === undefined || cmd.trim().length === 0) {
       throw new Error("Runner `cmd` requires --cmd <shell-command>.");
     }
-    env["LION_TASK_PROMPT"] = req.prompt;
+    env.LION_TASK_PROMPT = req.prompt;
     bin = "sh";
     argv = ["-c", cmd];
   }
@@ -811,22 +811,22 @@ export const runAgentPromptAsync = async (
       }
       try {
         const obj = JSON.parse(t) as Record<string, unknown>;
-        if (obj["event"] === "step_update") {
-          const su = (obj["step_update"] ?? {}) as Record<string, unknown>;
-          const st = String(su["state"] ?? "");
-          const tp = String(su["step_type"] ?? "");
-          const idx = Number(su["step_index"] ?? 0);
+        if (obj.event === "step_update") {
+          const su = (obj.step_update ?? {}) as Record<string, unknown>;
+          const st = String(su.state ?? "");
+          const tp = String(su.step_type ?? "");
+          const idx = Number(su.step_index ?? 0);
           if (tp === "tool" && st === "DONE") {
-            const ti = (su["tool_info"] ?? {}) as Record<string, unknown>;
-            const tn = String(su["tool_name"] ?? ti["name"] ?? "tool");
-            const tp2 = (ti["parameters"] ?? {}) as Record<string, unknown>;
+            const ti = (su.tool_info ?? {}) as Record<string, unknown>;
+            const tn = String(su.tool_name ?? ti.name ?? "tool");
+            const tp2 = (ti.parameters ?? {}) as Record<string, unknown>;
             const rawHint =
-              tp2["toolSummary"] ??
-              tp2["CommandLine"] ??
-              tp2["command"] ??
-              tp2["Path"] ??
-              tp2["path"] ??
-              tp2["focus"];
+              tp2.toolSummary ??
+              tp2.CommandLine ??
+              tp2.command ??
+              tp2.Path ??
+              tp2.path ??
+              tp2.focus;
             const hintClean =
               typeof rawHint === "string"
                 ? rawHint.replaceAll("\n", " ").trim()
@@ -845,7 +845,7 @@ export const runAgentPromptAsync = async (
             req.onProgress(`[step ${idx}] agent turn completed`);
           }
         }
-      } catch (progErr) {
+      } catch (_progErr) {
         undefined;
       }
     };
@@ -855,7 +855,7 @@ export const runAgentPromptAsync = async (
     if (livePath !== undefined) {
       try {
         mkdirSync(dirname(livePath), { recursive: true });
-      } catch (mkErr) {
+      } catch (_mkErr) {
         undefined;
       }
     }
@@ -865,14 +865,14 @@ export const runAgentPromptAsync = async (
       if (livePath !== undefined) {
         try {
           appendFileSync(livePath, txt, "utf8");
-        } catch (logErr) {
+        } catch (_logErr) {
           undefined;
         }
       }
       if (req.onLogChunk !== undefined) {
         try {
           req.onLogChunk("stdout", txt);
-        } catch (cbErr) {
+        } catch (_cbErr) {
           undefined;
         }
       }
@@ -891,7 +891,7 @@ export const runAgentPromptAsync = async (
       if (req.onLogChunk !== undefined) {
         try {
           req.onLogChunk("stderr", text);
-        } catch (cbErr) {
+        } catch (_cbErr) {
           undefined;
         }
       }

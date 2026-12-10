@@ -533,7 +533,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (
           const provs = await queryTaskProvenance(h.session);
           const statusById = new Map<string, string>();
           for (const tr of allTasks) {
-            statusById.set(String(tr["id"] ?? ""), String(tr["status"] ?? ""));
+            statusById.set(String(tr.id ?? ""), String(tr.status ?? ""));
           }
           const activeGoals = new Set<string>();
           for (const pr of provs) {
@@ -569,11 +569,11 @@ export const reconcileOpsZeroClickAutonomyTick = async (
             let hasActive: boolean = activeGoals.has(g.goalId);
             let doneCount = 0;
             for (const tr of allTasks) {
-              const rid = String(tr["id"] ?? "");
+              const rid = String(tr.id ?? "");
               if (rid !== hillPrefix && !rid.startsWith(`${hillPrefix}-r`)) {
                 continue;
               }
-              const st = String(tr["status"] ?? "");
+              const st = String(tr.status ?? "");
               if (st === "done") {
                 doneCount += 1;
               } else {
@@ -741,16 +741,16 @@ export const reconcileOpsZeroClickAutonomyTick = async (
         ]);
         const mergedSet = new Set<string>();
         for (const r of rows) {
-          if (String(r["status"] ?? "") === "merged") {
-            mergedSet.add(String(r["branch"] ?? ""));
+          if (String(r.status ?? "") === "merged") {
+            mergedSet.add(String(r.branch ?? ""));
           }
         }
         const retracts = [] as unknown[];
         for (const r of rows) {
-          if (String(r["status"] ?? "") !== "rejected") {
+          if (String(r.status ?? "") !== "rejected") {
             continue;
           }
-          const br = String(r["branch"] ?? "");
+          const br = String(r.branch ?? "");
           const isManaged =
             br.startsWith("worker/") || br.startsWith("research/auto/");
           const refCheck = gitExec(repoRoot, [
@@ -787,11 +787,11 @@ export const reconcileOpsZeroClickAutonomyTick = async (
               "retract",
               [
                 "work/merge_item",
-                ["quote", String(r["id"] ?? "")],
+                ["quote", String(r.id ?? "")],
                 ["quote", br],
-                ["quote", String(r["base_sha"] ?? "")],
-                ["quote", String(r["head_sha"] ?? "")],
-                Number(r["epoch"] ?? 1),
+                ["quote", String(r.base_sha ?? "")],
+                ["quote", String(r.head_sha ?? "")],
+                Number(r.epoch ?? 1),
                 ["quote", "rejected"],
               ],
             ]);
@@ -1070,11 +1070,10 @@ export const extractTraceUserTurns = (
       if (
         typeof parsed === "object" &&
         parsed !== null &&
-        Array.isArray((parsed as Record<string, unknown>)["steps"])
+        Array.isArray((parsed as Record<string, unknown>).steps)
       ) {
-        for (const st of (parsed as Record<string, unknown>)[
-          "steps"
-        ] as unknown[]) {
+        for (const st of (parsed as Record<string, unknown>)
+          .steps as unknown[]) {
           if (typeof st === "object" && st !== null) {
             records.push(st as Record<string, unknown>);
           }
@@ -1103,18 +1102,16 @@ export const extractTraceUserTurns = (
   let idx = 0;
   for (const rec of records) {
     idx += 1;
-    const role = String(
-      rec["role"] ?? rec["type"] ?? rec["author"] ?? ""
-    ).toLowerCase();
+    const role = String(rec.role ?? rec.type ?? rec.author ?? "").toLowerCase();
     if (role !== "user") {
       continue;
     }
-    const msgObj = rec["message"];
+    const msgObj = rec.message;
     const rawBody =
-      rec["content"] ??
-      rec["text"] ??
+      rec.content ??
+      rec.text ??
       (typeof msgObj === "object" && msgObj !== null
-        ? (msgObj as Record<string, unknown>)["content"]
+        ? (msgObj as Record<string, unknown>).content
         : "");
     const bodyStr =
       typeof rawBody === "string" ? unwrapTraceUserText(rawBody) : "";
@@ -1128,7 +1125,7 @@ export const extractTraceUserTurns = (
       continue;
     }
     const tsVal = parseTraceTimestampMs(
-      rec["timestamp"] ?? rec["ts"] ?? rec["createdAt"] ?? rec["created_at"],
+      rec.timestamp ?? rec.ts ?? rec.createdAt ?? rec.created_at,
       idx
     );
     turns.push({ content: bodyStr, ts: tsVal, turnIdx: idx });
@@ -1647,7 +1644,7 @@ export const distillTraceMemoryOnSession = async (
         ]);
       }
     }
-    const latestTurn = turns[turns.length - 1];
+    const latestTurn = turns.at(-1);
     const rawLesson =
       latestTurn === undefined
         ? ""
@@ -1663,7 +1660,7 @@ export const distillTraceMemoryOnSession = async (
       const lessonId = `proc:trace:${cand.runId}`;
       const topic =
         extractedDirs.length > 0
-          ? (extractedDirs[extractedDirs.length - 1]?.domain ?? "lion-trace")
+          ? (extractedDirs.at(-1)?.domain ?? "lion-trace")
           : `trace:${cand.sourceKind}`;
       const guidance = `Distilled from ${cand.sourceKind} (${cand.runId}): ${rawLesson}`;
       commitForms.push([

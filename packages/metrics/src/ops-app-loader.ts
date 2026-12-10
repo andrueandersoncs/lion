@@ -103,7 +103,7 @@ export const loadOpsAppProgram = (repoRoot: string): readonly unknown[] => {
         }
       }
       const head = rootProg.slice(0, -1);
-      const tail = rootProg[rootProg.length - 1];
+      const tail = rootProg.at(-1);
       composed = [...head, ...tabForms, tail];
     }
   }

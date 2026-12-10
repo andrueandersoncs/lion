@@ -144,7 +144,7 @@ export const ingestResearchInboxWithLion = (
     } else {
       itemsJson = sourceText;
     }
-  } catch (parseErr) {
+  } catch (_parseErr) {
     itemsJson = sourceText;
   }
   const manifest: IngestionManifest = {
@@ -181,7 +181,7 @@ export const ingestFrictionLedgersWithLion = (
     let legacyRecords: readonly Record<string, unknown>[] = [];
     try {
       legacyRecords = extractFrictionRecordsFromDoc(JSON.parse(legacyRaw));
-    } catch (err) {
+    } catch (_err) {
       legacyRecords = [];
     }
     files["policy/friction.json"] = JSON.stringify(legacyRecords);
@@ -200,7 +200,7 @@ export const ingestFrictionLedgersWithLion = (
       let records: readonly Record<string, unknown>[] = [];
       try {
         records = extractFrictionRecordsFromDoc(JSON.parse(raw));
-      } catch (err) {
+      } catch (_err) {
         records = [];
       }
       files[relPath] = JSON.stringify(records);

@@ -155,7 +155,7 @@ export const createRexShellAdapter = (
           block_id: handle.blockId,
           session_id: handle.sessionId,
         });
-      } catch (err) {}
+      } catch (_err) {}
       activePanes.delete(blockId);
       return true;
     },
@@ -216,12 +216,11 @@ export const createRexShellAdapter = (
           let parsed = null as RexRunJsonShape | null;
           try {
             parsed = JSON.parse(res.stdout) as RexRunJsonShape;
-          } catch (err) {
+          } catch (_err) {
             parsed = null;
           }
           let output = res.stdout.trim();
-          const blockId =
-            parsed && parsed.block_ids ? parsed.block_ids[0] : undefined;
+          const blockId = parsed?.block_ids ? parsed.block_ids[0] : undefined;
           const sessionId =
             (parsed ? parsed.session_id : undefined) ?? sessionLabel;
           if (blockId) {
@@ -231,7 +230,7 @@ export const createRexShellAdapter = (
                 blockId,
                 "text"
               );
-            } catch (err) {}
+            } catch (_err) {}
           }
           const exitCode =
             parsed && typeof parsed.exit_code === "number"

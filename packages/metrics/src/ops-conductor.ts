@@ -184,17 +184,17 @@ const readRawConductorLease = (
       string,
       unknown
     >;
-    const pid = Number(raw["pid"] ?? 0);
-    const port = Number(raw["port"] ?? 0);
-    const acquiredAtMs = Number(raw["acquiredAtMs"] ?? 0);
-    const renewedAtMs = Number(raw["renewedAtMs"] ?? 0);
-    const expiresAtMs = Number(raw["expiresAtMs"] ?? 0);
-    const worktree = String(raw["worktree"] ?? "");
+    const pid = Number(raw.pid ?? 0);
+    const port = Number(raw.port ?? 0);
+    const acquiredAtMs = Number(raw.acquiredAtMs ?? 0);
+    const renewedAtMs = Number(raw.renewedAtMs ?? 0);
+    const expiresAtMs = Number(raw.expiresAtMs ?? 0);
+    const worktree = String(raw.worktree ?? "");
     if (!Number.isInteger(pid) || pid <= 0) {
       return undefined;
     }
     return { acquiredAtMs, expiresAtMs, pid, port, renewedAtMs, worktree };
-  } catch (readErr) {
+  } catch (_readErr) {
     return undefined;
   }
 };
@@ -289,7 +289,7 @@ export const tryAcquireOrRenewOpsConductor = (
     const tmp = `${leasePath}.tmp-${selfPid}`;
     writeFileSync(tmp, `${JSON.stringify(nextRec, null, 2)}\n`, "utf8");
     renameSync(tmp, leasePath);
-  } catch (wrErr) {
+  } catch (_wrErr) {
     return {
       expiresAtMs,
       isConductor: false,
@@ -327,7 +327,7 @@ export const releaseOpsConductorLease = (
     }
     unlinkSync(leasePath);
     return true;
-  } catch (relErr) {
+  } catch (_relErr) {
     return false;
   }
 };
@@ -352,7 +352,7 @@ const readOpsEvalEntries = (histPath: string): readonly OpsSelfEvalEntry[] => {
       return parsed as readonly OpsSelfEvalEntry[];
     }
     return [];
-  } catch (eErr) {
+  } catch (_eErr) {
     return [];
   }
 };
@@ -438,7 +438,7 @@ const summarizeProcEvalWindow = (
       rollingBaselineBps: 0,
     };
   }
-  const prevProc = priorProc[priorProc.length - 1];
+  const prevProc = priorProc.at(-1);
   if (prevProc === undefined || procTaskCount < prevProc.procTaskCount) {
     return {
       consecutiveDrops: 0,
@@ -508,9 +508,7 @@ export const recordAndCheckOpsSelfEval = async (
     (e: OpsSelfEvalEntry) => e.healthBps > 0
   );
   const prevHealthEntry =
-    positiveHealthEntries.length > 0
-      ? positiveHealthEntries[positiveHealthEntries.length - 1]
-      : undefined;
+    positiveHealthEntries.length > 0 ? positiveHealthEntries.at(-1) : undefined;
   const prevHealthBps =
     prevHealthEntry === undefined ? 0 : prevHealthEntry.healthBps;
   const procWindow = summarizeProcEvalWindow(
@@ -565,8 +563,8 @@ export const recordAndCheckOpsSelfEval = async (
             ["work/task", "?id", "?_t", "?_m", "?st", "?_ts"],
           ]);
           const existing = allTasks.filter((r: Record<string, unknown>) => {
-            const rid = String(r["id"] ?? "");
-            const rst = String(r["st"] ?? "");
+            const rid = String(r.id ?? "");
+            const rst = String(r.st ?? "");
             return (
               rid === taskId ||
               (rid.startsWith("fix-eval-regression-") && rst !== "done")
@@ -589,7 +587,7 @@ export const recordAndCheckOpsSelfEval = async (
           }
         }
       );
-    } catch (enqErr) {
+    } catch (_enqErr) {
       undefined;
     }
   }
@@ -616,13 +614,13 @@ export const recordAndCheckOpsSelfEval = async (
     const tmp = `${histPath}.tmp-${process.pid}`;
     writeFileSync(tmp, `${JSON.stringify(trimmed, null, 2)}\n`, "utf8");
     renameSync(tmp, histPath);
-  } catch (saveErr) {
+  } catch (_saveErr) {
     undefined;
   }
   return entry;
 };
 
-const runJsonSubprocess = async (
+const runJsonSubprocess = (
   repoRoot: string,
   args: readonly string[],
   timeoutMs = 120_000
@@ -644,7 +642,7 @@ const runJsonSubprocess = async (
     const timer = setTimeout(() => {
       try {
         child.kill("SIGTERM");
-      } catch (kErr) {
+      } catch (_kErr) {
         undefined;
       }
       finish(undefined);
@@ -671,7 +669,7 @@ const runJsonSubprocess = async (
           return;
         }
         finish(JSON.parse(stdout.slice(idx)) as Record<string, unknown>);
-      } catch (pErr) {
+      } catch (_pErr) {
         finish(undefined);
       }
     });
@@ -691,8 +689,7 @@ export const runOpsSelfEvalCycle = async (
     ["run", "packages/metrics/quality.ts", "--json"],
     180_000
   );
-  const rawHealth =
-    qJson === undefined ? 0 : Number(qJson["unifiedHealth"] ?? 0);
+  const rawHealth = qJson === undefined ? 0 : Number(qJson.unifiedHealth ?? 0);
   const healthPct = Number.isFinite(rawHealth)
     ? rawHealth <= 1
       ? rawHealth * 100
@@ -702,26 +699,25 @@ export const runOpsSelfEvalCycle = async (
   const peJson = await runJsonSubprocess(repoRoot, peArgs, 90_000);
   const peSum =
     peJson !== undefined &&
-    typeof peJson["summary"] === "object" &&
-    peJson["summary"] !== null
-      ? (peJson["summary"] as Record<string, unknown>)
+    typeof peJson.summary === "object" &&
+    peJson.summary !== null
+      ? (peJson.summary as Record<string, unknown>)
       : peJson;
-  const rawPass = peSum === undefined ? 0 : Number(peSum["passRate"] ?? 0);
-  const procTaskCount =
-    peSum === undefined ? 0 : Number(peSum["taskCount"] ?? 0);
+  const rawPass = peSum === undefined ? 0 : Number(peSum.passRate ?? 0);
+  const procTaskCount = peSum === undefined ? 0 : Number(peSum.taskCount ?? 0);
   const procPassPct = Number.isFinite(rawPass)
     ? rawPass <= 1
       ? rawPass * 100
       : rawPass
     : 0;
   const rawTasks =
-    peSum !== undefined && Array.isArray(peSum["tasks"])
-      ? (peSum["tasks"] as readonly Record<string, unknown>[])
+    peSum !== undefined && Array.isArray(peSum.tasks)
+      ? (peSum.tasks as readonly Record<string, unknown>[])
       : undefined;
   const procFailedCount =
     rawTasks === undefined
       ? undefined
-      : rawTasks.filter((t: Record<string, unknown>) => t["passed"] !== true)
+      : rawTasks.filter((t: Record<string, unknown>) => t.passed !== true)
           .length;
   const entry = await recordAndCheckOpsSelfEval(
     repoRoot,
@@ -849,12 +845,12 @@ export const readOpsDbHealth = (
         string,
         unknown
       >;
-      if (typeof parsed["lastCompactedAt"] === "string") {
-        lastCompactedAt = String(parsed["lastCompactedAt"]);
+      if (typeof parsed.lastCompactedAt === "string") {
+        lastCompactedAt = String(parsed.lastCompactedAt);
       }
-      lastCompactedAtMs = Number(parsed["lastCompactedAtMs"] ?? 0);
-      lastCompactedRevision = Number(parsed["lastCompactedRevision"] ?? 0);
-      lastSavedBytes = Number(parsed["lastSavedBytes"] ?? 0);
+      lastCompactedAtMs = Number(parsed.lastCompactedAtMs ?? 0);
+      lastCompactedRevision = Number(parsed.lastCompactedRevision ?? 0);
+      lastSavedBytes = Number(parsed.lastSavedBytes ?? 0);
     } catch (_mErr) {
       undefined;
     }
@@ -978,7 +974,7 @@ export const parsePolicyBudgetTightFiles = (
 };
 
 /** Runs a non-blocking bun CLI command and resolves its stdout text (or empty string on failure/timeout). */
-const runTextSubprocess = async (
+const runTextSubprocess = (
   repoRoot: string,
   args: readonly string[],
   timeoutMs: number
@@ -1044,9 +1040,9 @@ export const checkPolicyCeilingHeadroom = async (
           ]);
           const openIds = new Set() as Set<string>;
           for (const r of existing) {
-            const rst = String(r["st"] ?? "");
+            const rst = String(r.st ?? "");
             if (rst === "open" || rst === "claimed" || rst === "merging") {
-              openIds.add(String(r["id"] ?? ""));
+              openIds.add(String(r.id ?? ""));
             }
           }
           for (const item of hot) {
@@ -1196,7 +1192,7 @@ export const readFrontierMatrix = (repoRoot: string): OpsFrontierSummary => {
           }
         }
       }
-    } catch (taxErr) {
+    } catch (_taxErr) {
       undefined;
     }
   }
@@ -1261,9 +1257,9 @@ export const checkAlignmentEvalHealth = async (
           ["work/task", "?id", "?title", "?_m", "?st", "?_ts"],
         ]);
         const tasks = tRows.map((r: Record<string, unknown>) => ({
-          id: String(r["id"] ?? ""),
-          status: String(r["st"] ?? "open"),
-          title: String(r["title"] ?? ""),
+          id: String(r.id ?? ""),
+          status: String(r.st ?? "open"),
+          title: String(r.title ?? ""),
         }));
         const briefs = h.session.database.relations.has("work/brief")
           ? await queryWorkBriefs(h.session)

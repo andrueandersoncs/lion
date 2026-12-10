@@ -84,25 +84,21 @@
       "begin",
       ["define", "claude", ["repo/read", ["quote", ".claude/settings.json"]]],
       ["define", "codex_files", ["repo/files", ["quote", ".codex"]]],
-      ["define", "agy_files", ["repo/files", ["quote", ".agents"]]],
       ["define", "has_codex", ["array/includes?", "codex_files", ["quote", ".codex/hooks.json"]]],
-      ["define", "has_agy", ["array/includes?", "agy_files", ["quote", ".agents/hooks.json"]]],
       [
         "cond",
         [
-          ["and", "has_codex", "has_agy"],
+          "has_codex",
           [
             "begin",
             ["define", "codex", ["repo/read", ["quote", ".codex/hooks.json"]]],
-            ["define", "agy", ["repo/read", ["quote", ".agents/hooks.json"]]],
             [
               "cond",
               [
                 [
                   "and",
                   ["repo/includes-tokens?", "claude", ["quote", ["SessionStart", "PreToolUse", "PostToolUse", "Stop", "SubagentStop", "bun run fix --skip=correctness/noUnusedImports"]]],
-                  ["repo/includes-tokens?", "codex", ["quote", ["SessionStart", "PreToolUse", "PostToolUse", "Stop", "SubagentStop"]]],
-                  ["repo/includes-tokens?", "agy", ["quote", ["lion", "SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop"]]]
+                  ["repo/includes-tokens?", "codex", ["quote", ["SessionStart", "PreToolUse", "PostToolUse", "Stop", "SubagentStop"]]]
                 ],
                 ["quote", "supported"]
               ],

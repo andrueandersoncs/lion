@@ -41,7 +41,7 @@ type StepRow = readonly [string, unknown, string];
 
 type EdgeTriple = readonly [string, string, string];
 
-type MorphFns = {
+interface MorphFns {
   readonly fmapFn?: unknown;
   readonly invFn?: unknown;
   readonly morphFn: unknown;
@@ -52,7 +52,7 @@ type MorphFns = {
   readonly tObs?: unknown;
   readonly tStep?: unknown;
   readonly tUnf?: unknown;
-};
+}
 
 const checkPure = (
   fns: readonly unknown[],

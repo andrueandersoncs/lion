@@ -322,8 +322,8 @@ export const collectSpecExprRefs = (
       }
       return;
     }
-    for (let i = 0; i < node.length; i += 1) {
-      collectSpecExprRefs(node[i], valOut, typeOut, dynamicTypes);
+    for (const item of node) {
+      collectSpecExprRefs(item, valOut, typeOut, dynamicTypes);
     }
     return;
   }

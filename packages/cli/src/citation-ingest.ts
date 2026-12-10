@@ -409,7 +409,7 @@ export const chunkPassages = (
     }
     const overlapPassages = [] as Passage[];
     if (chunks.length > 0 && overlapChars > 0) {
-      const prevChunk = chunks[chunks.length - 1] as PassageChunk;
+      const prevChunk = chunks.at(-1) as PassageChunk;
       const prevOwned = prevChunk.passages.filter((pp) =>
         prevChunk.ownedIndices.includes(pp.index)
       );

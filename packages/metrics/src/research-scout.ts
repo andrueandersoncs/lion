@@ -330,41 +330,41 @@ export const loadFrontierLocalData = (
       uxCount += 1;
       leads.push({
         channel: "ux-catalog",
-        domain: String(item["domain"] || "hci_ux_end_user"),
-        id: String(item["id"] || "ux-item"),
+        domain: String(item.domain || "hci_ux_end_user"),
+        id: String(item.id || "ux-item"),
         isInbox: false,
-        level: String(item["level"] || "ux_pattern"),
+        level: String(item.level || "ux_pattern"),
         leverageScore: 0.75,
         noveltyScore: 0.8,
         outOfModelMass: 0.45,
         published: "",
-        summary: String(item["lionAngle"] || ""),
-        title: String(item["title"] || ""),
-        url: canonicalizeUrl(String(item["url"] || "")),
+        summary: String(item.lionAngle || ""),
+        title: String(item.title || ""),
+        url: canonicalizeUrl(String(item.url || "")),
       });
     }
   }
   for (const item of readMergedResearchInboxRecords(repoRoot)) {
-    const st = String(item["status"] || "pending");
-    const hasBr = String(item["branchName"] || "").length > 0;
-    const hasRun = String(item["runId"] || "").length > 0;
+    const st = String(item.status || "pending");
+    const hasBr = String(item.branchName || "").length > 0;
+    const hasRun = String(item.runId || "").length > 0;
     if (!isInboxLeadPendingResearch(st, hasBr, hasRun)) {
       continue;
     }
     inboxCount += 1;
-    const url = canonicalizeUrl(String(item["url"] || ""));
+    const url = canonicalizeUrl(String(item.url || ""));
     leads.push({
       channel: "inbox",
-      domain: String(item["domain"] || "ai_agents_neurosymbolic"),
-      id: String(item["id"] || `inbox-${inboxCount}`),
+      domain: String(item.domain || "ai_agents_neurosymbolic"),
+      id: String(item.id || `inbox-${inboxCount}`),
       isInbox: true,
-      level: String(item["level"] || "system"),
+      level: String(item.level || "system"),
       leverageScore: 0.9,
       noveltyScore: 0.9,
       outOfModelMass: 0.5,
       published: "",
-      summary: String(item["notes"] || item["note"] || ""),
-      title: String(item["title"] || url),
+      summary: String(item.notes || item.note || ""),
+      title: String(item.title || url),
       url,
     });
   }
@@ -385,8 +385,8 @@ export const loadFrontierLocalData = (
         seenLeadIds.add(ex.id);
       }
       for (const hl of harvestRaw.leads || []) {
-        const hUrl = canonicalizeUrl(String(hl["url"] || ""));
-        const hId = String(hl["id"] || `harvest-${shortHash(hUrl)}`);
+        const hUrl = canonicalizeUrl(String(hl.url || ""));
+        const hId = String(hl.id || `harvest-${shortHash(hUrl)}`);
         if (
           hUrl.length === 0 ||
           isDuplicateSourceUrl(hUrl, knownUrls) ||
@@ -398,17 +398,17 @@ export const loadFrontierLocalData = (
         seenLeadUrls.add(hUrl);
         seenLeadIds.add(hId);
         leads.push({
-          channel: String(hl["channel"] || "scout-harvest"),
-          domain: String(hl["domain"] || "pl_compilers"),
+          channel: String(hl.channel || "scout-harvest"),
+          domain: String(hl.domain || "pl_compilers"),
           id: hId,
           isInbox: false,
-          level: String(hl["level"] || "system"),
-          leverageScore: Number(hl["leverageScore"] || 0.72),
-          noveltyScore: Number(hl["noveltyScore"] || 0.75),
-          outOfModelMass: Number(hl["outOfModelMass"] || 0.35),
-          published: String(hl["published"] || ""),
-          summary: String(hl["summary"] || ""),
-          title: String(hl["title"] || hUrl),
+          level: String(hl.level || "system"),
+          leverageScore: Number(hl.leverageScore || 0.72),
+          noveltyScore: Number(hl.noveltyScore || 0.75),
+          outOfModelMass: Number(hl.outOfModelMass || 0.35),
+          published: String(hl.published || ""),
+          summary: String(hl.summary || ""),
+          title: String(hl.title || hUrl),
           url: hUrl,
         });
       }
@@ -518,8 +518,8 @@ export const harvestDiscoveryChannels = async (
       if (cachedBytes !== undefined) {
         return Buffer.from(cachedBytes).toString("utf8");
       }
-    } catch (cacheReadErr) {
-      cacheReadErr;
+    } catch (_cacheReadErr) {
+      _cacheReadErr;
     }
     const host = new URL(url).hostname;
     const minGap = minIntervalMsForHost(host);
@@ -529,7 +529,7 @@ export const harvestDiscoveryChannels = async (
       await sleepFn(minGap - (now - prev));
     }
     hostLastCall.set(host, Date.now());
-    const s2Key = process.env["SEMANTIC_SCHOLAR_API_KEY"];
+    const s2Key = process.env.SEMANTIC_SCHOLAR_API_KEY;
     const headers =
       host === "api.semanticscholar.org" && s2Key
         ? { "user-agent": "lion-research-scout/1.0", "x-api-key": s2Key }
@@ -543,8 +543,8 @@ export const harvestDiscoveryChannels = async (
       await Effect.runPromise(
         httpCache.put(cacheKey, Buffer.from(body, "utf8"))
       );
-    } catch (cacheErr) {
-      cacheErr;
+    } catch (_cacheErr) {
+      _cacheErr;
     }
     return body;
   };
@@ -575,7 +575,7 @@ export const harvestDiscoveryChannels = async (
           readonly results?: readonly Record<string, unknown>[];
         };
         for (const w of data.results || []) {
-          const wUrl = canonicalizeUrl(String(w["doi"] || w["id"] || ""));
+          const wUrl = canonicalizeUrl(String(w.doi || w.id || ""));
           if (wUrl.length === 0) {
             continue;
           }
@@ -588,9 +588,9 @@ export const harvestDiscoveryChannels = async (
             leverageScore: 0.7,
             noveltyScore: 0.7,
             outOfModelMass: 0.3,
-            published: String(w["publication_date"] || ""),
-            summary: String(w["display_name"] || ""),
-            title: String(w["display_name"] || ""),
+            published: String(w.publication_date || ""),
+            summary: String(w.display_name || ""),
+            title: String(w.display_name || ""),
             url: wUrl,
           });
         }
@@ -601,26 +601,24 @@ export const harvestDiscoveryChannels = async (
         );
         const items = JSON.parse(txt) as readonly Record<string, unknown>[];
         for (const s of items.slice(0, limit)) {
-          const sUrl = canonicalizeUrl(
-            String(s["url"] || s["comments_url"] || "")
-          );
+          const sUrl = canonicalizeUrl(String(s.url || s.comments_url || ""));
           if (sUrl.length === 0) {
             continue;
           }
-          const tags = (s["tags"] || []) as readonly string[];
+          const tags = (s.tags || []) as readonly string[];
           const firstTag = tags[0] || "plt";
           rawLeads.push({
             channel: "lobsters",
             domain: classifyDomainFromTag(firstTag),
-            id: `lob-${String(s["short_id"] || "item")}`,
+            id: `lob-${String(s.short_id || "item")}`,
             isInbox: false,
             level: "system",
             leverageScore: 0.7,
             noveltyScore: 0.75,
             outOfModelMass: 0.35,
-            published: String(s["created_at"] || ""),
-            summary: String(s["title"] || ""),
-            title: String(s["title"] || ""),
+            published: String(s.created_at || ""),
+            summary: String(s.title || ""),
+            title: String(s.title || ""),
             url: sUrl,
           });
         }
@@ -635,10 +633,10 @@ export const harvestDiscoveryChannels = async (
             `https://hacker-news.firebaseio.com/v0/item/${sid}.json`
           );
           const item = JSON.parse(itemTxt) as Record<string, unknown> | null;
-          if (item === null || !item["url"]) {
+          if (item === null || !item.url) {
             continue;
           }
-          const hUrl = canonicalizeUrl(String(item["url"]));
+          const hUrl = canonicalizeUrl(String(item.url));
           rawLeads.push({
             channel: "hn",
             domain: "hci_ux_end_user",
@@ -648,9 +646,9 @@ export const harvestDiscoveryChannels = async (
             leverageScore: 0.65,
             noveltyScore: 0.7,
             outOfModelMass: 0.35,
-            published: String(item["time"] || ""),
-            summary: String(item["title"] || ""),
-            title: String(item["title"] || ""),
+            published: String(item.time || ""),
+            summary: String(item.title || ""),
+            title: String(item.title || ""),
             url: hUrl,
           });
         }
@@ -663,22 +661,22 @@ export const harvestDiscoveryChannels = async (
           readonly items?: readonly Record<string, unknown>[];
         };
         for (const repo of data.items || []) {
-          const rUrl = canonicalizeUrl(String(repo["html_url"] || ""));
+          const rUrl = canonicalizeUrl(String(repo.html_url || ""));
           if (rUrl.length === 0) {
             continue;
           }
           rawLeads.push({
             channel: "github",
             domain: "databases_ivm",
-            id: `gh-${String(repo["full_name"] || "repo")}`,
+            id: `gh-${String(repo.full_name || "repo")}`,
             isInbox: false,
             level: "system",
             leverageScore: 0.75,
             noveltyScore: 0.7,
             outOfModelMass: 0.3,
-            published: String(repo["pushed_at"] || ""),
-            summary: String(repo["description"] || ""),
-            title: String(repo["full_name"] || ""),
+            published: String(repo.pushed_at || ""),
+            summary: String(repo.description || ""),
+            title: String(repo.full_name || ""),
             url: rUrl,
           });
         }
@@ -692,7 +690,7 @@ export const harvestDiscoveryChannels = async (
           readonly recommendedPapers?: readonly Record<string, unknown>[];
         };
         for (const p of data.recommendedPapers || []) {
-          const pUrl = canonicalizeUrl(String(p["url"] || ""));
+          const pUrl = canonicalizeUrl(String(p.url || ""));
           if (pUrl.length === 0) {
             continue;
           }
@@ -705,9 +703,9 @@ export const harvestDiscoveryChannels = async (
             leverageScore: 0.8,
             noveltyScore: 0.8,
             outOfModelMass: 0.35,
-            published: String(p["year"] || ""),
-            summary: String(p["abstract"] || p["title"] || "").slice(0, 280),
-            title: String(p["title"] || ""),
+            published: String(p.year || ""),
+            summary: String(p.abstract || p.title || "").slice(0, 280),
+            title: String(p.title || ""),
             url: pUrl,
           });
         }
@@ -729,7 +727,7 @@ export const harvestDiscoveryChannels = async (
             readonly results?: readonly Record<string, unknown>[];
           };
           for (const w of fwdData.results || []) {
-            const wUrl = canonicalizeUrl(String(w["doi"] || w["id"] || ""));
+            const wUrl = canonicalizeUrl(String(w.doi || w.id || ""));
             if (wUrl.length === 0) {
               continue;
             }
@@ -742,9 +740,9 @@ export const harvestDiscoveryChannels = async (
               leverageScore: 0.78,
               noveltyScore: 0.78,
               outOfModelMass: 0.4,
-              published: String(w["publication_date"] || ""),
-              summary: String(w["display_name"] || ""),
-              title: String(w["display_name"] || ""),
+              published: String(w.publication_date || ""),
+              summary: String(w.display_name || ""),
+              title: String(w.display_name || ""),
               url: wUrl,
             });
           }
@@ -906,7 +904,7 @@ export const runResearchScoutCli = async (
       ),
       "utf8"
     );
-  } catch (saveErr) {
+  } catch (_saveErr) {
     undefined;
   }
   if (options.json) {

@@ -199,7 +199,7 @@ export const parseStructuredModelAction = (
       }[];
       let idx = 0;
       for (const tc of rawCalls) {
-        idx = idx + 1;
+        idx += 1;
         if (
           typeof tc === "object" &&
           tc !== null &&
@@ -231,7 +231,7 @@ export const parseStructuredModelAction = (
       return { text: rec.text };
     }
     return { text: trimmed };
-  } catch (e) {
+  } catch (_e) {
     return { text: trimmed };
   }
 };
@@ -262,8 +262,8 @@ export const createAgyEvalAdapter = (
       return Effect.map(
         inner.generate(mergedReq),
         (res: AgentModelResponse) => {
-          costTracker["calls"] = costTracker.calls + 1;
-          costTracker["lastCanonicalModel"] = model;
+          costTracker.calls += 1;
+          costTracker.lastCanonicalModel = model;
           return res;
         }
       );
@@ -719,7 +719,7 @@ const proposeMetaCandidateLive = async (
           turnSeq: 1,
         })
       );
-      costTracker["calls"] = costTracker.calls + 1;
+      costTracker.calls += 1;
       rawReply = agyRes.text ?? "";
     } finally {
       if (agyMeta.close !== undefined) {
@@ -748,7 +748,7 @@ const proposeMetaCandidateLive = async (
       id: `live-meta-iter-${iteration}`,
       prompt: pText,
     };
-  } catch (e) {
+  } catch (_e) {
     return {
       id: `live-meta-fallback-${iteration}`,
       prompt:
@@ -1261,7 +1261,7 @@ export const runJazEvalCli = async (
         wfDisp.llmCalls === 0 &&
         wfDisp.output === tc.expectedCode
       ) {
-        wfHits = wfHits + 1;
+        wfHits += 1;
       }
     }
     const tmV = tmSuiteRes.verdicts[0];
@@ -1287,7 +1287,7 @@ export const runJazEvalCli = async (
   }
   const stagedProposals = [] as StagedProposalRecord[];
   if (options.stageProposals === true) {
-    if (metaReport !== undefined && metaReport.promoted) {
+    if (metaReport?.promoted) {
       const metaStaged = await stageMetaOptimizeProposalToStore(
         {
           baselinePassRate: metaReport.baselineHeldOutRate,
@@ -1307,7 +1307,7 @@ export const runJazEvalCli = async (
       );
       stagedProposals.push(metaStaged);
     }
-    if (traceMemoryReport !== undefined && traceMemoryReport.promotionAllowed) {
+    if (traceMemoryReport?.promotionAllowed) {
       const tmStaged = await stageMetaOptimizeProposalToStore(
         {
           baselinePassRate: traceMemoryReport.baselinePassRate,

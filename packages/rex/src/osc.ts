@@ -103,8 +103,10 @@ const OSC_ST = "\u001b\\";
 
 const SAFE_TOKEN_RE = /^[A-Za-z0-9_.+-]{1,32}$/;
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: intentional C0/C1 control-byte strip regex
 const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f-\u009f]/;
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: intentional C0/C1 control-byte strip regex
 const CONTROL_CHAR_RUN_RE = /[\u0000-\u001f\u007f-\u009f]+/g;
 
 const HEX_64_RE = /^[0-9a-f]{64}$/;

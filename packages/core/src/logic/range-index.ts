@@ -62,7 +62,7 @@ const MAX_MONOTONE_DEPTH: number = 16;
 
 /** Contiguous array-backed ordered column index (DataScript BTSet insight) built lazily on first range query and maintained incrementally. */
 export class SortedColumnIndex {
-  private entries: SortedEntry[] = [];
+  private readonly entries: SortedEntry[] = [];
 
   private nonNumbers = 0;
 
@@ -78,10 +78,10 @@ export class SortedColumnIndex {
     for (const [key, tuple, slot] of initial) {
       const value = tuple[position];
       if (!isNumber(value)) {
-        this.nonNumbers = this.nonNumbers + 1;
+        this.nonNumbers += 1;
       }
       if (typeof value !== "string") {
-        this.nonStrings = this.nonStrings + 1;
+        this.nonStrings += 1;
       }
       this.entries.push({ key, slot, tuple, value });
     }
@@ -98,10 +98,10 @@ export class SortedColumnIndex {
   add(key: string, tuple: readonly unknown[], slot: number): void {
     const value = tuple[this.position];
     if (!isNumber(value)) {
-      this.nonNumbers = this.nonNumbers + 1;
+      this.nonNumbers += 1;
     }
     if (typeof value !== "string") {
-      this.nonStrings = this.nonStrings + 1;
+      this.nonStrings += 1;
     }
     const entry: SortedEntry = { key, slot, tuple, value };
     const at = findInsertAt(this.entries, entry);
@@ -118,10 +118,10 @@ export class SortedColumnIndex {
     ) {
       this.entries.splice(at, 1);
       if (!isNumber(value)) {
-        this.nonNumbers = this.nonNumbers - 1;
+        this.nonNumbers -= 1;
       }
       if (typeof value !== "string") {
-        this.nonStrings = this.nonStrings - 1;
+        this.nonStrings -= 1;
       }
     }
   }

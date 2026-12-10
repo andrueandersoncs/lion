@@ -744,7 +744,7 @@ const parseQuarantinedClaimsJson = (
       >[];
     }
     return [];
-  } catch (parseErr) {
+  } catch (_parseErr) {
     return [];
   }
 };
@@ -1211,35 +1211,32 @@ export const runResearchRunnerCli = async (
           targetLeadId.length > 0
             ? inboxItems.find(
                 (it: Record<string, unknown>) =>
-                  String(it["id"] ?? "") === targetLeadId
+                  String(it.id ?? "") === targetLeadId
               )
             : (pickNextEligibleInboxLead(inboxItems) ??
               sortEligibleInboxLeads(inboxItems)[0]);
         if (picked !== undefined) {
-          targetExistingBranch = String(picked["branchName"] ?? "");
-          targetRetryCount = Number(picked["retryCount"] ?? 0);
-          targetUrl = String(picked["url"] ?? "");
-          targetLeadId = String(picked["id"] ?? "inbox-lead");
-          targetTitle = String(picked["title"] ?? "");
+          targetExistingBranch = String(picked.branchName ?? "");
+          targetRetryCount = Number(picked.retryCount ?? 0);
+          targetUrl = String(picked.url ?? "");
+          targetLeadId = String(picked.id ?? "inbox-lead");
+          targetTitle = String(picked.title ?? "");
           if (targetDomain === undefined) {
-            targetDomain = String(picked["domain"] ?? "");
+            targetDomain = String(picked.domain ?? "");
           }
           if (targetLevel === undefined) {
-            targetLevel = String(picked["level"] ?? "");
+            targetLevel = String(picked.level ?? "");
           }
           if (targetNotes.length === 0) {
-            targetNotes = String(picked["notes"] ?? picked["note"] ?? "");
+            targetNotes = String(picked.notes ?? picked.note ?? "");
           }
-          if (
-            targetRelated.length === 0 &&
-            Array.isArray(picked["relatedUrls"])
-          ) {
-            targetRelated = (picked["relatedUrls"] as unknown[]).map(
+          if (targetRelated.length === 0 && Array.isArray(picked.relatedUrls)) {
+            targetRelated = (picked.relatedUrls as unknown[]).map(
               (x: unknown) => String(x)
             );
           }
         }
-      } catch (inboxReadErr) {
+      } catch (_inboxReadErr) {
         undefined;
       }
     }

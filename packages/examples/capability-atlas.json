@@ -932,7 +932,7 @@
       "muted",
       "Coq Extraction / Self-Hosted Compiler",
       "Self-Hosting Compiler, Verified Extraction & Static Meta-Tooling",
-      "Lion-to-TS compiler written & proved in Lion (3-stage bootstrap across 445 specs & 490 theorems), TS-to-Lion spec lifter, self-hosted Datalog linter, RFC 6902 autofix, and typed-hole AST refactoring.",
+      "Lion-to-TS compiler written & proved in Lion (3-stage bootstrap across 182 verified-kernel specs & 999 theorems), self-hosted Datalog linter, RFC 6902 autofix, and typed-hole AST refactoring.",
       "@lionlang/metrics · @lionlang/core · @lionlang/cli",
       [
         "quote",
@@ -945,7 +945,7 @@
       [
         "quote",
         [
-          "445 Specs / 490 Thms",
+          "182 Specs / 999 Thms",
           "Stage 1 === Stage 2",
           "12 Datalog Lints",
           "Typed-Hole Refactor"
@@ -957,7 +957,6 @@
           "specs/lion-compiler.lion.json",
           "packages/metrics/src/lion-compiler.ts",
           "packages/metrics/src/extract-ts.ts",
-          "packages/metrics/src/spec-lift.ts",
           "packages/core/src/analysis/analyze.ts",
           "packages/core/src/analysis/lint.ts",
           "packages/core/src/analysis/autofix.ts",
@@ -970,14 +969,12 @@
           {
             "title": "Self-Hosted Verified Compiler & 3-Stage Bootstrap",
             "bullets": [
-              "specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): Lion-to-TypeScript compiler extracted to lion-compiler.ts above a locked 2-file Stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts). Supports number/bigint modes, O(1) lookup tables, self-tail-recursion -> while(true) lowering, Effect generators, and declarative ESM barrels.",
-              "445 specs across all 11 packages: 108 verified-kernel specs + 337 compiled-module specs totaling 490 theorems checked by proof/valid? before TS emission. In @lionlang/core, 153 of 163 non-test files are extracted above a 10-file TS host boundary.",
-              "bun run extract --bootstrap: proves Stage 1 === Stage 2 byte-for-byte, verifies Stage-0/Stage-1 parity on all 445 specs, enforces CORE_COMPLEXITY_CEILING = 14, runs TS/Bun transpiler checks, and provides self-healing Stage-0 recovery.",
-              "TS -> Lion Spec Lifter (extract --lift <file.ts>): deterministic TS AST -> LionModuleSpec lifter with JSDoc extraction and fail-closed verification; spec-manifest.ts auto-syncs policy/spec-targets.json, .gitattributes, and biome.jsonc."
+              "specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): Lion-to-TypeScript compiler extracted to lion-compiler.ts above a locked Stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts, extract-ts-stmts.ts). Supports number/bigint modes, O(1) lookup tables, self-tail-recursion -> while(true) lowering, Effect generators, and declarative ESM barrels.",
+              "182 verified-kernel specs totaling 999 theorems checked by proof/valid? before TS emission. In @lionlang/core, 51 of 180 non-test files are extracted above a 129-file TS host boundary.",
+              "bun run extract --bootstrap: proves Stage 1 === Stage 2 byte-for-byte, verifies Stage-0/Stage-1 parity on all specs, enforces CORE_COMPLEXITY_CEILING = 14, runs TS/Bun transpiler checks, and provides self-healing Stage-0 recovery."
             ],
             "symbols": [
               "bun run extract --bootstrap",
-              "extract --lift",
               "lion-compiler.lion.json",
               "spec-grammar-rules",
               "outer-boundary-kernel"
@@ -1016,7 +1013,7 @@
           }
         ]
       ],
-      "9 self-hosting-meta coq extraction / self-hosted compiler self-hosting compiler, verified extraction & static meta-tooling lion-to-ts compiler written & proved in lion (3-stage bootstrap across 445 specs & 490 theorems), ts-to-lion spec lifter, self-hosted datalog linter, rfc 6902 autofix, and typed-hole ast refactoring. self-hosting, ops & quality @lionlang/metrics @lionlang/core @lionlang/cli 445 specs / 490 thms stage 1 === stage 2 12 datalog lints typed-hole refactor specs/lion-compiler.lion.json packages/metrics/src/lion-compiler.ts packages/metrics/src/extract-ts.ts packages/metrics/src/spec-lift.ts packages/core/src/analysis/analyze.ts packages/core/src/analysis/lint.ts packages/core/src/analysis/autofix.ts packages/cli/src/ast-commands.ts self-hosted verified compiler & 3-stage bootstrap specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): lion-to-typescript compiler extracted to lion-compiler.ts above a locked 2-file stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts). supports number/bigint modes, o(1) lookup tables, self-tail-recursion -> while(true) lowering, effect generators, and declarative esm barrels. 445 specs across all 11 packages: 108 verified-kernel specs + 337 compiled-module specs totaling 490 theorems checked by proof/valid? before ts emission. in @lionlang/core, 153 of 163 non-test files are extracted above a 10-file ts host boundary. bun run extract --bootstrap: proves stage 1 === stage 2 byte-for-byte, verifies stage-0/stage-1 parity on all 445 specs, enforces core_complexity_ceiling = 14, runs ts/bun transpiler checks, and provides self-healing stage-0 recovery. ts -> lion spec lifter (extract --lift <file.ts>): deterministic ts ast -> lionmodulespec lifter with jsdoc extraction and fail-closed verification; spec-manifest.ts auto-syncs policy/spec-targets.json, .gitattributes, and biome.jsonc. bun run extract --bootstrap extract --lift lion-compiler.lion.json spec-grammar-rules outer-boundary-kernel static analysis, self-hosted datalog linting & rfc 6902 autofix scope-aware static analyzer (analysis/analyze.ts, checks.ts): builds rfc 6902 semanticnode ast with static arity checks, duplicate params, unreachable cond/match branches, closed-schema exhaustiveness, unsafe rule/find heads, and bare-call typo suggestions. 12 self-hosted datalog lint rules (analysis/lint.ts): materializes ast + live db uniqueness profile facts and evaluates rules in lion itself (list_written_as_call, multi_goal_question, bare_var_in_fact, mixed_aggregate_relation, join_fanout, proxy_length_rule, prose_claim, unclosed_resource, shared_toctou_race, strict_boolean_guard, markov_copy_risk, linear_drop_in_rule) plus extractholes. rfc 6902 autofix engine (analysis/autofix.ts, autofix-patch.ts): pure verified json patch suggestions for typos, list-as-call wrapping, multi-goal query/find wrapping, and quoting bare logic vars in facts. analyze lintprogram extractholes suggestfixes applyjsonpatches typed-hole ast refactoring & graduated verification cli full ast refactoring suite (@lionlang/cli): lion view (--level 0|1|2, --select, --proofs), lion holes, lion edit (atomic checked edit with --pending hole conversion & .lion/rejected/ archive), lion done / lion abort, lion rename (lexical/quote-aware), lion move, lion find / lion refs, lion merge-file (3-way json-ast merge encoding conflicts as typed func/hole), lion fmt (--check, --separate-evidence), lion verify (interface-split cached + --certify), lion check-certificate, and lion doc (offline docs + big-o stdlib costs). lion view lion holes lion edit lion rename lion merge-file lion verify lion fmt lion doc"
+      "9 self-hosting-meta coq extraction / self-hosted compiler self-hosting compiler, verified extraction & static meta-tooling lion-to-ts compiler written & proved in lion (3-stage bootstrap across 182 verified-kernel specs & 999 theorems), self-hosted datalog linter, rfc 6902 autofix, and typed-hole ast refactoring. self-hosting, ops & quality @lionlang/metrics @lionlang/core @lionlang/cli 182 specs / 999 thms stage 1 === stage 2 12 datalog lints typed-hole refactor specs/lion-compiler.lion.json packages/metrics/src/lion-compiler.ts packages/metrics/src/extract-ts.ts packages/core/src/analysis/analyze.ts packages/core/src/analysis/lint.ts packages/core/src/analysis/autofix.ts packages/cli/src/ast-commands.ts self-hosted verified compiler & 3-stage bootstrap specs/lion-compiler.lion.json (26,119 lines; 147 functions, 11 kernel-verified theorems): lion-to-typescript compiler extracted to lion-compiler.ts above a locked stage-0 seed (extract-ts-core.ts, extract-ts-barrel.ts, extract-ts-stmts.ts). supports number/bigint modes, o(1) lookup tables, self-tail-recursion -> while(true) lowering, effect generators, and declarative esm barrels. 182 verified-kernel specs totaling 999 theorems checked by proof/valid? before ts emission. in @lionlang/core, 51 of 180 non-test files are extracted above a 129-file ts host boundary. bun run extract --bootstrap: proves stage 1 === stage 2 byte-for-byte, verifies stage-0/stage-1 parity on all specs, enforces core_complexity_ceiling = 14, runs ts/bun transpiler checks, and provides self-healing stage-0 recovery. bun run extract --bootstrap lion-compiler.lion.json spec-grammar-rules outer-boundary-kernel static analysis, self-hosted datalog linting & rfc 6902 autofix scope-aware static analyzer (analysis/analyze.ts, checks.ts): builds rfc 6902 semanticnode ast with static arity checks, duplicate params, unreachable cond/match branches, closed-schema exhaustiveness, unsafe rule/find heads, and bare-call typo suggestions. 12 self-hosted datalog lint rules (analysis/lint.ts): materializes ast + live db uniqueness profile facts and evaluates rules in lion itself (list_written_as_call, multi_goal_question, bare_var_in_fact, mixed_aggregate_relation, join_fanout, proxy_length_rule, prose_claim, unclosed_resource, shared_toctou_race, strict_boolean_guard, markov_copy_risk, linear_drop_in_rule) plus extractholes. rfc 6902 autofix engine (analysis/autofix.ts, autofix-patch.ts): pure verified json patch suggestions for typos, list-as-call wrapping, multi-goal query/find wrapping, and quoting bare logic vars in facts. analyze lintprogram extractholes suggestfixes applyjsonpatches typed-hole ast refactoring & graduated verification cli full ast refactoring suite (@lionlang/cli): lion view (--level 0|1|2, --select, --proofs), lion holes, lion edit (atomic checked edit with --pending hole conversion & .lion/rejected/ archive), lion done / lion abort, lion rename (lexical/quote-aware), lion move, lion find / lion refs, lion merge-file (3-way json-ast merge encoding conflicts as typed func/hole), lion fmt (--check, --separate-evidence), lion verify (interface-split cached + --certify), lion check-certificate, and lion doc (offline docs + big-o stdlib costs). lion view lion holes lion edit lion rename lion merge-file lion verify lion fmt lion doc"
     ],
     [
       "cap_family",
@@ -4461,7 +4458,7 @@
       "policy",
       "75 Modular Policy Invariants + 69 Core Invariants",
       "Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.",
-      76,
+      75,
       [
         "quote",
         [
@@ -5093,17 +5090,6 @@
             "items": [
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "tcb-safe-boundary",
-                "searchText": "tcb-safe-boundary auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "schema-form-reconcile",
                 "searchText": "schema-form-reconcile auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
                 "tag": ""
@@ -5285,9 +5271,9 @@
           {
             "items": [
               {
-                "desc": "Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI subcommands, 45 UI primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.",
+                "desc": "Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 182 verified-kernel specs / 999 theorems, 29 special forms, 216 stdlib functions, 28 proof certificate kinds, 24 CLI subcommands, 45 UI primitives, 36 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.",
                 "name": "capability-atlas.json",
-                "searchText": "capability-atlas.json interactive, zero-loss capability sweep of the entire lion monorepo: 16 capability families, all 11 packages + python sdk, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 cli subcommands, 45 ui primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.  registered studio showcase apps (1)",
+                "searchText": "capability-atlas.json interactive, zero-loss capability sweep of the entire lion monorepo: 16 capability families, all 11 packages + python sdk, 182 verified-kernel specs / 999 theorems, 29 special forms, 216 stdlib functions, 28 proof certificate kinds, 24 cli subcommands, 45 ui primitives, 36 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.  registered studio showcase apps (1)",
                 "tag": ""
               }
             ],
@@ -5300,7 +5286,7 @@
       "arch_layer",
       "core",
       "01",
-      "Layer 1 — @lionlang/core (153 spec-extracted + 10 TS host boundary)",
+      "Layer 1 — @lionlang/core (51 verified-kernel + 129 TS host boundary)",
       [
         "quote",
         [
@@ -5413,7 +5399,7 @@
           {
             "id": "self-hosting-meta",
             "title": "#9 Self-Hosting & Meta-Tooling",
-            "subtitle": "445 specs, 490 theorems, Stage 1 === Stage 2, 12 Datalog lints",
+            "subtitle": "182 verified specs, 999 theorems, Stage 1 === Stage 2, 12 Datalog lints",
             "badge": "Compiler",
             "tone": "muted"
           },
@@ -6471,7 +6457,7 @@
             [
               "ui/metric",
               {
-                "caption": "182 verified-kernel · 0 compiled-module",
+                "caption": "182 verified-kernel · 999 theorems",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -6494,7 +6480,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "485"
+                "value": "484"
               }
             ]
           ],
@@ -6528,7 +6514,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "485",
+                    "badge": "484",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -7261,7 +7247,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "182 declarative Lion specs (182 verified-kernel + 0 compiled-module) carrying 999 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "182 verified-kernel Lion specs carrying 999 kernel-verified theorems across workspace packages.",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [

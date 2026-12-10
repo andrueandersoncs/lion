@@ -6,7 +6,7 @@
     ["id", "slug", "example_file", "group"],
     {
       "certified": true,
-      "description": "Artifact entry declared in specs/site-runtime/site-catalog.lion.json ARTIFACT_SPECS",
+      "description": "Artifact entry declared in packages/site-runtime/src/site-catalog.ts ARTIFACT_SPECS",
       "key": ["id"]
     }
   ],
@@ -75,7 +75,7 @@
     [
       "policy_hint",
       "site-catalog-missing-example",
-      "create missing example file `{detail}` referenced by catalog entry `{subject}` in specs/site-runtime/site-catalog.lion.json"
+      "create missing example file `{detail}` referenced by catalog entry `{subject}` in packages/site-runtime/src/site-catalog.ts"
     ],
     [
       "policy_hint",
@@ -85,7 +85,7 @@
     [
       "policy_hint",
       "site-catalog-orphan-artifact",
-      "register `docs/artifacts/{subject}` in specs/site-runtime/site-catalog.lion.json or remove the stale file"
+      "register `docs/artifacts/{subject}` in packages/site-runtime/src/site-catalog.ts or remove the stale file"
     ],
     [
       "policy_hint",

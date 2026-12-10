@@ -33,7 +33,7 @@ const mappedKeyHasVars = (rawKey: string, vars: readonly string[]): boolean => {
   try {
     const parsed = JSON.parse(rawKey);
     return isPlainObject(parsed) && vars.every((v) => Object.hasOwn(parsed, v));
-  } catch (error) {
+  } catch (_error) {
     return false;
   }
 };

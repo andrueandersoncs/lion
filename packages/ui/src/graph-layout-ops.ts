@@ -728,7 +728,7 @@ export const projectArchGraphForZoom = (
           tone: e.tone,
         });
       } else {
-        prev.count = prev.count + 1;
+        prev.count += 1;
         if (e.broken === true) {
           prev.broken = true;
         }
@@ -763,7 +763,7 @@ export const projectArchGraphForZoom = (
               tone: isBrk ? "error" : "accent",
             });
           } else {
-            prev.count = prev.count + 1;
+            prev.count += 1;
             if (isBrk) {
               prev.broken = true;
               prev.tone = "error";
@@ -880,7 +880,7 @@ export const projectArchGraphForZoom = (
     if (prev === undefined) {
       domEdges.set(ek, { broken: isBrk, count: 1, from: fid, to: tid });
     } else {
-      prev.count = prev.count + 1;
+      prev.count += 1;
       if (isBrk) {
         prev.broken = true;
       }

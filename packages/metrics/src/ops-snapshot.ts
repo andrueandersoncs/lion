@@ -401,10 +401,10 @@ export const collectOpsSnapshot = async (
       ]);
       for (const sr of rawStalled) {
         stalledTasks.push({
-          agentId: String(sr["agent_id"] ?? ""),
-          epoch: Number(sr["epoch"] ?? 0),
-          reason: String(sr["reason"] ?? ""),
-          taskId: String(sr["task_id"] ?? ""),
+          agentId: String(sr.agent_id ?? ""),
+          epoch: Number(sr.epoch ?? 0),
+          reason: String(sr.reason ?? ""),
+          taskId: String(sr.task_id ?? ""),
         });
       }
     }
@@ -460,16 +460,16 @@ export const collectOpsSnapshot = async (
       ).length;
       const demotedCount = utilRows.filter((u) => u.demoted).length;
       traceMemory = {
-        attestationCount: Number(memAudit["attestationCount"] ?? 0),
-        cleanPassCount: Number(memAudit["cleanPassCount"] ?? 0),
-        compiledWorkflowCount: Number(memAudit["compiledWorkflowCount"] ?? 0),
-        contaminatedPassCount: Number(memAudit["contaminatedPassCount"] ?? 0),
-        guardrailCount: Number(memAudit["guardrailCount"] ?? 0),
-        pendingProposalCount: Number(memAudit["pendingProposalCount"] ?? 0),
+        attestationCount: Number(memAudit.attestationCount ?? 0),
+        cleanPassCount: Number(memAudit.cleanPassCount ?? 0),
+        compiledWorkflowCount: Number(memAudit.compiledWorkflowCount ?? 0),
+        contaminatedPassCount: Number(memAudit.contaminatedPassCount ?? 0),
+        guardrailCount: Number(memAudit.guardrailCount ?? 0),
+        pendingProposalCount: Number(memAudit.pendingProposalCount ?? 0),
         pendingProposals: pendingProps,
-        proceduralCount: Number(memAudit["proceduralCount"] ?? 0),
-        semanticCount: Number(memAudit["semanticCount"] ?? 0),
-        traceCount: Number(memAudit["traceCount"] ?? 0),
+        proceduralCount: Number(memAudit.proceduralCount ?? 0),
+        semanticCount: Number(memAudit.semanticCount ?? 0),
+        traceCount: Number(memAudit.traceCount ?? 0),
         avgCacheHitPct: 0,
         avgModelMs: 0,
         avgReconcileMs: 0,
@@ -485,13 +485,13 @@ export const collectOpsSnapshot = async (
         handle.session,
         handle.storePath
       );
-    } catch (tmErr) {
+    } catch (_tmErr) {
       undefined;
     }
     const depsByTask = new Map<string, string[]>();
     for (const br of blockRows) {
-      const blk = String(br["blocked"] ?? "");
-      const dep = String(br["blocker"] ?? "");
+      const blk = String(br.blocked ?? "");
+      const dep = String(br.blocker ?? "");
       const arr = depsByTask.get(blk) ?? [];
       if (dep.length > 0 && !arr.includes(dep)) {
         arr.push(dep);
@@ -500,7 +500,7 @@ export const collectOpsSnapshot = async (
     }
     const blockedSet = new Set<string>();
     for (const b of blockedTaskRows) {
-      blockedSet.add(String(b["id"] ?? ""));
+      blockedSet.add(String(b.id ?? ""));
     }
     const claimableSet = new Set<string>();
     const expState = await queryExpediteState(handle.session);
@@ -527,9 +527,9 @@ export const collectOpsSnapshot = async (
       { readonly agent: string; readonly epoch: number }
     >();
     for (const l of qSnap.liveLeases) {
-      leaseByTask.set(String(l["task_id"] ?? ""), {
-        agent: String(l["agent_id"] ?? ""),
-        epoch: Number(l["epoch"] ?? 0),
+      leaseByTask.set(String(l.task_id ?? ""), {
+        agent: String(l.agent_id ?? ""),
+        epoch: Number(l.epoch ?? 0),
       });
     }
     const expiredSet = new Set<string>();
@@ -546,48 +546,46 @@ export const collectOpsSnapshot = async (
       }
     }
     for (const el of qSnap.expiredLeases) {
-      const etid = String(el["task_id"] ?? "");
+      const etid = String(el.task_id ?? "");
       expiredSet.add(etid);
       expiredLeaseByTask.set(etid, {
-        agent: String(el["agent_id"] ?? ""),
-        epoch: Number(el["epoch"] ?? 0),
+        agent: String(el.agent_id ?? ""),
+        epoch: Number(el.epoch ?? 0),
       });
     }
     for (const t of qSnap.tasks) {
-      const tid = String(t["id"] ?? "");
-      const st = String(t["status"] ?? "open");
+      const tid = String(t.id ?? "");
+      const st = String(t.status ?? "open");
       const liveLease = leaseByTask.get(tid);
       const lease =
         liveLease ??
         (st === "claimed" ? expiredLeaseByTask.get(tid) : undefined);
       tasks.push({
         blockedBy: depsByTask.get(tid) ?? [],
-        createdAt: Number(t["created_at"] ?? 0),
+        createdAt: Number(t.created_at ?? 0),
         hasExpiredLease: st === "claimed" && expiredSet.has(tid),
         id: tid,
         isBlocked: blockedSet.has(tid),
         isClaimable: claimableSet.has(tid),
         leaseAgent: lease === undefined ? undefined : lease.agent,
         leaseEpoch: lease === undefined ? undefined : lease.epoch,
-        magnitude: String(t["magnitude"] ?? "S"),
+        magnitude: String(t.magnitude ?? "S"),
         status: st,
         statusTone: taskStatusTone(
           st,
           blockedSet.has(tid),
           st === "claimed" && expiredSet.has(tid)
         ),
-        qaSurface: classifyTaskQaSurfacePreview(String(t["title"] ?? tid), [])
+        qaSurface: classifyTaskQaSurfacePreview(String(t.title ?? tid), [])
           .surface,
-        requiresLiveQa: classifyTaskQaSurfacePreview(
-          String(t["title"] ?? tid),
-          []
-        ).requiresLiveQa,
+        requiresLiveQa: classifyTaskQaSurfacePreview(String(t.title ?? tid), [])
+          .requiresLiveQa,
         scheduleLane: workTaskLaneLabel(classifyWorkTaskLane(tid)),
         scheduleLaneTone: workTaskLaneTone(classifyWorkTaskLane(tid)),
         expedited: expState.expeditedByTask.has(tid),
         expeditedAt: expState.expeditedByTask.get(tid)?.updatedAt,
         scheduleOrder: claimableOrderById.get(tid),
-        title: String(t["title"] ?? tid),
+        title: String(t.title ?? tid),
       });
     }
     tasks.sort((a: OpsTaskItem, b: OpsTaskItem) => {
@@ -621,7 +619,7 @@ export const collectOpsSnapshot = async (
         childApprovalDecisions,
         repoRoot
       );
-    } catch (alErr) {
+    } catch (_alErr) {
       undefined;
     }
     try {
@@ -652,10 +650,10 @@ export const collectOpsSnapshot = async (
     }
     for (const sl of qSnap.scopeLocks) {
       scopeLocks.push({
-        agentId: String(sl["agent_id"] ?? ""),
-        mode: String(sl["mode"] ?? "write"),
-        pathPrefix: String(sl["path_prefix"] ?? ""),
-        taskId: String(sl["task_id"] ?? ""),
+        agentId: String(sl.agent_id ?? ""),
+        mode: String(sl.mode ?? "write"),
+        pathPrefix: String(sl.path_prefix ?? ""),
+        taskId: String(sl.task_id ?? ""),
       });
     }
     try {
@@ -693,9 +691,9 @@ export const collectOpsSnapshot = async (
         ],
       ]);
       for (const rr of rejRows) {
-        const rbr = String(rr["branch"] ?? "");
-        const rsn = String(rr["reason"] ?? "");
-        const cfRaw = String(rr["cf"] ?? "");
+        const rbr = String(rr.branch ?? "");
+        const rsn = String(rr.reason ?? "");
+        const cfRaw = String(rr.cf ?? "");
         const cfs =
           cfRaw.trim().length > 0
             ? cfRaw
@@ -710,12 +708,12 @@ export const collectOpsSnapshot = async (
     }
     const dedupMerge = dedupeMergeItemsByBranch(
       qSnap.mergeItems.map((mi: Record<string, unknown>) => ({
-        baseSha: String(mi["base_sha"] ?? ""),
-        branch: String(mi["branch"] ?? ""),
-        epoch: Number(mi["epoch"] ?? 0),
-        headSha: String(mi["head_sha"] ?? ""),
-        id: String(mi["id"] ?? ""),
-        status: String(mi["status"] ?? "queued"),
+        baseSha: String(mi.base_sha ?? ""),
+        branch: String(mi.branch ?? ""),
+        epoch: Number(mi.epoch ?? 0),
+        headSha: String(mi.head_sha ?? ""),
+        id: String(mi.id ?? ""),
+        status: String(mi.status ?? "queued"),
       }))
     );
     for (const mi of dedupMerge) {
@@ -740,25 +738,25 @@ export const collectOpsSnapshot = async (
     }
     for (const tr of telRows) {
       telemetry.push({
-        afi: Number(tr["afi"] ?? 0),
-        agentId: String(tr["agent"] ?? ""),
-        costUsd: Number(tr["cost"] ?? 0),
-        hfi: Number(tr["hfi"] ?? 0),
-        magnitude: String(tr["mag"] ?? "S"),
-        passed: tr["passed"] === true,
-        runId: String(tr["run_id"] ?? ""),
-        tokens: Number(tr["tokens"] ?? 0),
-        turns: Number(tr["turns"] ?? 0),
+        afi: Number(tr.afi ?? 0),
+        agentId: String(tr.agent ?? ""),
+        costUsd: Number(tr.cost ?? 0),
+        hfi: Number(tr.hfi ?? 0),
+        magnitude: String(tr.mag ?? "S"),
+        passed: tr.passed === true,
+        runId: String(tr.run_id ?? ""),
+        tokens: Number(tr.tokens ?? 0),
+        turns: Number(tr.turns ?? 0),
       });
     }
     for (const fr of fricRows) {
       frictionEvents.push({
-        agentId: String(fr["agent"] ?? ""),
-        category: String(fr["category"] ?? ""),
-        id: String(fr["id"] ?? ""),
-        source: String(fr["source"] ?? "agent"),
-        summary: String(fr["summary"] ?? ""),
-        turn: Number(fr["turn"] ?? 0),
+        agentId: String(fr.agent ?? ""),
+        category: String(fr.category ?? ""),
+        id: String(fr.id ?? ""),
+        source: String(fr.source ?? "agent"),
+        summary: String(fr.summary ?? ""),
+        turn: Number(fr.turn ?? 0),
       });
     }
     if (ownedHandle) {
@@ -777,7 +775,7 @@ export const collectOpsSnapshot = async (
       const rm = loadResearchRoadmap(repoRoot);
       roadmap = rm.items;
       roadmapLoaded = true;
-    } catch (rmErr) {
+    } catch (_rmErr) {
       undefined;
     }
   }
@@ -908,10 +906,10 @@ export const collectOpsSnapshot = async (
   const deadHbEpochByTask = new Map<string, number>();
   const terminalHbEpochByTask = new Map<string, number>();
   for (const hbr of hbRows) {
-    const ph = String(hbr["phase"] ?? "stopped");
-    const tid = String(hbr["task"] ?? "");
-    const hbEpoch = Number(hbr["epoch"] ?? 1);
-    const rawPid = Number(hbr["pid"] ?? 0);
+    const ph = String(hbr.phase ?? "stopped");
+    const tid = String(hbr.task ?? "");
+    const hbEpoch = Number(hbr.epoch ?? 1);
+    const rawPid = Number(hbr.pid ?? 0);
     const pidOpt = rawPid > 0 ? rawPid : undefined;
     const alive = pidOpt === undefined ? true : isLocalPidAlive(pidOpt);
     if (
@@ -934,16 +932,16 @@ export const collectOpsSnapshot = async (
       continue;
     }
     rawLiveWorkers.push({
-      agentId: String(hbr["agent"] ?? "worker"),
+      agentId: String(hbr.agent ?? "worker"),
       alive: true,
-      branch: String(hbr["branch"] ?? ""),
+      branch: String(hbr.branch ?? ""),
       epoch: hbEpoch,
       logTail: readWorkerLogTail(repoRoot, tid, hbEpoch, 80, resolvedStore),
       phase: ph,
       pid: pidOpt,
       source: "heartbeat",
       taskId: tid,
-      updatedAtMs: Number(hbr["updated_at"] ?? 0),
+      updatedAtMs: Number(hbr.updated_at ?? 0),
     });
   }
   const filteredLiveWorkers = rawLiveWorkers.filter(
@@ -1088,9 +1086,9 @@ export const countActiveAgentFriction = (
   }
   const seen = new Set<string>();
   for (const fr of fricRows) {
-    const frId = String(fr["id"] ?? "");
-    const frSource = String(fr["source"] ?? "agent");
-    const frCat = String(fr["category"] ?? "");
+    const frId = String(fr.id ?? "");
+    const frSource = String(fr.source ?? "agent");
+    const frCat = String(fr.category ?? "");
     const taskId = parseFrictionEventTaskId(frId);
     const taskStatus = taskId.length > 0 ? (statusById.get(taskId) ?? "") : "";
     if (isActiveAgentFrictionEvent(frSource, frCat, taskStatus)) {

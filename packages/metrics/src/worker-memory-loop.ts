@@ -219,20 +219,20 @@ export const selectPromptGuardrailsForTask = async (
         id: h.id,
         kind: "failure_guardrail",
         score: h.score,
-        text: `Avoid ${String(h.row["symptom"] ?? "failure")}: ${String(h.row["avoidance_rule"] ?? "")}`,
-        topic: String(h.row["topic"] ?? "general"),
-        trustTier: String(h.row["trust_tier"] ?? "host_attested"),
+        text: `Avoid ${String(h.row.symptom ?? "failure")}: ${String(h.row.avoidance_rule ?? "")}`,
+        topic: String(h.row.topic ?? "general"),
+        trustTier: String(h.row.trust_tier ?? "host_attested"),
       });
     }
   } else {
     for (const r of guardRows.slice(0, candidateCap)) {
       scored.push({
-        id: String(r["id"]),
+        id: String(r.id),
         kind: "failure_guardrail",
         score: 1,
-        text: `Avoid ${String(r["symptom"])}: ${String(r["avoidance_rule"])}`,
-        topic: String(r["topic"]),
-        trustTier: String(r["trust_tier"]),
+        text: `Avoid ${String(r.symptom)}: ${String(r.avoidance_rule)}`,
+        topic: String(r.topic),
+        trustTier: String(r.trust_tier),
       });
     }
   }
@@ -249,20 +249,20 @@ export const selectPromptGuardrailsForTask = async (
         id: h.id,
         kind: "procedural_memory",
         score: h.score,
-        text: String(h.row["guidance"] ?? ""),
-        topic: String(h.row["topic"] ?? "general"),
-        trustTier: String(h.row["trust_tier"] ?? "approved"),
+        text: String(h.row.guidance ?? ""),
+        topic: String(h.row.topic ?? "general"),
+        trustTier: String(h.row.trust_tier ?? "approved"),
       });
     }
   } else {
     for (const r of procRows.slice(0, candidateCap)) {
       scored.push({
-        id: String(r["id"]),
+        id: String(r.id),
         kind: "procedural_memory",
         score: 0.9,
-        text: String(r["guidance"]),
-        topic: String(r["topic"]),
-        trustTier: String(r["trust_tier"]),
+        text: String(r.guidance),
+        topic: String(r.topic),
+        trustTier: String(r.trust_tier),
       });
     }
   }
@@ -613,11 +613,11 @@ export const curateOpsProposalOnSession = async (
   decision: "approved" | "rejected",
   action: Readonly<Record<string, unknown>>
 ): Promise<string> => {
-  const proposalId = String(action["proposalId"] ?? "").trim();
+  const proposalId = String(action.proposalId ?? "").trim();
   if (proposalId.length === 0) {
     throw new Error("Missing proposalId for proposal curation.");
   }
-  const note = String(action["note"] ?? "curated in Mission Control");
+  const note = String(action.note ?? "curated in Mission Control");
   const planned = planMemoryApproveForSurface(session.database, operatorToken, {
     decision,
     note,
@@ -822,8 +822,8 @@ export const demoteOpsGuardrailOnSession = async (
   session: LionRuntimeSession,
   action: Readonly<Record<string, unknown>>
 ): Promise<string> => {
-  const gid = String(action["guardrailId"] ?? "").trim();
-  const reason = String(action["reason"] ?? "demoted in Mission Control");
+  const gid = String(action.guardrailId ?? "").trim();
+  const reason = String(action.reason ?? "demoted in Mission Control");
   const existing = new Set<string>(session.database.relations.keys());
   const prog = buildDemoteGuardrailProgram(
     gid,
@@ -911,20 +911,20 @@ export const buildAutonomousMemoryReconcileProgram = (
         typeof propPayload === "object" && propPayload !== null
           ? (propPayload as Record<string, unknown>)
           : ({} as Record<string, unknown>);
-      const rawMemId = payloadObj["memoryId"];
+      const rawMemId = payloadObj.memoryId;
       const memoryId =
         typeof rawMemId === "string" && (rawMemId as string).length > 0
           ? (rawMemId as string)
           : proposalId;
       const info = memInfo.get(memoryId);
-      const rawSrcRun = payloadObj["sourceRunId"];
+      const rawSrcRun = payloadObj.sourceRunId;
       const srcRun =
         typeof rawSrcRun === "string" && (rawSrcRun as string).length > 0
           ? (rawSrcRun as string)
           : info === undefined
             ? ""
             : info.sourceRunId;
-      const rawTier = payloadObj["trustTier"];
+      const rawTier = payloadObj.trustTier;
       const trustTier =
         typeof rawTier === "string" ? (rawTier as string) : "untrusted";
       const isContaminated = srcRun.length > 0 && contamRuns.has(srcRun);

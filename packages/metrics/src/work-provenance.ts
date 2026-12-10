@@ -656,7 +656,7 @@ export const queryTaskProvenance = async (
   return out;
 };
 
-export const upsertWorkGoal = async (
+export const upsertWorkGoal = (
   session: LionRuntimeSession,
   goal: WorkGoalInput
 ): Promise<number> => {
@@ -1036,9 +1036,9 @@ export const backfillMissingTaskProvenanceOnSession = async (
     ]);
     for (const r of rawRows) {
       sourceTasks.push({
-        createdAt: Number(r["at"] ?? 0),
-        id: String(r["id"] ?? ""),
-        title: String(r["title"] ?? ""),
+        createdAt: Number(r.at ?? 0),
+        id: String(r.id ?? ""),
+        title: String(r.title ?? ""),
       });
     }
   }
@@ -1110,12 +1110,12 @@ export const backfillMissingTaskProvenance = async (
   const backfilledTaskIds = [] as string[];
   const nowMs = Date.now();
   for (const row of taskRows) {
-    const tid = String(row["id"] ?? "").trim();
+    const tid = String(row.id ?? "").trim();
     if (tid.length === 0 || existingIds.has(tid) || seenMissing.has(tid)) {
       continue;
     }
-    const rawTitle = String(row["title"] ?? tid);
-    const createdAt = Number(row["at"] ?? 0);
+    const rawTitle = String(row.title ?? tid);
+    const createdAt = Number(row.at ?? 0);
     const inferred = inferDefaultTaskProvenance(tid, rawTitle);
     const prov = validateTaskProvenance(tid, rawTitle, {
       enqueuedBy: inferred.enqueuedBy,

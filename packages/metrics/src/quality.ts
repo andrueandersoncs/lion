@@ -160,7 +160,7 @@ const countValidJsonFiles = (
       if (parsed !== null && typeof parsed === "object") {
         valid += 1;
       }
-    } catch (err) {}
+    } catch (_err) {}
   }
   return valid;
 };

@@ -825,7 +825,7 @@ export const drainConsolidationOpportunitiesOnSession = async (
   const doneCountByBase = new Map<string, number>();
   let activeConsolidationCount = 0;
   for (const row of allTasks) {
-    const rid = String(row["id"] ?? "");
+    const rid = String(row.id ?? "");
     if (!rid.startsWith("consolidate-")) {
       continue;
     }
@@ -834,7 +834,7 @@ export const drainConsolidationOpportunitiesOnSession = async (
       rIdx > 12 && REV_SUFFIX_RE.test(rid.slice(rIdx + 2))
         ? rid.slice(0, rIdx)
         : rid;
-    const st = String(row["status"] ?? "");
+    const st = String(row.status ?? "");
     if (st === "done") {
       doneCountByBase.set(base, (doneCountByBase.get(base) ?? 0) + 1);
     } else {

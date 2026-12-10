@@ -80,7 +80,6 @@
     "case": "metrics-four-near-ceiling-files-trimmed-below-850",
     "program": [
       "begin",
-      ["define", "sl", ["array/length", ["string/split", ["repo/read", "packages/metrics/src/spec-lift.ts"], "\n"]]],
       ["define", "mq", ["array/length", ["string/split", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"], "\n"]]],
       ["define", "re", ["array/length", ["string/split", ["repo/read", "packages/metrics/src/research-execute.ts"], "\n"]]],
       ["define", "qa", ["array/length", ["string/split", ["repo/read", "packages/metrics/src/quality-analysis.ts"], "\n"]]],
@@ -89,7 +88,6 @@
         [
           [
             "and",
-            ["number/lessThan", "sl", 850],
             ["number/lessThan", "mq", 850],
             ["number/lessThan", "re", 850],
             ["number/lessThan", "qa", 850]

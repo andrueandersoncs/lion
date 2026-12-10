@@ -376,18 +376,18 @@ export const computeUnreachedMass = (
       };
       byComp.set(comp, acc);
     }
-    acc.totalFiles = acc.totalFiles + 1;
-    acc.totalLines = acc.totalLines + lineCount;
-    acc.totalSymbols = acc.totalSymbols + symCount;
+    acc.totalFiles += 1;
+    acc.totalLines += lineCount;
+    acc.totalSymbols += symCount;
     totalFiles += 1;
     totalLines += lineCount;
     totalSymbols += symCount;
     if (isReached) {
       reachedProdFiles += 1;
     } else {
-      acc.unreachedFiles = acc.unreachedFiles + 1;
-      acc.unreachedLines = acc.unreachedLines + lineCount;
-      acc.unreachedSymbols = acc.unreachedSymbols + symCount;
+      acc.unreachedFiles += 1;
+      acc.unreachedLines += lineCount;
+      acc.unreachedSymbols += symCount;
       acc.unreachedPaths.push(normPath);
       unreachedLines += lineCount;
       unreachedSymbols += symCount;
@@ -544,9 +544,9 @@ export const loadReadTraceSnapshots = (
           ) {
             snapshots.push(parsed as ReadTraceSnapshot);
           }
-        } catch (parseErr) {}
+        } catch (_parseErr) {}
       }
-    } catch (readErr) {}
+    } catch (_readErr) {}
   }
   snapshots.sort(
     (a, b) => a.at - b.at || a.sessionId.localeCompare(b.sessionId)

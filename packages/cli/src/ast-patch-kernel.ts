@@ -137,7 +137,7 @@ const extractUiNodeId = (
   if (!isRecord(props)) {
     return undefined;
   }
-  const rawId = props["id"];
+  const rawId = props.id;
   const id =
     typeof rawId === "string"
       ? rawId
@@ -263,44 +263,44 @@ export const buildCompactAstOutline = (
     | "lion-spec"
     | "json-object"
     | "json-array";
-  if (isRecord(root) && typeof root["module"] === "string") {
+  if (isRecord(root) && typeof root.module === "string") {
     fileKind = "lion-spec";
-    const fns = root["functions"];
+    const fns = root.functions;
     if (Array.isArray(fns)) {
       for (let i = 0; i < fns.length; i += 1) {
         const fn = fns[i];
-        if (isRecord(fn) && typeof fn["name"] === "string") {
+        if (isRecord(fn) && typeof fn.name === "string") {
           entries.push({
-            detail: fn["export"] === true ? "export" : "private",
+            detail: fn.export === true ? "export" : "private",
             kind: "fn",
-            name: fn["name"] as string,
+            name: fn.name as string,
             pointer: `/functions/${i}`,
           });
         }
       }
     }
-    const consts = root["constants"];
+    const consts = root.constants;
     if (Array.isArray(consts)) {
       for (let i = 0; i < consts.length; i += 1) {
         const c = consts[i];
-        if (isRecord(c) && typeof c["name"] === "string") {
+        if (isRecord(c) && typeof c.name === "string") {
           entries.push({
-            detail: c["export"] === true ? "export" : "private",
+            detail: c.export === true ? "export" : "private",
             kind: "const",
-            name: c["name"] as string,
+            name: c.name as string,
             pointer: `/constants/${i}`,
           });
         }
       }
     }
-    const thms = root["theorems"];
+    const thms = root.theorems;
     if (Array.isArray(thms)) {
       for (let i = 0; i < thms.length; i += 1) {
         const t = thms[i];
-        if (isRecord(t) && typeof t["name"] === "string") {
+        if (isRecord(t) && typeof t.name === "string") {
           entries.push({
             kind: "theorem",
-            name: t["name"] as string,
+            name: t.name as string,
             pointer: `/theorems/${i}`,
           });
         }

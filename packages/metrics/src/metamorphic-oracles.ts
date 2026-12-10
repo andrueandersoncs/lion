@@ -301,8 +301,8 @@ const sumStatRows = (
   let count = 0;
   let sum = 0;
   for (const row of rows) {
-    count += Number.call(null, row["c"] ?? 0);
-    sum += Number.call(null, row["s"] ?? 0);
+    count += Number.call(null, row.c ?? 0);
+    sum += Number.call(null, row.s ?? 0);
   }
   return { count, sum };
 };

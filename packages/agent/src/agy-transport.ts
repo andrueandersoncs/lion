@@ -147,7 +147,7 @@ export const createAgySubprocessRunner = (
     try {
       const rawEv = JSON.parse(line) as Record<string, unknown>;
       const ev = normalizeEvent === undefined ? rawEv : normalizeEvent(rawEv);
-      const evType = ev["event"];
+      const evType = ev.event;
       if (typeof evType !== "string") {
         return;
       }

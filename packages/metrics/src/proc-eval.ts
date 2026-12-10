@@ -372,6 +372,7 @@ export const DEFAULT_PROCEDURE_TASKS: readonly ProcedureTaskSpec[] = [
   {
     baselineTurns: 10,
     description:
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: benchmark task specification literal
       "Add an exported pure function formatWorkerBranch(taskId: string, epoch: number): string returning `worker/${sanitizeBranchSegment(taskId)}-e${epoch}` to packages/metrics/src/worker-cli.ts following Lion spec rules so `bun run extract --check`, `bun run policy`, and `bun run check` all pass.",
     gradeCmd:
       'bun -e \'const m = await import("./packages/metrics/src/worker-cli.ts"); if (typeof m.formatWorkerBranch !== "function" || m.formatWorkerBranch("a/b", 2) !== "worker/a-b-e2") process.exit(1);\' && bun run extract --check && bun run policy && bun run check',
@@ -1129,8 +1130,8 @@ const runSingleEvalWorktreeJob = async (
       totalParallelOps: 0,
       turns: p.turns,
     };
-  } catch (runErr) {
-    runErr;
+  } catch (_runErr) {
+    _runErr;
   }
   spawnSync("git", ["worktree", "remove", "--force", wtDir], {
     cwd: options.repoRoot,
@@ -1317,7 +1318,7 @@ export const loadTelemetryTracesFromDb = async (
     const traces: ProcedureTrace[] = [];
     const checks = hfiChecklistSize > 1 ? hfiChecklistSize : 1;
     for (const row of telRows) {
-      const rawMag = String(row["magnitude"] ?? "S");
+      const rawMag = String(row.magnitude ?? "S");
       const mag =
         rawMag === "XS" ||
         rawMag === "S" ||
@@ -1326,13 +1327,12 @@ export const loadTelemetryTracesFromDb = async (
         rawMag === "P-N"
           ? (rawMag as TaskMagnitude)
           : ("S" as TaskMagnitude);
-      const turns =
-        Number(row["turns"] ?? 1) > 0 ? Number(row["turns"] ?? 1) : 1;
-      const afiVal = Number(row["afi"] ?? 0);
-      const hfiVal = Number(row["hfi"] ?? 0);
-      const passedRaw = row["passed"];
+      const turns = Number(row.turns ?? 1) > 0 ? Number(row.turns ?? 1) : 1;
+      const afiVal = Number(row.afi ?? 0);
+      const hfiVal = Number(row.hfi ?? 0);
+      const passedRaw = row.passed;
       traces.push({
-        costUsd: Number(row["cost_usd"] ?? 0),
+        costUsd: Number(row.cost_usd ?? 0),
         earlyAssumptionCatches: 1,
         extractBounces: 0,
         frictionEvents: 0,
@@ -1346,8 +1346,8 @@ export const loadTelemetryTracesFromDb = async (
         policyBounces: 0,
         queriedBeforeFirstEdit: true,
         retries: Math.round(afiVal * turns),
-        taskId: String(row["run_id"] ?? "db-run"),
-        tokens: Number(row["tokens"] ?? 0),
+        taskId: String(row.run_id ?? "db-run"),
+        tokens: Number(row.tokens ?? 0),
         totalAssumptions: 1,
         totalParallelOps: 0,
         turns,

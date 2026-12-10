@@ -33,10 +33,10 @@ export const parseLockfileWorkspaceVersions = (
   let parsed = undefined as LockfileShape | undefined;
   try {
     parsed = parseJsonWithTrailingCommas(lockfileText) as LockfileShape;
-  } catch (err) {
+  } catch (_err) {
     return {};
   }
-  if (!(parsed && parsed.workspaces)) {
+  if (!parsed?.workspaces) {
     return {};
   }
   const workspaces = parsed.workspaces;
@@ -97,7 +97,7 @@ export const collectDeclaredWorkspaceVersions = (
     let manifest = undefined as PkgManifestShape | undefined;
     try {
       manifest = JSON.parse(readFileSync(pkgPath, "utf8")) as PkgManifestShape;
-    } catch (err) {
+    } catch (_err) {
       continue;
     }
     if (

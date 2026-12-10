@@ -230,7 +230,7 @@ export const analyzeAuxiliaryImplementations = (
       if (isJsonModel) {
         try {
           JSON.parse(readFileSync(join(repoRoot, p), "utf8"));
-        } catch (err) {
+        } catch (_err) {
           invalidJsonFiles.push(p);
         }
         analyzedFiles.push([p, "eval-harness-audit"]);
@@ -265,7 +265,7 @@ export const analyzeAuxiliaryImplementations = (
     if (isJsonModel) {
       try {
         JSON.parse(readFileSync(join(repoRoot, p), "utf8"));
-      } catch (err) {
+      } catch (_err) {
         invalidJsonFiles.push(p);
       }
       analyzedFiles.push([p, "json-model-audit"]);

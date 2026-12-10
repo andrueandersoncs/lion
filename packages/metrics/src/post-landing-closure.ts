@@ -342,12 +342,12 @@ export const enqueueVelocityBottleneckTasksOnSession = async (
     let doneCount = 0;
     let latestDoneAtMs = 0;
     for (const row of allTasks) {
-      const rid = String(row["id"] ?? "");
+      const rid = String(row.id ?? "");
       if (rid !== baseId && !rid.startsWith(revPrefix)) {
         continue;
       }
-      const st = String(row["status"] ?? "");
-      const atMs = Number(row["at"] ?? 0);
+      const st = String(row.status ?? "");
+      const atMs = Number(row.at ?? 0);
       if (st === "done") {
         doneCount += 1;
         if (atMs > latestDoneAtMs) {

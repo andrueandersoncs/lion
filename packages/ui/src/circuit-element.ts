@@ -363,7 +363,7 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
 
   private selectedBlock = "";
 
-  private shadow: ShadowRoot;
+  private readonly shadow: ShadowRoot;
 
   private readonly viewport: ViewportController = createViewportController({
     initialPanX: 14,
@@ -587,7 +587,7 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
     });
     this.shadow.addEventListener("change", (ev: Event) => {
       const target = ev.target as HTMLSelectElement | null;
-      if (target && target.hasAttribute("data-set-model")) {
+      if (target?.hasAttribute("data-set-model")) {
         this.popupOp = "";
         this.fittedScope = "";
         this.dispatchEvent(
@@ -609,7 +609,7 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
     });
     this.shadow.addEventListener("input", (ev: Event) => {
       const target = ev.target as HTMLInputElement | null;
-      if (target && target.classList.contains("ncd-zoom-slider")) {
+      if (target?.classList.contains("ncd-zoom-slider")) {
         this.viewport.zoomTo(Number.parseFloat(target.value) / 100);
         this.applyTransform();
       }
@@ -618,7 +618,7 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
       const pe = ev as PointerEvent;
       const target = pe.target as Element | null;
       if (
-        !(target && target.closest("[data-ncd-stage]")) ||
+        !target?.closest("[data-ncd-stage]") ||
         target.closest(".ncd-popup") ||
         target.closest("[data-op-key]") ||
         target.closest("[data-target-row]")
@@ -655,7 +655,7 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
       const we = ev as WheelEvent;
       const target = we.target as Element | null;
       if (
-        !(target && target.closest("[data-ncd-stage]")) ||
+        !target?.closest("[data-ncd-stage]") ||
         target.closest(".ncd-popup")
       ) {
         return;

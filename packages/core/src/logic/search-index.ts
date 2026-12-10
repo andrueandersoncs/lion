@@ -297,7 +297,7 @@ const buildBlocks = (
       }
     }
     const firstEntry = slice[0] as readonly [number, number];
-    const lastEntry = slice[slice.length - 1] as readonly [number, number];
+    const lastEntry = slice.at(-1) as readonly [number, number];
     blocks.push({
       docs: slice,
       maxDocId: lastEntry[0],
@@ -346,10 +346,10 @@ const makeWandCursor = (
 };
 
 const advanceWandCursorOne = (cursor: WandCursor): boolean => {
-  cursor.docPos = cursor.docPos + 1;
+  cursor.docPos += 1;
   const blk = cursor.blocks[cursor.blockIdx] as PostingBlock;
   if (cursor.docPos >= blk.docs.length) {
-    cursor.blockIdx = cursor.blockIdx + 1;
+    cursor.blockIdx += 1;
     cursor.docPos = 0;
     if (cursor.blockIdx >= cursor.blocks.length) {
       return false;
@@ -374,9 +374,9 @@ const advanceWandCursorTo = (
     cursor.blockIdx < cursor.blocks.length &&
     (cursor.blocks[cursor.blockIdx] as PostingBlock).maxDocId < targetDocId
   ) {
-    cursor.blockIdx = cursor.blockIdx + 1;
+    cursor.blockIdx += 1;
     cursor.docPos = 0;
-    skipped.count = skipped.count + 1;
+    skipped.count += 1;
   }
   if (cursor.blockIdx >= cursor.blocks.length) {
     return false;
@@ -386,7 +386,7 @@ const advanceWandCursorTo = (
     cursor.docPos < blk.docs.length &&
     (blk.docs[cursor.docPos] as readonly [number, number])[0] < targetDocId
   ) {
-    cursor.docPos = cursor.docPos + 1;
+    cursor.docPos += 1;
   }
   if (cursor.docPos >= blk.docs.length) {
     return false;
@@ -569,7 +569,7 @@ export const fuseRrfLists = (
       if (prev === undefined) {
         scores.set(idKey, { id: item.id, row: item.row ?? {}, score: add });
       } else {
-        prev.score = prev.score + add;
+        prev.score += add;
       }
     }
   }
@@ -823,7 +823,7 @@ export class LexicalIndex {
       row,
       ...(tuple === undefined ? {} : { tuple }),
     });
-    this.totalLength = this.totalLength + tokens.length;
+    this.totalLength += tokens.length;
     for (const tok of tokens) {
       const bucket = getOrSet(
         this.postings,
@@ -1003,7 +1003,7 @@ export class LexicalIndex {
       cursors.sort((a, b) => a.docId - b.docId);
       const pivotIdx = findWandPivot(cursors, threshold);
       if (pivotIdx < 0) {
-        skipped.count = skipped.count + countRemainingBlocks(cursors);
+        skipped.count += countRemainingBlocks(cursors);
         break;
       }
       const pivotDoc = (cursors[pivotIdx] as WandCursor).docId;

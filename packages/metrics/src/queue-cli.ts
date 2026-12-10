@@ -579,17 +579,17 @@ export const formatQueueWatchFrame = (
   ];
   for (const lease of snap.liveLeases) {
     lines.push(
-      `  lease: ${String(lease["task_id"] ?? "")} <- ${String(lease["agent_id"] ?? "")} (epoch=${String(lease["epoch"] ?? "")})`
+      `  lease: ${String(lease.task_id ?? "")} <- ${String(lease.agent_id ?? "")} (epoch=${String(lease.epoch ?? "")})`
     );
   }
   for (const lock of snap.scopeLocks) {
     lines.push(
-      `  lock:  ${String(lock["task_id"] ?? "")} <- ${String(lock["agent_id"] ?? "")} [${String(lock["mode"] ?? "")}] ${String(lock["path_prefix"] ?? "")}`
+      `  lock:  ${String(lock.task_id ?? "")} <- ${String(lock.agent_id ?? "")} [${String(lock.mode ?? "")}] ${String(lock.path_prefix ?? "")}`
     );
   }
   for (const item of snap.mergeItems) {
     lines.push(
-      `  merge: ${String(item["id"] ?? "")} ${String(item["branch"] ?? "")} [${String(item["status"] ?? "")}]`
+      `  merge: ${String(item.id ?? "")} ${String(item.branch ?? "")} [${String(item.status ?? "")}]`
     );
   }
   return lines.join("\n");
@@ -609,8 +609,8 @@ export const queryWallClockExpiredLeaseTaskIds = async (
   ]);
   const maxExpByTask = new Map<string, number>();
   for (const row of rows) {
-    const tid = String(row["task_id"] ?? "");
-    const exp = Number(row["expires_at"] ?? 0);
+    const tid = String(row.task_id ?? "");
+    const exp = Number(row.expires_at ?? 0);
     const prev = maxExpByTask.get(tid) ?? -1;
     if (tid.length > 0 && exp > prev) {
       maxExpByTask.set(tid, exp);

@@ -142,7 +142,7 @@ export const acquireMergeQueueLock = (
   const lockPath = join(lockDir, "lion-merge-queue.lock");
   try {
     mkdirSync(lockDir, { recursive: true });
-  } catch (mkErr) {
+  } catch (_mkErr) {
     undefined;
   }
   if (existsSync(lockPath)) {
@@ -153,10 +153,10 @@ export const acquireMergeQueueLock = (
         return { acquired: false, lockPath };
       }
       unlinkSync(lockPath);
-    } catch (readLockErr) {
+    } catch (_readLockErr) {
       try {
         unlinkSync(lockPath);
-      } catch (rmErr) {
+      } catch (_rmErr) {
         undefined;
       }
     }
@@ -167,7 +167,7 @@ export const acquireMergeQueueLock = (
       flag: "wx",
     });
     return { acquired: true, lockPath };
-  } catch (wxErr) {
+  } catch (_wxErr) {
     return { acquired: false, lockPath };
   }
 };
@@ -181,7 +181,7 @@ export const releaseMergeQueueLock = (lockPath: string): void => {
         unlinkSync(lockPath);
       }
     }
-  } catch (relErr) {
+  } catch (_relErr) {
     undefined;
   }
 };
@@ -323,8 +323,8 @@ export const recoverStaleMergeQueueItems = async (
   const mergedSlugs = new Set<string>();
   const taskStatusById = new Map<string, string>();
   for (const tRow of taskRows) {
-    const tid = String(tRow["id"] ?? "");
-    const tst = String(tRow["status"] ?? "");
+    const tid = String(tRow.id ?? "");
+    const tst = String(tRow.status ?? "");
     taskStatusById.set(tid, tst);
     if (tst === "done") {
       mergedSlugs.add(normalizeBranchSlug(tid));
@@ -332,8 +332,8 @@ export const recoverStaleMergeQueueItems = async (
   }
   const maxActiveEpochBySlug = new Map<string, number>();
   for (const row of itemRows) {
-    const br = String(row["branch"] ?? "");
-    const st = String(row["status"] ?? "");
+    const br = String(row.branch ?? "");
+    const st = String(row.status ?? "");
     const bState = getState(br);
     if (st === "merged" || (bState.exists && bState.mergedIntoTarget)) {
       mergedBranches.add(br);
@@ -362,13 +362,13 @@ export const recoverStaleMergeQueueItems = async (
     let winnerRank = -1;
     let winnerCreated = -1;
     for (const tRow of taskRows) {
-      const tid = String(tRow["id"] ?? "");
-      const tst = String(tRow["status"] ?? "");
+      const tid = String(tRow.id ?? "");
+      const tst = String(tRow.status ?? "");
       if (tst === "done" || !tid.startsWith(regPrefix)) {
         continue;
       }
       const rank = tst === "claimed" ? 3 : tst === "merging" ? 2 : 1;
-      const created = Number(tRow["created"] ?? 0);
+      const created = Number(tRow.created ?? 0);
       if (
         rank > winnerRank ||
         (rank === winnerRank && created > winnerCreated) ||
@@ -383,8 +383,8 @@ export const recoverStaleMergeQueueItems = async (
     }
     if (winnerTid.length > 0) {
       for (const tRow of taskRows) {
-        const tid = String(tRow["id"] ?? "");
-        const tst = String(tRow["status"] ?? "");
+        const tid = String(tRow.id ?? "");
+        const tst = String(tRow.status ?? "");
         if (
           tid.startsWith(regPrefix) &&
           tid !== winnerTid &&
@@ -411,12 +411,12 @@ export const recoverStaleMergeQueueItems = async (
     readonly taskId: string;
   }[];
   for (const row of itemRows) {
-    const id = String(row["id"] ?? "");
-    const br = String(row["branch"] ?? "");
-    const baseSha = String(row["base_sha"] ?? "");
-    const headSha = String(row["head_sha"] ?? "");
-    const epoch = Number(row["epoch"] ?? 1);
-    const st = String(row["status"] ?? "");
+    const id = String(row.id ?? "");
+    const br = String(row.branch ?? "");
+    const baseSha = String(row.base_sha ?? "");
+    const headSha = String(row.head_sha ?? "");
+    const epoch = Number(row.epoch ?? 1);
+    const st = String(row.status ?? "");
     if (st === "merged") {
       const doneTid = extractTaskIdFromMergeItem(id, br);
       if (
@@ -534,8 +534,8 @@ export const recoverStaleMergeQueueItems = async (
     }
   }
   for (const tRow of taskRows) {
-    const tid = String(tRow["id"] ?? "");
-    const tst = String(tRow["status"] ?? "");
+    const tid = String(tRow.id ?? "");
+    const tst = String(tRow.status ?? "");
     if (tst === "done") {
       continue;
     }
@@ -569,13 +569,13 @@ export const recoverStaleMergeQueueItems = async (
   }
   const liveRejectedBranches = new Set<string>();
   for (const row of itemRows) {
-    if (String(row["status"] ?? "") === "rejected") {
-      liveRejectedBranches.add(String(row["branch"] ?? ""));
+    if (String(row.status ?? "") === "rejected") {
+      liveRejectedBranches.add(String(row.branch ?? ""));
     }
   }
   let hasOrphanRejections = false;
   for (const rj of rejRows) {
-    if (!liveRejectedBranches.has(String(rj["branch"] ?? ""))) {
+    if (!liveRejectedBranches.has(String(rj.branch ?? ""))) {
       hasOrphanRejections = true;
     }
   }
@@ -624,12 +624,12 @@ export const recoverStaleMergeQueueItems = async (
   const dismissedIds = new Set<string>(itemsToDismiss);
   const activeMergeBranches = new Set<string>();
   for (const row of itemRows) {
-    const id = String(row["id"] ?? "");
+    const id = String(row.id ?? "");
     if (dismissedIds.has(id)) {
       continue;
     }
-    const effSt = updatedStatusById.get(id) ?? String(row["status"] ?? "");
-    const br = String(row["branch"] ?? "");
+    const effSt = updatedStatusById.get(id) ?? String(row.status ?? "");
+    const br = String(row.branch ?? "");
     if (br.length > 0 && isActiveMergeItemStatus(effSt)) {
       activeMergeBranches.add(br);
     }
@@ -639,9 +639,9 @@ export const recoverStaleMergeQueueItems = async (
     activeWorkerBranches.add(activeBr);
   }
   for (const tr of taskRows) {
-    const tst = String(tr["status"] ?? "");
+    const tst = String(tr.status ?? "");
     if (tst === "claimed" || tst === "merging") {
-      activeWorkerBranches.add(normalizeBranchSlug(String(tr["id"] ?? "")));
+      activeWorkerBranches.add(normalizeBranchSlug(String(tr.id ?? "")));
     }
   }
   const wtHygiene = lockHeld
@@ -910,9 +910,9 @@ export const reconcileMergedBranchesInDb = async (
       }
       const landedRows = [] as Record<string, unknown>[];
       for (const row of mRows) {
-        const st = String(row["status"] ?? "");
-        const id = String(row["id"] ?? "");
-        const br = String(row["branch"] ?? "");
+        const st = String(row.status ?? "");
+        const id = String(row.id ?? "");
+        const br = String(row.branch ?? "");
         if (exactSet.has(br)) {
           landedRows.push(row);
         }
@@ -922,10 +922,10 @@ export const reconcileMergedBranchesInDb = async (
         const sl = normalizeBranchSlug(br);
         if (exactSet.has(br) || (st === "rejected" && slugSet.has(sl))) {
           await enqueueMergeItem(h.session, {
-            baseSha: String(row["base_sha"] ?? ""),
+            baseSha: String(row.base_sha ?? ""),
             branch: br,
-            epoch: Number(row["epoch"] ?? 1),
-            headSha: String(row["head_sha"] ?? ""),
+            epoch: Number(row.epoch ?? 1),
+            headSha: String(row.head_sha ?? ""),
             id,
             status: "merged",
           });
@@ -947,8 +947,8 @@ export const reconcileMergedBranchesInDb = async (
         )
       );
       for (const tRow of tRows) {
-        const tid = String(tRow["id"] ?? "");
-        const tst = String(tRow["status"] ?? "");
+        const tid = String(tRow.id ?? "");
+        const tst = String(tRow.status ?? "");
         taskStatusById.set(tid, tst);
         if (tst === "done") {
           continue;
@@ -1024,10 +1024,10 @@ export const loadExistingMergeItemsByBranch = async (
     ]);
     exHandle.close();
     for (const mRow of allMergeRows) {
-      const mBr = String(mRow["branch"] ?? "");
-      const mId = String(mRow["id"] ?? "");
-      const mSt = String(mRow["status"] ?? "");
-      const mEp = Number(mRow["epoch"] ?? 1);
+      const mBr = String(mRow.branch ?? "");
+      const mId = String(mRow.id ?? "");
+      const mSt = String(mRow.status ?? "");
+      const mEp = Number(mRow.epoch ?? 1);
       if (mBr.length === 0 || mId.length === 0 || mSt === "merged") {
         continue;
       }
@@ -1256,8 +1256,8 @@ const findParentTasksClosedByReconcileOrAuto = (
 ): readonly string[] => {
   const originByTask = new Map<string, string[]>();
   for (const pRow of provRows) {
-    const pTid = String(pRow["tid"] ?? "");
-    const oref = String(pRow["oref"] ?? "");
+    const pTid = String(pRow.tid ?? "");
+    const oref = String(pRow.oref ?? "");
     if (pTid.length > 0 && oref.length > 0) {
       const origins = originByTask.get(pTid) ?? ([] as string[]);
       origins.push(oref);
@@ -1270,11 +1270,11 @@ const findParentTasksClosedByReconcileOrAuto = (
   }
   const maxFailedQaEpochByTask = new Map<string, number>();
   for (const qr of qaReviewRows) {
-    if (String(qr["verdict"] ?? "") !== "misaligned") {
+    if (String(qr.verdict ?? "") !== "misaligned") {
       continue;
     }
-    const qTid = String(qr["tid"] ?? "");
-    const qEp = Number(qr["ep"] ?? 0);
+    const qTid = String(qr.tid ?? "");
+    const qEp = Number(qr.ep ?? 0);
     if (qEp > (maxFailedQaEpochByTask.get(qTid) ?? 0)) {
       maxFailedQaEpochByTask.set(qTid, qEp);
     }
@@ -1284,10 +1284,10 @@ const findParentTasksClosedByReconcileOrAuto = (
   const autoSlugs = new Set<string>();
   const maxAutoEpochBySlug = new Map<string, number>();
   for (const row of itemRows) {
-    const id = String(row["id"] ?? "");
-    const br = String(row["branch"] ?? "");
-    const st = String(row["status"] ?? "");
-    const ep = Number(row["epoch"] ?? 1);
+    const id = String(row.id ?? "");
+    const br = String(row.branch ?? "");
+    const st = String(row.status ?? "");
+    const ep = Number(row.epoch ?? 1);
     if (st !== "merged" && !mergedBranches.has(br)) {
       continue;
     }
@@ -1322,8 +1322,8 @@ const findParentTasksClosedByReconcileOrAuto = (
   }
   const out = [] as string[];
   for (const tRow of taskRows) {
-    const tid = String(tRow["id"] ?? "");
-    const tst = String(tRow["status"] ?? "");
+    const tid = String(tRow.id ?? "");
+    const tst = String(tRow.status ?? "");
     if (tid.length === 0) {
       continue;
     }
@@ -1355,9 +1355,9 @@ const hasFailedQaAtOrAfterEpoch = (
 ): boolean => {
   for (const qr of qaReviewRows) {
     if (
-      String(qr["tid"] ?? "") === taskId &&
-      String(qr["verdict"] ?? "") === "misaligned" &&
-      Number(qr["ep"] ?? 0) >= epoch
+      String(qr.tid ?? "") === taskId &&
+      String(qr.verdict ?? "") === "misaligned" &&
+      Number(qr.ep ?? 0) >= epoch
     ) {
       return true;
     }

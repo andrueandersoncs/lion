@@ -113,7 +113,7 @@ const NON_ALNUM_RE: RegExp = /[^a-zA-Z0-9]+/g;
 const fnv1aHash32 = (text: string): number => {
   let h = 2_166_136_261;
   for (let i = 0; i < text.length; i += 1) {
-    h = h ^ text.charCodeAt(i);
+    h ^= text.charCodeAt(i);
     h = Math.imul(h, 16_777_619);
   }
   return h >>> 0;

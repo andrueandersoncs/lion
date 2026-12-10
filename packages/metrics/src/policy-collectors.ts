@@ -1164,7 +1164,7 @@ const skipJsonWs = (cursor: JsonScanCursor): void => {
     cursor.i < cursor.text.length &&
     WHITESPACE_RE.test(cursor.text[cursor.i] ?? "")
   ) {
-    cursor.i = cursor.i + 1;
+    cursor.i += 1;
   }
 };
 
@@ -1173,12 +1173,12 @@ const readJsonString = (cursor: JsonScanCursor): string | undefined => {
     return undefined;
   }
   const start = cursor.i;
-  cursor.i = cursor.i + 1;
+  cursor.i += 1;
   while (cursor.i < cursor.text.length) {
     const ch = cursor.text[cursor.i];
-    cursor.i = cursor.i + 1;
+    cursor.i += 1;
     if (ch === "\\") {
-      cursor.i = cursor.i + 1;
+      cursor.i += 1;
       continue;
     }
     if (ch === '"') {
@@ -1196,17 +1196,17 @@ const scanJsonObject = (
   cursor: JsonScanCursor,
   duplicates: Set<string>
 ): void => {
-  cursor.i = cursor.i + 1;
+  cursor.i += 1;
   const seen = new Set<string>();
   while (cursor.i < cursor.text.length) {
     skipJsonWs(cursor);
     if (cursor.text[cursor.i] === "}") {
-      cursor.i = cursor.i + 1;
+      cursor.i += 1;
       return;
     }
     const key = readJsonString(cursor);
     if (key === undefined) {
-      cursor.i = cursor.i + 1;
+      cursor.i += 1;
       return;
     }
     if (seen.has(key)) {
@@ -1216,12 +1216,12 @@ const scanJsonObject = (
     }
     skipJsonWs(cursor);
     if (cursor.text[cursor.i] === ":") {
-      cursor.i = cursor.i + 1;
+      cursor.i += 1;
     }
     scanJsonValue(cursor, duplicates);
     skipJsonWs(cursor);
     if (cursor.text[cursor.i] === ",") {
-      cursor.i = cursor.i + 1;
+      cursor.i += 1;
     }
   }
 };
@@ -1230,17 +1230,17 @@ const scanJsonArray = (
   cursor: JsonScanCursor,
   duplicates: Set<string>
 ): void => {
-  cursor.i = cursor.i + 1;
+  cursor.i += 1;
   while (cursor.i < cursor.text.length) {
     skipJsonWs(cursor);
     if (cursor.text[cursor.i] === "]") {
-      cursor.i = cursor.i + 1;
+      cursor.i += 1;
       return;
     }
     scanJsonValue(cursor, duplicates);
     skipJsonWs(cursor);
     if (cursor.text[cursor.i] === ",") {
-      cursor.i = cursor.i + 1;
+      cursor.i += 1;
     }
   }
 };
@@ -1273,7 +1273,7 @@ const scanJsonValue = (
     ) {
       return;
     }
-    cursor.i = cursor.i + 1;
+    cursor.i += 1;
   }
 };
 

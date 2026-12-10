@@ -75,7 +75,7 @@ export const computeNumericStats = (
   const std = Math.sqrt(sqDiff / sorted.length);
   return {
     avg: roundMetric(mean),
-    max: sorted[sorted.length - 1] ?? 0,
+    max: sorted.at(-1) ?? 0,
     min: sorted[0] ?? 0,
     q25: sortedQuantile(sorted, 0.25),
     q50: sortedQuantile(sorted, 0.5),
@@ -159,7 +159,7 @@ export const profileSingleColumn = (
   }
   const allText = [...texts, ...nums.map((x) => String(x))].sort();
   const minVal = allText.length > 0 ? allText[0] : null;
-  const maxVal = allText.length > 0 ? allText[allText.length - 1] : null;
+  const maxVal = allText.length > 0 ? allText.at(-1) : null;
   return {
     avg: null,
     column_name: columnName,

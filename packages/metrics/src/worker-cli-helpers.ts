@@ -58,7 +58,7 @@ export const appendWorkerLogLine = (logPath: string, line: string): void => {
     mkdirSync(dirname(logPath), { recursive: true });
     const ts = new Date().toISOString().slice(11, 19);
     appendFileSync(logPath, `[${ts}] ${clean.slice(0, 280)}\n`, "utf8");
-  } catch (logErr) {
+  } catch (_logErr) {
     undefined;
   }
 };
@@ -193,23 +193,23 @@ export const findPriorWipContext = (
               string,
               unknown
             >;
-            if (Array.isArray(raw["changedFiles"])) {
-              priorFiles = (raw["changedFiles"] as unknown[]).map(
-                (x: unknown) => String(x)
+            if (Array.isArray(raw.changedFiles)) {
+              priorFiles = (raw.changedFiles as unknown[]).map((x: unknown) =>
+                String(x)
               );
             }
-            if (Array.isArray(raw["missingDeliverables"])) {
-              priorMissing = (raw["missingDeliverables"] as unknown[]).map(
+            if (Array.isArray(raw.missingDeliverables)) {
+              priorMissing = (raw.missingDeliverables as unknown[]).map(
                 (x: unknown) => String(x)
               );
             }
             if (
-              typeof raw["error"] === "string" &&
-              (raw["error"] as string).length > 0
+              typeof raw.error === "string" &&
+              (raw.error as string).length > 0
             ) {
-              priorError = (raw["error"] as string).slice(0, 260);
+              priorError = (raw.error as string).slice(0, 260);
             }
-          } catch (readErr) {
+          } catch (_readErr) {
             undefined;
           }
         }
@@ -519,7 +519,7 @@ export const runWorktreeFastPrep = async (
 };
 
 /** Spawns one isolated OS child process (1 process = 1 worktree = 1 event loop) for a worker slot, streaming stderr live and parsing its JSON outcomes. */
-export const spawnIsolatedWorkerSlotChild = async (
+export const spawnIsolatedWorkerSlotChild = (
   slotAgentId: string,
   cfg: {
     readonly customCmd?: string | undefined;
@@ -873,7 +873,7 @@ export const persistWorkerRunReport = (
   try {
     mkdirSync(reportDir, { recursive: true });
     writeFileSync(reportPath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
-  } catch (reportErr) {
+  } catch (_reportErr) {
     undefined;
   }
   return reportPath;

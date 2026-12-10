@@ -169,7 +169,7 @@ export const hydrateResearchLeadMetadata = async (
           .map((m: RegExpMatchArray) => collapseSpaces(m[1] ?? ""));
         authors = auths.filter((a: string) => a.length > 0).join(", ");
       }
-    } catch (arxivErr) {
+    } catch (_arxivErr) {
       undefined;
     }
   } else if (githubRepo.length > 0) {
@@ -185,28 +185,26 @@ export const hydrateResearchLeadMetadata = async (
       });
       if (ghResp.ok) {
         const ghJson = (await ghResp.json()) as Record<string, unknown>;
-        const fullName = String(ghJson["full_name"] ?? githubRepo);
-        const desc = collapseSpaces(String(ghJson["description"] ?? ""));
-        const defBr = String(ghJson["default_branch"] ?? "main");
+        const fullName = String(ghJson.full_name ?? githubRepo);
+        const desc = collapseSpaces(String(ghJson.description ?? ""));
+        const defBr = String(ghJson.default_branch ?? "main");
         if (defBr.length > 0) {
           defaultBranch = defBr;
         }
-        const ownerObj = (ghJson["owner"] ?? {}) as Record<string, unknown>;
-        const ownerLogin = String(ownerObj["login"] ?? "");
+        const ownerObj = (ghJson.owner ?? {}) as Record<string, unknown>;
+        const ownerLogin = String(ownerObj.login ?? "");
         if (ownerLogin.length > 0) {
           authors = ownerLogin;
         }
-        const langStr = String(ghJson["language"] ?? "");
-        const rawTopics = Array.isArray(ghJson["topics"])
-          ? (ghJson["topics"] as unknown[]).map((tp: unknown) => String(tp))
+        const langStr = String(ghJson.language ?? "");
+        const rawTopics = Array.isArray(ghJson.topics)
+          ? (ghJson.topics as unknown[]).map((tp: unknown) => String(tp))
           : [];
         const catList =
           langStr.length > 0 ? rawTopics.concat([langStr]) : rawTopics;
         categories = catList.join(", ");
         abstract = desc;
-        const rawPushed = String(
-          ghJson["pushed_at"] ?? ghJson["created_at"] ?? ""
-        );
+        const rawPushed = String(ghJson.pushed_at ?? ghJson.created_at ?? "");
         if (rawPushed.length >= 10) {
           publishedCompact = rawPushed.slice(0, 10).replaceAll("-", "");
         }
@@ -220,7 +218,7 @@ export const hydrateResearchLeadMetadata = async (
           title = ghTitle;
         }
       }
-    } catch (ghErr) {
+    } catch (_ghErr) {
       undefined;
     }
     if (title.length === 0 || title === cleanUrl || title === githubRepo) {
@@ -242,7 +240,7 @@ export const hydrateResearchLeadMetadata = async (
             title = parsedTitle;
           }
         }
-      } catch (ghHtmlErr) {
+      } catch (_ghHtmlErr) {
         undefined;
       }
     }
@@ -268,7 +266,7 @@ export const hydrateResearchLeadMetadata = async (
           title = parsedTitle;
         }
       }
-    } catch (htmlErr) {
+    } catch (_htmlErr) {
       undefined;
     }
   }
@@ -395,12 +393,12 @@ export const updateInboxLeadStatus = (
     let matched = false;
     const nextItems = items.map((it: Record<string, unknown>) => {
       const same =
-        String(it["id"] ?? "") === leadId || String(it["url"] ?? "") === url;
+        String(it.id ?? "") === leadId || String(it.url ?? "") === url;
       if (!same) {
         return it;
       }
       matched = true;
-      const prevRetries = Number(it["retryCount"] ?? 0);
+      const prevRetries = Number(it.retryCount ?? 0);
       const safePrev =
         Number.isFinite(prevRetries) && prevRetries > 0
           ? Math.floor(prevRetries)
@@ -430,7 +428,7 @@ export const updateInboxLeadStatus = (
     if (matched) {
       writeRuntimeResearchInboxRecords(repoRoot, nextItems);
     }
-  } catch (inboxErr) {
+  } catch (_inboxErr) {
     undefined;
   }
   return;
@@ -472,8 +470,8 @@ export const releaseOrphanResearchBranchWorktree = (
             string,
             unknown
           >;
-          const recPid = Number(recObj["pid"] ?? 0);
-          const recPhase = String(recObj["phase"] ?? "");
+          const recPid = Number(recObj.pid ?? 0);
+          const recPhase = String(recObj.phase ?? "");
           if (
             Number.isInteger(recPid) &&
             recPid > 0 &&
@@ -618,11 +616,11 @@ export const sortEligibleInboxLeads = (
   }[];
   let idx = 0;
   for (const it of items) {
-    const st = String(it["status"] ?? "");
-    const hasBranch = String(it["branchName"] ?? "").length > 0;
-    const hasRun = String(it["runId"] ?? "").length > 0;
+    const st = String(it.status ?? "");
+    const hasBranch = String(it.branchName ?? "").length > 0;
+    const hasRun = String(it.runId ?? "").length > 0;
     if (isInboxLeadPendingResearch(st, hasBranch, hasRun)) {
-      const lastRaw = String(it["lastAttemptAt"] ?? "");
+      const lastRaw = String(it.lastAttemptAt ?? "");
       const parsedMs = lastRaw.length > 0 ? Date.parse(lastRaw) : 0;
       const normSt = st.trim().toLowerCase();
       const attemptMs =
@@ -654,15 +652,15 @@ export const pickNextEligibleInboxLead = (
 ): Record<string, unknown> | undefined => {
   const sorted = sortEligibleInboxLeads(items);
   for (const it of sorted) {
-    const st = String(it["status"] ?? "")
+    const st = String(it.status ?? "")
       .trim()
       .toLowerCase();
     if (st !== "retrying") {
       return it;
     }
-    const lastRaw = String(it["lastAttemptAt"] ?? "");
+    const lastRaw = String(it.lastAttemptAt ?? "");
     const parsedMs = lastRaw.length > 0 ? Date.parse(lastRaw) : 0;
-    const retries = Number(it["retryCount"] ?? 0);
+    const retries = Number(it.retryCount ?? 0);
     const cooldownMs =
       Number.isFinite(parsedMs) &&
       parsedMs > 0 &&
@@ -783,8 +781,7 @@ export const readSeedResearchInboxRecords = (
     let idx = 0;
     for (const raw of rawItems) {
       idx += 1;
-      const rawId =
-        typeof raw["id"] === "string" ? (raw["id"] as string).trim() : "";
+      const rawId = typeof raw.id === "string" ? (raw.id as string).trim() : "";
       if (rawId.length > 0) {
         out.push(raw);
       } else {
@@ -838,7 +835,7 @@ export const mergeResearchInboxRecords = (
   const removedSet = new Set<string>(removedIds);
   const runtimeById = new Map<string, Record<string, unknown>>();
   for (const rt of runtimeItems) {
-    const rtId = String(rt["id"] ?? "").trim();
+    const rtId = String(rt.id ?? "").trim();
     if (rtId.length > 0) {
       runtimeById.set(rtId, rt);
     }
@@ -846,7 +843,7 @@ export const mergeResearchInboxRecords = (
   const emittedIds = new Set<string>();
   const out = [] as Record<string, unknown>[];
   for (const seed of seedItems) {
-    const seedId = String(seed["id"] ?? "").trim();
+    const seedId = String(seed.id ?? "").trim();
     const src = resolveResearchInboxItemSource(
       true,
       runtimeById.has(seedId),
@@ -866,7 +863,7 @@ export const mergeResearchInboxRecords = (
     }
   }
   for (const rt of runtimeItems) {
-    const rtId = String(rt["id"] ?? "").trim();
+    const rtId = String(rt.id ?? "").trim();
     if (
       !emittedIds.has(rtId) &&
       resolveResearchInboxItemSource(false, true, removedSet.has(rtId)) ===
@@ -903,14 +900,14 @@ export const writeRuntimeResearchInboxRecords = (
   const prevRt = readRuntimeResearchInboxState(repoRoot);
   const seedIds = new Set<string>();
   for (const seed of seedItems) {
-    const sid = String(seed["id"] ?? "").trim();
+    const sid = String(seed.id ?? "").trim();
     if (sid.length > 0) {
       seedIds.add(sid);
     }
   }
   const keptIds = new Set<string>();
   for (const it of items) {
-    const kid = String(it["id"] ?? "").trim();
+    const kid = String(it.id ?? "").trim();
     if (kid.length > 0) {
       keptIds.add(kid);
     }

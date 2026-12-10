@@ -438,7 +438,7 @@ export const runOpsFormalVerificationAsync = async (
         } else {
           done(runOpsFormalVerification(repoRoot, force));
         }
-      } catch (parseErr) {
+      } catch (_parseErr) {
         done(runOpsFormalVerification(repoRoot, force));
       }
     });
@@ -517,7 +517,7 @@ export const buildOpsDashboardUi = (
         ["quote", bm.channel],
         ["quote", bm.kind],
         bm.resolved,
-        bm.proof !== undefined && bm.proof.holds && bm.proof.valid,
+        bm.proof?.holds && bm.proof.valid,
       ],
     ]);
   }
@@ -533,7 +533,7 @@ export const buildOpsDashboardUi = (
     ]);
   }
   const head = appProg.slice(0, -1);
-  const tail = appProg[appProg.length - 1];
+  const tail = appProg.at(-1);
   const fullProg = head.concat(factStmts).concat([tail]);
   const database = new LogicDatabase();
   const env = {
@@ -587,7 +587,7 @@ export const parseOpsQueryTab = (
       return s as OpsUiState["activeTab"];
     }
     return undefined;
-  } catch (qErr) {
+  } catch (_qErr) {
     return undefined;
   }
 };
@@ -620,7 +620,7 @@ export const parseOpsQueryToken = (rawUrl: string): string => {
       return "";
     }
     return rawTok.trim();
-  } catch (tErr) {
+  } catch (_tErr) {
     return "";
   }
 };
@@ -766,28 +766,28 @@ export const handleOpsTeamworkAction = async (
   drafts: OpsDraftState
 ): Promise<string> => {
   if (type === "approve-child" || type === "deny-child") {
-    const reqId = String(action["requestId"] ?? "").trim();
+    const reqId = String(action.requestId ?? "").trim();
     if (reqId.length === 0) {
       throw new Error(`Missing requestId for ${type}.`);
     }
     const dec = type === "deny-child" ? "deny" : "approve";
-    const note = String(action["note"] ?? "").trim();
+    const note = String(action.note ?? "").trim();
     await decideWorkChildApproval(session, reqId, dec, "human-ops", note);
     return `Child approval ${reqId} -> ${dec}`;
   }
   if (type === "approve-brief") {
-    const briefId = String(action["briefId"] ?? "").trim();
+    const briefId = String(action.briefId ?? "").trim();
     if (briefId.length === 0) {
       throw new Error("Missing briefId for approve-brief.");
     }
-    const dec = action["decision"] === "rejected" ? "rejected" : "approved";
+    const dec = action.decision === "rejected" ? "rejected" : "approved";
     await approveWorkBrief(session, briefId, "human-ops", dec);
     return `Brief ${briefId} ${dec}`;
   }
   const taskId = String(
-    action["taskId"] ?? drafts.boardDraftTaskId ?? "general"
+    action.taskId ?? drafts.boardDraftTaskId ?? "general"
   ).trim();
-  const body = String(action["body"] ?? drafts.boardDraftBody ?? "").trim();
+  const body = String(action.body ?? drafts.boardDraftBody ?? "").trim();
   if (body.length === 0) {
     throw new Error("Board post body cannot be empty.");
   }
@@ -1096,7 +1096,7 @@ export const buildOpsMergeQueueArgs = (
     mqArgs.push("--store", storePath);
   }
   if (type === "auto-resolve-branch") {
-    const br = String(action["branch"] ?? "").trim();
+    const br = String(action.branch ?? "").trim();
     if (!(br.startsWith("worker/") || br.startsWith("research/auto/"))) {
       throw new Error(
         "Only worker/* or research/auto/* branches may be auto-resolved from Mission Control."
@@ -1107,11 +1107,11 @@ export const buildOpsMergeQueueArgs = (
       mqArgs.push("--auto-push");
     }
   } else {
-    const isDry = action["dryRun"] === true;
+    const isDry = action.dryRun === true;
     if (isDry) {
       mqArgs.push("--dry-run");
     }
-    if (action["autoResolve"] === true) {
+    if (action.autoResolve === true) {
       mqArgs.push("--auto-resolve-conflicts");
     }
     if (autoPushMain && !isDry) {
@@ -1152,12 +1152,10 @@ export const evaluateOpsRequestAdmission = (
   readonly verdict: string;
 } => {
   const hostHeader =
-    typeof req.headers["host"] === "string"
-      ? (req.headers["host"] as string)
-      : "";
+    typeof req.headers.host === "string" ? (req.headers.host as string) : "";
   const origin =
-    typeof req.headers["origin"] === "string"
-      ? (req.headers["origin"] as string)
+    typeof req.headers.origin === "string"
+      ? (req.headers.origin as string)
       : undefined;
   const fetchSite =
     typeof req.headers["sec-fetch-site"] === "string"
@@ -1167,16 +1165,16 @@ export const evaluateOpsRequestAdmission = (
     origin !== undefined && isAllowedCorsOrigin(origin, corsOrigins);
   const corsHeaderOrigin = corsAllowed ? origin : undefined;
   const authHeader =
-    typeof req.headers["authorization"] === "string"
-      ? (req.headers["authorization"] as string).trim()
+    typeof req.headers.authorization === "string"
+      ? (req.headers.authorization as string).trim()
       : "";
   const bearerCandidate = authHeader.startsWith("Bearer ")
     ? authHeader.slice(7).trim()
     : "";
   const bearerOk = matchesOpsToken(bearerCandidate, authToken);
   const cookieHeader =
-    typeof req.headers["cookie"] === "string"
-      ? (req.headers["cookie"] as string)
+    typeof req.headers.cookie === "string"
+      ? (req.headers.cookie as string)
       : "";
   const cookieOk = matchesOpsToken(
     parseCookieValue(cookieHeader, "lion_ops_session"),
@@ -1271,13 +1269,13 @@ export const handleOpsMergeItemAction = async (
   action: Record<string, unknown>
 ): Promise<string> => {
   if (type === "requeue-merge-item") {
-    const br = String(action["branch"] ?? "").trim();
+    const br = String(action.branch ?? "").trim();
     if (br.length === 0) {
       throw new Error("Missing branch for requeue-merge-item.");
     }
     const baseSha = resolveGitSha(repoRoot, "HEAD");
     const headSha = resolveGitSha(repoRoot, br);
-    const idOpt = String(action["id"] ?? "").trim();
+    const idOpt = String(action.id ?? "").trim();
     const rq = await requeueMergeItem(session, {
       baseSha,
       branch: br,
@@ -1286,7 +1284,7 @@ export const handleOpsMergeItemAction = async (
     });
     return `Requeued ${br} at epoch ${rq.epoch}`;
   }
-  const target = String(action["branch"] ?? action["id"] ?? "").trim();
+  const target = String(action.branch ?? action.id ?? "").trim();
   if (target.length === 0) {
     throw new Error("Missing branch or id for dismiss-merge-item.");
   }
@@ -1539,7 +1537,7 @@ export const broadcastOpsSseClients = (
     const frame = framesByTab.get(clientTab) ?? "";
     try {
       client.write(frame);
-    } catch (writeErr) {
+    } catch (_writeErr) {
       sseClients.delete(client);
     }
   }
@@ -1610,7 +1608,7 @@ export const buildOpsResearchSpawnSpec = (
     };
   }
   if (type === "run-inbox-research") {
-    const lid = String(action["leadId"] ?? "");
+    const lid = String(action.leadId ?? "");
     const execArgs = [
       "run",
       "packages/metrics/research-runner.ts",

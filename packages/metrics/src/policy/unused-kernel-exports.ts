@@ -166,7 +166,7 @@ const parseVerifiedKernelSpec = (
   let parsed = undefined as RawSpecShape | undefined;
   try {
     parsed = JSON.parse(rawText) as RawSpecShape;
-  } catch (err) {
+  } catch (_err) {
     return undefined;
   }
   if (

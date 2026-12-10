@@ -257,7 +257,7 @@ const readGitBranchFromDir = (gitDir: string): string => {
       return raw.slice(5);
     }
     return raw.length > 8 ? raw.slice(0, 8) : "detached";
-  } catch (err) {
+  } catch (_err) {
     return "detached";
   }
 };
@@ -298,7 +298,7 @@ const findGitMetadataFast = (
             repoRoot: cur,
           };
         }
-      } catch (err) {
+      } catch (_err) {
         return undefined;
       }
     }
@@ -635,7 +635,7 @@ export const checkAndAcquireCoordLock = (
     } catch (txErr) {
       try {
         db.exec("ROLLBACK");
-      } catch (rbErr) {}
+      } catch (_rbErr) {}
       throw txErr;
     }
   } finally {

@@ -285,8 +285,7 @@ export const applyOpsManagedExitCircuitBreaker = (
   const tailLines = rec.logLines.filter(
     (l) => !(l.startsWith("[started]") || l.startsWith("[exited"))
   );
-  const lastLine =
-    tailLines[tailLines.length - 1] ?? `${kind} exited code ${code}`;
+  const lastLine = tailLines.at(-1) ?? `${kind} exited code ${code}`;
   if (kind === "worker") {
     const prevFails = autonomy.autoDrainFastFailures ?? 0;
     const nextFails = nextAutoDrainFastFailureStreak(
@@ -445,8 +444,8 @@ export const runOpsQueueAndInboxActions = async (
     };
   }
   if (type === "expedite-task") {
-    const tid = String(action["taskId"] ?? "");
-    const reason = String(action["reason"] ?? "operator");
+    const tid = String(action.taskId ?? "");
+    const reason = String(action.reason ?? "operator");
     await withSharedQueueRetry(
       ctx.repoRoot,
       ctx.storePath,
@@ -456,7 +455,7 @@ export const runOpsQueueAndInboxActions = async (
     return { message: `Expedited task ${tid} (starvation-free priority lane)` };
   }
   if (type === "unexpedite-task") {
-    const tid = String(action["taskId"] ?? "");
+    const tid = String(action.taskId ?? "");
     await withSharedQueueRetry(
       ctx.repoRoot,
       ctx.storePath,
@@ -468,9 +467,9 @@ export const runOpsQueueAndInboxActions = async (
     };
   }
   if (type === "release-task") {
-    const tid = String(action["taskId"] ?? "");
-    const aid = String(action["agentId"] ?? "");
-    const ep = Number(action["epoch"] ?? 1);
+    const tid = String(action.taskId ?? "");
+    const aid = String(action.agentId ?? "");
+    const ep = Number(action.epoch ?? 1);
     await withSharedQueueRetry(
       ctx.repoRoot,
       ctx.storePath,
@@ -495,13 +494,11 @@ export const runOpsQueueAndInboxActions = async (
   }
   if (type === "promote-candidate" || type === "promote-run") {
     const candId =
-      typeof action["candidateId"] === "string"
-        ? (action["candidateId"] as string)
+      typeof action.candidateId === "string"
+        ? (action.candidateId as string)
         : undefined;
     const runId =
-      typeof action["runId"] === "string"
-        ? (action["runId"] as string)
-        : undefined;
+      typeof action.runId === "string" ? (action.runId as string) : undefined;
     const rep = await promoteRoadmapCandidatesToQueue({
       candidateIds: candId === undefined ? [] : [candId],
       dryRun: false,
@@ -514,7 +511,7 @@ export const runOpsQueueAndInboxActions = async (
     };
   }
   if (type === "remove-inbox-lead") {
-    const lid = String(action["leadId"] ?? "");
+    const lid = String(action.leadId ?? "");
     const kept = readResearchInbox(ctx.repoRoot).filter(
       (it: OpsSnapshot["inboxItems"][number]) => it.id !== lid
     );
@@ -522,15 +519,15 @@ export const runOpsQueueAndInboxActions = async (
     return { message: `Removed inbox lead ${lid}` };
   }
   if (type === "queue-scout-lead") {
-    const rawUrl = String(action["url"] ?? "").trim();
+    const rawUrl = String(action.url ?? "").trim();
     if (!validateInboxUrl(rawUrl)) {
       throw new Error(
         "Scout lead URL must be a valid http:// or https:// URL."
       );
     }
-    const title = String(action["title"] ?? rawUrl);
-    const dom = String(action["domain"] ?? "pl_compilers");
-    const lvl = String(action["level"] ?? "system");
+    const title = String(action.title ?? rawUrl);
+    const dom = String(action.domain ?? "pl_compilers");
+    const lvl = String(action.level ?? "system");
     const existing = readResearchInbox(ctx.repoRoot);
     const nextId = `inbox-${Date.now()}`;
     const nextItems = existing.concat([
@@ -797,10 +794,10 @@ export const handleOpsHttpApiRoute = async (
       readonly value?: unknown;
     };
     const act = parsed.action ?? {};
-    const actType = String(act["type"] ?? "");
+    const actType = String(act.type ?? "");
     try {
       const msg = await ctx.handleAction(act, parsed.value);
-      if (actType === "update-draft" && act["debounce"] === true) {
+      if (actType === "update-draft" && act.debounce === true) {
         sendJson(
           res,
           200,
@@ -870,7 +867,7 @@ export const runOpsBranchAction = async (
   action: Record<string, unknown>
 ): Promise<string | undefined> => {
   if (type === "prune-branch") {
-    const br = String(action["branch"] ?? "").trim();
+    const br = String(action.branch ?? "").trim();
     if (!br.startsWith("worker/")) {
       throw new Error(
         "Only worker/* branches may be pruned from Mission Control."
@@ -884,7 +881,7 @@ export const runOpsBranchAction = async (
     return `Pruned orphaned branch ${br}`;
   }
   if (type === "queue-branch") {
-    const br = String(action["branch"] ?? "").trim();
+    const br = String(action.branch ?? "").trim();
     if (!br.startsWith("worker/")) {
       throw new Error(
         "Only worker/* branches may be queued for merge from Mission Control."
@@ -912,7 +909,7 @@ export const runOpsBranchAction = async (
     return `Queued ${br} into speculative merge queue`;
   }
   if (type === "enqueue-research-merge") {
-    const br = String(action["branchName"] ?? "").trim();
+    const br = String(action.branchName ?? "").trim();
     if (!assertBranchIsolatedSafety(br, true)) {
       throw new Error(`Refused non-research branch for merge enqueue: ${br}`);
     }
@@ -935,7 +932,7 @@ export const runOpsBranchAction = async (
     return `Enqueued verified research branch ${br} into speculative merge queue for automatic landing`;
   }
   if (type === "discard-research-branch") {
-    const br = String(action["branchName"] ?? "").trim();
+    const br = String(action.branchName ?? "").trim();
     if (!assertBranchIsolatedSafety(br, false)) {
       throw new Error(`Refused to discard non-research branch: ${br}`);
     }
@@ -966,17 +963,17 @@ export const runOpsBranchAction = async (
         ]);
         const mergedSet = new Set<string>();
         for (const r of rows) {
-          if (String(r["status"] ?? "") === "merged") {
-            mergedSet.add(String(r["branch"] ?? ""));
+          if (String(r.status ?? "") === "merged") {
+            mergedSet.add(String(r.branch ?? ""));
           }
         }
         const retracts = [] as unknown[];
         for (const r of rows) {
-          const st = String(r["status"] ?? "");
+          const st = String(r.status ?? "");
           if (st !== "rejected") {
             continue;
           }
-          const br = String(r["branch"] ?? "");
+          const br = String(r.branch ?? "");
           const isManaged =
             br.startsWith("worker/") || br.startsWith("research/auto/");
           const bExists =
@@ -1008,11 +1005,11 @@ export const runOpsBranchAction = async (
               "retract",
               [
                 "work/merge_item",
-                ["quote", String(r["id"] ?? "")],
+                ["quote", String(r.id ?? "")],
                 ["quote", br],
-                ["quote", String(r["base_sha"] ?? "")],
-                ["quote", String(r["head_sha"] ?? "")],
-                Number(r["epoch"] ?? 1),
+                ["quote", String(r.base_sha ?? "")],
+                ["quote", String(r.head_sha ?? "")],
+                Number(r.epoch ?? 1),
                 ["quote", st],
               ],
             ]);
@@ -1112,9 +1109,7 @@ export const autoIntegratePendingResearchBranches = async (
     const tipSubjRes = gitExec(repoRoot, ["log", "-1", "--format=%s", br]);
     const tipSubj = tipSubjRes.ok ? tipSubjRes.stdout.trim() : "";
     const verified12 =
-      (runRec !== undefined &&
-        runRec.ok &&
-        runRec.passedCount >= runRec.totalCount) ||
+      (runRec?.ok && runRec.passedCount >= runRec.totalCount) ||
       (runRec === undefined &&
         (tipSubj.includes("(12/12 gates)") || tipSubj.includes("(100/100)")));
     if (!verified12) {
@@ -1125,7 +1120,7 @@ export const autoIntegratePendingResearchBranches = async (
     try {
       headSha = resolveGitSha(repoRoot, br);
       baseSha = resolveGitSha(repoRoot, "main");
-    } catch (shaErr) {
+    } catch (_shaErr) {
       continue;
     }
     const alreadyTracked = snap.mergeItems.some(
@@ -1165,7 +1160,7 @@ export const autoIntegratePendingResearchBranches = async (
       );
       clearOpsBranchCache();
       changed = true;
-    } catch (enqErr) {
+    } catch (_enqErr) {
       undefined;
     }
   }
@@ -1187,14 +1182,14 @@ export const handleOpsAlignmentAction = async (
   | undefined
 > => {
   if (type === "flag-task") {
-    const taskId = String(action["taskId"] ?? "").trim();
+    const taskId = String(action.taskId ?? "").trim();
     if (taskId.length === 0) {
       throw new Error("Missing taskId for flag-task.");
     }
     const kind = String(
-      action["mismatchKind"] ?? drafts.qaMismatchKind ?? "wrong_intent"
+      action.mismatchKind ?? drafts.qaMismatchKind ?? "wrong_intent"
     );
-    const note = String(action["note"] ?? drafts.qaNote ?? "");
+    const note = String(action.note ?? drafts.qaNote ?? "");
     const res = await withSharedQueueRetry(
       repoRoot,
       storePath,
@@ -1214,12 +1209,10 @@ export const handleOpsAlignmentAction = async (
     };
   }
   if (type === "record-intent-signal") {
-    const aligned = action["aligned"] === true || action["aligned"] === "true";
-    const taskId = String(action["taskId"] ?? "").trim();
-    const kind = String(
-      action["kind"] ?? drafts.qaMismatchKind ?? "wrong_intent"
-    );
-    const note = String(action["note"] ?? drafts.signalNote ?? "");
+    const aligned = action.aligned === true || action.aligned === "true";
+    const taskId = String(action.taskId ?? "").trim();
+    const kind = String(action.kind ?? drafts.qaMismatchKind ?? "wrong_intent");
+    const note = String(action.note ?? drafts.signalNote ?? "");
     await withSharedQueueRetry(
       repoRoot,
       storePath,
@@ -1234,9 +1227,9 @@ export const handleOpsAlignmentAction = async (
     };
   }
   if (type === "add-user-principle") {
-    const title = String(action["title"] ?? drafts.principleTitle ?? "");
+    const title = String(action.title ?? drafts.principleTitle ?? "");
     const statement = String(
-      action["statement"] ?? drafts.principleStatement ?? ""
+      action.statement ?? drafts.principleStatement ?? ""
     );
     const res = await withSharedQueueRetry(
       repoRoot,
@@ -1250,11 +1243,11 @@ export const handleOpsAlignmentAction = async (
     };
   }
   if (type === "toggle-user-principle") {
-    const pid = String(action["principleId"] ?? "").trim();
+    const pid = String(action.principleId ?? "").trim();
     if (pid.length === 0) {
       throw new Error("Missing principleId for toggle-user-principle.");
     }
-    const active = action["active"] === true || action["active"] === "true";
+    const active = action.active === true || action.active === "true";
     await withSharedQueueRetry(
       repoRoot,
       storePath,
@@ -1266,7 +1259,7 @@ export const handleOpsAlignmentAction = async (
     };
   }
   if (type === "adopt-user-principle") {
-    const pid = String(action["principleId"] ?? "").trim();
+    const pid = String(action.principleId ?? "").trim();
     if (pid.length === 0) {
       throw new Error("Missing principleId for adopt-user-principle.");
     }
@@ -1281,7 +1274,7 @@ export const handleOpsAlignmentAction = async (
     };
   }
   if (type === "dismiss-user-principle") {
-    const pid = String(action["principleId"] ?? "").trim();
+    const pid = String(action.principleId ?? "").trim();
     if (pid.length === 0) {
       throw new Error("Missing principleId for dismiss-user-principle.");
     }
@@ -1294,7 +1287,7 @@ export const handleOpsAlignmentAction = async (
     return { message: `Dismissed proposed principle ${pid}.` };
   }
   if (type === "select-qa-item") {
-    const tid = String(action["taskId"] ?? "").trim();
+    const tid = String(action.taskId ?? "").trim();
     return {
       drafts: { ...drafts, selectedQaTaskId: tid },
       message:
@@ -1359,7 +1352,7 @@ export const applyOpsUiLocalAction = (
 } => {
   if (type === "set-tab") {
     const nextTab = String(
-      action["tab"] ?? value ?? "overview"
+      action.tab ?? value ?? "overview"
     ) as OpsUiState["activeTab"];
     const keptToasts = (uiState.toasts ?? []).filter((t) => t.tone === "error");
     const firstKept = keptToasts[0];
@@ -1381,7 +1374,7 @@ export const applyOpsUiLocalAction = (
     };
   }
   if (type === "update-draft") {
-    const field = String(action["field"] ?? "");
+    const field = String(action.field ?? "");
     if (isLockedOpsDraftField(field)) {
       return {
         handled: true,
@@ -1402,7 +1395,7 @@ export const applyOpsUiLocalAction = (
     };
   }
   if (type === "select-research-run") {
-    const nextRunId = String(action["runId"] ?? "").trim();
+    const nextRunId = String(action.runId ?? "").trim();
     return {
       handled: true,
       message:
@@ -1423,7 +1416,7 @@ export const applyOpsUiLocalAction = (
       uiState: {
         ...uiState,
         activeTab: "workers",
-        selectedRunId: String(action["runId"] ?? ""),
+        selectedRunId: String(action.runId ?? ""),
       },
     };
   }
@@ -1434,7 +1427,7 @@ export const applyOpsUiLocalAction = (
       uiState: {
         ...uiState,
         activeTab: "workers",
-        selectedLiveWorkerId: String(action["workerKey"] ?? ""),
+        selectedLiveWorkerId: String(action.workerKey ?? ""),
       },
     };
   }
@@ -1445,12 +1438,12 @@ export const applyOpsUiLocalAction = (
       uiState: {
         ...uiState,
         activeTab: "workers",
-        selectedProcessId: String(action["processId"] ?? ""),
+        selectedProcessId: String(action.processId ?? ""),
       },
     };
   }
   if (type === "clear-toast") {
-    const rawToastId = action["toastId"];
+    const rawToastId = action.toastId;
     const toastId = typeof rawToastId === "string" ? rawToastId : "";
     const nextToasts = dismissOpsToast(uiState.toasts ?? [], toastId);
     const headToast = nextToasts[0];
@@ -1503,11 +1496,11 @@ export const prepareOpsRetryRun = async (
   storePath: string | undefined,
   action: Readonly<Record<string, unknown>>
 ): Promise<{ readonly rid: string; readonly tid: string }> => {
-  const tid = String(action["taskId"] ?? "").trim();
+  const tid = String(action.taskId ?? "").trim();
   if (tid.length === 0) {
     throw new Error("Missing taskId for retry-run.");
   }
-  const ep = Number(action["epoch"] ?? 1);
+  const ep = Number(action.epoch ?? 1);
   const rid = `${tid}-e${ep}`;
   archiveWorkerRunReportFiles(repoRoot, tid, ep, storePath);
   try {
@@ -1519,7 +1512,7 @@ export const prepareOpsRetryRun = async (
         return await advanceWorkClock(h.session, Date.now());
       }
     );
-  } catch (clkErr) {
+  } catch (_clkErr) {
     undefined;
   }
   return { rid, tid };
@@ -1530,7 +1523,7 @@ export const stopManagedOpsProcess = (
   procs: readonly ManagedProcRecord[],
   action: Readonly<Record<string, unknown>>
 ): string => {
-  const pidTarget = String(action["processId"] ?? "");
+  const pidTarget = String(action.processId ?? "");
   const found = procs.find((p: ManagedProcRecord) => p.id === pidTarget);
   if (
     found !== undefined &&
@@ -1636,7 +1629,7 @@ export const shutdownOpsServerResources = async (
   for (const c of ctx.sseClients.keys()) {
     try {
       c.end();
-    } catch (endErr) {
+    } catch (_endErr) {
       undefined;
     }
   }
@@ -1644,14 +1637,14 @@ export const shutdownOpsServerResources = async (
   ctx.clearOsc7501();
   try {
     ctx.closeReplica();
-  } catch (repCloseErr) {
+  } catch (_repCloseErr) {
     undefined;
   }
   try {
     if (!ctx.preserveTokenOnClose && existsSync(ctx.tokenFilePath)) {
       unlinkSync(ctx.tokenFilePath);
     }
-  } catch (tokUnlinkErr) {
+  } catch (_tokUnlinkErr) {
     undefined;
   }
   ctx.server.closeAllConnections();

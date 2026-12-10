@@ -48,7 +48,7 @@ export class SqlObjectStore implements ObjectStore {
       await this.driver.execute(
         `ALTER TABLE ${this.tableName} ADD COLUMN modified_at INTEGER NOT NULL DEFAULT 0`
       );
-    } catch (err) {}
+    } catch (_err) {}
     this.initialized = true;
   }
 

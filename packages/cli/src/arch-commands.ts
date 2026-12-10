@@ -440,7 +440,7 @@ export const buildAnchorCommand = (): Command.Command<
     readonly root: string;
     readonly strictSecrets: boolean;
   },
-  {},
+  Record<never, never>,
   CliError.UserError,
   never
 > => {
@@ -505,7 +505,7 @@ export const buildFmtCommand = (): Command.Command<
     readonly files: readonly string[];
     readonly separateEvidence: boolean;
   },
-  {},
+  Record<never, never>,
   CliError.UserError,
   never
 > => {
@@ -565,7 +565,7 @@ export const buildArtifactCommand = (cfg: {
     readonly title: string;
     readonly viewerUrl: string;
   },
-  {},
+  Record<never, never>,
   CliError.UserError,
   never
 > => {

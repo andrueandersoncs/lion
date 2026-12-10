@@ -128,7 +128,7 @@ const isSlotStale = (
       return false;
     }
     return nowMs - statSync(slotPath).mtimeMs > Math.min(staleMs, 15_000);
-  } catch (err) {
+  } catch (_err) {
     return false;
   }
 };
@@ -188,7 +188,7 @@ export const countActiveLabeledComputeSlots = (
       if (meta.label === label) {
         live += 1;
       }
-    } catch (readErr) {
+    } catch (_readErr) {
       undefined;
     }
   }
@@ -235,7 +235,7 @@ export const acquireComputeSlot = async (
           },
           slotIndex: idx,
         };
-      } catch (err) {
+      } catch (_err) {
         if (isSlotStale(slotPath, staleMs, now)) {
           rmSync(slotPath, { force: true, recursive: true });
         }

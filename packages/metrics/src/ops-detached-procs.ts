@@ -157,31 +157,29 @@ export const restoreDetachedProcsState = (
       return [];
     }
     for (const item of parsed as readonly Record<string, unknown>[]) {
-      const pid = Number(item["pid"] ?? 0);
+      const pid = Number(item.pid ?? 0);
       if (!Number.isInteger(pid) || pid <= 0 || !isLocalPidAlive(pid)) {
         continue;
       }
-      const logPath = String(item["logPath"] ?? "");
-      const command = String(item["command"] ?? "");
+      const logPath = String(item.logPath ?? "");
+      const command = String(item.command ?? "");
       const tail = readDetachedLogTailLines(logPath, 80);
       out.push({
         child: null,
         command,
         detached: true,
         exitCode: null,
-        id: String(item["id"] ?? `adopted-${pid}`),
-        kind: String(
-          item["kind"] ?? "worker"
-        ) as DetachedProcRecordLike["kind"],
+        id: String(item.id ?? `adopted-${pid}`),
+        kind: String(item.kind ?? "worker") as DetachedProcRecordLike["kind"],
         logLines: tail.length > 0 ? tail : [`[adopted pid=${pid}] ${command}`],
         logPath: logPath.length > 0 ? logPath : undefined,
         pid,
         requestedSlots:
-          typeof item["requestedSlots"] === "number"
-            ? Number(item["requestedSlots"])
+          typeof item.requestedSlots === "number"
+            ? Number(item.requestedSlots)
             : undefined,
-        startedAt: String(item["startedAt"] ?? new Date().toISOString()),
-        startedAtMs: Number(item["startedAtMs"] ?? Date.now()),
+        startedAt: String(item.startedAt ?? new Date().toISOString()),
+        startedAtMs: Number(item.startedAtMs ?? Date.now()),
         status: "running",
       });
     }
@@ -202,8 +200,8 @@ export const reconcileDetachedProcsTick = (
     if (p.logPath !== undefined && p.logPath.length > 0) {
       const tail = readDetachedLogTailLines(p.logPath, 80);
       if (tail.length > 0) {
-        const prevLast = p.logLines[p.logLines.length - 1] ?? "";
-        const nextLast = tail[tail.length - 1] ?? "";
+        const prevLast = p.logLines.at(-1) ?? "";
+        const nextLast = tail.at(-1) ?? "";
         if (tail.length !== p.logLines.length || prevLast !== nextLast) {
           p.logLines = tail;
           changed = true;

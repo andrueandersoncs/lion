@@ -337,7 +337,7 @@ export const runLionAgentWorktreeTask = async (
         role: "worker",
         status: "active",
       });
-    } catch (presErr) {
+    } catch (_presErr) {
       undefined;
     }
   }
@@ -362,7 +362,7 @@ export const runLionAgentWorktreeTask = async (
   ) {
     try {
       host.commitMemory(["begin", ...options.seedMemoryForms]);
-    } catch (seedErr) {
+    } catch (_seedErr) {
       undefined;
     }
   }

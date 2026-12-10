@@ -378,7 +378,7 @@ export const collectProbeBrittlePatterns = (
     let parsed = undefined as unknown;
     try {
       parsed = JSON.parse(readFileSync(join(probesDir, file), "utf8"));
-    } catch (err) {
+    } catch (_err) {
       continue;
     }
     if (!Array.isArray(parsed)) {

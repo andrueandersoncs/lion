@@ -84,7 +84,7 @@ export const collectWorkspacePackageDeps = (
       manifest = JSON.parse(
         readFileSync(pkgJsonPath, "utf8")
       ) as PkgManifestShape;
-    } catch (err) {
+    } catch (_err) {
       continue;
     }
     if (!manifest || typeof manifest.name !== "string") {
@@ -144,7 +144,7 @@ export const auditTurboTestDeps = (
     const requiredDeps = [] as string[];
     for (const dep of pkgInfo.internalDeps) {
       const depInfo = pkgMap.get(dep);
-      if (depInfo && depInfo.hasDistExports) {
+      if (depInfo?.hasDistExports) {
         requiredDeps.push(dep);
       }
     }
@@ -168,10 +168,10 @@ export const collectTurboTestDepsAtoms = (
   let parsed = undefined as TurboConfigShape | undefined;
   try {
     parsed = JSON.parse(readFileSync(turboPath, "utf8")) as TurboConfigShape;
-  } catch (err) {
+  } catch (_err) {
     return [];
   }
-  if (!(parsed && parsed.tasks)) {
+  if (!parsed?.tasks) {
     return [];
   }
   const pkgMap = collectWorkspacePackageDeps(repoRoot);

@@ -7,7 +7,7 @@
  *    rejected with an actionable IIFE diagnostic.
  * 3. Dynamic `global/*`, unknown hyphenated non-JS heads, `ts/*` aliases, and
  *    unquoted constant array literals fail fast before TypeScript emission.
- * 4. `formatSpecFormsReference` and `scaffoldCompiledModule` stay in sync with
+ * 4. `formatSpecFormsReference` and `scaffoldVerifiedKernel` stay in sync with
  *    canonical Stage-0 operator tables.
  */
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -17,7 +17,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
   formatSpecFormsReference,
-  scaffoldCompiledModule,
+  scaffoldVerifiedKernel,
 } from "../../extract.ts";
 import { validateSpecExpressions } from "../extract-ts.ts";
 import {
@@ -454,7 +454,7 @@ describe("statement-position begin unification & whole-class spec grammar guards
   );
 
   it.prop(
-    "formatSpecFormsReference filters live operators and scaffoldCompiledModule writes valid specs without overwriting",
+    "formatSpecFormsReference filters live operators and scaffoldVerifiedKernel writes valid specs without overwriting",
     {
       ns: Schema.Literals(["array/", "string/", "number/", "object/", "map/"]),
       slugName: identArb,
@@ -469,18 +469,18 @@ describe("statement-position begin unification & whole-class spec grammar guards
         expect(refText).toContain(op);
       }
 
-      const dir = mkdtempSync(join(tmpdir(), "lion-scaffold-mod-"));
+      const dir = mkdtempSync(join(tmpdir(), "lion-scaffold-kernel-"));
       try {
-        const first = scaffoldCompiledModule(dir, `cli/${slugName}`);
+        const first = scaffoldVerifiedKernel(dir, `cli/${slugName}-kernel`);
         expect(first.ok).toBe(true);
-        expect(first.specPath).toBe(`specs/cli/${slugName}.lion.json`);
+        expect(first.specPath).toBe(`specs/cli/${slugName}-kernel.lion.json`);
         const written = JSON.parse(
           readFileSync(join(dir, first.specPath as string), "utf8")
         ) as LionModuleSpec;
-        expect(written.tier).toBe("compiled-module");
+        expect(written.tier).toBe("verified-kernel");
         expect(validateSpecExpressions(written)).toEqual([]);
 
-        const second = scaffoldCompiledModule(dir, `cli/${slugName}`);
+        const second = scaffoldVerifiedKernel(dir, `cli/${slugName}-kernel`);
         expect(second.ok).toBe(false);
         expect(second.message).toContain("refusing to overwrite");
       } finally {

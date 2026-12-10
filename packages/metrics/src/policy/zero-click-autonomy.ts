@@ -152,8 +152,8 @@ const scanAppUiButtonActions = (node: unknown, out: string[]): void => {
       node[1] !== null
     ) {
       const props = node[1] as Record<string, unknown>;
-      const act = props["action"] as Record<string, unknown> | undefined;
-      const rawType = act === undefined ? undefined : act["type"];
+      const act = props.action as Record<string, unknown> | undefined;
+      const rawType = act === undefined ? undefined : act.type;
       if (
         Array.isArray(rawType) &&
         rawType[0] === "quote" &&
@@ -185,7 +185,7 @@ const scanAppDeadConfigControls = (node: unknown, out: string[]): void => {
       node[1] !== null
     ) {
       const props = node[1] as Record<string, unknown>;
-      const rawId = props["id"];
+      const rawId = props.id;
       if (
         Array.isArray(rawId) &&
         rawId[0] === "quote" &&
@@ -198,7 +198,7 @@ const scanAppDeadConfigControls = (node: unknown, out: string[]): void => {
       }
       if (
         node[0] === "ui/select" &&
-        JSON.stringify(props["options"] ?? null).includes('"agy"')
+        JSON.stringify(props.options ?? null).includes('"agy"')
       ) {
         out.push("legacy-agy-runner-option");
       }

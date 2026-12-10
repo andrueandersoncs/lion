@@ -110,8 +110,7 @@ const rademacherSign = (seed: number, index: number): number => {
 /** Computes exact Euclidean L2 norm of a vector. */
 export const vectorNorm = (vec: readonly number[]): number => {
   let acc = 0;
-  for (let i = 0; i < vec.length; i += 1) {
-    const v = vec[i] ?? 0;
+  for (const v of vec) {
     acc += v * v;
   }
   return Math.sqrt(acc);
@@ -337,8 +336,7 @@ const assignNearestCentroids = (
   centroids: readonly (readonly number[])[]
 ): number[] => {
   const assignments = [] as number[];
-  for (let i = 0; i < vectors.length; i += 1) {
-    const v = vectors[i] ?? [];
+  for (const v of vectors) {
     let bestC = 0;
     let bestD = Number.POSITIVE_INFINITY;
     for (let c = 0; c < centroids.length; c += 1) {

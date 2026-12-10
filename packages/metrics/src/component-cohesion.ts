@@ -228,7 +228,7 @@ export const detectSurfaceViolations = (
     const tgtComp = componentOfFile(tgtFile);
     const exposedSet = exposedByComp.get(tgtComp);
     const hasExposes = exposedSet !== undefined && exposedSet.size > 0;
-    const isExposed = exposedSet !== undefined && exposedSet.has(tgtFile);
+    const isExposed = exposedSet?.has(tgtFile) ?? false;
     if (isSurfaceViolation(srcComp === tgtComp, hasExposes, isExposed)) {
       const key = `${srcFile}->${tgtFile}`;
       if (!seen.has(key)) {
@@ -281,7 +281,7 @@ export const detectGravityWells = (
     }
     const comp = componentOfFile(file);
     const exposedSet = exposedByComp.get(comp);
-    const isExp = exposedSet !== undefined && exposedSet.has(file);
+    const isExp = exposedSet?.has(file) ?? false;
     if (isGravityWell(callerSet.size, isExp, GRAVITY_WELL_FAN_IN)) {
       const callers = Array.from(callerSet).sort();
       out.push({ callerCount: callers.length, callers, component: comp, file });

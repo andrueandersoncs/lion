@@ -90,7 +90,7 @@ export const auditPackageTsdownAssetExports = (
         }
       }
     }
-  } catch (err) {}
+  } catch (_err) {}
   const audits = [] as TsdownAssetExportAudit[];
   for (const subpath of Array.from(subpaths).sort()) {
     const preserved = tsdownExportsPreservesAsset(

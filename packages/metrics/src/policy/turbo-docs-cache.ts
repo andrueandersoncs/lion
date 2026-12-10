@@ -104,10 +104,10 @@ export const collectTurboDocsCacheAtoms = (
   let parsed = undefined as TurboConfigShape | undefined;
   try {
     parsed = JSON.parse(readFileSync(turboPath, "utf8")) as TurboConfigShape;
-  } catch (err) {
+  } catch (_err) {
     return [];
   }
-  if (!(parsed && parsed.tasks)) {
+  if (!parsed?.tasks) {
     return [];
   }
   const tasks = parsed.tasks;

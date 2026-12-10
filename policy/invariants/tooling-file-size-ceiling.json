@@ -53,7 +53,7 @@
   [
     "fact",
     ["tooling_default_line_ceiling", 2200],
-    ["tooling_overhead_ceiling", 1770, 500],
+    ["tooling_overhead_ceiling", 1746, 500],
     ["policy_hint", "tooling-overhead-budget", "shrink process tooling (packages/metrics, packages/history) or grow the language before adding more: {detail} (HIGH-GENIUS-REVIEW.md #1; target ratio 0.5)"],
     ["policy_hint", "stale-tooling-overhead-ceiling", "ratchet the tooling_overhead_ceiling fact in policy/invariants/tooling-file-size-ceiling.json down: {detail}"],
     [

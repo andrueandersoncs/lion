@@ -340,7 +340,7 @@ export const createRexCanvasController = (options: {
       eventSource.addEventListener("state", (ev) => {
         try {
           applyBridgePayload(JSON.parse((ev as MessageEvent).data));
-        } catch (err) {}
+        } catch (_err) {}
       });
     }
   }
@@ -388,7 +388,7 @@ export const createRexCanvasController = (options: {
         headers: authHeaders(),
         method: "POST",
       }).catch(() => null);
-      if (res && res.ok) {
+      if (res?.ok) {
         const body = (await res.json()) as { readonly revision?: number };
         if (typeof body.revision === "number") {
           state = { ...state, revision: body.revision };
@@ -441,7 +441,7 @@ export const createRexCanvasController = (options: {
         string,
         unknown
       >;
-      if (body.decision && body.decision.reasons) {
+      if (body.decision?.reasons) {
         out.reasons = body.decision.reasons;
       }
       return out as unknown as {
@@ -608,7 +608,7 @@ export const createRexCanvasController = (options: {
         headers: authHeaders(),
         method: "POST",
       }).catch(() => null);
-      if (res && res.ok) {
+      if (res?.ok) {
         const body = (await res.json()) as {
           readonly activeHostId?: string;
           readonly hosts?: readonly RexFederatedHostView[];

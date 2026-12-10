@@ -187,11 +187,7 @@ export const verifyStrataSccPass = (
       }
       stratumIndex.set(relName, idx);
       const selfEdges = edges.get(relName);
-      if (
-        selfEdges !== undefined &&
-        selfEdges.has(relName) &&
-        !stratum.recursive
-      ) {
+      if (selfEdges?.has(relName) && !stratum.recursive) {
         pushDefect(
           defects,
           "strata-scc",

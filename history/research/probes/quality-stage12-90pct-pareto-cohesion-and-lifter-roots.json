@@ -6,14 +6,6 @@
       "begin",
       [
         "define",
-        "liftSrc",
-        [
-          "repo/read",
-          "packages/metrics/src/spec-lift.ts"
-        ]
-      ],
-      [
-        "define",
         "mutSrc",
         [
           "repo/read",
@@ -24,22 +16,9 @@
         "cond",
         [
           [
-            "and",
-            [
-              "string/includes",
-              "liftSrc",
-              "try-finally"
-            ],
-            [
-              "string/includes",
-              "liftSrc",
-              "isComputedPropertyName"
-            ],
-            [
-              "string/includes",
-              "mutSrc",
-              "mutations.lion.json"
-            ]
+            "string/includes",
+            "mutSrc",
+            "mutations.lion.json"
           ],
           [
             "quote",

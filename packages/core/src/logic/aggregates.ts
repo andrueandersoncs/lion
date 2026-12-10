@@ -453,7 +453,7 @@ const histogram = (values: readonly unknown[]): unknown[] => {
     if (entry === undefined) {
       counts.set(k, [value, 1]);
     } else {
-      entry[1] = entry[1] + 1;
+      entry[1] += 1;
     }
   }
   return [...[...counts.values()]].sort((a, b) => compareValues(a[0], b[0]));

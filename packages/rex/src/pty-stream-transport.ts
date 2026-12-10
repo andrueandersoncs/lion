@@ -1230,7 +1230,7 @@ export const createRexControlSessionManager = (
     if (disposed) {
       throw new Error("rex_control_manager_disposed");
     }
-    if (active !== null && active.isOpen()) {
+    if (active?.isOpen()) {
       return active;
     }
     if (inFlight !== null) {

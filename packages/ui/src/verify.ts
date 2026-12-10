@@ -458,7 +458,7 @@ const KIND_FACT_EMITTERS: Readonly<
     const level = Math.trunc(
       typeof node.props.level === "number" ? node.props.level : 2
     );
-    st.headingOrder = st.headingOrder + 1;
+    st.headingOrder += 1;
     st.facts.push([
       "ui_heading",
       st.view.id,
@@ -585,7 +585,7 @@ export const parseHexColor = (
 ): readonly [number, number, number] | null => {
   const trimmed = hex.trim();
   const shortMatch = HEX_3_RE.exec(trimmed);
-  if (shortMatch !== null && shortMatch[1]) {
+  if (shortMatch?.[1]) {
     const __d0 = shortMatch[1].split("");
     const r = __d0[0];
     const g = __d0[1];
@@ -597,7 +597,7 @@ export const parseHexColor = (
     ];
   }
   const fullMatch = HEX_6_RE.exec(trimmed);
-  if (fullMatch !== null && fullMatch[1]) {
+  if (fullMatch?.[1]) {
     const digits = fullMatch[1];
     return [
       Number.parseInt(digits.slice(0, 2), 16),
@@ -738,7 +738,7 @@ const visitViewNode = (
   depth: number,
   st: ViewVisitState
 ): void => {
-  st.seq = st.seq + 1;
+  st.seq += 1;
   const nodeId =
     typeof node.props.id === "string" && node.props.id.length > 0
       ? node.props.id

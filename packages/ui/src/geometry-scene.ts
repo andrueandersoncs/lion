@@ -346,7 +346,9 @@ export const layoutViewerGraph = (
     ) as DiffGraphNode[];
     layers.set(r, ordered);
     const nextOrder = new Map<string, number>();
-    ordered.forEach((n, idx) => nextOrder.set(n.id, idx));
+    ordered.forEach((n, idx) => {
+      nextOrder.set(n.id, idx);
+    });
     prevOrder = nextOrder;
   }
   const colGap = 128;
@@ -743,7 +745,9 @@ const layoutLayeredGraph = (
     ) as DiffGraphNode[];
     layers.set(r, ordered);
     const nextOrder = new Map<string, number>();
-    ordered.forEach((n, idx) => nextOrder.set(n.id, idx));
+    ordered.forEach((n, idx) => {
+      nextOrder.set(n.id, idx);
+    });
     prevOrder = nextOrder;
   }
   const hasGroups = nodes.some((n) => n.group !== "");
@@ -783,7 +787,7 @@ const layoutLayeredGraph = (
       const row = Math.floor(idx / gridCols);
       const cx = gStartX + (col * (maxNodeW + gGapX) + maxNodeW / 2);
       const cy = gStartY + (row * (maxNodeH + gGapY) + maxNodeH / 2);
-      return gridPositions.set(n.id, {
+      gridPositions.set(n.id, {
         h: box.h,
         id: n.id,
         rank: 0,
@@ -889,7 +893,7 @@ const layoutDisconnectedGrid = (
     const row = Math.floor(idx / cols);
     const box = item.box;
     const n = item.n;
-    return positions.set(n.id, {
+    positions.set(n.id, {
       h: box.h,
       id: n.id,
       rank: row,
@@ -964,7 +968,7 @@ export const layoutGraph = (
     const box = item.box;
     const n = item.n;
     const angle = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
-    return positions.set(n.id, {
+    positions.set(n.id, {
       h: box.h,
       id: n.id,
       rank: idx,

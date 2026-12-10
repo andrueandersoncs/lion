@@ -780,11 +780,7 @@ const deriveProgramFactKey = (
   }
   if (Array.isArray(atom) && typeof atom[0] === "string") {
     const rel = atom[0] as string;
-    if (
-      options !== undefined &&
-      options.singletonFactRelations !== undefined &&
-      options.singletonFactRelations.has(rel)
-    ) {
+    if (options?.singletonFactRelations?.has(rel)) {
       return `${"threshold:"}${rel}`;
     }
     const indices = keyIndices.get(rel);
@@ -942,10 +938,9 @@ export const mergeLionProgramJson = (
     conflictHook
   );
   conflicts.push(...factRes.conflicts);
-  const baseTrailing =
-    base !== undefined && base.trailing.present
-      ? JSON.stringify(base.trailing.value)
-      : undefined;
+  const baseTrailing = base?.trailing.present
+    ? JSON.stringify(base.trailing.value)
+    : undefined;
   const oursTrailing = ours.trailing.present ? ours.trailing.value : undefined;
   const theirsTrailing = theirs.trailing.present
     ? theirs.trailing.value

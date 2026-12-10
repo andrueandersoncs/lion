@@ -1104,9 +1104,9 @@ export const createSubqModelAdapter = (
     })(modelId);
   const requestSemaphore = Semaphore.makeUnsafe(maxConcurrentRequests);
   const tokenSemaphore = Semaphore.makeUnsafe(maxConcurrentInputTokens);
-  const withConcurrencyGate = (
+  const withConcurrencyGate = <A>(
     estimatedTokens: number,
-    effect: Effect.Effect<any, Error>
+    effect: Effect.Effect<A, Error>
   ) => {
     const tokenPermits = Math.min(
       maxConcurrentInputTokens,
@@ -1555,7 +1555,7 @@ export const parseAgyStreamJsonOutput = (
     }
     try {
       const ev = JSON.parse(line) as Record<string, unknown>;
-      const evType = ev["event"];
+      const evType = ev.event;
       if (typeof evType !== "string") {
         continue;
       }

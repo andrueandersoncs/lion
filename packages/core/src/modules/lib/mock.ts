@@ -81,7 +81,7 @@ export const createContractMock = (spec: unknown) => {
     ? spec.methods
     : ({} as Record<string, unknown>);
   const out = {} as Record<string, unknown>;
-  out["_state"] = takes(0, () => Effect.sync(() => state));
+  out._state = takes(0, () => Effect.sync(() => state));
   for (const entry of Object.entries(methods)) {
     const mName = entry[0];
     const mSpec = entry[1];

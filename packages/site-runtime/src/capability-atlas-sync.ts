@@ -299,8 +299,7 @@ export const syncCapabilityAtlasProgram = (
 ): readonly unknown[] => {
   const cloned = JSON.parse(JSON.stringify(baseProgram)) as unknown[];
   const refSectionCounts = {} as Record<string, number>;
-  for (let i = 0; i < cloned.length; i += 1) {
-    const form = cloned[i];
+  for (const form of cloned) {
     if (!Array.isArray(form)) {
       continue;
     }
@@ -480,7 +479,7 @@ export const syncCapabilityAtlasProgram = (
       if (rec.label === "Declarative Lion Specs") {
         return {
           ...rec,
-          caption: `${inventory.verifiedKernelCount} verified-kernel · ${inventory.compiledModuleCount} compiled-module`,
+          caption: `${inventory.verifiedKernelCount} verified-kernel · ${inventory.totalTheorems} theorems`,
         };
       }
       if (rec.label === "Stdlib Functions") {
@@ -499,7 +498,7 @@ export const syncCapabilityAtlasProgram = (
       if (rec.title === "Self-Hosted Spec Distribution by Package") {
         return {
           ...rec,
-          subtitle: `${inventory.totalSpecs} declarative Lion specs (${inventory.verifiedKernelCount} verified-kernel + ${inventory.compiledModuleCount} compiled-module) carrying ${inventory.totalTheorems} kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).`,
+          subtitle: `${inventory.totalSpecs} verified-kernel Lion specs carrying ${inventory.totalTheorems} kernel-verified theorems across workspace packages.`,
         };
       }
       if (

@@ -155,7 +155,7 @@ const loadProbeBehaviorPaths = (repoRoot: string): Map<string, Set<string>> => {
     let entries = undefined as unknown;
     try {
       entries = JSON.parse(readFileSync(file, "utf8"));
-    } catch (err) {
+    } catch (_err) {
       continue;
     }
     if (!Array.isArray(entries)) {
@@ -231,7 +231,7 @@ export const collectUnifiedHistoryAtoms = (repoRoot: string): unknown[] => {
           readonly claims?: readonly RawHistoryClaim[];
           readonly title?: unknown;
         };
-      } catch (err) {
+      } catch (_err) {
         continue;
       }
       if (doc === undefined) {
@@ -355,7 +355,7 @@ export const collectUnifiedResearchAtoms = (repoRoot: string): unknown[] => {
     let parsed = undefined as unknown;
     try {
       parsed = JSON.parse(readFileSync(file, "utf8"));
-    } catch (err) {
+    } catch (_err) {
       continue;
     }
     walkLionFacts(parsed, (raw) => {
@@ -427,7 +427,7 @@ export const collectUnifiedPolicyAtoms = (repoRoot: string): unknown[] => {
     let parsed = undefined as unknown;
     try {
       parsed = JSON.parse(readFileSync(file, "utf8"));
-    } catch (err) {
+    } catch (_err) {
       continue;
     }
     walkLionFacts(parsed, (raw) => {
@@ -470,7 +470,7 @@ export const collectUnifiedDocsAtoms = (repoRoot: string): unknown[] => {
           ]);
         }
       });
-    } catch (err) {}
+    } catch (_err) {}
   }
   for (const file of walkJsonFiles(join(repoRoot, "docs-model/pages"))) {
     const rel = relative(repoRoot, file).replaceAll("\\", "/");
@@ -485,7 +485,7 @@ export const collectUnifiedDocsAtoms = (repoRoot: string): unknown[] => {
       if (typeof doc.title === "string") {
         title = doc.title;
       }
-    } catch (err) {}
+    } catch (_err) {}
     atoms.push(["doc/page", q(id), q(section), q(title), q(rel)]);
   }
   return atoms;
@@ -514,7 +514,7 @@ export const collectUnifiedCodeAtoms = (
         atoms.push(["code/spec_target", q(specRel), q(spec.target)]);
         specTargets.add(spec.target);
       }
-    } catch (err) {}
+    } catch (_err) {}
   }
   if (options.includeReach !== false) {
     try {
@@ -531,7 +531,7 @@ export const collectUnifiedCodeAtoms = (
           }
         }
       }
-    } catch (err) {}
+    } catch (_err) {}
   }
   const toHash = new Set<string>(options.hashPaths ?? []);
   for (const t of specTargets) {
@@ -568,7 +568,7 @@ export const collectUnifiedImprovementAtoms = (repoRoot: string): unknown[] => {
         q(typeof doc.label === "string" ? doc.label : id),
         q(typeof doc.tries === "string" ? doc.tries : ""),
       ]);
-    } catch (err) {}
+    } catch (_err) {}
   }
   return atoms;
 };
@@ -576,10 +576,10 @@ export const collectUnifiedImprovementAtoms = (repoRoot: string): unknown[] => {
 const canonicalPathSafe = (p: string): string => {
   try {
     return realpathSync(p);
-  } catch (err1) {
+  } catch (_err1) {
     try {
       return join(realpathSync(dirname(p)), basename(p));
-    } catch (err2) {
+    } catch (_err2) {
       return resolve(p);
     }
   }
@@ -624,15 +624,15 @@ export const resolveSharedProjectDbPath = (
 export const isTestRunnerEnvironment = (
   env: Readonly<Record<string, string | undefined>> = process.env
 ): boolean => {
-  const vitestVal = (env["VITEST"] ?? "").trim().toLowerCase();
+  const vitestVal = (env.VITEST ?? "").trim().toLowerCase();
   if (vitestVal.length > 0 && vitestVal !== "0" && vitestVal !== "false") {
     return true;
   }
-  const bunTestVal = (env["BUN_TEST"] ?? "").trim().toLowerCase();
+  const bunTestVal = (env.BUN_TEST ?? "").trim().toLowerCase();
   if (bunTestVal === "1" || bunTestVal === "true") {
     return true;
   }
-  const nodeEnv = (env["NODE_ENV"] ?? "").trim().toLowerCase();
+  const nodeEnv = (env.NODE_ENV ?? "").trim().toLowerCase();
   return nodeEnv === "test";
 };
 
@@ -656,8 +656,7 @@ export const assertSafeProjectDbWritePath = (
   if (!inTest || readOnly) {
     return;
   }
-  const allowOverride =
-    (env["LION_ALLOW_PROD_DB_IN_TESTS"] ?? "").trim() === "1";
+  const allowOverride = (env.LION_ALLOW_PROD_DB_IN_TESTS ?? "").trim() === "1";
   const prodPath = resolveLiveRepoProjectDbPath();
   const candPath = canonicalPathSafe(resolve(repoRoot, storePath));
   if (
@@ -700,7 +699,7 @@ export const collectReachedTestsForPaths = (
         }
       }
     }
-  } catch (reachErr) {}
+  } catch (_reachErr) {}
   for (const rel of targetPaths) {
     if (!(rel.endsWith(".ts") || rel.endsWith(".tsx"))) {
       continue;
@@ -739,7 +738,7 @@ const preflightKindRank = (kind: string): number =>
 
 const stripPathSuffix = (filePath: string, isTest: boolean): string => {
   const parts = filePath.split("/");
-  const base = parts[parts.length - 1] ?? "";
+  const base = parts.at(-1) ?? "";
   if (isTest) {
     const tIdx = base.indexOf(".test.");
     if (tIdx > 0) {

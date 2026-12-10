@@ -144,8 +144,8 @@ const isLionBeginProgram = (value: unknown): value is readonly unknown[] =>
 
 const isLionSpecObject = (value: unknown): value is Record<string, unknown> =>
   isPlainJsonObject(value) &&
-  typeof value["module"] === "string" &&
-  typeof value["target"] === "string";
+  typeof value.module === "string" &&
+  typeof value.target === "string";
 
 const mergeKeyedEntries = (
   baseEntries: readonly KeyedJsonEntry[] | undefined,
@@ -583,7 +583,7 @@ const parseLionBeginProgram = (
   let trailing = undefined as unknown;
   let declForms = forms;
   if (forms.length > 0) {
-    const last = forms[forms.length - 1];
+    const last = forms.at(-1);
     const lastIsDecl =
       Array.isArray(last) &&
       typeof last[0] === "string" &&

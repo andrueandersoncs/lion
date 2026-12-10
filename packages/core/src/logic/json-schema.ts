@@ -273,6 +273,8 @@ const compileSchema = (schema: unknown, ctx: Context): JsonSchema => {
       return compileRecordSchema(desc.fields, ctx, false);
     case "literal":
       return { const: toJsonLiteral(desc.value) };
+    default:
+      return {};
   }
 };
 

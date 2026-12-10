@@ -254,7 +254,6 @@ export const OPS_CEILING_SPLIT_TARGETS = [
   "packages/metrics/src/tests/ops-control-plane-fixtures.ts",
   "packages/metrics/src/tests/ops-control-plane-server.test.ts",
   "packages/metrics/src/merge-queue-cli.ts",
-  "packages/metrics/src/spec-lift.ts",
 ] as const;
 
 export const REQUIRED_OPS_FORMAL_PROOFS = [

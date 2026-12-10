@@ -216,8 +216,8 @@ export const encodeWireDag = (value: unknown): WireDagDocument => {
   const root = encodeDagNode(records, index, wired);
   const doc: Record<string, unknown> = {};
   doc[DAG_TAG] = 1;
-  doc["nodes"] = records;
-  doc["root"] = root;
+  doc.nodes = records;
+  doc.root = root;
   return doc as unknown as WireDagDocument;
 };
 
@@ -405,8 +405,8 @@ export const decodeWireDag = (
     if (asDagInt(document[DAG_TAG]) !== 1) {
       return yield* wireError("DAG document", "requires $lion/dag: 1");
     }
-    const nodes = document["nodes"];
-    const root = asDagInt(document["root"]);
+    const nodes = document.nodes;
+    const root = asDagInt(document.root);
     if (!Array.isArray(nodes)) {
       return yield* wireError("DAG document", "requires nodes array");
     }

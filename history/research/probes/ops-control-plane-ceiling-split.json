@@ -85,14 +85,6 @@
             ],
             [
               "define",
-              "slSrc",
-              [
-                "repo/read",
-                "packages/metrics/src/spec-lift.ts"
-              ]
-            ],
-            [
-              "define",
               "mainLines",
               [
                 "array/length",
@@ -140,18 +132,6 @@
               ]
             ],
             [
-              "define",
-              "slLines",
-              [
-                "array/length",
-                [
-                  "string/split",
-                  "slSrc",
-                  "\n"
-                ]
-              ]
-            ],
-            [
               "cond",
               [
                 [
@@ -174,11 +154,6 @@
                   [
                     "number/lessThan",
                     "mqLines",
-                    850
-                  ],
-                  [
-                    "number/lessThan",
-                    "slLines",
                     850
                   ],
                   [

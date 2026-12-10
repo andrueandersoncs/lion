@@ -425,8 +425,8 @@ export const auditSkillManifests = (
   const issues = [] as SkillAuditIssue[];
   const corePkg = readJsonRecord(join(repoRoot, "packages/core/package.json"));
   const coreVersion =
-    corePkg !== undefined && typeof corePkg["version"] === "string"
-      ? (corePkg["version"] as string)
+    corePkg !== undefined && typeof corePkg.version === "string"
+      ? (corePkg.version as string)
       : "";
   if (coreVersion.length === 0) {
     issues.push({
@@ -439,8 +439,8 @@ export const auditSkillManifests = (
   if (existsSync(opencodePath)) {
     const oc = readJsonRecord(opencodePath);
     const ocSkills =
-      oc !== undefined && Array.isArray(oc["skills"])
-        ? (oc["skills"] as unknown[])
+      oc !== undefined && Array.isArray(oc.skills)
+        ? (oc.skills as unknown[])
         : [];
     if (!ocSkills.includes("./skills")) {
       issues.push({
@@ -460,8 +460,8 @@ export const auditSkillManifests = (
   if (existsSync(pluginPath)) {
     const pl = readJsonRecord(pluginPath);
     const plVer =
-      pl !== undefined && typeof pl["version"] === "string"
-        ? (pl["version"] as string)
+      pl !== undefined && typeof pl.version === "string"
+        ? (pl.version as string)
         : "";
     if (coreVersion.length > 0 && plVer !== coreVersion) {
       issues.push({
@@ -471,8 +471,8 @@ export const auditSkillManifests = (
       });
     }
     const plSkills =
-      pl !== undefined && Array.isArray(pl["skills"])
-        ? (pl["skills"] as unknown[])
+      pl !== undefined && Array.isArray(pl.skills)
+        ? (pl.skills as unknown[])
         : [];
     for (const dir of discoveredSkillDirs) {
       const expectedEntry = `./skills/${dir}`;
@@ -496,13 +496,13 @@ export const auditSkillManifests = (
     const mk = readJsonRecord(mktPath);
     const meta =
       mk !== undefined &&
-      typeof mk["metadata"] === "object" &&
-      mk["metadata"] !== null
-        ? (mk["metadata"] as Record<string, unknown>)
+      typeof mk.metadata === "object" &&
+      mk.metadata !== null
+        ? (mk.metadata as Record<string, unknown>)
         : undefined;
     const metaVer =
-      meta !== undefined && typeof meta["version"] === "string"
-        ? (meta["version"] as string)
+      meta !== undefined && typeof meta.version === "string"
+        ? (meta.version as string)
         : "";
     if (coreVersion.length > 0 && metaVer !== coreVersion) {
       issues.push({
@@ -512,13 +512,13 @@ export const auditSkillManifests = (
       });
     }
     const plugins =
-      mk !== undefined && Array.isArray(mk["plugins"])
-        ? (mk["plugins"] as Record<string, unknown>[])
+      mk !== undefined && Array.isArray(mk.plugins)
+        ? (mk.plugins as Record<string, unknown>[])
         : [];
     const firstPlugin = plugins[0];
     const pluginVer =
-      firstPlugin !== undefined && typeof firstPlugin["version"] === "string"
-        ? (firstPlugin["version"] as string)
+      firstPlugin !== undefined && typeof firstPlugin.version === "string"
+        ? (firstPlugin.version as string)
         : "";
     if (coreVersion.length > 0 && pluginVer !== coreVersion) {
       issues.push({
@@ -528,8 +528,8 @@ export const auditSkillManifests = (
       });
     }
     const mkSkills =
-      firstPlugin !== undefined && Array.isArray(firstPlugin["skills"])
-        ? (firstPlugin["skills"] as unknown[])
+      firstPlugin !== undefined && Array.isArray(firstPlugin.skills)
+        ? (firstPlugin.skills as unknown[])
         : [];
     for (const dir of discoveredSkillDirs) {
       const expectedEntry = `./skills/${dir}`;
@@ -627,12 +627,12 @@ export const routeSkillsDeterministic = (
   for (const skill of leafSkills) {
     let score = 0;
     if (lowerQuery.includes(skill.name)) {
-      score = score + 10;
+      score += 10;
     }
     const kwSet = new Set<string>(skill.keywords);
     for (const qt of queryTokens) {
       if (kwSet.has(qt)) {
-        score = score + 2;
+        score += 2;
       }
     }
     if (score > 0) {
@@ -716,23 +716,23 @@ export const benchmarkSkillRouter = (
       MAX_ACTIVE_SKILLS
     );
     const dt = performance.now() - t0;
-    totalLatency = totalLatency + dt;
-    totalReduction = totalReduction + res.reductionRatio;
+    totalLatency += dt;
+    totalReduction += res.reductionRatio;
     if (res.selected.length > maxSelected) {
       maxSelected = res.selected.length;
     }
     const selectedSet = new Set<string>(res.selected);
     for (const exp of item.expected) {
-      expectedTotal = expectedTotal + 1;
+      expectedTotal += 1;
       if (selectedSet.has(exp)) {
-        recalledTotal = recalledTotal + 1;
+        recalledTotal += 1;
       }
     }
     const matched =
       res.selected.length === item.expected.length &&
       item.expected.every((e) => selectedSet.has(e));
     if (matched) {
-      exactHits = exactHits + 1;
+      exactHits += 1;
     }
     results.push({
       expected: item.expected,

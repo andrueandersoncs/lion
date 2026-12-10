@@ -477,7 +477,7 @@ export const validateToolOutputAgainstDirection = (
     };
   }
   const schema = pos.directionSchema.schema;
-  const expectedType = schema["type"];
+  const expectedType = schema.type;
   if (expectedType === "string" && typeof output !== "string") {
     return {
       error: `${"Direction schema for "}${toolName}${" expects string output."}`,
@@ -502,7 +502,7 @@ export const validateToolOutputAgainstDirection = (
       ok: false,
     };
   }
-  const requiredKeys = schema["required"];
+  const requiredKeys = schema.required;
   if (
     Array.isArray(requiredKeys) &&
     output !== null &&

@@ -443,7 +443,7 @@ export const auditCommandSurface = (
           }
           if (
             pkgName === "repl" &&
-            (wsPkg.devDependencies ?? {})["@biomejs/biome"] !== undefined
+            wsPkg.devDependencies?.["@biomejs/biome"] !== undefined
           ) {
             defects.push({
               detail:
@@ -696,7 +696,7 @@ export const auditCommandSurface = (
     const agentPkg = JSON.parse(readFileSync(agentPkgPath, "utf8")) as {
       readonly bin?: Readonly<Record<string, string>>;
     };
-    const binRel = (agentPkg.bin ?? {})["lion-agent"];
+    const binRel = agentPkg.bin?.["lion-agent"];
     if (binRel !== undefined) {
       const binAbs = join(root, "packages/agent", binRel);
       if (

@@ -34,7 +34,7 @@ const CLAUDE_EFFORT_SUFFIX_RE: RegExp = /-(low|medium|high|xhigh|max)$/i;
 
 /** Returns true when a model id targets Claude Code (any id whose lowercase form starts with "claude"). */
 export const isClaudeModelId = (modelId: string | undefined): boolean =>
-  modelId !== undefined && modelId.trim().toLowerCase().startsWith("claude");
+  modelId?.trim().toLowerCase().startsWith("claude") ?? false;
 
 /** Single provider-routing rule shared by every Lion agent entry point: an explicit provider wins, a claude* model id selects Claude Code, then SUBQ/Fireworks API keys, else local agy. */
 export const resolveAgentProviderChoice = (
@@ -185,22 +185,22 @@ export const formatClaudeCodeStreamInputLine = (content: string): string =>
 export const normalizeClaudeCodeStreamEvent = (
   ev: Readonly<Record<string, unknown>>
 ): Record<string, unknown> => {
-  const evType = ev["type"];
+  const evType = ev.type;
   if (typeof evType !== "string") {
     return { ...ev };
   }
   const sid =
-    typeof ev["session_id"] === "string" ? (ev["session_id"] as string) : "";
+    typeof ev.session_id === "string" ? (ev.session_id as string) : "";
   if (evType === "assistant") {
-    const msg = (ev["message"] ?? {}) as Record<string, unknown>;
-    const content = Array.isArray(msg["content"])
-      ? (msg["content"] as readonly unknown[])
+    const msg = (ev.message ?? {}) as Record<string, unknown>;
+    const content = Array.isArray(msg.content)
+      ? (msg.content as readonly unknown[])
       : [];
     let text = "";
     for (const part of content) {
       const p = (part ?? {}) as Record<string, unknown>;
-      if (p["type"] === "text" && typeof p["text"] === "string") {
-        text = `${text}${p["text"] as string}`;
+      if (p.type === "text" && typeof p.text === "string") {
+        text = `${text}${p.text as string}`;
       }
     }
     return {
@@ -210,19 +210,16 @@ export const normalizeClaudeCodeStreamEvent = (
     };
   }
   if (evType === "result") {
-    const u = (ev["usage"] ?? {}) as Record<string, unknown>;
-    const details = (u["output_tokens_details"] ?? {}) as Record<
-      string,
-      unknown
-    >;
-    const cacheRead = Number(u["cache_read_input_tokens"] ?? 0);
-    const cacheCreate = Number(u["cache_creation_input_tokens"] ?? 0);
-    const rawInput = Number(u["input_tokens"] ?? 0);
-    const isError = ev["is_error"] === true;
+    const u = (ev.usage ?? {}) as Record<string, unknown>;
+    const details = (u.output_tokens_details ?? {}) as Record<string, unknown>;
+    const cacheRead = Number(u.cache_read_input_tokens ?? 0);
+    const cacheCreate = Number(u.cache_creation_input_tokens ?? 0);
+    const rawInput = Number(u.input_tokens ?? 0);
+    const isError = ev.is_error === true;
     const resultText =
-      typeof ev["result"] === "string" ? (ev["result"] as string) : "";
-    const structured = ev["structured_output"];
-    const durMs = Number(ev["duration_ms"] ?? 0);
+      typeof ev.result === "string" ? (ev.result as string) : "";
+    const structured = ev.structured_output;
+    const durMs = Number(ev.duration_ms ?? 0);
     const res: Record<string, unknown> = {
       conversation_id: sid,
       duration_seconds: Number.isFinite(durMs) ? durMs / 1000 : 0,
@@ -236,16 +233,16 @@ export const normalizeClaudeCodeStreamEvent = (
       usage: {
         cache_read_tokens: cacheRead,
         input_tokens: rawInput + cacheRead + cacheCreate,
-        output_tokens: Number(u["output_tokens"] ?? 0),
-        thinking_tokens: Number(details["thinking_tokens"] ?? 0),
+        output_tokens: Number(u.output_tokens ?? 0),
+        thinking_tokens: Number(details.thinking_tokens ?? 0),
       },
     };
     if (structured !== undefined && structured !== null) {
-      res["structured_output"] = structured;
+      res.structured_output = structured;
     }
     if (isError) {
-      res["error"] =
-        resultText.length > 0 ? resultText : String(ev["subtype"] ?? "error");
+      res.error =
+        resultText.length > 0 ? resultText : String(ev.subtype ?? "error");
     }
     return { conversation_id: sid, event: "result", result: res };
   }

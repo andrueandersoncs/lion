@@ -446,7 +446,7 @@
       "rule": "stage13-lifter-fail-closed-and-sub15-wave-live",
       "case": "stage13-lifter-fail-closed-and-sub15-wave",
       "predicted": "enforced",
-      "found": "error"
+      "found": "retired"
     },
     "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
   },
@@ -546,7 +546,7 @@
       "rule": "stage9-spec-lift-namespace-and-jsdoc-live",
       "case": "stage9-spec-lift-namespace-and-jsdoc",
       "predicted": "enforced",
-      "found": "missing"
+      "found": "retired"
     },
     "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
   },
@@ -1209,7 +1209,7 @@
         "behavior": "stage13-lifter-fail-closed-and-sub15-wave"
       },
       "said": "enforced",
-      "does": "error"
+      "does": "retired"
     },
     "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
   },
@@ -1396,7 +1396,7 @@
         "behavior": "stage9-spec-lift-namespace-and-jsdoc"
       },
       "said": "enforced",
-      "does": "missing"
+      "does": "retired"
     },
     "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
   },
@@ -1663,5 +1663,37 @@
       "does": "missing"
     },
     "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "spec-lift-self-verified-destructuring-rule",
+      "case": "spec-lift-self-verified-destructuring",
+      "predicted": "enforced",
+      "found": "retired"
+    },
+    "reason": "Retired compiled-module TS->spec lifter (spec-lift.ts) during compiled-module spec removal (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "spec-lift-self-verified-destructuring"
+      },
+      "said": "enforced",
+      "does": "retired"
+    },
+    "reason": "Retired compiled-module TS->spec lifter (spec-lift.ts) during compiled-module spec removal (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage8-spec-lift-upgrades"
+      },
+      "said": "enforced",
+      "does": "retired"
+    },
+    "reason": "Retired compiled-module TS->spec lifter (spec-lift.ts) during compiled-module spec removal (history/notes/remove-compiled-module-specs.json)."
   }
 ]

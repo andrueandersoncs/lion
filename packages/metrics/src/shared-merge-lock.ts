@@ -129,7 +129,7 @@ export const releaseOwnedSharedMergeLock = (lockPath: string): void => {
     if (info.exists && info.pid === process.pid) {
       unlinkSync(lockPath);
     }
-  } catch (releaseErr) {
+  } catch (_releaseErr) {
     undefined;
   }
 };
@@ -226,7 +226,7 @@ export const acquireSharedMergeLockBlocking = (
     if (action === "reclaim_stale") {
       try {
         unlinkSync(lockPath);
-      } catch (unlinkErr) {
+      } catch (_unlinkErr) {
         undefined;
       }
       attempt += 1;

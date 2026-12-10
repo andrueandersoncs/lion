@@ -21,21 +21,21 @@ import {
 } from "./ratchet-baseline-engine.ts";
 import { RATCHET_LEDGER_VERSION } from "./ratchet-floor-kernel.ts";
 
-export type RatchetSnapshotResult = {
+export interface RatchetSnapshotResult {
   readonly baselinePath: string;
   readonly ceilingCount: number;
   readonly floorPath: string;
   readonly ok: boolean;
   readonly policyRuleCount: number;
   readonly violations: readonly string[];
-};
+}
 
-export type RetireFloorDecisionResult = {
+export interface RetireFloorDecisionResult {
   readonly floorPath: string;
   readonly notePath: string;
   readonly snapshotId: string;
   readonly targetId: string;
-};
+}
 
 const todayIsoDate = (): string => new Date().toISOString().slice(0, 10);
 

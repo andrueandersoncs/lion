@@ -161,7 +161,7 @@ export const drainPendingSessionBottlenecksOnSession = async (
   const doneCountByBase = new Map<string, number>();
   const latestDoneByBase = new Map<string, number>();
   for (const row of allTasks) {
-    const rid = String(row["id"] ?? "");
+    const rid = String(row.id ?? "");
     if (!rid.startsWith("speed-")) {
       continue;
     }
@@ -170,8 +170,8 @@ export const drainPendingSessionBottlenecksOnSession = async (
       rIdx > 6 && REV_SUFFIX_DIGITS_RE.test(rid.slice(rIdx + 2))
         ? rid.slice(0, rIdx)
         : rid;
-    const st = String(row["status"] ?? "");
-    const atMs = Number(row["at"] ?? 0);
+    const st = String(row.status ?? "");
+    const atMs = Number(row.at ?? 0);
     if (st === "done") {
       doneCountByBase.set(base, (doneCountByBase.get(base) ?? 0) + 1);
       if (atMs > (latestDoneByBase.get(base) ?? 0)) {

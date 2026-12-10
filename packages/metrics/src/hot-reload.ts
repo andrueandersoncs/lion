@@ -111,7 +111,7 @@ export const computeCodeFingerprint = (
       } else {
         parts.push(`${rel}:missing`);
       }
-    } catch (statErr) {
+    } catch (_statErr) {
       parts.push(`${rel}:err`);
     }
   }
@@ -130,7 +130,7 @@ export const loadOrPreserveOpsToken = (
         return existing;
       }
     }
-  } catch (tokErr) {
+  } catch (_tokErr) {
     undefined;
   }
   return fallbackToken;
@@ -149,108 +149,108 @@ export const loadPersistedOpsAutonomy = (
       >;
       return {
         asyncVerifyIntervalMin:
-          typeof raw["asyncVerifyIntervalMin"] === "number"
-            ? (raw["asyncVerifyIntervalMin"] as number)
+          typeof raw.asyncVerifyIntervalMin === "number"
+            ? (raw.asyncVerifyIntervalMin as number)
             : (defaults.asyncVerifyIntervalMin ?? 15),
         autoDrainCircuitTripped:
-          typeof raw["autoDrainCircuitTripped"] === "boolean"
-            ? (raw["autoDrainCircuitTripped"] as boolean)
+          typeof raw.autoDrainCircuitTripped === "boolean"
+            ? (raw.autoDrainCircuitTripped as boolean)
             : (defaults.autoDrainCircuitTripped ?? false),
         autoDrainFastFailures:
-          typeof raw["autoDrainFastFailures"] === "number"
-            ? (raw["autoDrainFastFailures"] as number)
+          typeof raw.autoDrainFastFailures === "number"
+            ? (raw.autoDrainFastFailures as number)
             : (defaults.autoDrainFastFailures ?? 0),
         autoDrainLastCrash:
-          typeof raw["autoDrainLastCrash"] === "string"
-            ? (raw["autoDrainLastCrash"] as string)
+          typeof raw.autoDrainLastCrash === "string"
+            ? (raw.autoDrainLastCrash as string)
             : (defaults.autoDrainLastCrash ?? ""),
         autoDrainWorkers:
-          typeof raw["autoDrainWorkers"] === "boolean"
-            ? (raw["autoDrainWorkers"] as boolean)
+          typeof raw.autoDrainWorkers === "boolean"
+            ? (raw.autoDrainWorkers as boolean)
             : defaults.autoDrainWorkers,
         autoLandBranches:
-          typeof raw["autoLandBranches"] === "boolean"
-            ? (raw["autoLandBranches"] as boolean)
+          typeof raw.autoLandBranches === "boolean"
+            ? (raw.autoLandBranches as boolean)
             : defaults.autoLandBranches,
         autoPushMain:
-          typeof raw["autoPushMain"] === "boolean"
-            ? (raw["autoPushMain"] as boolean)
+          typeof raw.autoPushMain === "boolean"
+            ? (raw.autoPushMain as boolean)
             : defaults.autoPushMain,
         autoUpgradeOnCodeChange:
-          typeof raw["autoUpgradeOnCodeChange"] === "boolean"
-            ? (raw["autoUpgradeOnCodeChange"] as boolean)
+          typeof raw.autoUpgradeOnCodeChange === "boolean"
+            ? (raw.autoUpgradeOnCodeChange as boolean)
             : defaults.autoUpgradeOnCodeChange,
         lastAutoDrainAtMs:
-          typeof raw["lastAutoDrainAtMs"] === "number"
-            ? (raw["lastAutoDrainAtMs"] as number)
+          typeof raw.lastAutoDrainAtMs === "number"
+            ? (raw.lastAutoDrainAtMs as number)
             : defaults.lastAutoDrainAtMs,
         lastAutoLandAtMs:
-          typeof raw["lastAutoLandAtMs"] === "number"
-            ? (raw["lastAutoLandAtMs"] as number)
+          typeof raw.lastAutoLandAtMs === "number"
+            ? (raw.lastAutoLandAtMs as number)
             : defaults.lastAutoLandAtMs,
         lastMergeCrashAtMs:
-          typeof raw["lastMergeCrashAtMs"] === "number"
-            ? (raw["lastMergeCrashAtMs"] as number)
+          typeof raw.lastMergeCrashAtMs === "number"
+            ? (raw.lastMergeCrashAtMs as number)
             : (defaults.lastMergeCrashAtMs ?? 0),
         lastMergeSweepAtMs:
-          typeof raw["lastMergeSweepAtMs"] === "number"
-            ? (raw["lastMergeSweepAtMs"] as number)
+          typeof raw.lastMergeSweepAtMs === "number"
+            ? (raw.lastMergeSweepAtMs as number)
             : defaults.lastMergeSweepAtMs,
         lastResearchCrashAtMs:
-          typeof raw["lastResearchCrashAtMs"] === "number"
-            ? (raw["lastResearchCrashAtMs"] as number)
+          typeof raw.lastResearchCrashAtMs === "number"
+            ? (raw.lastResearchCrashAtMs as number)
             : (defaults.lastResearchCrashAtMs ?? 0),
         lastSelfEvalAtMs:
-          typeof raw["lastSelfEvalAtMs"] === "number"
-            ? (raw["lastSelfEvalAtMs"] as number)
+          typeof raw.lastSelfEvalAtMs === "number"
+            ? (raw.lastSelfEvalAtMs as number)
             : (defaults.lastSelfEvalAtMs ?? 0),
         lastSelfEvalHeadSha:
-          typeof raw["lastSelfEvalHeadSha"] === "string"
-            ? (raw["lastSelfEvalHeadSha"] as string)
+          typeof raw.lastSelfEvalHeadSha === "string"
+            ? (raw.lastSelfEvalHeadSha as string)
             : (defaults.lastSelfEvalHeadSha ?? ""),
         lastTriggeredAtMs:
-          typeof raw["lastTriggeredAtMs"] === "number"
-            ? (raw["lastTriggeredAtMs"] as number)
+          typeof raw.lastTriggeredAtMs === "number"
+            ? (raw.lastTriggeredAtMs as number)
             : defaults.lastTriggeredAtMs,
         mergeCircuitTripped:
-          typeof raw["mergeCircuitTripped"] === "boolean"
-            ? (raw["mergeCircuitTripped"] as boolean)
+          typeof raw.mergeCircuitTripped === "boolean"
+            ? (raw.mergeCircuitTripped as boolean)
             : (defaults.mergeCircuitTripped ?? false),
         mergeFastFailures:
-          typeof raw["mergeFastFailures"] === "number"
-            ? (raw["mergeFastFailures"] as number)
+          typeof raw.mergeFastFailures === "number"
+            ? (raw.mergeFastFailures as number)
             : (defaults.mergeFastFailures ?? 0),
         mergeLastCrash:
-          typeof raw["mergeLastCrash"] === "string"
-            ? (raw["mergeLastCrash"] as string)
+          typeof raw.mergeLastCrash === "string"
+            ? (raw.mergeLastCrash as string)
             : (defaults.mergeLastCrash ?? ""),
         mergeSweepIntervalMin:
-          typeof raw["mergeSweepIntervalMin"] === "number"
-            ? (raw["mergeSweepIntervalMin"] as number)
+          typeof raw.mergeSweepIntervalMin === "number"
+            ? (raw.mergeSweepIntervalMin as number)
             : defaults.mergeSweepIntervalMin,
         researchCircuitTripped:
-          typeof raw["researchCircuitTripped"] === "boolean"
-            ? (raw["researchCircuitTripped"] as boolean)
+          typeof raw.researchCircuitTripped === "boolean"
+            ? (raw.researchCircuitTripped as boolean)
             : (defaults.researchCircuitTripped ?? false),
         researchFastFailures:
-          typeof raw["researchFastFailures"] === "number"
-            ? (raw["researchFastFailures"] as number)
+          typeof raw.researchFastFailures === "number"
+            ? (raw.researchFastFailures as number)
             : (defaults.researchFastFailures ?? 0),
         researchIntervalMin:
-          typeof raw["researchIntervalMin"] === "number"
-            ? (raw["researchIntervalMin"] as number)
+          typeof raw.researchIntervalMin === "number"
+            ? (raw.researchIntervalMin as number)
             : defaults.researchIntervalMin,
         researchLastCrash:
-          typeof raw["researchLastCrash"] === "string"
-            ? (raw["researchLastCrash"] as string)
+          typeof raw.researchLastCrash === "string"
+            ? (raw.researchLastCrash as string)
             : (defaults.researchLastCrash ?? ""),
         selfEvalIntervalMin:
-          typeof raw["selfEvalIntervalMin"] === "number"
-            ? (raw["selfEvalIntervalMin"] as number)
+          typeof raw.selfEvalIntervalMin === "number"
+            ? (raw.selfEvalIntervalMin as number)
             : (defaults.selfEvalIntervalMin ?? 60),
       };
     }
-  } catch (loadErr) {
+  } catch (_loadErr) {
     undefined;
   }
   return defaults;
@@ -263,7 +263,7 @@ export const savePersistedOpsAutonomy = (
 ): void => {
   try {
     writeFileAtomic(statePath, `${JSON.stringify(autonomy, null, 2)}\n`);
-  } catch (saveErr) {
+  } catch (_saveErr) {
     undefined;
   }
 };
@@ -360,8 +360,8 @@ export const applyOpsAutonomyAction = (
     const nextVal =
       typeof value === "boolean"
         ? (value as boolean)
-        : typeof action["enabled"] === "boolean"
-          ? (action["enabled"] as boolean)
+        : typeof action.enabled === "boolean"
+          ? (action.enabled as boolean)
           : !auto.autoDrainWorkers;
     nextState = {
       ...uiState,
@@ -381,8 +381,8 @@ export const applyOpsAutonomyAction = (
     const nextVal =
       typeof value === "boolean"
         ? (value as boolean)
-        : typeof action["enabled"] === "boolean"
-          ? (action["enabled"] as boolean)
+        : typeof action.enabled === "boolean"
+          ? (action.enabled as boolean)
           : !auto.autoLandBranches;
     nextState = {
       ...uiState,
@@ -412,9 +412,9 @@ export const applyOpsAutonomyAction = (
       : "Paused automatic hot-reload on code upgrades";
   } else {
     const isAutoWorkers =
-      action["target"] === "autoWorkers" || action["autoWorkers"] !== undefined;
+      action.target === "autoWorkers" || action.autoWorkers !== undefined;
     if (isAutoWorkers) {
-      const rawAw = Number(action["autoWorkers"] ?? value ?? 0);
+      const rawAw = Number(action.autoWorkers ?? value ?? 0);
       const aw = clampAutoWorkerCount(
         Number.isFinite(rawAw) ? Math.floor(rawAw) : 0
       );
@@ -433,10 +433,10 @@ export const applyOpsAutonomyAction = (
           : "Paused auto-drain worker waves";
     } else {
       const isMerge =
-        action["target"] === "mergeSweepIntervalMin" ||
-        action["mergeSweepIntervalMin"] !== undefined;
+        action.target === "mergeSweepIntervalMin" ||
+        action.mergeSweepIntervalMin !== undefined;
       const rawMin = Number(
-        action["mergeSweepIntervalMin"] ?? action["intervalMin"] ?? value ?? 0
+        action.mergeSweepIntervalMin ?? action.intervalMin ?? value ?? 0
       );
       const ivMin =
         Number.isFinite(rawMin) && rawMin > 0 ? Math.floor(rawMin) : 0;
@@ -505,7 +505,7 @@ export const syncOpsRoadmapIfChanged = async (
       items: rm.items,
       mtime: nextMtime,
     };
-  } catch (rmSyncErr) {
+  } catch (_rmSyncErr) {
     return { changed: false, initStarted, mtime: prevMtime };
   }
 };

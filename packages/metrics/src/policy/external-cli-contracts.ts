@@ -133,8 +133,8 @@ export const parseExternalContractSpec = (
           continue;
         }
         apiMethods[methodName] = {
-          allowed: decodeLionStringArray(entry["allowed"]),
-          required: decodeLionStringArray(entry["required"]),
+          allowed: decodeLionStringArray(entry.allowed),
+          required: decodeLionStringArray(entry.required),
         };
       }
       continue;
@@ -150,7 +150,7 @@ export const parseExternalContractSpec = (
         if (entry === undefined) {
           continue;
         }
-        cliSubcommands[subName] = decodeLionStringArray(entry["flags"]);
+        cliSubcommands[subName] = decodeLionStringArray(entry.flags);
       }
     }
   }

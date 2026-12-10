@@ -290,9 +290,9 @@ const buildFieldsForSearch = (
     const mark = (groups[1] ?? "").trim();
     const title = (groups[2] ?? "").trim();
     const owner = (groups[3] ?? "unassigned").trim();
-    fields["title"] = title;
-    fields["done"] = mark === "x" || mark === "X";
-    fields["owner"] = owner;
+    fields.title = title;
+    fields.done = mark === "x" || mark === "X";
+    fields.owner = owner;
     return { fields, parseWarnings: warnings };
   }
   for (let ci = 0; ci < search.columns.length; ci += 1) {
@@ -351,7 +351,7 @@ export const extractDynamicSuggestions = (
         }
         const fullText = match[0];
         if (fullText.length === 0) {
-          re.lastIndex = re.lastIndex + 1;
+          re.lastIndex += 1;
           continue;
         }
         const startCol = match.index;
@@ -576,7 +576,7 @@ const buildInlineAnnotations = (
   let metricCount = 0;
   for (const fact of activeFacts) {
     if (fact.relation === "metric") {
-      const v = fact.fields["value"];
+      const v = fact.fields.value;
       if (typeof v === "number" && Number.isFinite(v)) {
         metricSum += v;
         metricCount += 1;
@@ -604,12 +604,12 @@ const buildInlineAnnotations = (
       continue;
     }
     if (s.relation === "metric") {
-      const rawV = s.fields["value"];
+      const rawV = s.fields.value;
       const numV = typeof rawV === "number" ? rawV : 0;
       const share = metricSum > 0 ? round2((numV / metricSum) * 100) : 0;
       annotations.push({
         id: `ann-metric-${idx}`,
-        label: formatFieldValue(s.fields["name"]),
+        label: formatFieldValue(s.fields.name),
         lineIndex: s.lineIndex,
         placement: "inline_after",
         suggestionId: s.id,
@@ -617,12 +617,12 @@ const buildInlineAnnotations = (
         value:
           metricCount > 1
             ? `${numV} (${share}% of total)`
-            : `${numV} ${formatFieldValue(s.fields["unit"])}`,
+            : `${numV} ${formatFieldValue(s.fields.unit)}`,
       });
       continue;
     }
     if (s.relation === "task") {
-      const isDone = s.fields["done"] === true;
+      const isDone = s.fields.done === true;
       annotations.push({
         id: `ann-task-${idx}`,
         label: "Task",
@@ -630,7 +630,7 @@ const buildInlineAnnotations = (
         placement: "line_end",
         suggestionId: s.id,
         tone: isDone ? "ok" : s.tone,
-        value: `${isDone ? "done" : "open"} · @${formatFieldValue(s.fields["owner"])}`,
+        value: `${isDone ? "done" : "open"} · @${formatFieldValue(s.fields.owner)}`,
       });
       continue;
     }

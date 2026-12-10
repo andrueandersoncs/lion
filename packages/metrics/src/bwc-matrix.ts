@@ -304,7 +304,7 @@ const verifyV2ColumnarCase = (
       return "decoded v2 columnar block entry count mismatch";
     }
     const first = decoded.entries[0];
-    const last = decoded.entries[decoded.entries.length - 1];
+    const last = decoded.entries.at(-1);
     if (first === undefined || last === undefined) {
       return "decoded v2 columnar block has no entries";
     }

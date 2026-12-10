@@ -171,23 +171,6 @@
       "begin",
       [
         "define",
-        "mFiles",
-        [
-          "repo/files",
-          "packages/metrics/src"
-        ]
-      ],
-      [
-        "define",
-        "hasLift",
-        [
-          "array/includes?",
-          "mFiles",
-          "packages/metrics/src/spec-lift.ts"
-        ]
-      ],
-      [
-        "define",
         "ext",
         [
           "repo/read",
@@ -201,15 +184,6 @@
           "string/includes",
           "ext",
           "--schema"
-        ]
-      ],
-      [
-        "define",
-        "hasLiftFlag",
-        [
-          "string/includes",
-          "ext",
-          "--lift"
         ]
       ],
       [
@@ -234,9 +208,7 @@
         [
           [
             "and",
-            "hasLift",
             "hasSchemaFlag",
-            "hasLiftFlag",
             "hasMutCheck"
           ],
           [

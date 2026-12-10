@@ -114,7 +114,7 @@ export class DiskCacheIndex {
   putEntry(entry: DiskCacheEntry): void {
     this.entries.set(entry.key, entry);
     this.order.push(entry.key);
-    this.bytesUsed = this.bytesUsed + entry.sizeBytes;
+    this.bytesUsed += entry.sizeBytes;
     this.tenantBytes.set(
       entry.tenant,
       (this.tenantBytes.get(entry.tenant) ?? 0) + entry.sizeBytes
@@ -133,7 +133,7 @@ export class DiskCacheIndex {
       if (this.order.length === 0) {
         this.hand = 0;
       } else if (idx < this.hand) {
-        this.hand = this.hand - 1;
+        this.hand -= 1;
       } else if (this.hand >= this.order.length) {
         this.hand = 0;
       }
@@ -193,7 +193,7 @@ export class DiskCacheIndex {
       }
       const removed = this.removeEntry(key);
       if (removed !== undefined) {
-        this.evictions = this.evictions + 1;
+        this.evictions += 1;
         return removed;
       }
     }

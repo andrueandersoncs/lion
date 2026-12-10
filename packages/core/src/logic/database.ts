@@ -1327,7 +1327,7 @@ const recordCommittedFacts = (
   const loggedData: TxDatom[] = [];
   const rawLog = facts?.log;
   const entries = rawLog === undefined ? undefined : rawLog();
-  if (entries !== undefined && entries.every((e) => e[3])) {
+  if (entries?.every((e) => e[3])) {
     collectPureInsertDatoms(
       database,
       facts.touched,
@@ -1793,7 +1793,7 @@ const newValueProblem = (
   if (cycle === undefined) {
     return undefined;
   }
-  const advice = isForm(cycle.arg, "some") ? "" : "";
+  const _advice = isForm(cycle.arg, "some") ? "" : "";
   return newValueInRecursionMsg(
     show(cycle.rule.source),
     making(cycle.arg),

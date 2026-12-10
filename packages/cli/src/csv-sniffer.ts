@@ -212,7 +212,7 @@ export const scanSingleCsvRow = (
   startLine: number,
   delimiter: string,
   quote: string,
-  escape: string
+  escapeChar: string
 ): {
   readonly nextLine: number;
   readonly nextPos: number;
@@ -229,7 +229,7 @@ export const scanSingleCsvRow = (
   while (i < len) {
     const ch = text.charAt(i);
     if (inQuotes) {
-      if (ch === escape && i + 1 < len && text.charAt(i + 1) === quote) {
+      if (ch === escapeChar && i + 1 < len && text.charAt(i + 1) === quote) {
         field = `${field}${quote}`;
         i += 2;
         continue;
@@ -288,7 +288,7 @@ export const scanCsvRows = (
   rawText: string,
   delimiter: string,
   quote: string,
-  escape: string,
+  escapeChar: string,
   skipRows = 0,
   comment: string | undefined = undefined,
   maxRows = 0
@@ -299,7 +299,14 @@ export const scanCsvRows = (
   let line = 1;
   let seenLogical = 0;
   while (pos < len) {
-    const step = scanSingleCsvRow(rawText, pos, line, delimiter, quote, escape);
+    const step = scanSingleCsvRow(
+      rawText,
+      pos,
+      line,
+      delimiter,
+      quote,
+      escapeChar
+    );
     pos = step.nextPos;
     line = step.nextLine;
     const row = step.row;
@@ -331,7 +338,7 @@ export const scoreDialectCandidate = (
   rawText: string,
   delimiter: string,
   quote: string,
-  escape: string,
+  escapeChar: string,
   skipRows: number,
   comment: string | undefined,
   sampleRows: number
@@ -340,7 +347,7 @@ export const scoreDialectCandidate = (
     rawText,
     delimiter,
     quote,
-    escape,
+    escapeChar,
     skipRows,
     comment,
     sampleRows
@@ -349,7 +356,7 @@ export const scoreDialectCandidate = (
     return {
       consistentRows: 0,
       delimiter,
-      escape,
+      escape: escapeChar,
       modeCols: 0,
       quote,
       rows,
@@ -377,7 +384,7 @@ export const scoreDialectCandidate = (
   }
   const firstRowCols = rows[0] === undefined ? 0 : rows[0].fields.length;
   const headerAlignBonus = modeCols >= 2 && modeCols === firstRowCols ? 80 : 0;
-  const rfcQuoteBonus = quote === '"' && escape === '"' ? 20 : 0;
+  const rfcQuoteBonus = quote === '"' && escapeChar === '"' ? 20 : 0;
   const baseScore =
     modeCols >= 2
       ? modeFreq * 100 + modeCols * 10 + (headerAlignBonus + rfcQuoteBonus)
@@ -389,7 +396,7 @@ export const scoreDialectCandidate = (
   return {
     consistentRows: modeFreq,
     delimiter,
-    escape,
+    escape: escapeChar,
     modeCols,
     quote,
     rows,

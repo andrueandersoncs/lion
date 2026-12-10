@@ -19,7 +19,7 @@ export const measureGuidelineLineLengths = (
   let parsed = undefined as unknown;
   try {
     parsed = JSON.parse(jsonText);
-  } catch (err) {
+  } catch (_err) {
     return [];
   }
   if (!Array.isArray(parsed)) {

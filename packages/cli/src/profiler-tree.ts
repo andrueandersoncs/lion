@@ -336,7 +336,7 @@ export const renderQueryStatsTree = (
   }
   const heatCounts = { critical: 0, high: 0, low: 0, moderate: 0 };
   for (const n of summary.nodes) {
-    heatCounts[n.heat] = heatCounts[n.heat] + 1;
+    heatCounts[n.heat] += 1;
   }
   let maxW = 0;
   for (const ln of lines) {

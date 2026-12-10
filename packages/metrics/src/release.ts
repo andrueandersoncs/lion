@@ -306,10 +306,10 @@ export const fetchLiveLatestVersion = async (
     }
     const data = (await resp.json()) as RegistryPackumentShape;
     const tags = data["dist-tags"];
-    return tags && typeof tags["latest"] === "string"
-      ? (tags["latest"] as string)
+    return tags && typeof tags.latest === "string"
+      ? (tags.latest as string)
       : "";
-  } catch (err) {
+  } catch (_err) {
     return "";
   }
 };
@@ -326,7 +326,7 @@ export const fetchLivePublishedVersions = async (
     const data = (await resp.json()) as RegistryPackumentShape;
     const vers = data.versions;
     return vers ? Object.keys(vers) : [];
-  } catch (err) {
+  } catch (_err) {
     return [];
   }
 };
@@ -373,7 +373,7 @@ export const findReleaseCommitForPackage = (
       parsed = JSON.parse(
         readFileSync(join(relDir, file), "utf8")
       ) as ReleaseFileShape;
-    } catch (err) {
+    } catch (_err) {
       continue;
     }
     const ships = parsed.ships ?? [];

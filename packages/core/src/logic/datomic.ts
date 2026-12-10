@@ -544,7 +544,7 @@ const pushPullSubframes = (
     frame.out[outKey] = childOutList[0];
   }
   for (let ni = 0; ni < nextFrames.length; ni += 1) {
-    stack.push(nextFrames[nextFrames.length - 1 - ni] as PullFrame);
+    stack.push(nextFrames.at(-1 - ni) as PullFrame);
   }
 };
 
@@ -688,13 +688,13 @@ export const pullFromDatabase = (
       },
     ];
     while (stack.length > 0) {
-      const frame = stack[stack.length - 1] as PullFrame;
+      const frame = stack.at(-1) as PullFrame;
       if (frame.itemIndex >= frame.pattern.length) {
         stack.pop();
         continue;
       }
       const item = frame.pattern[frame.itemIndex];
-      frame.itemIndex = frame.itemIndex + 1;
+      frame.itemIndex += 1;
       stepPullItem(database, frame, item, stack);
     }
     return rootOut;
@@ -864,8 +864,7 @@ const describeOneRelation = (
   const colPayloads: Map<string, Set<string>>[] = [];
   const colMins: (number | undefined)[] = [];
   const colMaxs: (number | undefined)[] = [];
-  for (let c = 0; c < relation.columns.length; c += 1) {
-    1;
+  for (const _col of relation.columns) {
     colTypes.push(new Set<string>());
     colPayloads.push(new Map<string, Set<string>>());
     colMins.push(undefined);
@@ -1046,7 +1045,7 @@ export const createQueryStatsObserver = (): QueryStatsCollector => {
       bindsOut: readonly string[],
       ms: number
     ) => {
-      const curBody = observedBodies[observedBodies.length - 1];
+      const curBody = observedBodies.at(-1);
       if (curBody === undefined) {
         return;
       }
@@ -1063,9 +1062,9 @@ export const createQueryStatsObserver = (): QueryStatsCollector => {
         };
         curBody.steps.set(at, acc);
       }
-      acc.rowsIn = acc.rowsIn + rowsIn;
-      acc.rowsOut = acc.rowsOut + rowsOut;
-      acc.ms = acc.ms + ms;
+      acc.rowsIn += rowsIn;
+      acc.rowsOut += rowsOut;
+      acc.ms += ms;
       for (const b of bindsIn) {
         acc.bindsIn.add(b);
       }

@@ -128,11 +128,11 @@ const candidatesOverlap = (
   isIgnoredPath?: (path: string) => boolean
 ): boolean => {
   for (const pa of a.touchedPaths) {
-    if (isIgnoredPath !== undefined && isIgnoredPath(pa)) {
+    if (isIgnoredPath?.(pa)) {
       continue;
     }
     for (const pb of b.touchedPaths) {
-      if (isIgnoredPath !== undefined && isIgnoredPath(pb)) {
+      if (isIgnoredPath?.(pb)) {
         continue;
       }
       if (pathsOverlap(pa, pb)) {

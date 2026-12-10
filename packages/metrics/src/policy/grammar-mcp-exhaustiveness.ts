@@ -56,8 +56,8 @@ export const collectSchemaRefs = (schema: unknown): ReadonlySet<string> => {
       continue;
     }
     const rec = cur as Record<string, unknown>;
-    if (typeof rec["$ref"] === "string") {
-      refs.add(rec["$ref"] as string);
+    if (typeof rec.$ref === "string") {
+      refs.add(rec.$ref as string);
     }
     for (const val of Object.values(rec)) {
       stack.push(val);
@@ -70,7 +70,7 @@ export const collectSchemaRefs = (schema: unknown): ReadonlySet<string> => {
 export const findDanglingSchemaRefs = (
   schema: JsonSchema
 ): readonly string[] => {
-  const rawDefs = schema["$defs"];
+  const rawDefs = schema.$defs;
   const defKeys = new Set<string>(
     rawDefs !== null && typeof rawDefs === "object"
       ? Object.keys(rawDefs as Record<string, unknown>)
@@ -101,8 +101,8 @@ const extractConstStrings = (node: unknown): Set<string> => {
       continue;
     }
     const rec = cur as Record<string, unknown>;
-    if (typeof rec["const"] === "string") {
-      out.add(rec["const"] as string);
+    if (typeof rec.const === "string") {
+      out.add(rec.const as string);
     }
     for (const val of Object.values(rec)) {
       stack.push(val);
@@ -126,7 +126,7 @@ const extractObjectPropertyNames = (defNode: unknown): ReadonlySet<string> => {
       continue;
     }
     const rec = cur as Record<string, unknown>;
-    const props = rec["properties"];
+    const props = rec.properties;
     if (props !== null && typeof props === "object") {
       for (const key of Object.keys(props as Record<string, unknown>)) {
         names.add(key);
@@ -175,7 +175,7 @@ export const auditCoreGrammarAtoms = (repoRoot: string): readonly unknown[] => {
       atoms.push(["grammar_dangling_ref", ["quote", mode], ["quote", ref]]);
     }
     if (mode === "full") {
-      const defs = (schema["$defs"] ?? {}) as Record<string, unknown>;
+      const defs = (schema.$defs ?? {}) as Record<string, unknown>;
       const coveredHeads = extractConstStrings(defs);
       for (const form of SPECIAL_FORM_NAMES) {
         if (isSchemaSurfaceMissing(true, coveredHeads.has(form))) {

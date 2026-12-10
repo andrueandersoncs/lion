@@ -11,37 +11,18 @@
   "linter": {
     "rules": {
       "complexity": {
-        "useLiteralKeys": "off",
-        "noExcessiveCognitiveComplexity": "off",
-        "useOptionalChain": "off",
-        "noBannedTypes": "off"
+        "noExcessiveCognitiveComplexity": "off"
       },
       "style": {
-        "noNestedTernary": "off",
-        "useShorthandAssign": "off",
-        "useAtIndex": "off",
-        "useConsistentTypeDefinitions": "off",
-        "useForOf": "off",
-        "useReadonlyClassProperties": "off",
-        "useDefaultSwitchClause": "off"
+        "noNestedTernary": "off"
       },
       "suspicious": {
         "noEmptyBlockStatements": "off",
-        "noBitwiseOperators": "off",
-        "noTemplateCurlyInString": "off",
-        "useAwait": "off",
-        "useIterableCallbackReturn": "off",
-        "noControlCharactersInRegex": "off",
-        "noExplicitAny": "off",
-        "noShadowRestrictedNames": "off"
+        "noBitwiseOperators": "off"
       },
       "performance": {
         "useTopLevelRegex": "off",
         "noBarrelFile": "off"
-      },
-      "correctness": {
-        "noUnusedVariables": "off",
-        "noUnusedFunctionParameters": "off"
       }
     }
   },

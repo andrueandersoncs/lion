@@ -338,7 +338,7 @@ const assertEventSchemaVersion = (
     typeof event === "object" && event !== null
       ? (event as Readonly<Record<string, unknown>>)
       : undefined;
-  const rawVersion = record?.["schemaVersion"] ?? record?.["version"];
+  const rawVersion = record?.schemaVersion ?? record?.version;
   if (
     typeof rawVersion !== "number" ||
     !Number.isInteger(rawVersion) ||
@@ -541,9 +541,7 @@ export const createEventSourcingCapsule = <Ev, S, Err>(
     checkpoint,
     events: () => log.events(),
     latestSnapshot: () =>
-      recordedSnapshots.length === 0
-        ? undefined
-        : recordedSnapshots[recordedSnapshots.length - 1],
+      recordedSnapshots.length === 0 ? undefined : recordedSnapshots.at(-1),
     recover: <A>(
       body: () => A,
       onAbort: (error: Err) => A,

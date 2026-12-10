@@ -149,7 +149,7 @@ export class DiskCachedObjectStore implements ObjectStore {
     }
     try {
       await unlink(victim.filePath);
-    } catch (err) {}
+    } catch (_err) {}
     return true;
   }
 
@@ -190,8 +190,8 @@ export class DiskCachedObjectStore implements ObjectStore {
     try {
       const buf = await readFile(entry.filePath);
       entry.visited = true;
-      entry.hits = entry.hits + 1;
-      this._hits = this._hits + 1;
+      entry.hits += 1;
+      this._hits += 1;
       return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
     } catch (error) {
       if (errorCode(error) === "ENOENT") {
@@ -209,7 +209,7 @@ export class DiskCachedObjectStore implements ObjectStore {
   ): Effect.Effect<Uint8Array | undefined, LogicError> {
     const existing = this.inflight.get(flightKey);
     if (existing !== undefined) {
-      this._coalesced = this._coalesced + 1;
+      this._coalesced += 1;
       return Effect.tryPromise({
         catch: (error: unknown) =>
           error instanceof LogicError
@@ -255,7 +255,7 @@ export class DiskCachedObjectStore implements ObjectStore {
           if (raced !== undefined) {
             return raced;
           }
-          this._misses = this._misses + 1;
+          this._misses += 1;
           const fresh = await Effect.runPromise(this.backing.get(path));
           if (fresh !== undefined) {
             await this.writeCacheFile(path, fresh);
@@ -293,7 +293,7 @@ export class DiskCachedObjectStore implements ObjectStore {
           if (raced !== undefined) {
             return raced;
           }
-          this._misses = this._misses + 1;
+          this._misses += 1;
           const fetched = await Effect.runPromise(
             readObjectRange(this.backing, path, blk.blockStart, blk.blockEnd)
           );
@@ -466,7 +466,7 @@ export class DiskCachedObjectStore implements ObjectStore {
             await readFile(warmPath, "utf8")
           ) as WarmSetRecord;
           previous = prev.entries ?? [];
-        } catch (err) {}
+        } catch (_err) {}
         const entries = mergeWarmSetEntries(
           previous,
           [...this.index.entries.values()],

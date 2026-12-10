@@ -276,7 +276,7 @@ describe("modular policy extension: probe-brittle-patterns", () => {
           expect(hit !== undefined).toBe(expectedFlag);
           if (hit !== undefined) {
             expect(hit.proofValid).toBe(true);
-            expect(formatPolicyHint(hit)).toContain("site-catalog.lion.json");
+            expect(formatPolicyHint(hit)).toContain("site-catalog.ts");
           }
         } finally {
           rmSync(root, { force: true, recursive: true });

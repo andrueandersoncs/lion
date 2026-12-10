@@ -2321,11 +2321,11 @@ const buildAgentHost = (
               onDone(Math.max(0, options.nowMs() - t0));
               return yield* ex;
             })) as ActHandler;
-        const timedInfer = wrapTimed(handlers["infer"], (ms) => {
+        const timedInfer = wrapTimed(handlers.infer, (ms) => {
           totalTurns += 1;
           modelMs += ms;
         });
-        const timedTool = wrapTimed(handlers["tool"], (ms) => {
+        const timedTool = wrapTimed(handlers.tool, (ms) => {
           toolMs += ms;
         });
         let stepHandlers: ActHandlers = {
@@ -2450,7 +2450,9 @@ const buildAgentHost = (
     if (polynomialInterface !== undefined) {
       polynomialInterface.beginTurn();
     }
-    let runResult = undefined as any;
+    let runResult: Effect.Success<
+      ReturnType<typeof reconcileWithParallelReads>
+    >;
     try {
       runResult = await Effect.runPromise(
         reconcileWithParallelReads(submitOptions.maxSteps ?? 16)

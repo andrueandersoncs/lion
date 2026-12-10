@@ -158,7 +158,7 @@ export const parseMigrationDiffLog = (
               forward: 0,
               sameSymbolHits: 0,
             };
-            st.forward = st.forward + 1;
+            st.forward += 1;
             st.commits.add(currentCommit);
             st.files.add(currentFile);
             let sharedSym = false;
@@ -169,7 +169,7 @@ export const parseMigrationDiffLog = (
               }
             }
             if (sharedSym) {
-              st.sameSymbolHits = st.sameSymbolHits + 1;
+              st.sameSymbolHits += 1;
             }
             pairStats.set(key, st);
           }

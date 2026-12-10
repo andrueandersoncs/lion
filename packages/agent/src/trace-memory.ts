@@ -487,9 +487,9 @@ export const containsHostOnlyRelationWrite = (
       }
     }
   }
-  for (let i = 0; i < program.length; i += 1) {
-    const nested = containsHostOnlyRelationWrite(program[i]);
-    if (!(nested === undefined)) {
+  for (const item of program) {
+    const nested = containsHostOnlyRelationWrite(item);
+    if (nested !== undefined) {
       return nested;
     }
   }
@@ -1006,7 +1006,7 @@ export const createExecutionAttestationLedger = (
     }[];
   const initialRows = readRows();
   const lastInitialRow =
-    initialRows.length > 0 ? initialRows[initialRows.length - 1] : undefined;
+    initialRows.length > 0 ? initialRows.at(-1) : undefined;
   let tailHmac =
     lastInitialRow === undefined ? GENESIS_HMAC : lastInitialRow.hmac;
   const verifyChain = (): AttestationVerificationResult => {

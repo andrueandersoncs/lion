@@ -280,7 +280,7 @@ const extractHeadForEngine = (form: unknown): string => {
   }
   const head = form[0];
   if (head === "begin" && form.length > 1) {
-    return extractHeadForEngine(form[form.length - 1]);
+    return extractHeadForEngine(form.at(-1));
   }
   return typeof head === "string" ? head : "query";
 };

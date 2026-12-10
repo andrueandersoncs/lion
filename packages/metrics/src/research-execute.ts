@@ -315,7 +315,7 @@ const prefetchPrimarySources = async (
       if (rmResp.ok) {
         recordSavedText(`${prefix}-repo-readme`, await rmResp.text());
       }
-    } catch (rmErr) {
+    } catch (_rmErr) {
       undefined;
     }
     try {
@@ -352,7 +352,7 @@ const prefetchPrimarySources = async (
         }
         recordSavedText(`${prefix}-repo-tree`, lines.join("\n"));
       }
-    } catch (trErr) {
+    } catch (_trErr) {
       undefined;
     }
     if (saved.length === 0) {
@@ -519,17 +519,17 @@ export const auditAutonomousResearchWorktree = (
           string,
           readonly unknown[]
         >;
-        const uq = (data["unquoted"] ?? []).length;
-        const mq = (data["misquoted"] ?? []).length;
-        const unex = (data["unexamined"] ?? []).length;
-        const unj = (data["unjudged"] ?? []).length;
-        const inv = (data["inverted"] ?? []).length;
-        const pc = (data["probeContra"] ?? []).length;
-        const uc = (data["unreadClaims"] ?? []).length;
-        const oo = (data["openObs"] ?? []).length;
-        closedObligationsCount = (data["closedObs"] ?? []).length;
-        candidatesCount = (data["candidates"] ?? []).length;
-        externalPublishersCount = (data["extPubs"] ?? []).length;
+        const uq = (data.unquoted ?? []).length;
+        const mq = (data.misquoted ?? []).length;
+        const unex = (data.unexamined ?? []).length;
+        const unj = (data.unjudged ?? []).length;
+        const inv = (data.inverted ?? []).length;
+        const pc = (data.probeContra ?? []).length;
+        const uc = (data.unreadClaims ?? []).length;
+        const oo = (data.openObs ?? []).length;
+        closedObligationsCount = (data.closedObs ?? []).length;
+        candidatesCount = (data.candidates ?? []).length;
+        externalPublishersCount = (data.extPubs ?? []).length;
         zeroUnquoted = uq === 0 && uc === 0;
         zeroMisquoted = mq === 0;
         zeroUnexamined =
@@ -680,7 +680,7 @@ export const auditAutonomousResearchWorktree = (
       if (Array.isArray(parsedCaps)) {
         liveCapProbesCount = parsedCaps.length;
       }
-    } catch (capErr) {
+    } catch (_capErr) {
       undefined;
     }
   }
@@ -1069,7 +1069,7 @@ export const executeAutonomousResearchLead = async (
         wipSaved,
       };
       writeFileSync(reportPath, `${JSON.stringify(prog, null, 2)}\n`, "utf8");
-    } catch (progErr) {
+    } catch (_progErr) {
       undefined;
     }
   };
@@ -1163,7 +1163,7 @@ export const executeAutonomousResearchLead = async (
       if (existsSync(srcDist) && !existsSync(dstDist)) {
         try {
           cpSync(srcDist, dstDist, { recursive: true });
-        } catch (cpErr) {
+        } catch (_cpErr) {
           undefined;
         }
       }
@@ -1492,7 +1492,7 @@ export const executeAutonomousResearchLead = async (
         mkdirSync(reportDir, { recursive: true });
         cpSync(wtExpPath, join(reportDir, `${runId}.explorer.html`));
         explorerAvailable = true;
-      } catch (expCopyErr) {
+      } catch (_expCopyErr) {
         undefined;
       }
     }
@@ -1530,7 +1530,7 @@ export const executeAutonomousResearchLead = async (
     }
     try {
       commitSha = resolveGitSha(wtDir, "HEAD");
-    } catch (shaErr) {
+    } catch (_shaErr) {
       undefined;
     }
     const diffRes = gitExec(wtDir, [
@@ -1607,7 +1607,7 @@ export const executeAutonomousResearchLead = async (
         500
       );
       ledgerRecorded = true;
-    } catch (ledErr) {
+    } catch (_ledErr) {
       undefined;
     }
   }
@@ -1674,7 +1674,7 @@ export const executeAutonomousResearchLead = async (
       `${JSON.stringify(finalReport, null, 2)}\n`,
       "utf8"
     );
-  } catch (repWriteErr) {
+  } catch (_repWriteErr) {
     undefined;
   }
   updateInboxLeadStatus(

@@ -209,7 +209,7 @@ export const readMeasure = (text: string) => {
     try {
       const parsed = JSON.parse(text.slice(arrStart, arrEnd + 1));
       if (Array.isArray(parsed) && parsed.length > 0) {
-        const now = parsed[parsed.length - 1] as {
+        const now = parsed.at(-1) as {
           readonly code?: { readonly lines?: number };
           readonly semantics?:
             | {

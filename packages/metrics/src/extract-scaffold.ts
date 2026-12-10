@@ -1,6 +1,6 @@
 /**
- * Bootstrap-safe CLI helpers for `extract --forms`, `--scaffold-module`, and
- * `--scaffold-kernel` (extracted from `../extract.ts`).
+ * Bootstrap-safe CLI helpers for `extract --forms` and `--scaffold-kernel`
+ * (extracted from `../extract.ts`).
  *
  * Intentionally avoids any static runtime imports of spec-generated targets or
  * Stage-1 extractor modules so Stage-0 bootstrap recovery always boots.
@@ -70,65 +70,6 @@ export const formatSpecFormsReference = (prefix?: string): string => {
     '  - Array spread: ["array/make", ["spread", xs]] (not array/spread)'
   );
   return lines.join("\n");
-};
-
-export const scaffoldCompiledModuleWithHints = (
-  repoRoot: string,
-  rawSlug: string,
-  hints: SpecDslHintsProvider
-): ScaffoldSpecResult => {
-  const { isValidKernelSpecSlug, SPEC_DSL_CHEATSHEET } = hints;
-  const slashIdx = rawSlug.indexOf("/");
-  if (slashIdx <= 0 || slashIdx !== rawSlug.lastIndexOf("/")) {
-    return {
-      message: `Expected <pkg>/<name> for --scaffold-module (got "${rawSlug}").`,
-      ok: false,
-    };
-  }
-  const pkg = rawSlug.slice(0, slashIdx).trim();
-  const name = rawSlug.slice(slashIdx + 1).trim();
-  if (!isValidKernelSpecSlug(pkg, `${name}-kernel`)) {
-    return {
-      message: `Invalid --scaffold-module slug "${rawSlug}".`,
-      ok: false,
-    };
-  }
-  const specPath = `specs/${pkg}/${name}.lion.json`;
-  const targetPath = `packages/${pkg}/src/${name}.ts`;
-  const absSpec = join(repoRoot, specPath);
-  if (existsSync(absSpec)) {
-    return {
-      message: `Spec already exists at ${specPath} (refusing to overwrite).`,
-      ok: false,
-      specPath,
-    };
-  }
-  const starter = {
-    constants: [],
-    description: `Pure functional-core module for @lionlang/${pkg} (${name}).`,
-    functions: [
-      {
-        body: ["begin", ["return", "value"]],
-        doc: "Replace with pure functional-core helpers.",
-        export: true,
-        name: "identityValue",
-        params: [["value", "string"]],
-        returns: "string",
-        runtimeOnly: true,
-      },
-    ],
-    module: `${pkg}-${name}`,
-    target: targetPath,
-    theorems: [],
-    tier: "compiled-module",
-  };
-  mkdirSync(dirname(absSpec), { recursive: true });
-  writeFileSync(absSpec, `${JSON.stringify(starter, null, 2)}\n`, "utf8");
-  return {
-    message: `Created ${specPath} -> ${targetPath}\nNext: bun run extract --spec ${specPath}\n\n${SPEC_DSL_CHEATSHEET}`,
-    ok: true,
-    specPath,
-  };
 };
 
 export const scaffoldVerifiedKernelWithHints = (

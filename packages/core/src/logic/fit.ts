@@ -1024,7 +1024,7 @@ const checkInductiveValue = (
   if (!isPlainObject(value)) {
     return Effect.succeed(fail(at, { schema, value }));
   }
-  const tag = value["tag"];
+  const tag = value.tag;
   if (typeof tag !== "string" || !Object.hasOwn(ctors, tag)) {
     return Effect.succeed(fail(at, { schema, value }));
   }
@@ -1063,7 +1063,7 @@ const mapElimField = (
 };
 
 const validateElimHandlers = (
-  name: string,
+  _name: string,
   ctors: Record<string, Record<string, unknown>>,
   handlers: unknown
 ): string | undefined => {
@@ -1094,7 +1094,7 @@ const elimStep = (
   hMap: Record<string, unknown>
 ): Effect.Effect<unknown, EvaluationError, LionEnvironmentService> =>
   Effect.gen(function* () {
-    const tag = (val as Record<string, unknown>)["tag"] as string;
+    const tag = (val as Record<string, unknown>).tag as string;
     const fieldSchemas = ctors[tag];
     if (fieldSchemas === undefined) {
       return yield* logicError(schemaSpecProblem("unknown tag", tag));

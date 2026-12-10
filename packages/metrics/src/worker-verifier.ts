@@ -634,15 +634,15 @@ export const formatAgentStreamLogLines = (
     if (line.startsWith("{")) {
       try {
         const obj = JSON.parse(line) as Record<string, unknown>;
-        const typ = String(obj["type"] ?? "");
+        const typ = String(obj.type ?? "");
         if (typ === "tool_use" || typ === "tool_call") {
-          out.push(`tool: ${String(obj["name"] ?? obj["tool"])}`);
+          out.push(`tool: ${String(obj.name ?? obj.tool)}`);
         }
         if (typ === "result") {
-          out.push(`result: ${String(obj["subtype"] ?? "done")}`);
+          out.push(`result: ${String(obj.subtype ?? "done")}`);
         }
         if (typ === "error") {
-          out.push(`error: ${String(obj["message"] ?? obj["error"])}`);
+          out.push(`error: ${String(obj.message ?? obj.error)}`);
         }
       } catch (_jsonErr) {
         if (stream === "stderr") {

@@ -465,7 +465,7 @@ const checkFailpoint = (name: string): Effect.Effect<void, LogicError> => {
   if (fp === undefined) {
     return Effect.void;
   }
-  fp.hits = fp.hits + 1;
+  fp.hits += 1;
   if (fp.hits === fp.triggerAt) {
     return Effect.fail(new LogicError({ message: fp.message }));
   }

@@ -56,7 +56,7 @@ const extractProofCheckName = (entry: unknown): string | undefined => {
   if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
     return undefined;
   }
-  const rawName = (entry as Record<string, unknown>)["name"];
+  const rawName = (entry as Record<string, unknown>).name;
   if (typeof rawName === "string" && rawName.length > 0) {
     return rawName;
   }
@@ -80,7 +80,7 @@ const parseOpsProofProgram = (
     if (!Array.isArray(parsed) || parsed[0] !== "begin" || parsed.length < 2) {
       return undefined;
     }
-    const last = parsed[parsed.length - 1];
+    const last = parsed.at(-1);
     if (
       !Array.isArray(last) ||
       (last[0] !== "array/make" && last[0] !== "list")
@@ -182,7 +182,7 @@ const orderDefinesByDependencies = (
   const emptyBound = new Set<string>();
   const inDegree = [] as number[];
   const dependents = [] as number[][];
-  for (let i = 0; i < entries.length; i += 1) {
+  for (const _entry of entries) {
     inDegree.push(0);
     dependents.push([]);
   }

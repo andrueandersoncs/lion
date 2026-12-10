@@ -419,11 +419,11 @@ export const promoteRoadmapCandidatesToQueue = async (
     const existingIds = new Set<string>();
     const existingTokenSets = [] as ReadonlySet<string>[];
     for (const t of status.tasks) {
-      const tid = t["id"];
+      const tid = t.id;
       if (typeof tid === "string") {
         existingIds.add(tid);
       }
-      const ttitle = t["title"];
+      const ttitle = t.title;
       if (typeof ttitle === "string") {
         existingTokenSets.push(tokenizeTaskTitle(ttitle));
       }

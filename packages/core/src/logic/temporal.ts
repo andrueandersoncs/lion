@@ -593,7 +593,7 @@ const validateRefinesStepArity = (
   caller: string,
   step: unknown,
   expected: number,
-  signature: string
+  _signature: string
 ): Effect.Effect<void, EvaluationError> => {
   const info = lambdaOf(step);
   if (info !== undefined && !info.rest && info.parameters.length !== expected) {

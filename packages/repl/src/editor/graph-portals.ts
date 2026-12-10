@@ -209,7 +209,7 @@ export const computePortalProjection = (
   for (const node of visibleNodes) {
     const lane = classifyNodeSwimlane(node, byId);
     swimlaneByNodeId.set(node.id, lane);
-    swimlaneCounts[lane] = swimlaneCounts[lane] + 1;
+    swimlaneCounts[lane] += 1;
   }
   const dropOwnerByBinding = collectDropOwners(allNodes, visibleIds, byId);
   const grabsByBinding = collectBindingGrabs(

@@ -125,7 +125,7 @@ export const runOpsCli = async (opts: OpsCliOptions): Promise<void> => {
     process.stdout.write(`${JSON.stringify(snap, null, 2)}\n`);
     return;
   }
-  if (!opts.noHotReload && process.env["LION_OPS_CHILD"] !== "1") {
+  if (!opts.noHotReload && process.env.LION_OPS_CHILD !== "1") {
     const code = await runSupervisedHotReloadLoop({
       argv: process.argv.slice(2),
       childEnvKey: "LION_OPS_CHILD",
@@ -136,7 +136,7 @@ export const runOpsCli = async (opts: OpsCliOptions): Promise<void> => {
     process.exit(code);
   }
   const isSupervisedChild =
-    !opts.noHotReload && process.env["LION_OPS_CHILD"] === "1";
+    !opts.noHotReload && process.env.LION_OPS_CHILD === "1";
   const handle = await startOpsServer({
     autoDrainWorkers: !opts.noAutoDrain,
     autoLandBranches: !opts.noAutoLand,

@@ -1176,8 +1176,7 @@ export const compileDeclarativeRows = (
     }
     let prevOutX = -1;
     const gap = 22;
-    for (let i = 0; i < row.items.length; i += 1) {
-      const item = row.items[i] as CircuitRowItem;
+    for (const item of row.items as readonly CircuitRowItem[]) {
       const m = measureRowItem(item);
       const placed = renderRowItem(b, item, curX, rowStreamY, ctx);
       if (prevOutX >= 0 && placed.inX > prevOutX) {

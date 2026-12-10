@@ -788,7 +788,7 @@ export class LsmSpine {
         }
       }
       for (const run of this.runs) {
-        const zm = (this.runMeta.get(run.hash)?.zoneMaps ?? {})[colKey];
+        const zm = this.runMeta.get(run.hash)?.zoneMaps?.[colKey];
         if (zm !== undefined && !zoneMayOverlap(zm.min, zm.max, qMin, qMax)) {
           continue;
         }

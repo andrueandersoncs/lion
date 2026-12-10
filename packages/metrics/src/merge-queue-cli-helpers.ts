@@ -563,7 +563,7 @@ export const validateBatchInWorktree = async (
     readonly ok: boolean;
     readonly resolvedGenerated: number;
   },
-  defaultRegenCmd: string,
+  _defaultRegenCmd: string,
   defaultValidateCmd: string,
   repoRoot: string,
   wtDir: string,
@@ -658,7 +658,7 @@ export const validateBatchInWorktree = async (
               ok: false,
             };
           }
-          resolveStats.count = resolveStats.count + 1;
+          resolveStats.count += 1;
           needsGeneratedRegen = true;
           const retryMerge = gitExec(wtDir, [
             "merge",
@@ -831,7 +831,7 @@ export const validateBatchInWorktree = async (
             ok: false,
           };
         }
-        resolveStats.count = resolveStats.count + 1;
+        resolveStats.count += 1;
         gitExec(wtDir, ["reset", "--hard", baseSha]);
         const reMerge = gitExec(wtDir, [
           "merge",
@@ -1076,7 +1076,7 @@ export const readExternalMergeQueueLock = (
       pid,
       startedAtMs,
     };
-  } catch (lockErr) {
+  } catch (_lockErr) {
     return undefined;
   }
 };

@@ -586,7 +586,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
         expect(errMsg).toBeUndefined();
       } else {
         expect(errMsg).toContain("merge-main stopped:");
-        expect(errMsg).toContain("bun run extract --lift");
+        expect(errMsg).toContain("port any needed pure logic into");
         expect(errMsg).toContain("bun run merge-main --continue");
         for (const item of expected) {
           expect(errMsg).toContain(item.targetPath);

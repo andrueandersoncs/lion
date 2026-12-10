@@ -126,8 +126,8 @@ export const collectDemandPullSignals = (
           4
         );
       }
-    } catch (parseErr) {
-      parseErr;
+    } catch (_parseErr) {
+      _parseErr;
     }
   }
   const tasksDir = join(repoRoot, "packages/metrics/corpus/tasks");
@@ -188,8 +188,8 @@ export const collectDemandPullSignals = (
             }
           }
         }
-      } catch (fErr) {
-        fErr;
+      } catch (_fErr) {
+        _fErr;
       }
     }
   }
@@ -258,7 +258,7 @@ export const collectDemandPullSignals = (
       .filter((f: string) => f.endsWith(".txt"))
       .sort();
     if (txtFiles.length > 0) {
-      const latest = txtFiles[txtFiles.length - 1] || "";
+      const latest = txtFiles.at(-1) || "";
       if (latest.length === 0) {
       }
       const lines = readFileSync(join(seenDir, latest), "utf8").split("\n");

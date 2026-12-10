@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 749 questions have been decided, 479 records explain them, and of what the records assert, 2227 hold when Lion is run, 148 are broken, 940 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 749 questions have been decided, 479 records explain them, and of what the records assert, 2228 hold when Lion is run, 147 are broken, 940 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -13435,8 +13435,8 @@ Recorded 2026-12-04 in `history/notes/agent-friction-class-fixes.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `agent-friction-class-fixes-design`: `self-verifying-full-destructuring-spec-lift`. "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift"
-- Holds when Lion is run: rule `spec-lift-self-verified-destructuring-rule` holds. "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift"
-- Holds when Lion is run: `spec-lift-self-verified-destructuring` is `enforced`. "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift"
+- Broken: Lion does otherwise: rule `spec-lift-self-verified-destructuring-rule` holds. "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift"
+- Broken: Lion does otherwise: `spec-lift-self-verified-destructuring` is `enforced`. "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift"
 - Broken: Lion does otherwise: rule `policy-dom-boundary-hygiene-rule` holds. "Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy"
 - Broken: Lion does otherwise: `policy-dom-boundary-hygiene` is `enforced`. "Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy"
 - Broken: Lion does otherwise: rule `policy-living-arch-and-hook-hygiene-rule` holds. "Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy"
@@ -13616,7 +13616,7 @@ Recorded 2026-12-04 in `history/notes/quality-stage8-friction-and-sub30-extracti
 - Stated, not checked by running Lion: decided `quality-stage8-friction-and-sub30-extraction`: `root-friction-fixes-and-sub30-wave2`. "Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics"
 - Holds when Lion is run: rule `stage8-mcp-repo-schema-self-heal-live` holds. "self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime"
 - Holds when Lion is run: `stage8-mcp-repo-schema-self-heal` is `enforced`. "self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime"
-- Holds when Lion is run: `stage8-spec-lift-upgrades` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json to lift import.meta, yield*, Effect.gen(function* () {...}), generic typeParams, and afterFunctions constant ordering natively with property tests"
+- Broken: Lion does otherwise: `stage8-spec-lift-upgrades` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json to lift import.meta, yield*, Effect.gen(function* () {...}), generic typeParams, and afterFunctions constant ordering natively with property tests"
 - Broken: Lion does otherwise: `stage8-metrics-wave2-extracted` is `enforced`. "extract 12 more non-bootstrap @lionlang/metrics modules (functions, at-risk, corpus-agents, corpus-run, regen, failure-analysis, ast-condense, benchmarks, evolution-search, oracle-entry, pairs-entry, policy-entry) into canonical specs/metrics/*.lion.json"
 - Broken: Lion does otherwise: `stage8-sub30-ratchets-locked` is `enforced`. "tighten UNEXTRACTED_SURFACE_BPS_CEILING to 2900 bps (29.00%) and HANDWRITTEN_TS_CLONE_CEILING to 6 in specs/metrics/policy-quality-ratchet.lion.json and tighten outer-host-boundary.json metrics ceilings (host <= 57, generated >= 127, host LOC <= 23800)"
 
@@ -15045,10 +15045,10 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `composable-agent-hook-steering-and-subagent-gates-design`: `verified-composable-multi-host-hook-runner`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
-- Broken: Lion does otherwise: rule `composable-agent-hook-steering-and-subagent-gates-invariant` holds. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `composable-agent-hook-steering-and-subagent-gates-invariant` holds. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-verified-kernel-and-tla` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
-- Broken: Lion does otherwise: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 
 <a id="merge-queue-live-dogfood-hardening-design"></a>
 
@@ -16590,8 +16590,8 @@ Recorded 2026-12-06 in `history/notes/agent-cross-session-coordination.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `agent-cross-session-coordination-design`: `hook-enforced-cross-agent-coordination`. "Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite`"
-- Broken: Lion does otherwise: rule `agent-cross-session-coordination-invariant` holds. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
-- Broken: Lion does otherwise: `agent-cross-session-coordination-ready` is `supported`. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
+- Holds when Lion is run: rule `agent-cross-session-coordination-invariant` holds. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
+- Holds when Lion is run: `agent-cross-session-coordination-ready` is `supported`. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
 
 <a id="structural-json-merge-and-lock-sync-design"></a>
 

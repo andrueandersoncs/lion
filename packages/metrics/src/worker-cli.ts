@@ -409,8 +409,8 @@ const lookupWorkTaskMeta = async (
     return { magnitude: "S", title: undefined };
   }
   return {
-    magnitude: String(first["mag"] ?? "S"),
-    title: String(first["title"] ?? ""),
+    magnitude: String(first.mag ?? "S"),
+    title: String(first.title ?? ""),
   };
 };
 
@@ -543,7 +543,7 @@ const executeSingleClaimedTask = async (
         }),
       3
     );
-  } catch (initHbErr) {
+  } catch (_initHbErr) {
     undefined;
   }
   try {
@@ -851,7 +851,7 @@ const executeSingleClaimedTask = async (
           },
           2
         );
-      } catch (memLoadErr) {
+      } catch (_memLoadErr) {
         undefined;
       }
       try {
@@ -861,7 +861,7 @@ const executeSingleClaimedTask = async (
           async (s) => await queryUserPrinciples(s),
           2
         );
-      } catch (princLoadErr) {
+      } catch (_princLoadErr) {
         undefined;
       }
       try {
@@ -876,7 +876,7 @@ const executeSingleClaimedTask = async (
         );
         preloadedGoals = gf.goals;
         preloadedGoalFeedback = gf.feedback;
-      } catch (goalLoadErr) {
+      } catch (_goalLoadErr) {
         undefined;
       }
       const seedMemoryForms =
@@ -938,7 +938,7 @@ const executeSingleClaimedTask = async (
               appendWorkerLogLine(workerLogPath, ln);
             }
             if (lines.length > 0) {
-              noteProgress(lines[lines.length - 1] ?? activeGate);
+              noteProgress(lines.at(-1) ?? activeGate);
             }
           },
           onProgress: (line: string) => {
@@ -1096,7 +1096,7 @@ const executeSingleClaimedTask = async (
               appendWorkerLogLine(workerLogPath, ln);
             }
             if (lines.length > 0) {
-              noteProgress(lines[lines.length - 1] ?? activeGate);
+              noteProgress(lines.at(-1) ?? activeGate);
             }
           },
         });
@@ -1171,7 +1171,7 @@ const executeSingleClaimedTask = async (
     if (finCommit.errMsg !== undefined) {
       errMsg = finCommit.errMsg;
     }
-  } catch (wipErr) {
+  } catch (_wipErr) {
     undefined;
   }
   if (activeWorktrees !== undefined) {
@@ -1254,7 +1254,7 @@ const executeSingleClaimedTask = async (
         }),
       3
     );
-  } catch (stopHbErr) {
+  } catch (_stopHbErr) {
     undefined;
   }
   try {
@@ -1263,7 +1263,7 @@ const executeSingleClaimedTask = async (
   let headSha: string = baseSha;
   try {
     headSha = resolveGitSha(wtDir, "HEAD");
-  } catch (shaErr) {
+  } catch (_shaErr) {
     headSha = baseSha;
   }
   cleanupWorkerWorktree(repoRoot, wtDir);
@@ -1605,10 +1605,9 @@ const executeSingleClaimedTask = async (
     }
     return await recordWorkFriction(s, {
       agentId,
-      category:
-        errMsg !== undefined && errMsg.startsWith("procedure-missing:")
-          ? "procedure-missing"
-          : "worker-failure",
+      category: errMsg?.startsWith("procedure-missing:")
+        ? "procedure-missing"
+        : "worker-failure",
       id: `fr-${receipt.taskId}-e${receipt.epoch}`,
       source: "agent",
       summary: errMsg ?? "worker task failed",

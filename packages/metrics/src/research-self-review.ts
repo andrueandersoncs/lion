@@ -170,9 +170,9 @@ export const summarizeQueueForSelfReview = async (
       const status = await queryQueueStatus(handle.session, handle.storePath);
       const lines = [] as string[];
       for (const t of status.tasks.slice(0, 50)) {
-        const tid = String(t["id"] ?? "");
-        const st = String(t["status"] ?? "open");
-        const title = String(t["title"] ?? "").slice(0, 120);
+        const tid = String(t.id ?? "");
+        const st = String(t.status ?? "open");
+        const title = String(t.title ?? "").slice(0, 120);
         if (tid.length > 0) {
           lines.push(`- [${st}] ${tid}: ${title}`);
         }
@@ -181,11 +181,11 @@ export const summarizeQueueForSelfReview = async (
       return lines.length > 0
         ? lines.join("\n")
         : "(work queue currently empty)";
-    } catch (qErr) {
+    } catch (_qErr) {
       handle.close();
       return "(work queue summary unavailable)";
     }
-  } catch (err) {
+  } catch (_err) {
     return "(work queue summary unavailable)";
   }
 };
@@ -244,7 +244,7 @@ export const parseResearchSelfReviewFile = (
       string,
       unknown
     >;
-    const rawVerdict = String(raw["verdict"] ?? "rejected")
+    const rawVerdict = String(raw.verdict ?? "rejected")
       .trim()
       .toLowerCase();
     const verdict = (
@@ -254,21 +254,21 @@ export const parseResearchSelfReviewFile = (
           ? "needs_revision"
           : "rejected"
     ) as "approved" | "needs_revision" | "rejected";
-    const rawScore = Number(raw["depthScore"] ?? 0);
+    const rawScore = Number(raw.depthScore ?? 0);
     const depthScore = Number.isFinite(rawScore)
       ? Math.max(0, Math.min(100, Math.round(rawScore)))
       : 0;
     const rawAxes = (
-      typeof raw["checkedAxes"] === "object" && raw["checkedAxes"] !== null
-        ? raw["checkedAxes"]
+      typeof raw.checkedAxes === "object" && raw.checkedAxes !== null
+        ? raw.checkedAxes
         : {}
     ) as Record<string, unknown>;
     const checkedAxes = {
-      caveatsExamined: rawAxes["caveatsExamined"] === true,
-      formalProofNonTrivial: rawAxes["formalProofNonTrivial"] === true,
-      hostAuditSharpness: rawAxes["hostAuditSharpness"] === true,
-      primarySourceDepth: rawAxes["primarySourceDepth"] === true,
-      queueDeduplicated: rawAxes["queueDeduplicated"] === true,
+      caveatsExamined: rawAxes.caveatsExamined === true,
+      formalProofNonTrivial: rawAxes.formalProofNonTrivial === true,
+      hostAuditSharpness: rawAxes.hostAuditSharpness === true,
+      primarySourceDepth: rawAxes.primarySourceDepth === true,
+      queueDeduplicated: rawAxes.queueDeduplicated === true,
     };
     const allAxesOk =
       checkedAxes.primarySourceDepth &&
@@ -276,8 +276,8 @@ export const parseResearchSelfReviewFile = (
       checkedAxes.formalProofNonTrivial &&
       checkedAxes.caveatsExamined &&
       checkedAxes.queueDeduplicated;
-    const rawFindings = Array.isArray(raw["blockingFindings"])
-      ? (raw["blockingFindings"] as unknown[])
+    const rawFindings = Array.isArray(raw.blockingFindings)
+      ? (raw.blockingFindings as unknown[])
           .map((x) => String(x).trim())
           .filter((s) => s.length > 0)
       : [];
@@ -287,15 +287,15 @@ export const parseResearchSelfReviewFile = (
         "Not all 5 required self-review axes passed (primarySourceDepth, hostAuditSharpness, formalProofNonTrivial, caveatsExamined, queueDeduplicated)."
       );
     }
-    const improvementsApplied = Array.isArray(raw["improvementsApplied"])
-      ? (raw["improvementsApplied"] as unknown[])
+    const improvementsApplied = Array.isArray(raw.improvementsApplied)
+      ? (raw.improvementsApplied as unknown[])
           .map((x) => String(x).trim())
           .filter((s) => s.length > 0)
       : [];
     const reviewerModel = String(
-      raw["reviewerModel"] ?? defaultReviewerModel
+      raw.reviewerModel ?? defaultReviewerModel
     ).trim();
-    const summary = String(raw["summary"] ?? "").trim();
+    const summary = String(raw.summary ?? "").trim();
     const approved = evaluateResearchSelfReviewVerdict(
       verdict,
       blockingFindings.length,
@@ -385,8 +385,8 @@ export const finalizeLandedResearchBranch = (
           string,
           unknown
         >;
-        const prevIds = Array.isArray(parsed["promotedTaskIds"])
-          ? (parsed["promotedTaskIds"] as unknown[]).map((x) => String(x))
+        const prevIds = Array.isArray(parsed.promotedTaskIds)
+          ? (parsed.promotedTaskIds as unknown[]).map((x) => String(x))
           : [];
         const mergedSet = new Set<string>([...prevIds, ...promotedTaskIds]);
         const mergedIds = Array.from(mergedSet);
@@ -402,7 +402,7 @@ export const finalizeLandedResearchBranch = (
         mkdirSync(dir, { recursive: true });
         writeFileSync(rp, `${JSON.stringify(updated, null, 2)}\n`, "utf8");
         reportUpdated = true;
-      } catch (err) {
+      } catch (_err) {
         undefined;
       }
     }
@@ -411,7 +411,7 @@ export const finalizeLandedResearchBranch = (
     const items = readMergedResearchInboxRecords(repoRoot);
     let touched = false;
     const nextItems = items.map((it) => {
-      if (String(it["branchName"] ?? "") === branchName) {
+      if (String(it.branchName ?? "") === branchName) {
         touched = true;
         return { ...it, status: "landed" };
       }
@@ -421,7 +421,7 @@ export const finalizeLandedResearchBranch = (
       writeRuntimeResearchInboxRecords(repoRoot, nextItems);
       inboxUpdated = true;
     }
-  } catch (err) {
+  } catch (_err) {
     undefined;
   }
   return { branchDeleted, inboxUpdated, reportUpdated };

@@ -308,14 +308,14 @@ export const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
   {
     category: "Capability Atlas",
     description:
-      "Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI subcommands, 45 UI primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.",
+      "Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 182 verified-kernel specs / 999 theorems, 29 special forms, 216 stdlib functions, 28 proof certificate kinds, 24 CLI subcommands, 45 UI primitives, 36 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.",
     exampleFile: "capability-atlas.json",
     group: "demos",
     id: "capability-atlas",
     shortTitle: "Lion Capability Atlas",
     slug: "capability-atlas.html",
     summary:
-      "16 capability families, 445 specs, 207 stdlib fns & 423 reference items",
+      "16 capability families, 182 verified specs, 216 stdlib fns & complete reference",
     title: "Lion Capability Atlas — Full Sweep Across All 11 Packages",
   },
 ];

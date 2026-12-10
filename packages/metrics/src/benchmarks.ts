@@ -428,7 +428,7 @@ export const profileBenchmark = (
 ): Effect.Effect<EvaluationProfileSummary | undefined> =>
   profileEvaluation(benchmark.program, {
     goalDirected: benchmark.goalDirected ?? true,
-    maxMs: (options ?? {}).maxMs,
+    maxMs: options?.maxMs,
     name: benchmark.name,
   }).pipe(Effect.orElseSucceed(() => undefined));
 

@@ -81,7 +81,7 @@ export const isPackageDistContentFresh = (
       return undefined;
     }
     return stored === computePackageSrcHash(pkgRoot);
-  } catch (err) {
+  } catch (_err) {
     return undefined;
   }
 };

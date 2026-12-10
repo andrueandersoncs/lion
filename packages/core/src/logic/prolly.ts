@@ -271,7 +271,7 @@ export class CachedBlockStore implements BlockStore {
     tc <= 0
       ? this.tenantCounts.delete(entry.tenant)
       : this.tenantCounts.set(entry.tenant, tc);
-    this._evictions = this._evictions + 1;
+    this._evictions += 1;
     if (recordGhost) {
       this.ghost.add(hash);
       if (this.ghost.size > this.maxBlocks) {
@@ -335,9 +335,9 @@ export class CachedBlockStore implements BlockStore {
       }
       if (this.isPinned(k) || entry.freq > 0) {
         if (entry.freq > 0) {
-          entry.freq = entry.freq - 1;
+          entry.freq -= 1;
         }
-        this.hand = this.hand + 1;
+        this.hand += 1;
         continue;
       }
       this.mainQueue.splice(this.hand, 1);
@@ -366,7 +366,7 @@ export class CachedBlockStore implements BlockStore {
         continue;
       }
       if (entry.freq > 0) {
-        entry.freq = entry.freq - 1;
+        entry.freq -= 1;
         entry.queue = "main";
         (promote ? this.mainQueue : queue).push(k);
         continue;
@@ -433,11 +433,11 @@ export class CachedBlockStore implements BlockStore {
     return Effect.gen({ self: this }, function* () {
       const cached = this.cache.get(hash);
       if (cached !== undefined) {
-        this._hits = this._hits + 1;
+        this._hits += 1;
         this.remember(hash, cached.node, cached.tenant);
         return cached.node;
       }
-      this._misses = this._misses + 1;
+      this._misses += 1;
       const loaded = yield* this.backing.get(hash);
       if (loaded !== undefined) {
         this.remember(hash, loaded, tenant);

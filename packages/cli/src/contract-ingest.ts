@@ -71,7 +71,7 @@ export const convertJsonSchemaToLionSchema = (raw: unknown): unknown => {
     return "value/any?";
   }
   const rec = raw as Record<string, unknown>;
-  const enumVals = rec["enum"];
+  const enumVals = rec.enum;
   if (Array.isArray(enumVals) && enumVals.length > 0) {
     return [
       "schema/oneOf",
@@ -80,7 +80,7 @@ export const convertJsonSchemaToLionSchema = (raw: unknown): unknown => {
       ),
     ];
   }
-  const t = rec["type"];
+  const t = rec.type;
   if (t === "string") {
     return "value/string?";
   }
@@ -94,11 +94,11 @@ export const convertJsonSchemaToLionSchema = (raw: unknown): unknown => {
     return "value/boolean?";
   }
   if (t === "array") {
-    return ["schema/arrayOf", convertJsonSchemaToLionSchema(rec["items"])];
+    return ["schema/arrayOf", convertJsonSchemaToLionSchema(rec.items)];
   }
-  const props = rec["properties"];
+  const props = rec.properties;
   if (t === "object" || isPlainObject(props)) {
-    const reqArr = rec["required"];
+    const reqArr = rec.required;
     const reqSet = new Set<string>();
     if (Array.isArray(reqArr)) {
       for (const rq of reqArr) {
@@ -145,9 +145,9 @@ export const convertAvroToLionSchema = (raw: unknown): unknown => {
     return "value/any?";
   }
   const rec = raw as Record<string, unknown>;
-  const t = rec["type"];
+  const t = rec.type;
   if (t === "enum") {
-    const syms = rec["symbols"];
+    const syms = rec.symbols;
     if (Array.isArray(syms)) {
       return [
         "schema/oneOf",
@@ -156,18 +156,18 @@ export const convertAvroToLionSchema = (raw: unknown): unknown => {
     }
   }
   if (t === "array") {
-    return ["schema/arrayOf", convertAvroToLionSchema(rec["items"])];
+    return ["schema/arrayOf", convertAvroToLionSchema(rec.items)];
   }
   if (t === "record") {
-    const fields = rec["fields"];
+    const fields = rec.fields;
     const shape = {} as Record<string, unknown>;
     if (Array.isArray(fields)) {
       for (const f of fields) {
         if (isPlainObject(f)) {
           const fRec = f as Record<string, unknown>;
-          const fName = String(fRec["name"] ?? "");
+          const fName = String(fRec.name ?? "");
           if (fName.length > 0) {
-            shape[fName] = convertAvroToLionSchema(fRec["type"]);
+            shape[fName] = convertAvroToLionSchema(fRec.type);
           }
         }
       }
@@ -246,12 +246,11 @@ export const ingestContractSpecDocument = (
   const rec = isPlainObject(doc)
     ? (doc as Record<string, unknown>)
     : ({} as Record<string, unknown>);
-  const hasAsyncapi = typeof rec["asyncapi"] === "string";
-  const hasOpenapi = typeof rec["openapi"] === "string";
-  const hasAvroRecord =
-    rec["type"] === "record" && Array.isArray(rec["fields"]);
+  const hasAsyncapi = typeof rec.asyncapi === "string";
+  const hasOpenapi = typeof rec.openapi === "string";
+  const hasAvroRecord = rec.type === "record" && Array.isArray(rec.fields);
   const hasJsonSchema =
-    typeof rec["$schema"] === "string" || isPlainObject(rec["properties"]);
+    typeof rec.$schema === "string" || isPlainObject(rec.properties);
   const kind = detectContractSpecKind(
     hasAsyncapi,
     hasOpenapi,
@@ -263,16 +262,12 @@ export const ingestContractSpecDocument = (
   const messages = [] as ContractMessageRecord[];
   const edges = [] as ContractEdgeRecord[];
   const schemas = {} as Record<string, unknown>;
-  const infoRec = isPlainObject(rec["info"])
-    ? (rec["info"] as Record<string, unknown>)
+  const infoRec = isPlainObject(rec.info)
+    ? (rec.info as Record<string, unknown>)
     : ({} as Record<string, unknown>);
-  const svcId = String(
-    infoRec["title"] ?? rec["name"] ?? rec["title"] ?? sourceUri
-  );
-  const svcVer = String(infoRec["version"] ?? "1.0.0");
-  const svcDomain = String(
-    infoRec["x-domain"] ?? rec["namespace"] ?? "default"
-  );
+  const svcId = String(infoRec.title ?? rec.name ?? rec.title ?? sourceUri);
+  const svcVer = String(infoRec.version ?? "1.0.0");
+  const svcDomain = String(infoRec["x-domain"] ?? rec.namespace ?? "default");
   const svcOwner = String(infoRec["x-owner"] ?? "unassigned");
   if (kind !== "unknown") {
     services.push({
@@ -293,7 +288,7 @@ export const ingestContractSpecDocument = (
     });
   }
   if (kind === "asyncapi") {
-    const channelsObj = rec["channels"];
+    const channelsObj = rec.channels;
     if (isPlainObject(channelsObj)) {
       for (const chEntry of Object.entries(
         channelsObj as Record<string, unknown>
@@ -302,7 +297,7 @@ export const ingestContractSpecDocument = (
         const chVal = chEntry[1];
         if (isPlainObject(chVal)) {
           const chRec = chVal as Record<string, unknown>;
-          const msgsObj = chRec["messages"];
+          const msgsObj = chRec.messages;
           if (isPlainObject(msgsObj)) {
             for (const mEntry of Object.entries(
               msgsObj as Record<string, unknown>
@@ -310,7 +305,7 @@ export const ingestContractSpecDocument = (
               const mName = mEntry[0];
               const mVal = mEntry[1];
               const payload = isPlainObject(mVal)
-                ? (mVal as Record<string, unknown>)["payload"]
+                ? (mVal as Record<string, unknown>).payload
                 : undefined;
               const lionSch = convertJsonSchemaToLionSchema(payload);
               schemas[mName] = lionSch;
@@ -328,19 +323,19 @@ export const ingestContractSpecDocument = (
         }
       }
     }
-    const opsObj = rec["operations"];
+    const opsObj = rec.operations;
     if (isPlainObject(opsObj)) {
       for (const opEntry of Object.entries(opsObj as Record<string, unknown>)) {
         const opName = opEntry[0];
         const opVal = opEntry[1];
         if (isPlainObject(opVal)) {
           const opRec = opVal as Record<string, unknown>;
-          const act = String(opRec["action"] ?? "send");
-          const chRefObj = opRec["channel"];
+          const act = String(opRec.action ?? "send");
+          const chRefObj = opRec.channel;
           const chRef =
             isPlainObject(chRefObj) &&
-            typeof (chRefObj as Record<string, unknown>)["$ref"] === "string"
-              ? String((chRefObj as Record<string, unknown>)["$ref"]).replace(
+            typeof (chRefObj as Record<string, unknown>).$ref === "string"
+              ? String((chRefObj as Record<string, unknown>).$ref).replace(
                   "#/channels/",
                   ""
                 )
@@ -359,13 +354,13 @@ export const ingestContractSpecDocument = (
     }
   }
   if (kind === "openapi") {
-    const comps = rec["components"];
+    const comps = rec.components;
     if (
       isPlainObject(comps) &&
-      isPlainObject((comps as Record<string, unknown>)["schemas"])
+      isPlainObject((comps as Record<string, unknown>).schemas)
     ) {
       for (const sEntry of Object.entries(
-        (comps as Record<string, unknown>)["schemas"] as Record<string, unknown>
+        (comps as Record<string, unknown>).schemas as Record<string, unknown>
       )) {
         const sName = sEntry[0];
         const sVal = sEntry[1];
@@ -382,7 +377,7 @@ export const ingestContractSpecDocument = (
         });
       }
     }
-    const pathsObj = rec["paths"];
+    const pathsObj = rec.paths;
     if (isPlainObject(pathsObj)) {
       for (const pEntry of Object.entries(
         pathsObj as Record<string, unknown>
@@ -544,7 +539,7 @@ export const resolveLocalRefsWithinRoot = (
     return node;
   }
   const rec = node as Record<string, unknown>;
-  const rawRef = rec["$ref"];
+  const rawRef = rec.$ref;
   if (typeof rawRef === "string") {
     const diag = classifyRefDiagnostic(rawRef);
     if (diag === "local_file") {

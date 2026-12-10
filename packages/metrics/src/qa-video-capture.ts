@@ -272,7 +272,7 @@ export const captureQaVideoForTask = async (
       staticServer === undefined &&
       targetUrl.startsWith("http")
     ) {
-      extraHeaders["Authorization"] = `Bearer ${options.authToken}`;
+      extraHeaders.Authorization = `Bearer ${options.authToken}`;
     }
     const ctx = await browser.newContext({
       extraHTTPHeaders: extraHeaders,
@@ -558,7 +558,7 @@ export const findCompanionBlogHtmlPath = (
 };
 
 /** Serves a local file:// QA target or local filesystem path over an ephemeral loopback 127.0.0.1:0 HTTP server so ES modules and relative assets load without file:// CORS errors. */
-export const startStaticQaServerForFileUrl = async (
+export const startStaticQaServerForFileUrl = (
   fileUrl: string,
   repoRoot: string
 ): Promise<StaticQaServerHandle> => {

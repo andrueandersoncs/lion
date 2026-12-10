@@ -329,15 +329,14 @@ const markZombieInboxRetrying = (
     }
     let touched = false;
     const nextItems = items.map((it: Record<string, unknown>) => {
-      const st = String(it["status"] ?? "");
+      const st = String(it.status ?? "");
       const same =
-        (leadId.length > 0 && String(it["id"] ?? "") === leadId) ||
-        (branchName.length > 0 &&
-          String(it["branchName"] ?? "") === branchName) ||
-        (url.length > 0 && String(it["url"] ?? "") === url);
+        (leadId.length > 0 && String(it.id ?? "") === leadId) ||
+        (branchName.length > 0 && String(it.branchName ?? "") === branchName) ||
+        (url.length > 0 && String(it.url ?? "") === url);
       if (same && st === "running") {
         touched = true;
-        const prevR = Number(it["retryCount"] ?? 0);
+        const prevR = Number(it.retryCount ?? 0);
         const nextR =
           Number.isFinite(prevR) && prevR > 0 ? Math.floor(prevR) + 1 : 1;
         return {
@@ -396,19 +395,19 @@ export const reconcileZombieResearchRuns = (
           string,
           unknown
         >;
-        const runId = String(raw["id"] ?? f.slice(0, -5));
+        const runId = String(raw.id ?? f.slice(0, -5));
         if (seenRunIds.has(runId)) {
           continue;
         }
         seenRunIds.add(runId);
-        const phase = String(raw["phase"] ?? "");
-        const completedAt = String(raw["completedAt"] ?? "");
+        const phase = String(raw.phase ?? "");
+        const completedAt = String(raw.completedAt ?? "");
         const isTerm =
           isInactiveResearchPhase(phase) ||
-          (completedAt.length > 0 && raw["ok"] === true);
-        const ownerPid = Number(raw["pid"] ?? 0);
+          (completedAt.length > 0 && raw.ok === true);
+        const ownerPid = Number(raw.pid ?? 0);
         const pidAlive = ownerPid > 0 && checkAlive(ownerPid);
-        const updStr = String(raw["updatedAt"] ?? raw["startedAt"] ?? "");
+        const updStr = String(raw.updatedAt ?? raw.startedAt ?? "");
         const updParsed = updStr.length > 0 ? Date.parse(updStr) : 0;
         const mtimeMs = statSync(fullPath).mtimeMs;
         const tsMs =
@@ -428,20 +427,20 @@ export const reconcileZombieResearchRuns = (
         if (cls !== "zombie") {
           continue;
         }
-        const slug = String(raw["slug"] ?? runId);
-        const branchName = String(raw["branchName"] ?? "");
-        const leadId = String(raw["leadId"] ?? "");
-        const url = String(raw["url"] ?? "");
-        const domain = String(raw["domain"] ?? "pl_compilers");
-        const level = String(raw["level"] ?? "system");
-        const tokens = Number(raw["tokens"] ?? 0);
-        const costUsd = Number(raw["costUsd"] ?? 0);
-        const rawCostCents = Number(raw["costCents"] ?? 0);
+        const slug = String(raw.slug ?? runId);
+        const branchName = String(raw.branchName ?? "");
+        const leadId = String(raw.leadId ?? "");
+        const url = String(raw.url ?? "");
+        const domain = String(raw.domain ?? "pl_compilers");
+        const level = String(raw.level ?? "system");
+        const tokens = Number(raw.tokens ?? 0);
+        const costUsd = Number(raw.costUsd ?? 0);
+        const rawCostCents = Number(raw.costCents ?? 0);
         const estCents =
           rawCostCents > 0
             ? Math.round(rawCostCents)
             : estimateResearchRunCostCents(costUsd, 0, 0, 0, tokens, 400);
-        let wipSaved: boolean = raw["wipSaved"] === true;
+        let wipSaved: boolean = raw.wipSaved === true;
         const wtDir = join(repoRoot, ".cache/research-worktrees", runId);
         if (existsSync(wtDir)) {
           const stRes = gitExec(wtDir, ["status", "--porcelain", "-uall"]);
@@ -461,7 +460,7 @@ export const reconcileZombieResearchRuns = (
           prunedWorktrees.push(runId);
         }
         const alreadyRecorded =
-          raw["ledgerRecorded"] === true || recordedIds.has(runId);
+          raw.ledgerRecorded === true || recordedIds.has(runId);
         const dateCompact =
           runId.length >= 8 &&
           runId.slice(0, 8).replace(/[^0-9]/g, "").length === 8

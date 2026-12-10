@@ -146,17 +146,17 @@ export const actionFlightKey = (action: unknown): string => {
     return "";
   }
   const rec = action as Record<string, unknown>;
-  const actType = String(rec["type"] ?? "");
+  const actType = String(rec.type ?? "");
   if (!isDeduplicatedActionType(actType)) {
     return "";
   }
   const target = String(
-    rec["taskId"] ??
-      rec["runId"] ??
-      rec["branchName"] ??
-      rec["branch"] ??
-      rec["leadId"] ??
-      rec["id"] ??
+    rec.taskId ??
+      rec.runId ??
+      rec.branchName ??
+      rec.branch ??
+      rec.leadId ??
+      rec.id ??
       ""
   );
   return `${actType}:${target}`;
@@ -251,7 +251,7 @@ export const mountLiveUiShell = (
           }
           return qTok.trim();
         }
-      } catch (tokErr) {
+      } catch (_tokErr) {
         undefined;
       }
     }
@@ -261,8 +261,7 @@ export const mountLiveUiShell = (
   if (
     authToken.length > 0 &&
     typeof window !== "undefined" &&
-    window.location !== undefined &&
-    window.location.search.includes("token=")
+    window.location?.search.includes("token=")
   ) {
     try {
       const spClean = new URLSearchParams(window.location.search);
@@ -275,7 +274,7 @@ export const mountLiveUiShell = (
       ) {
         window.history.replaceState(null, "", cleanUrl2);
       }
-    } catch (scrubErr) {
+    } catch (_scrubErr) {
       undefined;
     }
   }
@@ -313,7 +312,7 @@ export const mountLiveUiShell = (
       } else {
         window.location.hash = wantHash;
       }
-    } catch (hashErr) {
+    } catch (_hashErr) {
       undefined;
     }
   };
@@ -409,7 +408,7 @@ export const mountLiveUiShell = (
       if (probeAbort !== null) {
         try {
           probeAbort.abort();
-        } catch (abAuthErr) {
+        } catch (_abAuthErr) {
           undefined;
         }
         probeAbort = null;
@@ -516,7 +515,7 @@ export const mountLiveUiShell = (
     }
     const actType =
       typeof action === "object" && action !== null
-        ? String((action as Record<string, unknown>)["type"] ?? "")
+        ? String((action as Record<string, unknown>).type ?? "")
         : "";
     const activeEl =
       root.ownerDocument === null ? null : root.ownerDocument.activeElement;
@@ -571,7 +570,7 @@ export const mountLiveUiShell = (
         if (applyResponse) {
           applyTree(payload.tree, payload.rev);
           if (typeof action === "object" && action !== null) {
-            const scrollId = (action as Record<string, unknown>)["scrollTo"];
+            const scrollId = (action as Record<string, unknown>).scrollTo;
             if (typeof scrollId === "string" && scrollId.length > 0) {
               const sDoc = root.ownerDocument;
               let sEl: Element | null =
@@ -637,17 +636,17 @@ export const mountLiveUiShell = (
       typeof action === "object" && action !== null
         ? (action as Record<string, unknown>)
         : {};
-    if (actRec["debounce"] === true && typeof actRec["field"] === "string") {
-      pendingDrafts.set(actRec["field"] as string, { action, value });
+    if (actRec.debounce === true && typeof actRec.field === "string") {
+      pendingDrafts.set(actRec.field as string, { action, value });
       if (draftTimer !== null) {
         clearTimeout(draftTimer);
       }
       draftTimer = setTimeout(() => flushPendingDrafts(), 180);
       return;
     }
-    if (tabHashEnabled && actRec["type"] === "set-tab") {
+    if (tabHashEnabled && actRec.type === "set-tab") {
       const nextTab =
-        readTabFromHash(String(actRec["tab"] ?? value ?? "overview")) ??
+        readTabFromHash(String(actRec.tab ?? value ?? "overview")) ??
         "overview";
       await flushPendingDrafts();
       currentTab = nextTab;
@@ -733,7 +732,7 @@ export const mountLiveUiShell = (
     if (probeAbort !== null) {
       try {
         probeAbort.abort();
-      } catch (abPrevErr) {
+      } catch (_abPrevErr) {
         undefined;
       }
       probeAbort = null;
@@ -757,7 +756,7 @@ export const mountLiveUiShell = (
       if (ctrl !== null) {
         try {
           ctrl.abort();
-        } catch (abAfterErr) {
+        } catch (_abAfterErr) {
           undefined;
         }
       }
@@ -793,7 +792,7 @@ export const mountLiveUiShell = (
               reconnectSse();
               return;
             }
-          } catch (bootErr) {
+          } catch (_bootErr) {
             if (closed || gen !== sseGen) {
               return;
             }
@@ -807,7 +806,7 @@ export const mountLiveUiShell = (
       if (st >= 400) {
         setConnectionStatus("offline", `HTTP ${st}`);
       }
-    } catch (probeErr) {
+    } catch (_probeErr) {
       if (probeAbort === ctrl) {
         probeAbort = null;
       }
@@ -823,7 +822,7 @@ export const mountLiveUiShell = (
     if (probeAbort !== null) {
       try {
         probeAbort.abort();
-      } catch (abReconnErr) {
+      } catch (_abReconnErr) {
         undefined;
       }
       probeAbort = null;
@@ -862,7 +861,7 @@ export const mountLiveUiShell = (
         cookieRefreshAttempted = false;
         setConnectionStatus("live", undefined);
         applyTree(payload.tree, payload.rev);
-      } catch (parseErr) {
+      } catch (_parseErr) {
         undefined;
       }
     });
@@ -937,7 +936,7 @@ export const mountLiveUiShell = (
     if (probeAbort !== null) {
       try {
         probeAbort.abort();
-      } catch (abDisposeErr) {
+      } catch (_abDisposeErr) {
         undefined;
       }
       probeAbort = null;

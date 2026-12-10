@@ -96,10 +96,10 @@ export const runFastHookCli = async (
     payload,
   } as Record<string, unknown>;
   if (parsed.sessionId !== undefined) {
-    baseInput["sessionId"] = parsed.sessionId;
+    baseInput.sessionId = parsed.sessionId;
   }
   if (parsed.deadlineMs !== undefined) {
-    baseInput["deadlineMs"] = parsed.deadlineMs;
+    baseInput.deadlineMs = parsed.deadlineMs;
   }
   const result = await runContributors(baseInput as unknown as HookRunOptions);
   if (result.exitCode === 2) {

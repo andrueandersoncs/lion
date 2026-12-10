@@ -10,9 +10,7 @@
 //   bun run extract --bootstrap       prove Stage-1 === Stage-2 self-hosting compiler fixed point
 //   bun run extract --forms [prefix]  print canonical Lion spec operators, statements, and schema keys
 //   bun run extract --scaffold-kernel <pkg>/<name>  scaffold a verified-kernel spec + print DSL cheatsheet
-//   bun run extract --scaffold-module <pkg>/<name>  scaffold a compiled-module spec + print DSL cheatsheet
 //   bun run extract --schema [--out <file.json>]    emit Draft 2020-12 JSON Schema for specs/**/*.lion.json
-//   bun run extract --lift <file.ts> [--out <spec>] lift strict TypeScript source into a LionModuleSpec JSON
 //   bun run extract --lint [--changed | --spec <p>] fast pre-extract JSON/DSL lint (zero Lion core load)
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -23,14 +21,11 @@ import {
   type ExtractedMutationWarnings,
   emitSpecJsonSchemaText as emitSpecJsonSchemaTextImpl,
   formatExtractedMutationWarnings as formatExtractedMutationWarningsImpl,
-  liftTypeScriptFileToSpecJson as liftTypeScriptFileToSpecJsonImpl,
   loadSpecDslHintsSync as loadSpecDslHintsWithRecovery,
   type SpecDslHintsModule,
-  verifyLiftedSpec as verifyLiftedSpecImpl,
 } from "./src/extract-cli-helpers.ts";
 import {
   formatSpecFormsReference as formatSpecFormsReferenceImpl,
-  scaffoldCompiledModuleWithHints,
   scaffoldVerifiedKernelWithHints,
 } from "./src/extract-scaffold.ts";
 import type { ExtractionResult } from "./src/extract-ts.ts";
@@ -48,17 +43,12 @@ import {
   syncSpecTargetManifest,
 } from "./src/spec-manifest.ts";
 
-export type {
-  ExtractedMutationWarnings,
-  LiftedSpecVerification,
-} from "./src/extract-cli-helpers.ts";
+export type { ExtractedMutationWarnings } from "./src/extract-cli-helpers.ts";
 
 export const emitSpecJsonSchemaText = emitSpecJsonSchemaTextImpl;
 export const formatExtractedMutationWarnings =
   formatExtractedMutationWarningsImpl;
 export const formatSpecFormsReference = formatSpecFormsReferenceImpl;
-export const liftTypeScriptFileToSpecJson = liftTypeScriptFileToSpecJsonImpl;
-export const verifyLiftedSpec = verifyLiftedSpecImpl;
 
 const STAGE0_RECOVERED_ENV = "LION_EXTRACT_STAGE0_RECOVERED";
 const VERIFIED_THEOREM_COMMENT_RE =
@@ -281,9 +271,6 @@ const loadSpecDslHintsSync = (): SpecDslHintsModule =>
     isRecoverableBootstrapImportError,
     runStage0Emit
   );
-
-export const scaffoldCompiledModule = (repoRoot: string, rawSlug: string) =>
-  scaffoldCompiledModuleWithHints(repoRoot, rawSlug, loadSpecDslHintsSync());
 
 export const scaffoldVerifiedKernel = (repoRoot: string, rawSlug: string) =>
   scaffoldVerifiedKernelWithHints(repoRoot, rawSlug, loadSpecDslHintsSync());
@@ -698,51 +685,12 @@ const writeOutputOrStdout = (
   console.log(`${label} ${outPath}`);
 };
 
-const handleLiftFlag = (argv: readonly string[], liftPath: string): void => {
-  const { json, verification, warnings } = liftTypeScriptFileToSpecJson(
-    REPOSITORY,
-    liftPath,
-    readOptValue(argv, "--module"),
-    readOptValue(argv, "--target")
-  );
-  for (const w of warnings) {
-    console.warn(`[LIFT WARN] ${w}`);
-  }
-  const force = argv.includes("--force");
-  if (!verification.ok) {
-    for (const err of verification.errors) {
-      console.error(`[LIFT VERIFY ERROR] ${err}`);
-    }
-    if (!force) {
-      console.error(
-        `[LIFT] Refusing to emit invalid spec (${verification.errors.length} verification error(s)); pass --force to write raw output anyway.`
-      );
-      process.exitCode = 1;
-      return;
-    }
-    console.warn(
-      `[LIFT WARN] --force specified; writing unverified spec despite ${verification.errors.length} error(s).`
-    );
-  }
-  writeOutputOrStdout(
-    json,
-    readOptValue(argv, "--out"),
-    `[LIFT] ${verification.ok ? "Verified and wrote" : "Wrote (unverified)"} LionModuleSpec to`
-  );
-};
-
 const handleScaffoldCliFlag = (argv: readonly string[]): boolean => {
-  const flag = ["--scaffold-kernel", "--scaffold-module"].find((f) =>
-    argv.includes(f)
-  );
-  if (flag === undefined) {
+  if (!argv.includes("--scaffold-kernel")) {
     return false;
   }
-  const slug = argv[argv.indexOf(flag) + 1] ?? "";
-  const out =
-    flag === "--scaffold-kernel"
-      ? scaffoldVerifiedKernel(REPOSITORY, slug)
-      : scaffoldCompiledModule(REPOSITORY, slug);
+  const slug = argv[argv.indexOf("--scaffold-kernel") + 1] ?? "";
+  const out = scaffoldVerifiedKernel(REPOSITORY, slug);
   if (out.ok) {
     console.log(out.message);
   } else {
@@ -772,11 +720,6 @@ const handleEarlyCliFlags = (argv: readonly string[]): boolean => {
       readOptValue(argv, "--out"),
       "[SCHEMA] Wrote Draft 2020-12 spec JSON Schema to"
     );
-    return true;
-  }
-  const liftPath = readOptValue(argv, "--lift");
-  if (liftPath !== undefined) {
-    handleLiftFlag(argv, liftPath);
     return true;
   }
   if (argv.includes("--stage0")) {

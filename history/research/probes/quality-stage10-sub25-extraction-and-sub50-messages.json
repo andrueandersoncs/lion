@@ -13,28 +13,12 @@
         ]
       ],
       [
-        "define",
-        "liftSrc",
-        [
-          "repo/read",
-          "packages/metrics/src/spec-lift.ts"
-        ]
-      ],
-      [
         "cond",
         [
           [
-            "and",
-            [
-              "string/includes",
-              "grammarSrc",
-              "replaceAll"
-            ],
-            [
-              "string/includes",
-              "liftSrc",
-              "isSatisfiesExpression"
-            ]
+            "string/includes",
+            "grammarSrc",
+            "replaceAll"
           ],
           [
             "quote",

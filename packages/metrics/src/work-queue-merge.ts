@@ -74,7 +74,7 @@ export const enqueueMergeItem = async (
   ]);
   const forms = [] as unknown[];
   for (const row of existing) {
-    const rid = String(row["id"] ?? "");
+    const rid = String(row.id ?? "");
     if (rid.length > 0 && rid !== item.id) {
       forms.push([
         "retract",
@@ -82,10 +82,10 @@ export const enqueueMergeItem = async (
           "work/merge_item",
           qStr(rid),
           qStr(item.branch),
-          qStr(String(row["base_sha"] ?? "")),
-          qStr(String(row["head_sha"] ?? "")),
-          Number(row["epoch"] ?? 1),
-          qStr(String(row["status"] ?? "queued")),
+          qStr(String(row.base_sha ?? "")),
+          qStr(String(row.head_sha ?? "")),
+          Number(row.epoch ?? 1),
+          qStr(String(row.status ?? "queued")),
         ],
       ]);
     }
@@ -112,11 +112,11 @@ export const enqueueMergeItem = async (
         [
           "work/merge_rejection",
           qStr(item.branch),
-          qStr(String(rj["iid"] ?? "")),
-          Number(rj["ep"] ?? 1),
-          qStr(String(rj["rsn"] ?? "")),
-          qStr(String(rj["cf"] ?? "")),
-          Number(rj["ts"] ?? 0),
+          qStr(String(rj.iid ?? "")),
+          Number(rj.ep ?? 1),
+          qStr(String(rj.rsn ?? "")),
+          qStr(String(rj.cf ?? "")),
+          Number(rj.ts ?? 0),
         ],
       ]);
     }
@@ -196,8 +196,8 @@ export const dismissMergeItem = async (
   const branchesToClear = new Set<string>();
   let dismissed = 0;
   for (const row of allItems) {
-    const rid = String(row["id"] ?? "");
-    const rbr = String(row["branch"] ?? "");
+    const rid = String(row.id ?? "");
+    const rbr = String(row.branch ?? "");
     if (rid === idOrBranch || rbr === idOrBranch) {
       forms.push([
         "retract",
@@ -205,10 +205,10 @@ export const dismissMergeItem = async (
           "work/merge_item",
           qStr(rid),
           qStr(rbr),
-          qStr(String(row["base_sha"] ?? "")),
-          qStr(String(row["head_sha"] ?? "")),
-          Number(row["epoch"] ?? 1),
-          qStr(String(row["status"] ?? "queued")),
+          qStr(String(row.base_sha ?? "")),
+          qStr(String(row.head_sha ?? "")),
+          Number(row.epoch ?? 1),
+          qStr(String(row.status ?? "queued")),
         ],
       ]);
       if (rbr.length > 0) {
@@ -230,11 +230,11 @@ export const dismissMergeItem = async (
           [
             "work/merge_rejection",
             qStr(br),
-            qStr(String(rj["iid"] ?? "")),
-            Number(rj["ep"] ?? 1),
-            qStr(String(rj["rsn"] ?? "")),
-            qStr(String(rj["cf"] ?? "")),
-            Number(rj["ts"] ?? 0),
+            qStr(String(rj.iid ?? "")),
+            Number(rj.ep ?? 1),
+            qStr(String(rj.rsn ?? "")),
+            qStr(String(rj.cf ?? "")),
+            Number(rj.ts ?? 0),
           ],
         ]);
       }
@@ -263,12 +263,12 @@ export const requeueMergeItem = async (
   let maxEp = 0;
   let canonicalId: string = req.id ?? "";
   for (const row of existing) {
-    const ep = Number(row["epoch"] ?? 0);
+    const ep = Number(row.epoch ?? 0);
     if (ep > maxEp) {
       maxEp = ep;
     }
     if (canonicalId.length === 0) {
-      canonicalId = String(row["id"] ?? "");
+      canonicalId = String(row.id ?? "");
     }
   }
   const nextEp = nextLeaseEpoch(maxEp);
@@ -310,25 +310,25 @@ export const pruneOrphanMergeRejections = async (
   ]);
   const rejectedBranches = new Set<string>();
   for (const it of items) {
-    if (String(it["status"] ?? "") === "rejected") {
-      rejectedBranches.add(String(it["branch"] ?? ""));
+    if (String(it.status ?? "") === "rejected") {
+      rejectedBranches.add(String(it.branch ?? ""));
     }
   }
   const forms = [] as unknown[];
   const pruned = [] as string[];
   for (const rj of rejs) {
-    const br = String(rj["branch"] ?? "");
+    const br = String(rj.branch ?? "");
     if (!rejectedBranches.has(br)) {
       forms.push([
         "retract",
         [
           "work/merge_rejection",
           qStr(br),
-          qStr(String(rj["iid"] ?? "")),
-          Number(rj["ep"] ?? 1),
-          qStr(String(rj["rsn"] ?? "")),
-          qStr(String(rj["cf"] ?? "")),
-          Number(rj["ts"] ?? 0),
+          qStr(String(rj.iid ?? "")),
+          Number(rj.ep ?? 1),
+          qStr(String(rj.rsn ?? "")),
+          qStr(String(rj.cf ?? "")),
+          Number(rj.ts ?? 0),
         ],
       ]);
       pruned.push(br);

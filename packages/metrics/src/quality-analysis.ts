@@ -189,28 +189,25 @@ export const analyzeSpecCorpus = (
       readFileSync(join(repoRoot, specRel), "utf8")
     ) as Record<string, unknown>;
     const modName =
-      typeof spec["module"] === "string" ? (spec["module"] as string) : "";
-    const tier =
-      typeof spec["tier"] === "string" ? (spec["tier"] as string) : "";
+      typeof spec.module === "string" ? (spec.module as string) : "";
+    const tier = typeof spec.tier === "string" ? (spec.tier as string) : "";
     const target =
-      typeof spec["target"] === "string" ? (spec["target"] as string) : "";
+      typeof spec.target === "string" ? (spec.target as string) : "";
     const desc =
-      typeof spec["description"] === "string"
-        ? (spec["description"] as string)
-        : "";
-    const fns = Array.isArray(spec["functions"])
-      ? (spec["functions"] as readonly Record<string, unknown>[])
+      typeof spec.description === "string" ? (spec.description as string) : "";
+    const fns = Array.isArray(spec.functions)
+      ? (spec.functions as readonly Record<string, unknown>[])
       : ([] as readonly Record<string, unknown>[]);
-    const consts = Array.isArray(spec["constants"])
-      ? (spec["constants"] as readonly Record<string, unknown>[])
+    const consts = Array.isArray(spec.constants)
+      ? (spec.constants as readonly Record<string, unknown>[])
       : ([] as readonly Record<string, unknown>[]);
-    const classes = Array.isArray(spec["classes"])
-      ? (spec["classes"] as readonly Record<string, unknown>[])
+    const classes = Array.isArray(spec.classes)
+      ? (spec.classes as readonly Record<string, unknown>[])
       : ([] as readonly Record<string, unknown>[]);
-    const theorems = Array.isArray(spec["theorems"])
-      ? (spec["theorems"] as readonly Record<string, unknown>[])
+    const theorems = Array.isArray(spec.theorems)
+      ? (spec.theorems as readonly Record<string, unknown>[])
       : ([] as readonly Record<string, unknown>[]);
-    const isBarrel = spec["barrel"] !== undefined;
+    const isBarrel = spec.barrel !== undefined;
     const targetPath = join(repoRoot, target);
     const headerOk =
       target.length > 0 &&
@@ -218,7 +215,7 @@ export const analyzeSpecCorpus = (
       readFileSync(targetPath, "utf8").startsWith("// Generated from specs/");
     const kernelOk =
       tier !== "verified-kernel" ||
-      (theorems.length > 0 && fns.every((f) => f["runtimeOnly"] !== true));
+      (theorems.length > 0 && fns.every((f) => f.runtimeOnly !== true));
     if (
       KEBAB_MODULE_RE.test(modName) &&
       (tier === "verified-kernel" || tier === "compiled-module") &&
@@ -232,18 +229,18 @@ export const analyzeSpecCorpus = (
     const constNames = new Set<string>();
     const classNames = new Set<string>();
     for (const cl of classes) {
-      if (typeof cl["name"] === "string") {
-        classNames.add(cl["name"] as string);
+      if (typeof cl.name === "string") {
+        classNames.add(cl.name as string);
       }
     }
     for (const c of consts) {
-      if (typeof c["name"] === "string") {
-        constNames.add(c["name"] as string);
+      if (typeof c.name === "string") {
+        constNames.add(c.name as string);
       }
     }
     for (const f of fns) {
-      if (typeof f["name"] === "string") {
-        fnNames.push(f["name"] as string);
+      if (typeof f.name === "string") {
+        fnNames.push(f.name as string);
       }
     }
     const fnSet = new Set<string>(fnNames);
@@ -253,20 +250,20 @@ export const analyzeSpecCorpus = (
     const classUsers = new Map<string, string[]>();
     for (const f of fns) {
       totalFunctions += 1;
-      const fname = typeof f["name"] === "string" ? (f["name"] as string) : "";
-      if (f["export"] !== false && fname.length > 0) {
+      const fname = typeof f.name === "string" ? (f.name as string) : "";
+      if (f.export !== false && fname.length > 0) {
         totalExportedFunctions += 1;
         const owners = exportOwners.get(fname) ?? [];
         owners.push(specRel);
         exportOwners.set(fname, owners);
       }
-      const body = f["body"];
+      const body = f.body;
       const nodes = countJsonNodes(body);
       if (nodes >= 15) {
         nonTrivialFunctions += 1;
         const pmap = new Map<string, string>();
-        const params = Array.isArray(f["params"])
-          ? (f["params"] as readonly unknown[])
+        const params = Array.isArray(f.params)
+          ? (f.params as readonly unknown[])
           : ([] as readonly unknown[]);
         let pidx = 0;
         for (const p of params) {
@@ -311,9 +308,9 @@ export const analyzeSpecCorpus = (
       }
     }
     for (const c of consts) {
-      const cname = typeof c["name"] === "string" ? (c["name"] as string) : "";
+      const cname = typeof c.name === "string" ? (c.name as string) : "";
       const crefs = new Set<string>();
-      collectIdentifiers(c["value"], crefs);
+      collectIdentifiers(c.value, crefs);
       const touching = new Set<string>(constUsers.get(cname) ?? []);
       for (const r of crefs) {
         if (fnSet.has(r)) {
@@ -328,11 +325,10 @@ export const analyzeSpecCorpus = (
       }
     }
     for (const cl of classes) {
-      const clname =
-        typeof cl["name"] === "string" ? (cl["name"] as string) : "";
+      const clname = typeof cl.name === "string" ? (cl.name as string) : "";
       const clrefs = new Set<string>();
-      collectIdentifiers(cl["fields"], clrefs);
-      collectIdentifiers(cl["methods"], clrefs);
+      collectIdentifiers(cl.fields, clrefs);
+      collectIdentifiers(cl.methods, clrefs);
       const touching = new Set<string>(classUsers.get(clname) ?? []);
       for (const r of clrefs) {
         if (fnSet.has(r)) {
@@ -348,7 +344,7 @@ export const analyzeSpecCorpus = (
     }
     for (const th of theorems) {
       const trefs = new Set<string>();
-      collectIdentifiers(th["goal"], trefs);
+      collectIdentifiers(th.goal, trefs);
       const matched = [...trefs].filter((r) => fnSet.has(r));
       for (let i = 0; i < matched.length; i += 1) {
         for (let j = i + 1; j < matched.length; j += 1) {
@@ -521,7 +517,7 @@ export const analyzeTypeScriptCorpus = (
         const target = resolveTsImport(
           repoRoot,
           relPath,
-          (stmt.moduleSpecifier as any).text,
+          (stmt.moduleSpecifier as { readonly text: string }).text,
           fileSet
         );
         if (target !== undefined && target !== relPath) {

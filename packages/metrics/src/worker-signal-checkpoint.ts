@@ -174,7 +174,7 @@ export const forwardTerminationToChildGroups = (
       } else {
         killFn(tgt, signal);
       }
-    } catch (killErr) {
+    } catch (_killErr) {
       undefined;
     }
   }

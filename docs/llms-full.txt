@@ -5290,7 +5290,7 @@ Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 8 s
 - [Agent Work Queue](./artifacts/agent-work-queue.html) — Beads-style dependency-aware agent work queue where Datalog derives ready vs blocked tasks and unlocks downstream work live.
 - [Verified Escrow Protocol](./artifacts/verified-escrow.html) — Interactive formal verification studio in Lion: live QF_AUFLIA array proofs, k-induction invariants, and bounded model checking counterexamples.
 - [Governed Ontology](./artifacts/governed-ontology.html) — Foreign-key governed enterprise supply-chain ontology with fanout-safe pre-aggregation, interactive region filtering, and schema lineage graph.
-- [Lion Capability Atlas](./artifacts/capability-atlas.html) — Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI subcommands, 45 UI primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.
+- [Lion Capability Atlas](./artifacts/capability-atlas.html) — Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 182 verified-kernel specs / 999 theorems, 29 special forms, 216 stdlib functions, 28 proof certificate kinds, 24 CLI subcommands, 45 UI primitives, 36 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.
 
 ### UI primitives (50 elements)
 

@@ -113,8 +113,8 @@ export const countLionCheckIssues = (
     ).length;
     const lints = Effect.runSync(lint(program, declared));
     return { issueCount: analysisCount + lints.length, ok: true };
-  } catch (checkErr) {
-    checkErr;
+  } catch (_checkErr) {
+    _checkErr;
     return { issueCount: 1, ok: false };
   }
 };
@@ -148,8 +148,8 @@ export const remediateLionProgram = (
   let patchApplied = true;
   try {
     patched = applyJsonPatches(program, patches);
-  } catch (patchErr) {
-    patchErr;
+  } catch (_patchErr) {
+    _patchErr;
     patchApplied = false;
   }
   const post = patchApplied
@@ -196,8 +196,8 @@ export const remediateLionJsonFile = (
   let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(absPath, "utf8"));
-  } catch (parseErr) {
-    parseErr;
+  } catch (_parseErr) {
+    _parseErr;
     return {
       action: "skipped",
       file: relPath,

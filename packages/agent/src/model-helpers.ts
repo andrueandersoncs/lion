@@ -457,7 +457,7 @@ const tryParseAgyTurnJson = (
     if (obj.answer !== undefined) {
       return { text: String(obj.answer) };
     }
-  } catch (jsonErr) {
+  } catch (_jsonErr) {
     undefined;
   }
   return undefined;

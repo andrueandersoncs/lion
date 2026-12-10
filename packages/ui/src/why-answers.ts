@@ -71,7 +71,7 @@ const answering = (term: unknown): unknown => {
 export const whyProgram = (program: unknown): unknown => {
   const inBegin =
     Array.isArray(program) && program[0] === "begin" && program.length > 1;
-  const last = inBegin ? program[program.length - 1] : program;
+  const last = inBegin ? program.at(-1) : program;
   if (!(Array.isArray(last) && last[0] === "query" && last.length > 1)) {
     return undefined;
   }

@@ -635,7 +635,7 @@ export const cleanupOverlaySkips = (
         string,
         unknown
       >;
-      const existing = (raw["skip_tests"] ?? []) as readonly SkipEntry[];
+      const existing = (raw.skip_tests ?? []) as readonly SkipEntry[];
       const kept = existing.filter((e: SkipEntry) => !patterns.has(e.pattern));
       const updated = { ...raw, skip_tests: kept };
       writeFileSync(absPath, `${JSON.stringify(updated, null, 2)}\n`);

@@ -268,6 +268,7 @@ const CAPABILITY_MUTATIONS: readonly Mutation[] = [
   {
     name: "a program that fails passes its task",
     file: CAPABILITY,
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     find: "return failed(`the program failed: ${solved.error}`);",
     replace: "return { passed: true };",
     ...CAPABILITY_TESTS,
@@ -325,6 +326,7 @@ const CAPABILITY_MUTATIONS: readonly Mutation[] = [
   {
     name: "a solution that is not JSON is a program that gives null",
     file: CAPABILITY,
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     find: '? ["func/raise", `${name} is not JSON: ${file.error}`]',
     replace: "? null",
     ...CAPABILITY_TESTS,
@@ -1038,6 +1040,7 @@ export const MUTATIONS: readonly Mutation[] = [
     file: core("logic/model.ts"),
     find: "expectBoolean(term(model, goal, vars), (value) =>\n    notTruth(instantiate(goal, vars), value)\n  );",
     replace:
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
       "expectBoolean(term(model, goal, vars), ((value) => `A filter must be true or false, but ${show(instantiate(goal, vars))} is ${show(value)}.`));",
     tests: [WORDING_TESTS],
   },
@@ -1046,6 +1049,7 @@ export const MUTATIONS: readonly Mutation[] = [
     file: core("logic/model.ts"),
     find: 'logicError(computesWithUnknown(show(arg), "some"))',
     replace:
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
       'logicError(`${show(arg)} computes with a variable that "some" owns. An unknown is described by relation calls.`)',
     tests: [WORDING_TESTS],
   },
@@ -1116,14 +1120,18 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a rule head that invents and aggregates names no relation",
     file: core("logic/compile.ts"),
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     find: "`Rule head ${show(head)}`,\n          aggregated.relation.name",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     replace: '          `Rule head ${show(head)}`,\n          ""',
     tests: [WORDING_TESTS],
   },
   {
     name: "exists whose goal does not mention its variable is told as some is",
     file: core("evaluation/special-forms/logic.ts"),
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     find: 'notMentioned("exists", `?${missing}`, value)',
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     replace: 'notMentioned("some", `?${missing}`, value)',
     tests: [WORDING_TESTS],
   },
@@ -1147,6 +1155,7 @@ export const MUTATIONS: readonly Mutation[] = [
     file: core("logic/listing.ts"),
     find: "return new Unlisted(isPredicate(schema));",
     replace:
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
       "return new Unlisted(`${show(schema)} is a predicate, which does not say which values it accepts`);",
     tests: [WORDING_TESTS],
   },
@@ -1514,6 +1523,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a message shows a host value JSON cannot hold as JSON text",
     file: core("logic/terms.ts"),
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     find: "return callee ?? `<${kindOf(value)}>`;",
     replace:
       '    return callee ?? (typeof value === "function" ? "<function>" : value);',
@@ -1529,6 +1539,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a string that starts with a control character reads as an unknown",
     file: core("logic/terms.ts"),
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     find: "    return value.charCodeAt(0) === 0 ? `\\u0000${value}` : value;",
     replace: "    return value;",
     tests: EXISTENTIAL_TESTS,
@@ -4815,7 +4826,9 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a wrong argument names the argument after it",
     file: core("errors/evaluation.ts"),
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     find: "as argument ${at + 1} but got",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     replace: "as argument ${at + 2} but got",
     tests: [
       "src/modules/tests/guard.test.ts",
@@ -6321,7 +6334,9 @@ export const MUTATIONS: readonly Mutation[] = [
     name: "metrics-affected-test-cache: computeTestClosureDigest omits reached-directory listing hash",
     package: "metrics",
     file: "packages/metrics/src/affected-test-cache.ts",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     find: "hash.update(`DIR=${dir}\\u0000${hashDirListingMemo(repoRoot, dir, memo)}\\n`);",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source mutation literal
     replace: "hash.update(`DIR=${dir}\\n`);",
     tests: ["src/tests/iteration-velocity-caching.test.ts"],
   },
