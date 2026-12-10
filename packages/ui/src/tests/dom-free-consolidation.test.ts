@@ -34,7 +34,6 @@ import {
 } from "../verify.ts";
 import { createViewportController } from "../viewport-controller.ts";
 import {
-  boxContainsBox,
   clampZoom,
   computeFitScale,
   screenToWorldCoord,
@@ -217,33 +216,6 @@ describe("@lionlang/ui/viewport-kernel & viewport-controller properties and TLA+
         panY: initY,
         zoom: 1,
       });
-    },
-    { arbitrary: { runs: 40 } }
-  );
-
-  it.prop(
-    "boxContainsBox satisfies reflexivity and monotonicity",
-    {
-      x: intBetween(-200, 200),
-      y: intBetween(-200, 200),
-      w: intBetween(0, 200),
-      hVal: intBetween(0, 200),
-      pad: intBetween(0, 40),
-    },
-    ({ x, y, w, hVal, pad }) => {
-      expect(boxContainsBox(x, y, w, hVal, x, y, w, hVal)).toBe(true);
-      expect(
-        boxContainsBox(
-          x - pad,
-          y - pad,
-          w + pad * 2,
-          hVal + pad * 2,
-          x,
-          y,
-          w,
-          hVal
-        )
-      ).toBe(true);
     },
     { arbitrary: { runs: 40 } }
   );

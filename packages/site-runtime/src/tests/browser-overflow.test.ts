@@ -391,7 +391,7 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
       try {
         const out = execFileSync(
           "git",
-          ["status", "--porcelain=v1", "--", "docs/blog/", "docs-model/blog/"],
+          ["status", "--porcelain=v1", "--", "docs-model/blog/"],
           {
             cwd: REPOSITORY,
             encoding: "utf8",
@@ -406,14 +406,7 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
         }
         const diffOut = execFileSync(
           "git",
-          [
-            "diff",
-            "--name-only",
-            "HEAD~1..HEAD",
-            "--",
-            "docs/blog/",
-            "docs-model/blog/",
-          ],
+          ["diff", "--name-only", "HEAD~1..HEAD", "--", "docs-model/blog/"],
           {
             cwd: REPOSITORY,
             encoding: "utf8",

@@ -28,17 +28,7 @@
         "../../packages/*/package.json"
       ],
       "outputs": [
-        "../../docs/lion-worker.js",
-        "../../docs/lion-artifact-runtime.js",
-        "../../docs/blog.html",
-        "../../docs/blog/**",
-        "../../docs/docs.html",
-        "../../docs/llms.txt",
-        "../../docs/llms-full.txt",
-        "../../docs/index.html",
-        "../../docs/playground.html",
-        "../../docs/view.html",
-        "../../docs/artifacts/**",
+        "../../docs/**",
         "../../packages/examples/capability-atlas.json"
       ]
     },
@@ -68,6 +58,9 @@
     },
     "test": {
       "dependsOn": ["^build"]
+    },
+    "@lionlang/site-runtime#test": {
+      "dependsOn": ["build"]
     },
     "@lionlang/cli#test": {
       "dependsOn": [

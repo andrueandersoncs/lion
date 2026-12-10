@@ -132,7 +132,6 @@ packages/typesafe-ai/src/binding-kernel.ts merge=lion-generated
 packages/typesafe-ai/src/shadow-kernel.ts merge=lion-generated
 packages/ui/src/arch-zoom-kernel.ts merge=lion-generated
 packages/ui/src/browser-shortcuts-kernel.ts merge=lion-generated
-packages/ui/src/circuit-layout-kernel.ts merge=lion-generated
 packages/ui/src/duckbox-kernel.ts merge=lion-generated
 packages/ui/src/dynamic-document-kernel.ts merge=lion-generated
 packages/ui/src/graph-layout-kernel.ts merge=lion-generated

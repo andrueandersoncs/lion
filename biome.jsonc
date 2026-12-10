@@ -126,7 +126,6 @@
       "!packages/typesafe-ai/src/shadow-kernel.ts",
       "!packages/ui/src/arch-zoom-kernel.ts",
       "!packages/ui/src/browser-shortcuts-kernel.ts",
-      "!packages/ui/src/circuit-layout-kernel.ts",
       "!packages/ui/src/duckbox-kernel.ts",
       "!packages/ui/src/dynamic-document-kernel.ts",
       "!packages/ui/src/graph-layout-kernel.ts",

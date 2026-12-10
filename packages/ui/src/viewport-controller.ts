@@ -1,5 +1,5 @@
 /**
- * DOM-free stateful 2D pan/zoom viewport controller built on verified viewport-kernel, unifying <lion-circuit-diagram> and <lion-semantic-graph>.
+ * DOM-free stateful 2D pan/zoom viewport controller built on verified viewport-kernel for <lion-semantic-graph>.
  */
 
 import {

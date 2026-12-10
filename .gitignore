@@ -27,6 +27,13 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .cache
 *.tsbuildinfo
 
+# python bytecode
+__pycache__/
+*.py[cod]
+
+# generated website output (built by @lionlang/site-runtime & deployed via GitHub Actions)
+docs/
+
 # IntelliJ based IDEs
 .idea
 

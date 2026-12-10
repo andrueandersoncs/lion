@@ -7,7 +7,6 @@
  * - [prove] clampZoom always stays within [minZoom, maxZoom] whenever minZoom <= maxZoom (proved: true, proof/valid?: true)
  * - [prove] screenToWorldCoord is the exact inverse of worldToScreenCoord at positive scale (proved: true, proof/valid?: true)
  * - [prove] zoomPanAroundAnchor preserves pan when zoom is unchanged (proved: true, proof/valid?: true)
- * - [prove] boxContainsBox is reflexive for all non-negative boxes (proved: true, proof/valid?: true)
  */
 
 /** Clamps value into the inclusive interval [minVal, maxVal]. */
@@ -51,7 +50,3 @@ export const zoomPanAroundAnchor = (pan: number, currentZoom: number, nextZoom: 
 /** Computes the pan offset that centers content of size contentSize at scale zoom inside viewSize. */
 export const computeCenteredPan = (contentSize: number, viewSize: number, zoom: number): number =>
   (viewSize - (contentSize * zoom)) / 2;
-
-/** Returns true iff outer box (ox, oy, ow, oh) fully encloses inner box (ix, iy, iw, ih). */
-export const boxContainsBox = (ox: number, oy: number, ow: number, oh: number, ix: number, iy: number, iw: number, ih: number): boolean =>
-  (ox <= ix) && (oy <= iy) && ((ix + iw) <= (ox + ow)) && ((iy + ih) <= (oy + oh));

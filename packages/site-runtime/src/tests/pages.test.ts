@@ -16,7 +16,7 @@ import {
   type UiNode,
 } from "@lionlang/ui/ssr";
 import { Arbitrary, Effect, Schema } from "effect";
-import { sectionBeingRead, timeLabel } from "../../../../docs/pure.js";
+import { sectionBeingRead, timeLabel } from "../../static/pure.js";
 import { evaluateSource } from "../evaluate.ts";
 import {
   BLOG_SITE_ORIGIN,

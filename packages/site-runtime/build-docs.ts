@@ -8,7 +8,7 @@ import {
   slugifyHeading,
 } from "@lionlang/ui/html";
 import { buildStaticPageHtml, renderUiToHtml } from "@lionlang/ui/ssr";
-import { assetVersion, stampPage } from "./site.ts";
+import { assetVersion, stampPage, syncStaticAssets } from "./site.ts";
 import {
   type DocBlock,
   type DocPage,
@@ -618,6 +618,63 @@ const build = async () => {
   };
 };
 
+const repoOnly = process.argv.includes("--repo-only");
+const checkOnly = process.argv.includes("--check");
+
+const buildRepoOnly = async () => {
+  const model = await loadDocsModel(REPOSITORY);
+  if (model.violations.length > 0) {
+    const lines = model.violations.map(
+      (v) => `  - [${v.kind}] ${v.subject} (${v.detail})`
+    );
+    fail(`Lion docs-model Datalog violations:\n${lines.join("\n")}`);
+  }
+  checkLineBudget("AGENTS.md", model.repo.agents);
+  checkLineBudget("CLAUDE.md", model.repo.claude);
+  return model.repo;
+};
+
+const buildOutputs = async (): Promise<
+  readonly (readonly [path: string, text: string])[]
+> => {
+  if (repoOnly) {
+    const repo = await buildRepoOnly();
+    return [
+      ["README.md", repo.readme],
+      [
+        "packages/core/README.md",
+        packageReadme(stripGeneratedHeader(repo.readme)),
+      ],
+      ["AGENTS.md", repo.agents],
+      ["CLAUDE.md", repo.claude],
+      ...repo.guidelines.map(
+        (g) => [g.path, g.content] as readonly [string, string]
+      ),
+    ];
+  }
+  if (!checkOnly) {
+    syncStaticAssets();
+  }
+  const built = await build();
+  return [
+    ["docs/index.html", built.indexHtml],
+    ["docs/docs.html", built.html],
+    ...built.blogFiles,
+    ["docs/llms.txt", built.llmsTxt],
+    ["docs/llms-full.txt", built.llmsFullTxt],
+    ["README.md", built.repo.readme],
+    [
+      "packages/core/README.md",
+      packageReadme(stripGeneratedHeader(built.repo.readme)),
+    ],
+    ["AGENTS.md", built.repo.agents],
+    ["CLAUDE.md", built.repo.claude],
+    ...built.repo.guidelines.map(
+      (g) => [g.path, g.content] as readonly [string, string]
+    ),
+  ];
+};
+
 const currentOf = (path: string) => {
   try {
     return readFileSync(join(REPOSITORY, path), "utf8");
@@ -626,31 +683,13 @@ const currentOf = (path: string) => {
   }
 };
 
-const built = await build();
+const outputEntries = await buildOutputs();
 
-const written: readonly (readonly [path: string, text: string])[] = [
-  ["docs/index.html", built.indexHtml],
-  ["docs/docs.html", built.html],
-  ...built.blogFiles,
-  ["docs/llms.txt", built.llmsTxt],
-  ["docs/llms-full.txt", built.llmsFullTxt],
-  ["README.md", built.repo.readme],
-  [
-    "packages/core/README.md",
-    packageReadme(stripGeneratedHeader(built.repo.readme)),
-  ],
-  ["AGENTS.md", built.repo.agents],
-  ["CLAUDE.md", built.repo.claude],
-  ...built.repo.guidelines.map(
-    (g) => [g.path, g.content] as readonly [string, string]
-  ),
-];
-
-for (const __item0 of written) {
+for (const __item0 of outputEntries) {
   const path = __item0[0];
   const text = __item0[1];
   const current = currentOf(path) === text;
-  if (process.argv.includes("--check")) {
+  if (checkOnly) {
     if (current) {
       console.log(`${path} is current.`);
     } else {

@@ -38,20 +38,23 @@ jobs:
       - name: Verify self-hosted compiler bootstrap fixed point
         run: bun run extract --bootstrap
 
-      - name: Check site asset versions
-        run: bun run --cwd packages/site-runtime stamp --check
-
       - name: Check Lion repo policy invariants
         run: bun run policy
 
-      - name: Check runnable website docs coverage
-        run: bun run --cwd packages/site-runtime docs --check
+      - name: Check committed repo markdown docs
+        run: bun run --cwd packages/site-runtime docs -- --check --repo-only
 
       - name: Typecheck workspaces
         run: bun run typecheck
 
-      - name: Build workspaces
+      - name: Build workspaces and website
         run: bun run build
+
+      - name: Check site asset versions
+        run: bun run --cwd packages/site-runtime stamp --check
+
+      - name: Check built website docs coverage
+        run: bun run --cwd packages/site-runtime docs --check
 
       - name: Run solver differential oracle
         run: bun run packages/metrics/oracle.ts

@@ -1024,7 +1024,7 @@
       "warn",
       "Verified UI / Formal UX / Moldable IDE",
       "Formally Verified UI/UX, Visual Diagrams & Moldable IDE",
-      "45 pure JSON ui/* primitives, verified Lion VDOM, formal Datalog+SMT+TLA+ UI/UX verification, proof-gated React/HTML codegen, browser glyph-overflow oracle, Neural Circuit Diagrams, Omnigraph layout, and the @lionlang/repl Fold Map IDE.",
+      "45 pure JSON ui/* primitives, verified Lion VDOM, formal Datalog+SMT+TLA+ UI/UX verification, proof-gated React/HTML codegen, browser glyph-overflow oracle, Omnigraph layout, and the @lionlang/repl Fold Map IDE.",
       "@lionlang/ui · @lionlang/repl · @lionlang/cli",
       [
         "quote",
@@ -1039,7 +1039,7 @@
         [
           "45 ui/* Primitives",
           "10 Craft Skills",
-          "NCD + Omnigraph",
+          "Omnigraph Layout",
           "Moldable REPL"
         ]
       ],
@@ -1051,7 +1051,6 @@
           "packages/ui/src/skills.ts",
           "packages/ui/src/compile.ts",
           "packages/ui/src/oracle.ts",
-          "packages/ui/src/circuit-element.ts",
           "packages/ui/src/graph-layout-ops.ts",
           "packages/repl/src/editor/semantic-graph-element.ts",
           "packages/repl/src/editor/proof-inspector.ts",
@@ -1093,15 +1092,12 @@
             ]
           },
           {
-            "title": "Neural Circuit Diagrams, Graph-as-Code Layout & Zero-Server Artifacts",
+            "title": "Graph-as-Code Layout & Zero-Server Artifacts",
             "bullets": [
-              "Neural Circuit Diagrams (<lion-circuit-diagram>, circuit-element.ts, circuit-scene.ts): declarative compiler emitting chamfered op polygons, cubic wires, interactive axis wire-locking, zoom/pan, hierarchical scope breadcrumbs, and live sub-diagram op popups.",
               "Graph-as-Code / Omnigraph (graph-layout-ops.ts, geometry-scene.ts): nested disjoint compound-group regions, barycenter crossing minimization, zero-movement Before->After diff scrubbing (unionGraphForDiff), and geometry verification.",
               "Zero-Server Shareable Artifacts (artifact.ts, static-viewer.ts): builds standalone offline HTML artifacts and #deflate-raw URL fragment viewers (lion artifact --static-graph|--link)."
             ],
             "symbols": [
-              "<lion-circuit-diagram>",
-              "compileCircuitScene",
               "unionGraphForDiff",
               "computeGroupRegions",
               "buildPublicArtifactHtml",
@@ -1126,7 +1122,7 @@
           }
         ]
       ],
-      "10 ui-ux-ide verified ui / formal ux / moldable ide formally verified ui/ux, visual diagrams & moldable ide 45 pure json ui/* primitives, verified lion vdom, formal datalog+smt+tla+ ui/ux verification, proof-gated react/html codegen, browser glyph-overflow oracle, neural circuit diagrams, omnigraph layout, and the @lionlang/repl fold map ide. ui & ai @lionlang/ui @lionlang/repl @lionlang/cli 45 ui/* primitives 10 craft skills ncd + omnigraph moldable repl packages/ui/src/vdom.ts packages/ui/src/verify.ts packages/ui/src/skills.ts packages/ui/src/compile.ts packages/ui/src/oracle.ts packages/ui/src/circuit-element.ts packages/ui/src/graph-layout-ops.ts packages/repl/src/editor/semantic-graph-element.ts packages/repl/src/editor/proof-inspector.ts packages/repl/src/editor/moldable-inspector.ts declarative ui system & verified vdom kernel (@lionlang/ui) 45 pure json ui/* primitives spanning layout, overlays (native <dialog> with focus restoration, popover api, palette, toast), opaque ui/island boundaries, typography/metrics/tables/diffs, charts/graphs/timelines, inputs, and live why/proof viewers. verified lion vdom kernel (vdom.ts, vdom-kernel.ts, vdom-verify.ts): xss-safe escaping, opaque island child preservation, focus-safe text input patching, post-lowering datalog aria/href/button verification, declarative keyboard shortcuts, and typed async browser host ports. createuisession patchdom verifydomvnode ui/island createbrowserhostbridge formal ui/ux verification, 10 craft skills, proof-gated codegen & browser oracle two-layer formal ui/ux verifier (verify.ts, lion ui verify|compile|calibrate): hard layer runs datalog wcag 2.1 aa/aaa contrast, accessible names, heading order, css containment, craft rules (concentric radii, tinted neutrals, gpu-only motion, font/emoji bans); symbolic smt responsive layout over [viewportmin, viewportmax]; tla+ interaction flow safety/bmc/liveness; optional ed25519 signing. soft perceptual layer bridges empirical rubrics to @lionlang/typesafe-ai. 10 composable design-craft skills (skills.ts): wcag-aa, wcag-aaa, nielsen-heuristics, responsive-layout, editorial-craft, anthropic-frontend-design, emil-design-eng, ui-ux-pro-max, impeccable, unified-craft — with smt mutual-consistency proofs and labeled good/bad calibration. proof-gated compilers (compile.ts): refuse emission via verificationgateerror unless formal proofs pass; emit zero-lion-runtime react tsx + state-machine reducer + token css + proof manifest, or standalone html artifacts. browser physics & glyph-level overflow oracle (oracle.ts): synthesizes viewport/i18n/rtl stress cases, injects treewalker/range.getclientrects() painted-glyph overflow + elementfrompoint occlusion + remount probes, and checks captured traces via proof/trace. verifyuiux compiletoreact compiletohtml calibrateskills verifybrowsersnapshots browser_snapshot_script neural circuit diagrams, graph-as-code layout & zero-server artifacts neural circuit diagrams (<lion-circuit-diagram>, circuit-element.ts, circuit-scene.ts): declarative compiler emitting chamfered op polygons, cubic wires, interactive axis wire-locking, zoom/pan, hierarchical scope breadcrumbs, and live sub-diagram op popups. graph-as-code / omnigraph (graph-layout-ops.ts, geometry-scene.ts): nested disjoint compound-group regions, barycenter crossing minimization, zero-movement before->after diff scrubbing (uniongraphfordiff), and geometry verification. zero-server shareable artifacts (artifact.ts, static-viewer.ts): builds standalone offline html artifacts and #deflate-raw url fragment viewers (lion artifact --static-graph|--link). <lion-circuit-diagram> compilecircuitscene uniongraphfordiff computegroupregions buildpublicartifacthtml decodefragmentbrowser @lionlang/repl — fold map graph editor, proof & moldable inspectors <lion-semantic-graph> fold map graph editor: elk layout, labeled per-edge ports, inline literal editing, scoped expression evaluation, 300-node fold window over 5,000-node programs, partial-hypergraph drop/grab portals, and 4 heterogeneous swimlanes (pure, logic, proof, effect). proof inspector (proof-inspector.ts): kernel-verifies dpll(t), farkas/sos/congruence/array certificates, k-induction substeps, and interactive bmc counterexample trace stepping. moldable contextual inspector views (moldable-inspector.ts): schema-predicate-activated views (caveat_audit, graph_edges, timeline, metric_bars, relational_table). live server & governed ontology panel (live-server-panel.ts, ontology-tab.ts): live lion serve http/sse commits, calm, branch fork/merge, prolly merkle peer diff/sync, sse watch, fk/join-path/answerability ui, ossie export/import, plus off-thread web worker evaluation. <lion-semantic-graph> computeportalprojection extractproofinspection moldable_view_registry createliveservercontroller"
+      "10 ui-ux-ide verified ui / formal ux / moldable ide formally verified ui/ux, visual diagrams & moldable ide 45 pure json ui/* primitives, verified lion vdom, formal datalog+smt+tla+ ui/ux verification, proof-gated react/html codegen, browser glyph-overflow oracle, omnigraph layout, and the @lionlang/repl fold map ide. ui & ai @lionlang/ui @lionlang/repl @lionlang/cli 45 ui/* primitives 10 craft skills omnigraph layout moldable repl packages/ui/src/vdom.ts packages/ui/src/verify.ts packages/ui/src/skills.ts packages/ui/src/compile.ts packages/ui/src/oracle.ts packages/ui/src/graph-layout-ops.ts packages/repl/src/editor/semantic-graph-element.ts packages/repl/src/editor/proof-inspector.ts packages/repl/src/editor/moldable-inspector.ts declarative ui system & verified vdom kernel (@lionlang/ui) 45 pure json ui/* primitives spanning layout, overlays (native <dialog> with focus restoration, popover api, palette, toast), opaque ui/island boundaries, typography/metrics/tables/diffs, charts/graphs/timelines, inputs, and live why/proof viewers. verified lion vdom kernel (vdom.ts, vdom-kernel.ts, vdom-verify.ts): xss-safe escaping, opaque island child preservation, focus-safe text input patching, post-lowering datalog aria/href/button verification, declarative keyboard shortcuts, and typed async browser host ports. createuisession patchdom verifydomvnode ui/island createbrowserhostbridge formal ui/ux verification, 10 craft skills, proof-gated codegen & browser oracle two-layer formal ui/ux verifier (verify.ts, lion ui verify|compile|calibrate): hard layer runs datalog wcag 2.1 aa/aaa contrast, accessible names, heading order, css containment, craft rules (concentric radii, tinted neutrals, gpu-only motion, font/emoji bans); symbolic smt responsive layout over [viewportmin, viewportmax]; tla+ interaction flow safety/bmc/liveness; optional ed25519 signing. soft perceptual layer bridges empirical rubrics to @lionlang/typesafe-ai. 10 composable design-craft skills (skills.ts): wcag-aa, wcag-aaa, nielsen-heuristics, responsive-layout, editorial-craft, anthropic-frontend-design, emil-design-eng, ui-ux-pro-max, impeccable, unified-craft — with smt mutual-consistency proofs and labeled good/bad calibration. proof-gated compilers (compile.ts): refuse emission via verificationgateerror unless formal proofs pass; emit zero-lion-runtime react tsx + state-machine reducer + token css + proof manifest, or standalone html artifacts. browser physics & glyph-level overflow oracle (oracle.ts): synthesizes viewport/i18n/rtl stress cases, injects treewalker/range.getclientrects() painted-glyph overflow + elementfrompoint occlusion + remount probes, and checks captured traces via proof/trace. verifyuiux compiletoreact compiletohtml calibrateskills verifybrowsersnapshots browser_snapshot_script graph-as-code layout & zero-server artifacts graph-as-code / omnigraph (graph-layout-ops.ts, geometry-scene.ts): nested disjoint compound-group regions, barycenter crossing minimization, zero-movement before->after diff scrubbing (uniongraphfordiff), and geometry verification. zero-server shareable artifacts (artifact.ts, static-viewer.ts): builds standalone offline html artifacts and #deflate-raw url fragment viewers (lion artifact --static-graph|--link). uniongraphfordiff computegroupregions buildpublicartifacthtml decodefragmentbrowser @lionlang/repl — fold map graph editor, proof & moldable inspectors <lion-semantic-graph> fold map graph editor: elk layout, labeled per-edge ports, inline literal editing, scoped expression evaluation, 300-node fold window over 5,000-node programs, partial-hypergraph drop/grab portals, and 4 heterogeneous swimlanes (pure, logic, proof, effect). proof inspector (proof-inspector.ts): kernel-verifies dpll(t), farkas/sos/congruence/array certificates, k-induction substeps, and interactive bmc counterexample trace stepping. moldable contextual inspector views (moldable-inspector.ts): schema-predicate-activated views (caveat_audit, graph_edges, timeline, metric_bars, relational_table). live server & governed ontology panel (live-server-panel.ts, ontology-tab.ts): live lion serve http/sse commits, calm, branch fork/merge, prolly merkle peer diff/sync, sse watch, fk/join-path/answerability ui, ossie export/import, plus off-thread web worker evaluation. <lion-semantic-graph> computeportalprojection extractproofinspection moldable_view_registry createliveservercontroller"
     ],
     [
       "cap_family",
@@ -1348,7 +1344,7 @@
       "warn",
       "Flagship Interactive Studios",
       "Showcase Domain Applications & Edge Hosts",
-      "24 runnable Lion JSON programs and 6 TypeScript hosts demonstrating formal proof studios, enterprise graph-as-code blueprints, Neural Circuit Diagrams, policy apps, and Cloudflare Durable Objects.",
+      "23 runnable Lion JSON programs and 6 TypeScript hosts demonstrating formal proof studios, enterprise graph-as-code blueprints, policy apps, and Cloudflare Durable Objects.",
       "packages/examples",
       [
         "quote",
@@ -1361,7 +1357,6 @@
         [
           "8 Proof Studios",
           "9 Graph-as-Code",
-          "2 Neural Circuits",
           "Cloudflare DO Host"
         ]
       ],
@@ -1371,7 +1366,6 @@
           "packages/examples/cloudflare-do.ts",
           "packages/examples/verified-escrow-protocol.json",
           "packages/examples/verified-ui-ux-studio.json",
-          "packages/examples/amazon-ergo-ncd.json",
           "packages/examples/consensus-liveness-refinement.json"
         ]
       ],
@@ -1391,15 +1385,13 @@
             ]
           },
           {
-            "title": "Graph-as-Code, Neural Circuit Diagrams, Policy Demos & Edge Host",
+            "title": "Graph-as-Code, Policy Demos & Edge Host",
             "bullets": [
               "9 Enterprise Graph-as-Code Blueprints: agent-work-queue, company-brain, engineering-dev-graph, governed-enterprise-ontology, graph-as-code-agent-memory, hardware-program, research-graph, research-stream, service-graph.",
-              "2 Neural Circuit Diagrams: amazon-ergo-circuit (ui/graph + SMT) and amazon-ergo-ncd (<lion-circuit-diagram> island + SMT).",
               "Policy, Hypergraph & Core Demos: booking-rules, deploy-policy, hypergraph-schedule, logic, schemas, jev, index.ts.",
               "Serverless Edge Host: cloudflare-do.ts + verified cloudflare-do-kernel.ts (LionTenantActor over DurableObjectObjectStore)."
             ],
             "symbols": [
-              "amazon-ergo-ncd",
               "company-brain",
               "governed-enterprise-ontology",
               "hypergraph-schedule",
@@ -1408,7 +1400,7 @@
           }
         ]
       ],
-      "15 showcase-examples flagship interactive studios showcase domain applications & edge hosts 24 runnable lion json programs and 6 typescript hosts demonstrating formal proof studios, enterprise graph-as-code blueprints, neural circuit diagrams, policy apps, and cloudflare durable objects. ui & ai packages/examples 8 proof studios 9 graph-as-code 2 neural circuits cloudflare do host packages/examples/cloudflare-do.ts packages/examples/verified-escrow-protocol.json packages/examples/verified-ui-ux-studio.json packages/examples/amazon-ergo-ncd.json packages/examples/consensus-liveness-refinement.json formal verification & proof studios (8 interactive @lionlang/ui apps) cloud-cost-sla-optimizer (proof/optimize duality), cloud-iam-spof-auditor (zero-trust iam + proof/sat), consensus-liveness-refinement (proof/liveness + proof/refines), pricing-margin-guardrail (proof/smt + proof/optimize), regulatory-compliance-prover (policy deadlock proof/sat), treasury-ledger-conservation (double-entry proof/invariant + smt + bmc), verified-escrow-protocol (qf_auflia arrays + k-induction + bmc), verified-ui-ux-studio (formal ux proof studio). verified-escrow-protocol treasury-ledger-conservation consensus-liveness-refinement verified-ui-ux-studio graph-as-code, neural circuit diagrams, policy demos & edge host 9 enterprise graph-as-code blueprints: agent-work-queue, company-brain, engineering-dev-graph, governed-enterprise-ontology, graph-as-code-agent-memory, hardware-program, research-graph, research-stream, service-graph. 2 neural circuit diagrams: amazon-ergo-circuit (ui/graph + smt) and amazon-ergo-ncd (<lion-circuit-diagram> island + smt). policy, hypergraph & core demos: booking-rules, deploy-policy, hypergraph-schedule, logic, schemas, jev, index.ts. serverless edge host: cloudflare-do.ts + verified cloudflare-do-kernel.ts (liontenantactor over durableobjectobjectstore). amazon-ergo-ncd company-brain governed-enterprise-ontology hypergraph-schedule liontenantactor"
+      "15 showcase-examples flagship interactive studios showcase domain applications & edge hosts 23 runnable lion json programs and 6 typescript hosts demonstrating formal proof studios, enterprise graph-as-code blueprints, policy apps, and cloudflare durable objects. ui & ai packages/examples 8 proof studios 9 graph-as-code cloudflare do host packages/examples/cloudflare-do.ts packages/examples/verified-escrow-protocol.json packages/examples/verified-ui-ux-studio.json packages/examples/consensus-liveness-refinement.json formal verification & proof studios (8 interactive @lionlang/ui apps) cloud-cost-sla-optimizer (proof/optimize duality), cloud-iam-spof-auditor (zero-trust iam + proof/sat), consensus-liveness-refinement (proof/liveness + proof/refines), pricing-margin-guardrail (proof/smt + proof/optimize), regulatory-compliance-prover (policy deadlock proof/sat), treasury-ledger-conservation (double-entry proof/invariant + smt + bmc), verified-escrow-protocol (qf_auflia arrays + k-induction + bmc), verified-ui-ux-studio (formal ux proof studio). verified-escrow-protocol treasury-ledger-conservation consensus-liveness-refinement verified-ui-ux-studio graph-as-code, policy demos & edge host 9 enterprise graph-as-code blueprints: agent-work-queue, company-brain, engineering-dev-graph, governed-enterprise-ontology, graph-as-code-agent-memory, hardware-program, research-graph, research-stream, service-graph. policy, hypergraph & core demos: booking-rules, deploy-policy, hypergraph-schedule, logic, schemas, jev, index.ts. serverless edge host: cloudflare-do.ts + verified cloudflare-do-kernel.ts (liontenantactor over durableobjectobjectstore). company-brain governed-enterprise-ontology hypergraph-schedule liontenantactor"
     ],
     [
       "pkg_row",
@@ -1453,8 +1445,8 @@
       "pkg_row",
       "@lionlang/ui",
       2,
-      14,
-      "45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts",
+      13,
+      "45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Graph-as-Code layout, standalone artifacts",
       "#10 Verified UI / Formal UX / Moldable IDE",
       [
         "quote",
@@ -1462,7 +1454,7 @@
           "ui-ux-ide"
         ]
       ],
-      "@lionlang/ui 45 ui/* primitives, verified vdom, formal ui/ux verification, 10 craft skills, proof-gated react/html codegen, browser physics oracle, neural circuit diagrams, graph-as-code layout, standalone artifacts #10 verified ui / formal ux / moldable ide"
+      "@lionlang/ui 45 ui/* primitives, verified vdom, formal ui/ux verification, 10 craft skills, proof-gated react/html codegen, browser physics oracle, graph-as-code layout, standalone artifacts #10 verified ui / formal ux / moldable ide"
     ],
     [
       "pkg_row",
@@ -3974,9 +3966,9 @@
     [
       "ref_section",
       "examples",
-      "All 24 Showcase Lion Apps & 6 TS Hosts (packages/examples/)",
-      "Executable end-to-end programs combining Datalog, SMT/SAT/TLA+ proofs, @lionlang/ui, Neural Circuit Diagrams, TypeSafe AI, and Cloudflare Durable Objects.",
-      21,
+      "All 23 Showcase Lion Apps & 6 TS Hosts (packages/examples/)",
+      "Executable end-to-end programs combining Datalog, SMT/SAT/TLA+ proofs, @lionlang/ui, TypeSafe AI, and Cloudflare Durable Objects.",
+      20,
       [
         "quote",
         [
@@ -4095,25 +4087,19 @@
           {
             "items": [
               {
-                "desc": "Interactive Neural Circuit Diagram inside <lion-circuit-diagram> island + SMT.",
-                "name": "amazon-ergo-ncd.json",
-                "searchText": "amazon-ergo-ncd.json interactive neural circuit diagram inside <lion-circuit-diagram> island + smt.  neural circuit diagrams, policy, core & edge host (7 json + 6 ts)",
-                "tag": ""
-              },
-              {
                 "desc": "Serializable validation lambdas & exact rational pricing UI in JSON.",
                 "name": "booking-rules.json",
-                "searchText": "booking-rules.json serializable validation lambdas & exact rational pricing ui in json.  neural circuit diagrams, policy, core & edge host (7 json + 6 ts)",
+                "searchText": "booking-rules.json serializable validation lambdas & exact rational pricing ui in json.  policy, core & edge host (6 json + 6 ts)",
                 "tag": ""
               },
               {
                 "desc": "RBAC deployment policy studio with why provenance & proof/prove spend invariants.",
                 "name": "deploy-policy.json",
-                "searchText": "deploy-policy.json rbac deployment policy studio with why provenance & proof/prove spend invariants.  neural circuit diagrams, policy, core & edge host (7 json + 6 ts)",
+                "searchText": "deploy-policy.json rbac deployment policy studio with why provenance & proof/prove spend invariants.  policy, core & edge host (6 json + 6 ts)",
                 "tag": ""
               }
             ],
-            "name": "Neural Circuit Diagrams, Policy, Core & Edge Host (7 JSON + 6 TS)"
+            "name": "Policy, Core & Edge Host (6 JSON + 6 TS)"
           },
           {
             "items": [
@@ -4373,10 +4359,10 @@
           "=",
           [
             "number/add",
-            90,
+            89,
             0
           ],
-          90
+          89
         ],
         [
           "=",
@@ -5247,7 +5233,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "90 Specs · 406 Theorems",
+                    "label": "89 Specs · 401 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -5260,7 +5246,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 90 SPECS · 406 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 89 SPECS · 401 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -5290,7 +5276,7 @@
             [
               "ui/metric",
               {
-                "caption": "90 verified-kernel · 406 theorems",
+                "caption": "89 verified-kernel · 401 theorems",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -5313,7 +5299,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "377"
+                "value": "376"
               }
             ]
           ],
@@ -5347,7 +5333,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "377",
+                    "badge": "376",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -6064,7 +6050,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "90 verified-kernel Lion specs carrying 406 kernel-verified theorems across workspace packages.",
+                        "subtitle": "89 verified-kernel Lion specs carrying 401 kernel-verified theorems across workspace packages.",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7666,7 +7652,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (90 + 0 = 90 specs, 41 + 126 = 167 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (89 + 0 = 89 specs, 41 + 126 = 167 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

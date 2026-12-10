@@ -131,22 +131,6 @@ export const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
     title: "SLA-Verified Cloud Cost Optimizer (Lion proof/optimize)",
   },
   {
-    category: "Neural Circuits + SMT",
-    description:
-      "Interactive Neural Circuit Diagram explorer (Amazon Ergo 64L, Mixtral-8x7B 32L, GQA Block 1L) compiled declaratively from Lion JSON with clickable sub-diagram drill-down, axis wire locking, and live proof/smt KV-cache & GQA bounds.",
-    exampleFile: "amazon-ergo-ncd.json",
-    group: "flagship",
-    id: "amazon-ergo-ncd",
-    landingDescriptionHtml:
-      "Declarative tensor-circuit diagrams for <strong>Amazon Ergo (64L)</strong>, <strong>Mixtral-8x7B</strong>, and custom blocks — click any attention, MoE, or gate block to inspect nested sub-diagrams, lock axis wires, and verify KV-cache budgets live with <code>proof/smt</code> and <code>why</code>.",
-    landingPill: "Neural circuits",
-    shortTitle: "Neural Circuit Diagrams",
-    slug: "amazon-ergo-ncd.html",
-    summary:
-      "Amazon Ergo & Mixtral neural circuit explorer with live SMT proofs",
-    title: "Lion Neural Circuit Diagrams · Multi-Model Explorer",
-  },
-  {
     category: "UI/UX Formal Proof",
     description:
       "Live interactive UI/UX proof studio combining Datalog accessibility/craft rules, unbounded viewport SMT layout proofs, TLA+ modal safety, and skill-consistency checking.",
@@ -399,7 +383,7 @@ export const renderArtifactCatalogHtml = (
         `  <li><a href="./artifacts/${escapeHtmlAttr(a.slug)}">${escapeHtml(a.shortTitle)}</a> — ${escapeHtml(a.description)}</li>`
     )
     .join("\n");
-  return `<h2>Explore all ${artifacts.length} live public artifacts and the Studio</h2>\n<p>Open the <a href="./playground.html">Lion Artifact Gallery &amp; Live Studio</a> to explore ${flagshipCount} signature <strong>Lion-only proof &amp; neural-circuit apps</strong> alongside ${otherCount} Graph-as-Code &amp; verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:</p>\n<ul>\n${items}\n</ul>`;
+  return `<h2>Explore all ${artifacts.length} live public artifacts and the Studio</h2>\n<p>Open the <a href="./playground.html">Lion Artifact Gallery &amp; Live Studio</a> to explore ${flagshipCount} signature <strong>Lion-only proof &amp; verification apps</strong> alongside ${otherCount} Graph-as-Code &amp; verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:</p>\n<ul>\n${items}\n</ul>`;
 };
 
 /** Expands {{ARTIFACT_CATALOG_HTML}} and {{UI_PRIMITIVE_COUNT}} tokens in docs-model HTML blocks from the live site catalog and @lionlang/ui bindings. */

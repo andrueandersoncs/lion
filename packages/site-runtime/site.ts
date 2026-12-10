@@ -1,8 +1,14 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const DOCS = join(import.meta.dirname, "../../docs");
+export const STATIC = join(import.meta.dirname, "static");
+
+export const syncStaticAssets = (): void => {
+  mkdirSync(DOCS, { recursive: true });
+  cpSync(STATIC, DOCS, { recursive: true });
+};
 
 const HASHED = [
   "lion-worker.js",
@@ -23,7 +29,13 @@ export const assetVersion = () => {
   const hash = createHash("sha256");
   for (const file of HASHED) {
     hash.update(file);
-    hash.update(readFileSync(join(DOCS, file)));
+    const builtPath = join(DOCS, file);
+    const staticPath = join(STATIC, file);
+    if (existsSync(builtPath)) {
+      hash.update(readFileSync(builtPath));
+    } else if (existsSync(staticPath)) {
+      hash.update(readFileSync(staticPath));
+    }
   }
   return hash.digest("hex").slice(0, 10);
 };

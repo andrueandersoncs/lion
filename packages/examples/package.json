@@ -10,6 +10,7 @@
     "jev": "bun --env-file=../typesafe-ai/.env run jev.ts",
     "logic": "bun run logic.ts",
     "schemas": "bun run schemas.ts",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

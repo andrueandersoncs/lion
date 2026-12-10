@@ -1,5 +1,5 @@
 {
-  "include": ["*.ts"],
+  "include": ["*.ts", "src/**/*.ts"],
   "compilerOptions": {
     "isolatedModules": true,
     "lib": ["ESNext", "DOM"],

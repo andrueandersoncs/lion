@@ -89,21 +89,6 @@
     ],
     [
       "grandfathered_unused_kernel_export",
-      "packages/ui/src/circuit-layout-kernel.ts",
-      "portBandHigh"
-    ],
-    [
-      "grandfathered_unused_kernel_export",
-      "packages/ui/src/circuit-layout-kernel.ts",
-      "portBandLow"
-    ],
-    [
-      "grandfathered_unused_kernel_export",
-      "packages/ui/src/circuit-layout-kernel.ts",
-      "portYPosition"
-    ],
-    [
-      "grandfathered_unused_kernel_export",
       "packages/ui/src/graph-layout-kernel.ts",
       "diffChangeRank"
     ],

@@ -14,7 +14,6 @@ import {
   matchesShortcutModifiers,
   shouldBypassInputGuard,
 } from "./browser-shortcuts-kernel.ts";
-import { registerCircuitDiagramElement } from "./circuit-element.ts";
 import { type RenderUiOptions, renderUi } from "./dom.ts";
 import { createUiSession } from "./index.ts";
 import { isUiNode } from "./types.ts";
@@ -365,7 +364,6 @@ export const mountLionArtifact = (
   program: unknown,
   options: MountArtifactOptions = {}
 ) => {
-  registerCircuitDiagramElement();
   const session = createUiSession();
   const showError = (err: unknown) => {
     const msg = err instanceof Error ? err.message : String(err);

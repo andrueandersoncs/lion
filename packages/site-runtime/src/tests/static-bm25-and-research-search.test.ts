@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
-import { scoreStaticTextBm25, searchDocsBm25 } from "../../../../docs/pure.js";
+import { scoreStaticTextBm25, searchDocsBm25 } from "../../static/pure.js";
 import { compileStaticDocsBm25Index } from "../static-bm25.ts";
 import {
   clampStaticBm25Limit,

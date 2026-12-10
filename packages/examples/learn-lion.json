@@ -27,19 +27,15 @@
   ["rule", ["reach", "?a", "?c"], ["edge", "?a", "?b"], ["reach", "?b", "?c"]],
   ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
   ["define", "reachable", ["find", "?to", ["reach", "a", "?to"]]],
-  ["relation", "best_score", ["player", "score"], { "key": "player", "merge": { "score": "capMax" } }],
+  ["relation", "best_score", ["player", "score"], { "key": "player", "merge": { "score": "aggregate/max" } }],
   ["fact", ["best_score", "ada", 10], ["best_score", "ada", 25], ["best_score", "ada", 18]],
   ["define", "adaBest", ["find", "?s", ["best_score", "ada", "?s"]]],
   ["relation", "epoch", ["node", "n"], { "key": "node" }],
   ["fact", ["epoch", "n1", 1]],
   ["invariant", ["and", ["was", ["epoch", "?k", "?old"]], ["epoch", "?k", "?new"], ["number/lessThan", "?new", "?old"]], { "assert": "none" }],
   ["fact", ["epoch", "n1", 2]],
-  ["define", "lawBundle", ["proof/laws", { "op": "capMax", "domain": "value/integer?", "laws": ["quote", ["associative", "commutative", "idempotent"]] }]],
-  ["define", "calcChain", ["proof/calc", {
-    "assumptions": ["quote", [[">=", "x", 0]]],
-    "start": "x",
-    "steps": ["array/make", { "op": "<=", "to": ["quote", ["+", "x", 1]] }]
-  }]],
+  ["define", "lawBundle", ["proof/prove", { "op": "capMax", "domain": "value/integer?", "laws": ["quote", ["associative", "commutative", "idempotent"]] }]],
+  ["define", "smtProof", ["proof/prove", { "formula": ["quote", ["and", [">=", "x", 0], ["<", ["+", "x", 1], "x"]]] }]],
   ["define", "clk", ["time/virtual-clock", 0]],
   ["define", "sched", ["object/get", "clk", "schedule"]],
   ["define", "adv", ["object/get", "clk", "advanceNext"]],
@@ -65,7 +61,7 @@
     "adaBest": "adaBest",
     "lawsProved": ["object/get", "lawBundle", "proved"],
     "lawsValid": ["object/get", "lawBundle", "valid"],
-    "calcValid": ["proof/valid?", "calcChain"],
+    "smtValid": ["proof/valid?", "smtProof"],
     "virtualClockNow": ["object/get", "clockAfter", "now"],
     "mockRows": "mockRows",
     "allPassed": [
@@ -76,7 +72,7 @@
       ["=", "adaBest", ["quote", [25]]],
       ["=", ["object/get", "lawBundle", "proved"], true],
       ["=", ["object/get", "lawBundle", "valid"], true],
-      ["proof/valid?", "calcChain"],
+      ["proof/valid?", "smtProof"],
       ["=", ["object/get", "clockAfter", "now"], 250],
       ["=", "mockRows", 1]
     ]

@@ -93,7 +93,6 @@ const BROWSER_DOM_RELATIVE_STEMS: ReadonlySet<string> = new Set([
   "packages/ui/src/vdom",
   "packages/ui/src/lower-ui",
   "packages/ui/src/index",
-  "packages/ui/src/circuit-element",
   "packages/ui/src/canvas-element",
 ]);
 
