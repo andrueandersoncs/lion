@@ -1,16 +1,12 @@
 /**
- * Pure MCP protocol schemas, lean 5-tool definitions, JSON-RPC types, consistency metadata helpers, and Prolly entry classification for `@lionlang/cli`.
+ * Pure MCP protocol schemas, lean 5-tool definitions, and JSON-RPC types for `@lionlang/cli`.
  */
 
 import type {
   DatabasePermissions,
   ExecutionLimits,
 } from "@lionlang/core/evaluation";
-import type {
-  JournalStore,
-  ObjectStoreJournalStore,
-  ReadConsistency,
-} from "@lionlang/core/logic";
+import type { JournalStore } from "@lionlang/core/logic";
 
 export interface JsonRpcRequest {
   readonly id?: number | string | null;
@@ -31,55 +27,10 @@ export interface JsonRpcResponse {
 }
 
 export interface LionMcpOptions {
-  /** Optional bearer token forwarded when syncing with authenticated peers. */
-  readonly authToken?: string;
-  /** Auto-compact the journal after every N committed revisions (0 disables). */
-  readonly compactEvery?: number;
-  /** Opt-in epoch-gated MCP tools/list_changed capability and polynomial state narrowing. */
-  readonly enableEpochListChanged?: boolean;
   readonly environment?: Record<string, unknown>;
-  /** Coalesce concurrent main-branch commits within this window (ms) into one batched WAL write. */
-  readonly groupCommitMs?: number;
-  /** Optional initial polynomial tool-interface state key in toolInterfaceStates. */
-  readonly initialToolState?: string;
   readonly limits?: ExecutionLimits;
-  /** Optional object-store journal handle enabling GC and zero-copy cloning. */
-  readonly objectStoreJournal?: ObjectStoreJournalStore;
   readonly permissions?: DatabasePermissions;
-  /** When true, opens an SWMR read-only `ReadReplica` instead of a writer. */
-  readonly replica?: boolean;
-  /** Optional domain scope confining reads via native filter hints. */
-  readonly scopeDomain?: string;
   readonly store?: JournalStore;
-  /** Optional finite-state polynomial map of stateId -> allowed MCP tool names. */
-  readonly toolInterfaceStates?: Readonly<Record<string, readonly string[]>>;
-}
-
-export interface ProllyDiffItem {
-  readonly beforeForm?: unknown;
-  readonly confluent?: boolean;
-  readonly form: unknown;
-  readonly key: string;
-  readonly kind:
-    | "define"
-    | "fact"
-    | "invariant"
-    | "relation"
-    | "rule"
-    | "schema";
-  readonly relation?: string;
-}
-
-export interface ConsistencyOptionBag {
-  readonly allowFallback?: boolean;
-  readonly consistency?: ReadConsistency;
-  readonly maxStalenessMs?: number;
-  readonly minRevision?: number;
-}
-
-export interface WriterConsistencyOptionBag {
-  readonly consistency?: ReadConsistency;
-  readonly minRevision?: number;
 }
 
 export interface McpToolDefinition {
@@ -89,53 +40,7 @@ export interface McpToolDefinition {
   readonly outputSchema?: Readonly<Record<string, unknown>>;
 }
 
-export interface McpToolInterfaceEpochState {
-  readonly activeSchemaEpoch: number;
-  readonly activeState: string | undefined;
-  readonly approved: boolean;
-  readonly approvedEpoch: number;
-  readonly epoch: number;
-  readonly inFlight: boolean;
-  readonly pendingNextState: string | undefined;
-  readonly pendingReshape: boolean;
-  readonly turnStartEpoch: number;
-}
-
-export interface McpToolListReshapeResult {
-  readonly activeState?: string;
-  readonly committed: boolean;
-  readonly epoch: number;
-  readonly notification?: {
-    readonly jsonrpc: "2.0";
-    readonly method: "notifications/tools/list_changed";
-    readonly params: { readonly epoch: number; readonly state: string };
-  };
-  readonly reason?: string;
-}
-
-export interface McpPolynomialToolController {
-  readonly approveToolListReshape: () => {
-    readonly error?: string;
-    readonly ok: boolean;
-  };
-  readonly beginToolCallEpoch: () => void;
-  readonly commitToolListReshape: () => McpToolListReshapeResult;
-  readonly enableEpochListChanged: boolean;
-  readonly finishToolCallEpoch: () => void;
-  readonly getActiveTools: () => readonly McpToolDefinition[];
-  readonly getEpochState: () => McpToolInterfaceEpochState;
-  readonly stageToolListReshape: (targetState: string) => {
-    readonly error?: string;
-    readonly ok: boolean;
-  };
-  readonly toolInterfaceStates:
-    | Readonly<Record<string, readonly string[]>>
-    | undefined;
-}
-
 export const PROTOCOL_VERSION: string = "2024-11-05";
-
-export const TRAILING_SLASHES: RegExp = /\/+$/;
 
 /** Lean 5-tool MCP surface synced 1:1 with dispatch cases in `mcp.ts`. */
 export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
@@ -283,192 +188,6 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
   },
 ];
 
-/** Returns true iff any replica read consistency option is specified. */
-export const hasConsistencyOptions = (
-  options?: ConsistencyOptionBag
-): boolean => {
-  if (options === undefined) {
-    return false;
-  }
-  return (
-    options.consistency !== undefined ||
-    options.maxStalenessMs !== undefined ||
-    options.minRevision !== undefined ||
-    options.allowFallback !== undefined
-  );
-};
-
-/** Builds read consistency diagnostic metadata for a primary writer session. */
-export const buildWriterConsistencyMeta = (
-  revision: number,
-  options?: WriterConsistencyOptionBag
-): Record<string, unknown> => {
-  if (options === undefined) {
-    return {};
-  }
-  return {
-    consistency: options.consistency ?? "strong",
-    consistencyFallback:
-      options.minRevision !== undefined && revision < options.minRevision,
-    stalenessMs: 0,
-  };
-};
-
-/** Classifies a canonical Prolly Merkle tree key prefix into its database artifact kind. */
-export const prollyEntryKind = (
-  key: string
-): "define" | "fact" | "invariant" | "relation" | "rule" | "schema" => {
-  if (key.startsWith("4:fact:")) {
-    return "fact";
-  }
-  if (key.startsWith("0:rel:")) {
-    return "relation";
-  }
-  if (key.startsWith("1:schema:")) {
-    return "schema";
-  }
-  if (key.startsWith("2:def:")) {
-    return "define";
-  }
-  if (key.startsWith("3:rule:")) {
-    return "rule";
-  }
-  return "invariant";
-};
-
 /** Returns the value when it is a string, otherwise undefined. */
 export const optionalString = (value: unknown): string | undefined =>
   typeof value === "string" ? value : undefined;
-
-/** Creates an epoch-gated finite-state polynomial MCP tool controller. */
-export const createMcpPolynomialToolController = (
-  enableEpochListChangedOpt: boolean | undefined,
-  initialToolState: string | undefined,
-  toolInterfaceStates: Readonly<Record<string, readonly string[]>> | undefined
-): McpPolynomialToolController => {
-  let toolEpoch = 1;
-  let activeSchemaEpoch = 1;
-  let turnStartEpoch = 1;
-  let approvedEpoch = 1;
-  let toolCallsInFlight = 0;
-  let pendingToolReshape = false;
-  let toolReshapeApproved = false;
-  let activeToolState =
-    initialToolState ??
-    (toolInterfaceStates === undefined
-      ? undefined
-      : Object.keys(toolInterfaceStates)[0]);
-  let pendingNextToolState: string | undefined;
-  const enableEpochListChanged =
-    enableEpochListChangedOpt === true || toolInterfaceStates !== undefined;
-  return {
-    approveToolListReshape: () => {
-      if (!pendingToolReshape || pendingNextToolState === undefined) {
-        return {
-          error: "No pending MCP tool list reshape is staged.",
-          ok: false,
-        };
-      }
-      if (toolCallsInFlight > 0) {
-        return {
-          error:
-            "Cannot approve tool list reshape mid-call; wait for idle boundary.",
-          ok: false,
-        };
-      }
-      toolReshapeApproved = true;
-      approvedEpoch = toolEpoch + 1;
-      return { ok: true };
-    },
-    beginToolCallEpoch: () => {
-      if (toolCallsInFlight === 0) {
-        turnStartEpoch = toolEpoch;
-      }
-      toolCallsInFlight += 1;
-    },
-    commitToolListReshape: () => {
-      if (toolCallsInFlight > 0) {
-        return {
-          committed: false,
-          epoch: toolEpoch,
-          reason:
-            "Epoch barrier: cannot apply MCP tools/list_changed while a tool call is in flight.",
-        };
-      }
-      if (!pendingToolReshape || pendingNextToolState === undefined) {
-        return {
-          committed: false,
-          epoch: toolEpoch,
-          reason: "No pending MCP tool list reshape is staged.",
-        };
-      }
-      if (!toolReshapeApproved || approvedEpoch !== toolEpoch + 1) {
-        return {
-          committed: false,
-          epoch: toolEpoch,
-          reason:
-            "Pending MCP tool list reshape is not approved for epoch + 1.",
-        };
-      }
-      const nextState = pendingNextToolState;
-      toolEpoch += 1;
-      activeSchemaEpoch = toolEpoch;
-      activeToolState = nextState;
-      pendingToolReshape = false;
-      toolReshapeApproved = false;
-      pendingNextToolState = undefined;
-      return {
-        activeState: nextState,
-        committed: true,
-        epoch: toolEpoch,
-        notification: {
-          jsonrpc: "2.0" as const,
-          method: "notifications/tools/list_changed" as const,
-          params: { epoch: toolEpoch, state: nextState },
-        },
-      };
-    },
-    enableEpochListChanged,
-    finishToolCallEpoch: () => {
-      toolCallsInFlight = Math.max(0, toolCallsInFlight - 1);
-    },
-    getActiveTools: () => {
-      if (toolInterfaceStates === undefined || activeToolState === undefined) {
-        return TOOL_DEFINITIONS;
-      }
-      const allowed = toolInterfaceStates[activeToolState];
-      if (allowed === undefined) {
-        return TOOL_DEFINITIONS;
-      }
-      const allowedSet = new Set(allowed);
-      return TOOL_DEFINITIONS.filter((t) => allowedSet.has(t.name));
-    },
-    getEpochState: () => ({
-      activeSchemaEpoch,
-      activeState: activeToolState,
-      approved: toolReshapeApproved,
-      approvedEpoch,
-      epoch: toolEpoch,
-      inFlight: toolCallsInFlight > 0,
-      pendingNextState: pendingNextToolState,
-      pendingReshape: pendingToolReshape,
-      turnStartEpoch,
-    }),
-    stageToolListReshape: (targetState: string) => {
-      if (
-        toolInterfaceStates === undefined ||
-        toolInterfaceStates[targetState] === undefined
-      ) {
-        return {
-          error: `Unknown MCP polynomial tool state "${targetState}".`,
-          ok: false,
-        };
-      }
-      pendingToolReshape = true;
-      toolReshapeApproved = false;
-      pendingNextToolState = targetState;
-      return { ok: true };
-    },
-    toolInterfaceStates,
-  };
-};

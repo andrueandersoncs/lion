@@ -19,6 +19,14 @@ import {
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import { buildSmtInputFromGuards, solveSmt } from "@/logic/smt";
 import {
+  makeStateMatcher,
+  makeSuccessorFn,
+  readInitialStates,
+  readStepRelationRows,
+  resolveRelation,
+  type TransitionStep,
+} from "@/logic/temporal";
+import {
   forAllGoal,
   isGoal,
   isPlainObject,
@@ -26,6 +34,7 @@ import {
   type LogicVariable,
   optionalField,
   show,
+  valueKey,
 } from "@/logic/terms";
 import {
   buildSymbolicState,
@@ -950,6 +959,321 @@ const tryStrengthenInvariant = (
     );
   });
 
+const isDatalogTransitionSpec = (
+  database: LogicDatabase,
+  spec: Record<string, unknown>
+): boolean =>
+  !("vars" in spec && spec.vars !== undefined) &&
+  (resolveRelation(database, spec.init) !== undefined ||
+    resolveRelation(database, spec.step) !== undefined);
+
+const MAX_DATALOG_STATES = 10_000;
+
+interface DatalogEdge {
+  readonly action: string;
+  readonly from: unknown;
+  readonly to: unknown;
+}
+
+const collectReachableDatalogTransitions = (
+  initStates: readonly unknown[],
+  succFn: (
+    state: unknown
+  ) => Effect.Effect<readonly TransitionStep[], EvaluationError>
+): Effect.Effect<
+  {
+    readonly edges: readonly DatalogEdge[];
+    readonly states: readonly unknown[];
+  },
+  EvaluationError
+> =>
+  Effect.gen(function* () {
+    const visited = new Map<string, unknown>();
+    const queue: unknown[] = [];
+    for (const s of initStates) {
+      const k = valueKey(s);
+      if (!visited.has(k)) {
+        visited.set(k, s);
+        queue.push(s);
+      }
+    }
+    const edges: DatalogEdge[] = [];
+    for (
+      let head = 0;
+      head < queue.length && visited.size <= MAX_DATALOG_STATES;
+      head += 1
+    ) {
+      const cur = queue[head];
+      for (const { action, to } of yield* succFn(cur)) {
+        edges.push({ action, from: cur, to });
+        const tk = valueKey(to);
+        if (!visited.has(tk) && visited.size < MAX_DATALOG_STATES) {
+          visited.set(tk, to);
+          queue.push(to);
+        }
+      }
+    }
+    return { edges, states: [...visited.values()] };
+  });
+
+const collectDatalogStatesFromEdges = (
+  initStates: readonly unknown[],
+  edges: readonly DatalogEdge[]
+): readonly unknown[] => {
+  const byKey = new Map<string, unknown>();
+  for (const s of initStates) {
+    byKey.set(valueKey(s), s);
+  }
+  for (const e of edges) {
+    byKey.set(valueKey(e.from), e.from);
+    byKey.set(valueKey(e.to), e.to);
+  }
+  return [...byKey.values()];
+};
+
+const loadDatalogTransitionGraph = (
+  database: LogicDatabase,
+  initStates: readonly unknown[],
+  stepSpec: unknown,
+  caller: string
+) =>
+  Effect.gen(function* () {
+    const stepRel = resolveRelation(database, stepSpec);
+    if (stepRel === undefined) {
+      const succFn = yield* makeSuccessorFn(
+        database,
+        stepSpec,
+        undefined,
+        caller
+      );
+      return yield* collectReachableDatalogTransitions(initStates, succFn);
+    }
+    const edges = yield* readStepRelationRows(database, stepRel, caller);
+    return {
+      edges,
+      states: collectDatalogStatesFromEdges(initStates, edges),
+    };
+  });
+
+const checkDatalogInvariantLoops = (
+  initStates: readonly unknown[],
+  edges: readonly DatalogEdge[],
+  states: readonly unknown[],
+  invMatcher: (state: unknown) => Effect.Effect<boolean, EvaluationError>,
+  propMatcher:
+    | ((state: unknown) => Effect.Effect<boolean, EvaluationError>)
+    | undefined
+): Effect.Effect<InductiveInvariantResult | undefined, EvaluationError> =>
+  Effect.gen(function* () {
+    for (const s of initStates) {
+      if (!(yield* invMatcher(s))) {
+        return { counterexample: s, k: 1, phase: "initiation", proved: false };
+      }
+    }
+    for (const edge of edges) {
+      if ((yield* invMatcher(edge.from)) && !(yield* invMatcher(edge.to))) {
+        return {
+          counterexample: { from: edge.from, to: edge.to },
+          k: 1,
+          phase: "consecution",
+          proved: false,
+        };
+      }
+    }
+    if (propMatcher !== undefined) {
+      for (const s of states) {
+        if ((yield* invMatcher(s)) && !(yield* propMatcher(s))) {
+          return { counterexample: s, k: 1, phase: "safety", proved: false };
+        }
+      }
+    }
+    return undefined;
+  });
+
+const proveDatalogInductiveInvariant = (
+  database: LogicDatabase,
+  spec: Record<string, unknown>
+): Effect.Effect<
+  InductiveInvariantResult,
+  EvaluationError,
+  LionEnvironmentService
+> =>
+  Effect.gen(function* () {
+    const initStates = yield* readInitialStates(
+      database,
+      spec.init,
+      "proof/invariant"
+    );
+    const invTarget = spec.invariant ?? spec.inv;
+    if (invTarget === undefined) {
+      return yield* proofSpecError("proof/invariant", "invariant", "missing");
+    }
+    const invMatcher = yield* makeStateMatcher(
+      database,
+      invTarget,
+      "proof/invariant"
+    );
+    const propMatcher =
+      spec.property === undefined
+        ? undefined
+        : yield* makeStateMatcher(
+            database,
+            spec.property,
+            "proof/invariant property"
+          );
+    const graph = yield* loadDatalogTransitionGraph(
+      database,
+      initStates,
+      spec.step,
+      "proof/invariant"
+    );
+    const failure = yield* checkDatalogInvariantLoops(
+      initStates,
+      graph.edges,
+      graph.states,
+      invMatcher,
+      propMatcher
+    );
+    if (failure !== undefined) {
+      return failure;
+    }
+    return {
+      k: 1,
+      proof: {
+        claim: {
+          hasActionProperty: false,
+          hasDeadlock: false,
+          hasProperty: propMatcher !== undefined,
+          k: 1,
+          vars: [],
+        },
+        consecution: { kind: "trivial", value: true },
+        initiation: { kind: "trivial", value: true },
+        kind: "inductive-invariant" as const,
+        ...(propMatcher === undefined
+          ? {}
+          : { safety: { kind: "trivial", value: true } }),
+      },
+      proved: true,
+    };
+  });
+
+interface BmcFrontierItem {
+  readonly state: unknown;
+  readonly trace: readonly unknown[];
+}
+
+const stepDatalogBmcFrontier = (
+  frontier: readonly BmcFrontierItem[],
+  expand: boolean,
+  propMatcher: (state: unknown) => Effect.Effect<boolean, EvaluationError>,
+  succFn: (
+    state: unknown
+  ) => Effect.Effect<readonly TransitionStep[], EvaluationError>
+): Effect.Effect<
+  | { readonly ok: false; readonly trace: readonly unknown[] }
+  | { readonly next: readonly BmcFrontierItem[]; readonly ok: true },
+  EvaluationError
+> =>
+  Effect.gen(function* () {
+    const seenAtDepth = new Set<string>();
+    const next: BmcFrontierItem[] = [];
+    for (const item of frontier) {
+      if (!(yield* propMatcher(item.state))) {
+        return { ok: false, trace: item.trace };
+      }
+      if (!expand) {
+        continue;
+      }
+      for (const { to } of yield* succFn(item.state)) {
+        const key = valueKey(to);
+        if (!seenAtDepth.has(key)) {
+          seenAtDepth.add(key);
+          next.push({ state: to, trace: [...item.trace, to] });
+        }
+      }
+    }
+    return { next, ok: true };
+  });
+
+const proveDatalogBmc = (
+  database: LogicDatabase,
+  spec: Record<string, unknown>
+): Effect.Effect<
+  BoundedModelCheckResult,
+  EvaluationError,
+  LionEnvironmentService
+> =>
+  Effect.gen(function* () {
+    const depth = yield* readBoundedInt(
+      spec,
+      "depth",
+      "proof/bmc",
+      0,
+      MAX_BMC_DEPTH,
+      DEFAULT_BMC_DEPTH
+    );
+    const initStates = yield* readInitialStates(
+      database,
+      spec.init,
+      "proof/bmc"
+    );
+    const succFn = yield* makeSuccessorFn(
+      database,
+      spec.step,
+      undefined,
+      "proof/bmc"
+    );
+    if (spec.property === undefined) {
+      return yield* proofSpecError("proof/bmc", "property", "missing");
+    }
+    const propMatcher = yield* makeStateMatcher(
+      database,
+      spec.property,
+      "proof/bmc property"
+    );
+    let frontier: readonly BmcFrontierItem[] = initStates.map((s) => ({
+      state: s,
+      trace: [s],
+    }));
+    for (let k = 0; k <= depth; k += 1) {
+      const outcome = yield* stepDatalogBmcFrontier(
+        frontier,
+        k < depth,
+        propMatcher,
+        succFn
+      );
+      if (!outcome.ok) {
+        return {
+          depth: k,
+          phase: "property" as const,
+          proved: false,
+          trace: outcome.trace,
+        };
+      }
+      frontier = outcome.next;
+    }
+    return {
+      depth,
+      proof: {
+        claim: {
+          depth,
+          hasActionProperty: false,
+          hasDeadlock: false,
+          hasTraceInvariant: false,
+          vars: [],
+        },
+        depth,
+        kind: "bmc" as const,
+        steps: Array.from({ length: depth + 1 }, (_, idx) => ({
+          depth: idx,
+          proof: { kind: "trivial", value: true },
+        })),
+      },
+      proved: true,
+    };
+  });
+
 /** Proves a TLAPS-style inductive invariant (with optional named `actions` / named `invariant` attribution, `k`-induction, IC3/PDR + Farkas strengthening, two-state `actionProperty`, and `deadlockFree` / `enabled`). */
 export const proveInductiveInvariant = (
   database: LogicDatabase,
@@ -962,6 +1286,9 @@ export const proveInductiveInvariant = (
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
       return yield* optionsObjectError("proof/invariant", spec);
+    }
+    if (isDatalogTransitionSpec(database, spec)) {
+      return yield* proveDatalogInductiveInvariant(database, spec);
     }
     const varsSpec = yield* validateVarsSpec(spec, "proof/invariant");
     const initFn = yield* requireFunctionField(spec, "init", "proof/invariant");
@@ -1112,6 +1439,9 @@ export const proveBoundedModelCheck = (
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
       return yield* optionsObjectError("proof/bmc", spec);
+    }
+    if (isDatalogTransitionSpec(database, spec)) {
+      return yield* proveDatalogBmc(database, spec);
     }
     const varsSpec = yield* validateVarsSpec(spec, "proof/bmc");
     const initFn = yield* requireFunctionField(spec, "init", "proof/bmc");

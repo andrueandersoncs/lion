@@ -133,7 +133,7 @@ interface FairGraphEnv {
   readonly wf: readonly string[];
 }
 
-interface TransitionStep {
+export interface TransitionStep {
   readonly action: string;
   readonly to: unknown;
 }
@@ -561,7 +561,7 @@ export const checkRefinementCertificate = (
 };
 
 /** Resolves a relation argument (either a `RelationInfo` function or relation name string). */
-const resolveRelation = (
+export const resolveRelation = (
   database: LogicDatabase,
   value: unknown
 ): RelationInfo | undefined => {
@@ -638,7 +638,7 @@ const readUnaryValues = (
     : unaryRelationError(label, rel);
 
 /** Evaluates a state predicate (`(state) -> boolean`, 1-col relation, or constant value). */
-const makeStateMatcher = (
+export const makeStateMatcher = (
   database: LogicDatabase,
   spec: unknown,
   label: string
@@ -665,7 +665,7 @@ const makeStateMatcher = (
 };
 
 /** Resolves initial states from an array or 1-column relation. */
-const readInitialStates = (
+export const readInitialStates = (
   database: LogicDatabase,
   init: unknown,
   caller: string
@@ -685,7 +685,7 @@ const readInitialStates = (
 };
 
 /** Reads `(from, action, to)` triples from a 2- or 3-column step relation. */
-const readStepRelationRows = (
+export const readStepRelationRows = (
   database: LogicDatabase,
   rel: RelationInfo,
   caller: string
@@ -726,7 +726,7 @@ const normalizeTransitionItem = (item: unknown): TransitionStep =>
     : { action: "step", to: item };
 
 /** Builds a successor generator `(state) -> { action, to }[]` from a relation or Lion lambda. */
-const makeSuccessorFn = (
+export const makeSuccessorFn = (
   database: LogicDatabase,
   step: unknown,
   actions: readonly string[] | undefined,

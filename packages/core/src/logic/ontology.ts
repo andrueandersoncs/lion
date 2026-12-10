@@ -94,7 +94,7 @@ export interface EmptyFilterDiagnostic {
   readonly column: string;
   readonly expected: unknown;
   readonly hint: string;
-  readonly kind: "conjunction-empty" | "empty-filter";
+  readonly kind: "conjunction-empty" | "empty-filter" | "fk-join-mismatch";
   readonly numericRange?: { readonly max: number; readonly min: number };
   readonly operator: string;
   readonly relation: string;
@@ -1001,20 +1001,162 @@ const diagnoseSingleFilter = (
   };
 };
 
-/** Probes an empty query by testing each single-relation literal filter on its own and reporting case mismatches, type mismatches, numeric ranges, sample values, or conjunction-only emptiness. */
+interface JoinedColumnUse {
+  readonly column: string;
+  readonly columnIndex: number;
+  readonly relation: string;
+}
+
+const collectVarJoinUses = (
+  database: LogicDatabase,
+  goals: readonly unknown[]
+): ReadonlyMap<string, readonly JoinedColumnUse[]> => {
+  const byVar = new Map<string, JoinedColumnUse[]>();
+  for (const goal of goals) {
+    if (!Array.isArray(goal) || typeof goal[0] !== "string") {
+      continue;
+    }
+    const relation = database.relations.get(goal[0]);
+    if (relation === undefined || goal.length - 1 !== relation.columns.length) {
+      continue;
+    }
+    for (let i = 0; i < relation.columns.length; i += 1) {
+      const arg = goal[i + 1];
+      const column = relation.columns[i];
+      if (column !== undefined && isVariableToken(arg) && arg !== "?_") {
+        pushMap(byVar, arg, {
+          column,
+          columnIndex: i,
+          relation: relation.name,
+        });
+      }
+    }
+  }
+  return byVar;
+};
+
+const fkMatchesPair = (
+  fk: ForeignKeyEdge,
+  left: JoinedColumnUse,
+  right: JoinedColumnUse
+): boolean =>
+  (fk.from === left.relation && fk.to === right.relation) ||
+  (fk.from === right.relation && fk.to === left.relation);
+
+const fkMatchesExactColumns = (
+  fk: ForeignKeyEdge,
+  left: JoinedColumnUse,
+  right: JoinedColumnUse
+): boolean =>
+  (fk.from === left.relation &&
+    fk.fromColumn === left.column &&
+    fk.to === right.relation &&
+    fk.toColumn === right.column) ||
+  (fk.from === right.relation &&
+    fk.fromColumn === right.column &&
+    fk.to === left.relation &&
+    fk.toColumn === left.column);
+
+const diagnoseSingleFkJoin = (
+  database: LogicDatabase,
+  edges: readonly ForeignKeyEdge[],
+  left: JoinedColumnUse,
+  right: JoinedColumnUse
+): EmptyFilterDiagnostic | undefined => {
+  if (left.relation === right.relation) {
+    return undefined;
+  }
+  const leftRows = rowsOf(database, left.relation);
+  const rightRows = rowsOf(database, right.relation);
+  if (leftRows.length === 0 || rightRows.length === 0) {
+    return undefined;
+  }
+  const rightKeys = new Set(
+    rightRows.map((row) => valueKey(row[right.columnIndex]))
+  );
+  const hasOverlap = leftRows.some((row) =>
+    rightKeys.has(valueKey(row[left.columnIndex]))
+  );
+  if (hasOverlap) {
+    return undefined;
+  }
+  const fk = edges.find((edge) => fkMatchesPair(edge, left, right));
+  if (fk === undefined) {
+    return undefined;
+  }
+  const exact = fkMatchesExactColumns(fk, left, right);
+  const hint = emptyFilterHint(
+    left.relation,
+    left.column,
+    "join",
+    `${right.relation}.${right.column}`,
+    exact ? "orphan foreign key" : "fk-join-mismatch",
+    `${fk.from}.${fk.fromColumn} -> ${fk.to}.${fk.toColumn}`
+  );
+  return {
+    column: left.column,
+    expected: `${right.relation}.${right.column}`,
+    hint,
+    kind: "fk-join-mismatch",
+    operator: "join",
+    relation: left.relation,
+    sampleValues: leftRows
+      .slice(0, 5)
+      .map((row) => render(row[left.columnIndex])),
+    soloMatches: 0,
+  };
+};
+
+const diagnoseFkJoinMismatches = (
+  database: LogicDatabase,
+  goals: readonly unknown[]
+): readonly EmptyFilterDiagnostic[] => {
+  const byVar = collectVarJoinUses(database, goals);
+  const edges = discoverForeignKeys(database);
+  if (edges.length === 0) {
+    return [];
+  }
+  const out: EmptyFilterDiagnostic[] = [];
+  const seen = new Set<string>();
+  for (const uses of byVar.values()) {
+    for (let i = 0; i < uses.length; i += 1) {
+      for (let j = i + 1; j < uses.length; j += 1) {
+        const left = uses[i];
+        const right = uses[j];
+        if (left === undefined || right === undefined) {
+          continue;
+        }
+        const key = `${left.relation}.${left.column}=${right.relation}.${right.column}`;
+        if (seen.has(key)) {
+          continue;
+        }
+        seen.add(key);
+        const diag = diagnoseSingleFkJoin(database, edges, left, right);
+        if (diag !== undefined) {
+          out.push(diag);
+        }
+      }
+    }
+  }
+  return out;
+};
+
+/** Probes an empty query by testing single-relation literal filters and joined foreign-key columns, reporting case/type mismatches, numeric ranges, sample values, FK join mismatches, or conjunction emptiness. */
 export const probeEmptyQuery = (
   database: LogicDatabase,
   query: unknown
 ): readonly EmptyFilterDiagnostic[] => {
+  const goals = extractGoalList(query);
+  const fkDiags = diagnoseFkJoinMismatches(database, goals);
   const filters = extractFiltersFromQuery(database, query);
-  if (filters.length === 0) {
-    return [];
-  }
   const results = filters.map((filter) =>
     diagnoseSingleFilter(rowsOf(database, filter.relation), filter)
   );
   const zeroMatches = results.filter((diag) => diag.soloMatches === 0);
-  return zeroMatches.length > 0 ? zeroMatches : results;
+  if (zeroMatches.length > 0) {
+    return [...zeroMatches, ...fkDiags];
+  }
+  return [...fkDiags, ...results];
 };
 
 const WHITESPACE_RE = /\s+/;

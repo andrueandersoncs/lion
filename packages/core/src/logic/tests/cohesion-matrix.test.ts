@@ -341,9 +341,13 @@ describe("7-Gem Cohesion Matrix & Curated @lionlang/core Surface", () => {
         const db = new LogicDatabase();
         const res = (yield* run(program, stdlib, { database: db })) as {
           readonly asOfPull: { readonly invoices?: readonly unknown[] };
+          readonly bmcSafeProved: boolean;
+          readonly bmcSafeValid: boolean;
           readonly calmPeakProved: boolean;
           readonly calmPeakValid: boolean;
           readonly currentPull: { readonly invoices?: readonly unknown[] };
+          readonly invSafeProved: boolean;
+          readonly invSafeValid: boolean;
           readonly livenessHolds: boolean;
           readonly livenessValid: boolean;
           readonly peakCalm: { readonly calm: { readonly confluent: boolean } };
@@ -353,9 +357,13 @@ describe("7-Gem Cohesion Matrix & Curated @lionlang/core Surface", () => {
           readonly smtReserveValid: boolean;
         };
         expect(res.asOfPull.invoices?.length).toBe(1);
+        expect(res.bmcSafeProved).toBe(true);
+        expect(res.bmcSafeValid).toBe(true);
         expect(res.calmPeakProved).toBe(true);
         expect(res.calmPeakValid).toBe(true);
         expect(res.currentPull.invoices?.length).toBe(2);
+        expect(res.invSafeProved).toBe(true);
+        expect(res.invSafeValid).toBe(true);
         expect(res.peakCalm.calm.confluent).toBe(true);
         expect(res.smtReserveProved).toBe(true);
         expect(res.smtReserveValid).toBe(true);
@@ -536,6 +544,7 @@ describe("7-Gem Cohesion Matrix & Curated @lionlang/core Surface", () => {
         const deltaReport = yield* computeZSetDelta(db, newFacts, stdlib, {
           relations: ["pos_view"],
         });
+        expect(deltaReport.incrementalUsed).toBe(true);
         expect(deltaReport.lostCount).toBe(0);
         expect(deltaReport.retractionFree).toBe(true);
         expect(deltaReport.entries.every((e) => e.weight === 1)).toBe(true);
@@ -704,6 +713,161 @@ describe("7-Gem Cohesion Matrix & Curated @lionlang/core Surface", () => {
         )) as { readonly proved: boolean };
         expect(incProof.proved).toBe(true);
         expect(freshProof.proved).toBe(true);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "Gap 1 (Datalog Model Checking): proof/prove dispatches Datalog relations for bmc, invariant, and refines including negative counterexamples",
+    { bmcDepth: intBetween(1, 5) },
+    ({ bmcDepth }) =>
+      Effect.gen(function* () {
+        const db = new LogicDatabase();
+        yield* run(
+          [
+            "begin",
+            ["relation", "s_init", ["st"]],
+            ["relation", "s_step", ["from", "act", "to"]],
+            ["relation", "s_safe", ["st"]],
+            ["relation", "s_no_err", ["st"]],
+            ["relation", "abs_init", ["st"]],
+            ["relation", "abs_step", ["from", "act", "to"]],
+            [
+              "fact",
+              ["s_init", "idle"],
+              ["s_step", "idle", "run", "busy"],
+              ["s_step", "busy", "done", "idle"],
+              ["s_safe", "idle"],
+              ["s_safe", "busy"],
+              ["s_no_err", "idle"],
+              ["abs_init", "a_ready"],
+              ["abs_step", "a_ready", "tick", "a_ready"],
+            ],
+          ],
+          stdlib,
+          { database: db }
+        );
+
+        const bmcOk = (yield* run(
+          [
+            "proof/prove",
+            {
+              depth: bmcDepth,
+              init: "s_init",
+              mode: "bmc",
+              property: "s_safe",
+              step: "s_step",
+            },
+          ],
+          stdlib,
+          { database: db }
+        )) as { readonly proof: unknown; readonly proved: boolean };
+        expect(bmcOk.proved).toBe(true);
+        expect(verifyProof(bmcOk.proof)).toBe(true);
+
+        const bmcFail = (yield* run(
+          [
+            "proof/prove",
+            {
+              depth: 2,
+              init: "s_init",
+              mode: "bmc",
+              property: "s_no_err",
+              step: "s_step",
+            },
+          ],
+          stdlib,
+          { database: db }
+        )) as {
+          readonly phase: string;
+          readonly proved: boolean;
+          readonly trace: readonly unknown[];
+        };
+        expect(bmcFail.proved).toBe(false);
+        expect(bmcFail.phase).toBe("property");
+        expect(bmcFail.trace).toEqual(["idle", "busy"]);
+
+        const invOk = (yield* run(
+          [
+            "proof/prove",
+            {
+              init: "s_init",
+              invariant: "s_safe",
+              step: "s_step",
+            },
+          ],
+          stdlib,
+          { database: db }
+        )) as { readonly proof: unknown; readonly proved: boolean };
+        expect(invOk.proved).toBe(true);
+        expect(verifyProof(invOk.proof)).toBe(true);
+
+        const invFail = (yield* run(
+          [
+            "proof/prove",
+            {
+              init: "s_init",
+              invariant: "s_no_err",
+              step: "s_step",
+            },
+          ],
+          stdlib,
+          { database: db }
+        )) as { readonly phase: string; readonly proved: boolean };
+        expect(invFail.proved).toBe(false);
+        expect(invFail.phase).toBe("consecution");
+
+        const refOk = (yield* run(
+          [
+            "proof/prove",
+            {
+              abstract: { init: "abs_init", step: "abs_step" },
+              concrete: { init: "s_init", step: "s_step" },
+              map: ["lambda", ["_s"], "a_ready"],
+              mode: "refines",
+            },
+          ],
+          stdlib,
+          { database: db }
+        )) as { readonly proved: boolean; readonly refines: boolean };
+        expect(refOk.refines).toBe(true);
+        expect(refOk.proved).toBe(true);
+        expect(verifyProof(refOk)).toBe(true);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "Gap 3 (FK Join-Mismatch Probe): probeEmptyQuery flags wrong-column and orphan FK joins",
+    { amt: txAmountArb },
+    ({ amt }) =>
+      Effect.gen(function* () {
+        const db = new LogicDatabase();
+        yield* run(
+          [
+            "begin",
+            ["relation", "cust", ["id", "tier"], { key: ["id"] }],
+            [
+              "relation",
+              "inv",
+              ["id", "cust", "amt"],
+              { key: ["id"], references: { cust: ["cust", "id"] } },
+            ],
+            ["fact", ["cust", "c1", "gold"], ["inv", "i1", "c1", amt]],
+          ],
+          stdlib,
+          { database: db }
+        );
+
+        // Wrong column join: inv.cust = cust.tier instead of inv.cust = cust.id
+        const wrongColQuery = [
+          "query",
+          ["and", ["inv", "?id", "?k", "?a"], ["cust", "?cid", "?k"]],
+        ];
+        expect(yield* run(wrongColQuery, stdlib, { database: db })).toEqual([]);
+        const diags = probeEmptyQuery(db, wrongColQuery);
+        expect(diags.some((d) => d.kind === "fk-join-mismatch")).toBe(true);
+        expect(diags.some((d) => d.hint.includes("cust.id"))).toBe(true);
       }),
     { arbitrary: { runs: 10 } }
   );

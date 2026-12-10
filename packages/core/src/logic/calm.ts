@@ -16,7 +16,12 @@ import {
   joinEffectTiers,
 } from "@/logic/calm-kernel";
 import { type CompiledRule, headsOf } from "@/logic/compile";
-import { copyOf, type LogicDatabase, writtenRules } from "@/logic/database";
+import {
+  copyOf,
+  type DatabaseDeltaTap,
+  type LogicDatabase,
+  writtenRules,
+} from "@/logic/database";
 import { factsName, originalName } from "@/logic/magic-kernel";
 import { isOpaque, mentioned } from "@/logic/strata";
 import {
@@ -96,6 +101,7 @@ export interface ZSetDeltaReport {
   readonly calmCoordinatedRelations: readonly string[];
   readonly entries: readonly ZSetDeltaEntry[];
   readonly gainedCount: number;
+  readonly incrementalUsed: boolean;
   readonly lostCount: number;
   readonly maintenanceModes: Readonly<Record<string, string>>;
   readonly retractionFree: boolean;
@@ -680,6 +686,83 @@ const snapshotRelations = (
     return out;
   });
 
+const derivedRelationSet = (database: LogicDatabase): ReadonlySet<string> => {
+  const set = new Set<string>();
+  for (const rule of database.rules) {
+    for (const head of headsOf(rule)) {
+      set.add(originalName(head.relation.name));
+    }
+  }
+  return set;
+};
+
+const warmTargetRelations = (
+  database: LogicDatabase,
+  targets: readonly string[],
+  environment: Readonly<Record<string, unknown>>
+): Effect.Effect<void, EvaluationError> =>
+  Effect.gen(function* () {
+    for (const name of targets) {
+      if (database.model?.state.get(name) === "done") {
+        continue;
+      }
+      const rel = database.relations.get(name);
+      if (rel === undefined) {
+        continue;
+      }
+      const vars = rel.columns.map((_, index) => `?c${index}`);
+      yield* run(["query", [name, ...vars]], environment, { database });
+    }
+  });
+
+const makeZSetEntry = (
+  database: LogicDatabase,
+  relation: string,
+  tuple: readonly unknown[],
+  weight: 1 | -1,
+  environment: Readonly<Record<string, unknown>>,
+  explain: boolean
+): Effect.Effect<ZSetDeltaEntry, EvaluationError> =>
+  Effect.gen(function* () {
+    const provenance = explain
+      ? yield* run(
+          ["why", [relation, ...tuple.map((v) => ["quote", v])]],
+          environment,
+          { database }
+        )
+      : undefined;
+    return {
+      relation,
+      tuple,
+      weight,
+      ...(explain ? { why: provenance } : {}),
+    };
+  });
+
+const collectTappedEntries = (
+  database: LogicDatabase,
+  targets: readonly string[],
+  tap: DatabaseDeltaTap,
+  environment: Readonly<Record<string, unknown>>,
+  explain: boolean
+): Effect.Effect<readonly ZSetDeltaEntry[], EvaluationError> =>
+  Effect.gen(function* () {
+    const entries: ZSetDeltaEntry[] = [];
+    for (const name of targets) {
+      for (const tuple of tap.gained.get(name)?.values() ?? []) {
+        entries.push(
+          yield* makeZSetEntry(database, name, tuple, 1, environment, explain)
+        );
+      }
+      for (const tuple of tap.lost.get(name)?.values() ?? []) {
+        entries.push(
+          yield* makeZSetEntry(database, name, tuple, -1, environment, explain)
+        );
+      }
+    }
+    return entries;
+  });
+
 const buildZSetEntriesForRelation = (
   database: LogicDatabase,
   relationName: string,
@@ -692,42 +775,79 @@ const buildZSetEntriesForRelation = (
     const entries: ZSetDeltaEntry[] = [];
     for (const [key, tuple] of after) {
       if (!before.has(key)) {
-        const provenance = explain
-          ? yield* run(
-              ["why", [relationName, ...tuple.map((v) => ["quote", v])]],
-              environment,
-              { database }
-            )
-          : undefined;
-        entries.push({
-          relation: relationName,
-          tuple,
-          weight: 1,
-          ...(explain ? { why: provenance } : {}),
-        });
+        entries.push(
+          yield* makeZSetEntry(
+            database,
+            relationName,
+            tuple,
+            1,
+            environment,
+            explain
+          )
+        );
       }
     }
     for (const [key, tuple] of before) {
       if (!after.has(key)) {
-        const provenance = explain
-          ? yield* run(
-              ["why", [relationName, ...tuple.map((v) => ["quote", v])]],
-              environment,
-              { database }
-            )
-          : undefined;
-        entries.push({
-          relation: relationName,
-          tuple,
-          weight: -1,
-          ...(explain ? { why: provenance } : {}),
-        });
+        entries.push(
+          yield* makeZSetEntry(
+            database,
+            relationName,
+            tuple,
+            -1,
+            environment,
+            explain
+          )
+        );
       }
     }
     return entries;
   });
 
-/** Computes counterfactual Z-set (`+1` / `-1`) relation deltas for `candidateChanges` without mutating `database`, reporting IVM maintenance modes, CALM classification, and optional `why` provenance per delta. */
+const computeFallbackSnapshotEntries = (
+  sourceDb: LogicDatabase,
+  program: unknown,
+  targets: readonly string[],
+  environment: Readonly<Record<string, unknown>>,
+  explain: boolean
+): Effect.Effect<readonly ZSetDeltaEntry[], EvaluationError> =>
+  Effect.gen(function* () {
+    const copy = copyOf(sourceDb);
+    const before = yield* snapshotRelations(copy, targets, environment);
+    if (program !== undefined) {
+      yield* run(program, environment, { database: copy });
+    }
+    const after = yield* snapshotRelations(copy, targets, environment);
+    const entries: ZSetDeltaEntry[] = [];
+    for (const name of targets) {
+      entries.push(
+        ...(yield* buildZSetEntriesForRelation(
+          copy,
+          name,
+          before.get(name) ?? new Map(),
+          after.get(name) ?? new Map(),
+          environment,
+          explain
+        ))
+      );
+    }
+    return entries;
+  });
+
+const isIncrementalTapValid = (
+  copy: LogicDatabase,
+  targets: readonly string[],
+  derived: ReadonlySet<string>
+): boolean =>
+  targets.every((name) => {
+    const mode = copy.model?.last.get(name);
+    if (mode === "forgotten") {
+      return false;
+    }
+    return !(copy.model === undefined && derived.has(name));
+  });
+
+/** Computes counterfactual Z-set (`+1` / `-1`) relation deltas for `candidateChanges` without mutating `database`, reading incremental `deltaTap` (`Pass.gained`/`Pass.lost`) in O(|Δ|) with automatic fallback only on forgotten/rule-invalidating changes. */
 export const computeZSetDelta = (
   database: LogicDatabase,
   candidateChanges: unknown,
@@ -740,29 +860,32 @@ export const computeZSetDelta = (
       options.relations === undefined
         ? [...copy.relations.keys()].sort()
         : [...new Set(options.relations)].sort();
-    const before = yield* snapshotRelations(copy, targets, environment);
+    yield* warmTargetRelations(copy, targets, environment);
+    const derivedBefore = derivedRelationSet(copy);
+    const tap: DatabaseDeltaTap = { gained: new Map(), lost: new Map() };
+    copy.deltaTap = tap;
     const program = normalizeDeltaProgram(candidateChanges);
     if (program !== undefined) {
       yield* run(program, environment, { database: copy });
     }
+    copy.deltaTap = undefined;
     const maintenanceModes: Record<string, string> = {};
     for (const name of targets) {
-      maintenanceModes[name] = copy.model?.last.get(name) ?? "fresh";
+      maintenanceModes[name] =
+        copy.model?.last.get(name) ??
+        (derivedBefore.has(name) ? "fresh" : "base");
     }
-    const after = yield* snapshotRelations(copy, targets, environment);
     const explain = options.explain === true;
-    const entries: ZSetDeltaEntry[] = [];
-    for (const name of targets) {
-      const relEntries = yield* buildZSetEntriesForRelation(
-        copy,
-        name,
-        before.get(name) ?? new Map(),
-        after.get(name) ?? new Map(),
-        environment,
-        explain
-      );
-      entries.push(...relEntries);
-    }
+    const incrementalUsed = isIncrementalTapValid(copy, targets, derivedBefore);
+    const entries = incrementalUsed
+      ? yield* collectTappedEntries(copy, targets, tap, environment, explain)
+      : yield* computeFallbackSnapshotEntries(
+          database,
+          program,
+          targets,
+          environment,
+          explain
+        );
     const gainedCount = entries.filter((entry) => entry.weight === 1).length;
     const lostCount = entries.filter((entry) => entry.weight === -1).length;
     const calm = analyzeCalm(copy);
@@ -771,6 +894,7 @@ export const computeZSetDelta = (
       calmCoordinatedRelations: calm.coordinatedRelations,
       entries,
       gainedCount,
+      incrementalUsed,
       lostCount,
       maintenanceModes,
       retractionFree: lostCount === 0,

@@ -187,12 +187,43 @@
       { "mode": "calm", "relation": "peak_balance" }
     ]
   ],
+  [
+    "define",
+    "bmc_safe_proof",
+    [
+      "proof/prove",
+      {
+        "mode": "bmc",
+        "init": "state_init",
+        "step": "state_step",
+        "property": "state_safe",
+        "depth": 3
+      }
+    ]
+  ],
+  [
+    "define",
+    "inv_safe_proof",
+    [
+      "proof/prove",
+      {
+        "mode": "invariant",
+        "init": "state_init",
+        "step": "state_step",
+        "invariant": "state_safe"
+      }
+    ]
+  ],
   {
     "asOfPull": "snapshot_before",
+    "bmcSafeProved": ["object/get", "bmc_safe_proof", "proved"],
+    "bmcSafeValid": ["proof/valid?", ["object/get", "bmc_safe_proof", "proof"]],
     "calmPeakProved": ["object/get", "calm_peak_proof", "proved"],
     "calmPeakValid": ["proof/valid?", "calm_peak_proof", "peak_balance"],
     "currentPull": "snapshot_now",
     "hypotheticalWhy": "hypothetical_settle_why",
+    "invSafeProved": ["object/get", "inv_safe_proof", "proved"],
+    "invSafeValid": ["proof/valid?", ["object/get", "inv_safe_proof", "proof"]],
     "peakCalm": "peak_calm",
     "smtReserveProved": ["object/get", "smt_reserve_proof", "proved"],
     "smtReserveValid": ["proof/valid?", "smt_reserve_proof"],

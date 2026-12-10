@@ -2232,7 +2232,7 @@
                     {
                       "cells": [
                         "`[\"schema/scalarset\", size]`\n`[\"schema/scalarset\", domain, size]`",
-                        "A finite opaque symmetry domain of `size` indistinguishable atoms (supporting equality `=` only, not ordering). Round-trips through wire/snapshots and enables sound automatic state canonicalization under `symmetry: \"scalarset\"` in `proof/liveness` and `proof/refines`."
+                        "A finite opaque symmetry domain of `size` indistinguishable atoms (supporting equality `=` only, not ordering). Round-trips through wire/snapshots and enables sound automatic state canonicalization under `symmetry: \"scalarset\"` in `proof/liveness` and `proof/prove` (`refines`)."
                       ],
                       "entry": "schema/scalarset"
                     },

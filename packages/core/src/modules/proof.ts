@@ -157,8 +157,20 @@ const hasAnyKey = (
   keys: readonly string[]
 ): boolean => keys.some((k) => k in spec);
 
-const isSymbolicInvariantSpec = (spec: Record<string, unknown>): boolean =>
-  "vars" in spec || "strengthen" in spec || typeof spec.init === "function";
+const isInvariantModeSpec = (spec: Record<string, unknown>): boolean =>
+  "vars" in spec ||
+  "strengthen" in spec ||
+  typeof spec.init === "function" ||
+  !hasAnyKey(spec, [
+    "p",
+    "q",
+    "ltl",
+    "always",
+    "eventually",
+    "wf",
+    "sf",
+    "variant",
+  ]);
 
 const INFER_MODE_RULES: readonly {
   readonly match: (spec: Record<string, unknown>) => boolean;
@@ -181,7 +193,7 @@ const INFER_MODE_RULES: readonly {
 const inferProveMode = (spec: Record<string, unknown>): string => {
   const hit = INFER_MODE_RULES.find((rule) => rule.match(spec))?.mode;
   if (hit === "inv-or-liveness") {
-    return isSymbolicInvariantSpec(spec) ? "invariant" : "liveness";
+    return isInvariantModeSpec(spec) ? "invariant" : "liveness";
   }
   return hit ?? "rules";
 };

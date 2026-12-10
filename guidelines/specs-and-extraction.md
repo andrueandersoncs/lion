@@ -59,7 +59,7 @@ bun run extract --bootstrap
 
 Every spec under `specs/**/*.lion.json` must declare `tier: "verified-kernel"`, enforced by `policy/repo-invariants.json` (`bun run policy`) and `bun run extract` (ordinary imperative TypeScript modules live directly in `packages/`):
 
-- **`verified-kernel`**: pure, zero-I/O Lion modules. Must contain **zero `runtimeOnly` functions** and **at least one grounded theorem** (`proof/prove`, `proof/invariant`, or `proof/calc`) whose certificate passes `proof/valid?`. Pure kernel functions are automatically differentially property-tested against Lion's evaluator in `packages/metrics/src/tests/kernel-differential.test.ts`.
+- **`verified-kernel`**: pure, zero-I/O Lion modules. Must contain **zero `runtimeOnly` functions** and **at least one grounded theorem** (`proof/prove` or `proof/liveness`) whose certificate passes `proof/valid?`. Pure kernel functions are automatically differentially property-tested against Lion's evaluator in `packages/metrics/src/tests/kernel-differential.test.ts`.
 
 Policy rules (`bun run policy`) enforce:
 

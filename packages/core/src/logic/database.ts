@@ -279,6 +279,12 @@ export interface ModelProvers {
   ) => LogicEffect<unknown>;
 }
 
+export interface DatabaseDeltaTap {
+  readonly gained: Map<string, Map<string, readonly unknown[]>>;
+  readonly lost: Map<string, Map<string, readonly unknown[]>>;
+  pendingDerived?: { readonly gained: Rows; readonly lost: Rows } | undefined;
+}
+
 export type DatabaseCopyMode = "assume" | "clone" | "shell";
 
 type Merge = readonly (readonly [number, MergeKind])[];
@@ -331,6 +337,9 @@ export class LogicDatabase {
 
   /** Optional transaction metadata attached by the host (e.g. `JournaledDatabase.commit({ meta })`) during evaluation. */
   pendingTxMeta: Readonly<Record<string, unknown>> | undefined;
+
+  /** Optional delta tap populated during `computeZSetDelta` counterfactual runs. */
+  deltaTap: DatabaseDeltaTap | undefined;
 
   /** Most recent committed `TxReport`, if any. */
   lastTxReport: TxReport | undefined;
@@ -845,6 +854,9 @@ const notData = (arg: unknown) =>
 export const invalidateDatabaseModel = (database: LogicDatabase) => {
   database.model = undefined;
   database.goals.clear();
+  if (database.deltaTap !== undefined) {
+    database.deltaTap.pendingDerived = undefined;
+  }
 };
 
 const isAggregated = (rules: readonly CompiledRule[], relation: string) =>
@@ -1035,6 +1047,12 @@ const follow = (
           givenTo(database, net.gained),
           givenTo(database, net.lost)
         );
+        if (database.deltaTap !== undefined && pass.broken === undefined) {
+          database.deltaTap.pendingDerived = {
+            gained: pass.gained,
+            lost: pass.lost,
+          };
+        }
         if (pass.broken !== undefined) {
           const aside = { goals: new Map(goals), model };
           goals.clear();
@@ -1056,6 +1074,9 @@ const followBack = (database: LogicDatabase, aside: Aside, net: Net) =>
   Effect.suspend(() => {
     const { goals, model } = aside;
     database.goals.clear();
+    if (database.deltaTap !== undefined) {
+      database.deltaTap.pendingDerived = undefined;
+    }
     if (database.model !== model) {
       invalidateDatabaseModel(database);
       return Effect.void;
@@ -1178,6 +1199,72 @@ export const listenDatabase = (
   return () => database.txListeners.delete(listener);
 };
 
+const recordTappedTuple = (
+  tap: DatabaseDeltaTap,
+  relation: string,
+  tuple: readonly unknown[],
+  added: boolean
+): void => {
+  const key = valueKey(tuple);
+  const primary = added ? tap.gained : tap.lost;
+  const opposite = added ? tap.lost : tap.gained;
+  const oppMap = opposite.get(relation);
+  if (oppMap?.has(key)) {
+    oppMap.delete(key);
+    if (oppMap.size === 0) {
+      opposite.delete(relation);
+    }
+    return;
+  }
+  let targetMap = primary.get(relation);
+  if (targetMap === undefined) {
+    targetMap = new Map();
+    primary.set(relation, targetMap);
+  }
+  targetMap.set(key, tuple);
+};
+
+const flushTappedRows = (
+  database: LogicDatabase,
+  tap: DatabaseDeltaTap,
+  rowsByRel: Rows,
+  added: boolean
+): void => {
+  for (const [rel, rows] of rowsByRel) {
+    if (!database.relations.has(rel)) {
+      continue;
+    }
+    for (const tuple of rows.values()) {
+      recordTappedTuple(tap, rel, tuple, added);
+    }
+  }
+};
+
+const flushDeltaTap = (
+  database: LogicDatabase,
+  tap: DatabaseDeltaTap,
+  txData: readonly TxDatom[]
+): void => {
+  const derivedHeads = new Set<string>();
+  for (const rule of database.rules) {
+    for (const head of headsOf(rule)) {
+      derivedHeads.add(head.relation.name);
+    }
+  }
+  const candidates = candidateRelations(database.rules);
+  for (const datom of txData) {
+    if (!(derivedHeads.has(datom.relation) || candidates.has(datom.relation))) {
+      recordTappedTuple(tap, datom.relation, datom.tuple, datom.added);
+    }
+  }
+  const pending = tap.pendingDerived;
+  tap.pendingDerived = undefined;
+  if (pending !== undefined) {
+    flushTappedRows(database, tap, pending.gained, true);
+    flushTappedRows(database, tap, pending.lost, false);
+  }
+};
+
 const pushDatomsForRows = (
   database: LogicDatabase,
   rowsByRel: Rows,
@@ -1274,6 +1361,9 @@ const recordCommittedFacts = (
     txData,
   };
   database.lastTxReport = report;
+  if (database.deltaTap !== undefined) {
+    flushDeltaTap(database, database.deltaTap, txData);
+  }
   for (const listener of database.txListeners) {
     listener(report);
   }
