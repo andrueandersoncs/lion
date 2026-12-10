@@ -1,10 +1,5 @@
-// Generated from specs/ui/html.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * DOM-free HTML escaping, entity decoding, script-JSON escaping, heading slugification, and VNode-to-HTML serialization for @lionlang/ui and Node/SSR callers.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] escapeHtml neutralizes HTML tags, quotes, and ampersands and round-trips through decodeHtmlEntities (proved: true, proof/valid?: true)
- * - [prove] escapeScriptPayload neutralizes closing script tags in embedded JSON (proved: true, proof/valid?: true)
  */
 
 import { isVoidHtmlTag } from "./vdom-kernel.ts";
@@ -46,23 +41,28 @@ const CLOSE_SCRIPT_RE = /<\/script/gi;
 
 /** Escapes HTML text-node metacharacters (&, <, >) while preserving readable quotes in prose and code blocks. */
 export const escapeHtmlText = (text: string): string =>
-  (((text).replaceAll("&", "&amp;")).replaceAll("<", "&lt;")).replaceAll(">", "&gt;");
+  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 /** Escapes all 5 OWASP HTML metacharacters (&, <, >, ", ') so output is safe in both element text and single- or double-quoted attributes. */
 export const escapeHtml = (text: string): string =>
-  ((escapeHtmlText(text)).replaceAll("\"", "&quot;")).replaceAll("'", "&#39;");
+  escapeHtmlText(text).replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 
 /** Escapes an HTML attribute value (&, <, >, ", '). */
-export const escapeHtmlAttr = (text: string): string =>
-  escapeHtml(text);
+export const escapeHtmlAttr = (text: string): string => escapeHtml(text);
 
 /** Decodes standard HTML entities (&lt;, &gt;, &quot;, &#39;, &apos;, &amp;) in exact inverse order of escapeHtml. */
 export const decodeHtmlEntities = (text: string): string =>
-  ((((((text).replaceAll("&lt;", "<")).replaceAll("&gt;", ">")).replaceAll("&quot;", "\"")).replaceAll("&#39;", "'")).replaceAll("&apos;", "'")).replaceAll("&amp;", "&");
+  text
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&apos;", "'")
+    .replaceAll("&amp;", "&");
 
 /** Escapes raw JSON text for safe embedding inside <script type="application/json"> by neutralizing < and >. */
 export const escapeScriptPayload = (rawJson: string): string =>
-  ((rawJson).replaceAll("<", "\\u003c")).replaceAll(">", "\\u003e");
+  rawJson.replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
 
 /** Serializes a value to JSON and escapes < and > so it cannot terminate a surrounding <script> tag. */
 export const escapeScriptJson = (value: unknown): string => {
@@ -76,16 +76,24 @@ export const escapeInlineScript = (js: string): string =>
 
 /** Converts heading text into a lowercase hyphenated ASCII anchor slug. */
 export const slugifyHeading = (text: string): string =>
-  ((text.toLowerCase()).replace(NON_ALNUM_RUN_RE, "-")).replace(EDGE_HYPHENS_RE, "");
+  text
+    .toLowerCase()
+    .replace(NON_ALNUM_RUN_RE, "-")
+    .replace(EDGE_HYPHENS_RE, "");
 
 const camelToKebab = (key: string): string =>
-  key.replace(CAMEL_UPPER_RE, ((ch) => `-${ch.toLowerCase()}`));
+  key.replace(CAMEL_UPPER_RE, (ch) => `-${ch.toLowerCase()}`);
 
-const serializeStyle = (style: Readonly<Record<string, string | undefined>> | undefined): string => {
-  if (!(style)) {
+const serializeStyle = (
+  style: Readonly<Record<string, string | undefined>> | undefined
+): string => {
+  if (!style) {
     return "";
   }
-  return (((Object.entries(style)).filter(((entry) => (entry[1] !== undefined) && (entry[1] !== "")))).map(((entry) => `${entry[0]}:${entry[1]}`))).join(";");
+  return Object.entries(style)
+    .filter((entry) => entry[1] !== undefined && entry[1] !== "")
+    .map((entry) => `${entry[0]}:${entry[1]}`)
+    .join(";");
 };
 
 const pushSsrCoreAttrs = (vnode: HtmlVNode, parts: string[]): void => {
@@ -95,7 +103,7 @@ const pushSsrCoreAttrs = (vnode: HtmlVNode, parts: string[]): void => {
   if (vnode.type) {
     parts.push(`type="${escapeHtmlAttr(vnode.type)}"`);
   }
-  if ((vnode.value !== undefined) && (vnode.tag !== "textarea")) {
+  if (vnode.value !== undefined && vnode.tag !== "textarea") {
     parts.push(`value="${escapeHtmlAttr(vnode.value)}"`);
   }
   if (vnode.checked) {
@@ -118,7 +126,7 @@ const pushSsrCoreAttrs = (vnode: HtmlVNode, parts: string[]): void => {
 const collectSsrAttrs = (vnode: HtmlVNode): string => {
   const parts = [] as string[];
   pushSsrCoreAttrs(vnode, parts);
-  for (const entry of Object.entries((vnode.dataset ?? {  }))) {
+  for (const entry of Object.entries(vnode.dataset ?? {})) {
     const k = entry[0];
     const v = entry[1];
     if (v !== undefined) {
@@ -129,29 +137,32 @@ const collectSsrAttrs = (vnode: HtmlVNode): string => {
   if (styleText) {
     parts.push(`style="${escapeHtmlAttr(styleText)}"`);
   }
-  for (const entry of Object.entries((vnode.attrs ?? {  }))) {
+  for (const entry of Object.entries(vnode.attrs ?? {})) {
     const k = entry[0];
     const raw = entry[1];
-    if ((raw === undefined) || (raw === false)) {
+    if (raw === undefined || raw === false) {
       continue;
     }
-    parts.push((raw === true ? k : `${k}="${escapeHtmlAttr(String(raw))}"`));
+    parts.push(raw === true ? k : `${k}="${escapeHtmlAttr(String(raw))}"`);
   }
   return parts.length > 0 ? ` ${parts.join(" ")}` : "";
 };
 
 /** Serializes a VNode tree into XSS-safe HTML with HTML5 void-tag handling and zero browser DOM dependencies. */
 export const vnodeToHtml = (vnode: HtmlVChild): string => {
-  if ((vnode === null) || (vnode === undefined) || (vnode === false)) {
+  if (vnode === null || vnode === undefined || vnode === false) {
     return "";
   }
-  if ((typeof vnode) === "string") {
+  if (typeof vnode === "string") {
     return escapeHtmlText(vnode);
   }
   const attrStr = collectSsrAttrs(vnode);
-  if ((vnode.ns !== "svg") && isVoidHtmlTag(vnode.tag)) {
+  if (vnode.ns !== "svg" && isVoidHtmlTag(vnode.tag)) {
     return `<${vnode.tag}${attrStr}>`;
   }
-  const inner = (vnode.tag === "textarea") && (vnode.value !== undefined) ? escapeHtmlText(vnode.value) : (((vnode.children ?? [])).map(vnodeToHtml)).join("");
+  const inner =
+    vnode.tag === "textarea" && vnode.value !== undefined
+      ? escapeHtmlText(vnode.value)
+      : (vnode.children ?? []).map(vnodeToHtml).join("");
   return `<${vnode.tag}${attrStr}>${inner}</${vnode.tag}>`;
 };

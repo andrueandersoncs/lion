@@ -1,19 +1,49 @@
-// Generated from specs/history/repo.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * What a probe can see of the repository, as functions a probe's program calls. Lion evaluates in memory and its library reads no file and runs no command, so these are given by the host that runs the probes: - `["repo/files", path]` gives the paths of the files under a folder of the repository, in order, and none for a path that names nothing. - `["repo/read", path]` gives the text of a file of the repository. - `["repo/json", path]` gives a JSON file of the repository as a value. - `["repo/run", name]` runs a command `commands.json` declares, and gives `{"exit", "output"}`: its exit code, and what it wrote. A probe cannot name a command of its own: the commands a probe may run are the ones the file lists, each as the words of one command line, with no shell between them. A command runs once in a build, however many probes ask for it, so every probe is told the same.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { spawn } from "node:child_process";
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { logicError } from "@lionlang/core/errors/evaluation";
 import { overEffect } from "@lionlang/core/modules/lib/shared";
 import { Effect, Schema } from "effect";
-import { collectExportsWithStarReExports, resolveLocalTsClosure as resolveLocalTsClosureImpl } from "./ts-closure.ts";
-import { type BindingName, canHaveModifiers, createSourceFile, type ExportDeclaration, getModifiers, isBindingElement, isClassDeclaration, isEnumDeclaration, isExportDeclaration, isFunctionDeclaration, isIdentifier, isInterfaceDeclaration, isNamedExports, isNamespaceExport, isTypeAliasDeclaration, isVariableStatement, ScriptTarget, type Statement, SyntaxKind } from "typescript";
-import { extractStaticProbeCalls, probeGlobBaseDir } from "../../metrics/src/probe-ast.ts";
+import {
+  type BindingName,
+  canHaveModifiers,
+  createSourceFile,
+  type ExportDeclaration,
+  getModifiers,
+  isBindingElement,
+  isClassDeclaration,
+  isEnumDeclaration,
+  isExportDeclaration,
+  isFunctionDeclaration,
+  isIdentifier,
+  isInterfaceDeclaration,
+  isNamedExports,
+  isNamespaceExport,
+  isTypeAliasDeclaration,
+  isVariableStatement,
+  ScriptTarget,
+  type Statement,
+  SyntaxKind,
+} from "typescript";
+import {
+  extractStaticProbeCalls,
+  probeGlobBaseDir,
+} from "../../metrics/src/probe-ast.ts";
+import {
+  collectExportsWithStarReExports,
+  resolveLocalTsClosure as resolveLocalTsClosureImpl,
+} from "./ts-closure.ts";
 
 export interface Command {
   /** The program and its arguments, as they are passed: no shell reads them. */
@@ -47,11 +77,22 @@ export const resolveLocalTsClosure = resolveLocalTsClosureImpl;
 
 export const COMMANDS = "commands.json";
 
-export const REPO_FILE_OPS = ["repo/exports", "repo/files", "repo/json", "repo/read", "repo/read-closure"] as const;
+export const REPO_FILE_OPS = [
+  "repo/exports",
+  "repo/files",
+  "repo/json",
+  "repo/read",
+  "repo/read-closure",
+] as const;
 
-export const REPO_PATH_OPS = [...(REPO_FILE_OPS), "repo/run"] as const;
+export const REPO_PATH_OPS = [...REPO_FILE_OPS, "repo/run"] as const;
 
-export const REPO_READ_OPS = [...(REPO_FILE_OPS), "repo/includes-normalized?", "repo/includes-tokens?", "repo/run"] as const;
+export const REPO_READ_OPS = [
+  ...REPO_FILE_OPS,
+  "repo/includes-normalized?",
+  "repo/includes-tokens?",
+  "repo/run",
+] as const;
 
 export const COMMAND_TIMEOUT = 120_000;
 
@@ -73,7 +114,7 @@ const REPO_PATH_OP_SET: ReadonlySet<string> = new Set(REPO_PATH_OPS);
 
 const isWithinRoot = (rootReal: string, candidateReal: string): boolean => {
   const rel = relative(rootReal, candidateReal);
-  return (rel === "") || !((rel.startsWith("..") || isAbsolute(rel)));
+  return rel === "" || !(rel.startsWith("..") || isAbsolute(rel));
 };
 
 const inside = (repository: string, path: string) => {
@@ -85,82 +126,127 @@ const inside = (repository: string, path: string) => {
   return from.startsWith("..") || isAbsolute(from) ? undefined : full;
 };
 
-const walkRepoSegments = (repository: string, relPath: string, walkParts: readonly string[], options: RepoSafeReadOptions): string | undefined => {
+const walkRepoSegments = (
+  repository: string,
+  relPath: string,
+  walkParts: readonly string[],
+  options: RepoSafeReadOptions
+): string | undefined => {
   let cur = repository;
   for (const part of walkParts) {
-    if ((options.exactCase && existsSync(cur)) && !((readdirSync(cur)).includes(part))) {
+    if (
+      options.exactCase &&
+      existsSync(cur) &&
+      !readdirSync(cur).includes(part)
+    ) {
       return `the repository has no file "${relPath}" (case mismatch).`;
     }
     cur = join(cur, part);
-    if (!(existsSync(cur))) {
+    if (!existsSync(cur)) {
       return `the repository has no file "${relPath}".`;
     }
-    if (options.rejectSymlinks && (lstatSync(cur)).isSymbolicLink()) {
+    if (options.rejectSymlinks && lstatSync(cur).isSymbolicLink()) {
       return `"${relPath}" traverses a symbolic link.`;
     }
   }
   return undefined;
 };
 
-const checkDeniedRepoPrefix = (relPath: string, realRelPosix: string, denied: readonly string[]): string | undefined => {
+const checkDeniedRepoPrefix = (
+  relPath: string,
+  realRelPosix: string,
+  denied: readonly string[]
+): string | undefined => {
   for (const prefix of denied) {
     const cleanPrefix = prefix.replace(EDGE_SLASHES_RE, "");
-    if ((cleanPrefix.length > 0) && ((realRelPosix === cleanPrefix) || realRelPosix.startsWith(`${cleanPrefix}/`))) {
+    if (
+      cleanPrefix.length > 0 &&
+      (realRelPosix === cleanPrefix ||
+        realRelPosix.startsWith(`${cleanPrefix}/`))
+    ) {
       return `"${relPath}" is inside denied directory "${cleanPrefix}/".`;
     }
   }
   return undefined;
 };
 
-export const resolveRepoPathSafe = (repository: string, relPath: string, options: RepoSafeReadOptions = {  }): | { readonly ok: true; readonly fullPath: string }
+export const resolveRepoPathSafe = (
+  repository: string,
+  relPath: string,
+  options: RepoSafeReadOptions = {}
+):
+  | { readonly ok: true; readonly fullPath: string }
   | { readonly ok: false; readonly reason: string } => {
   if (relPath.includes("\\")) {
-    return { "ok": false, "reason": `"${relPath}" must use / as its separator.` };
+    return { ok: false, reason: `"${relPath}" must use / as its separator.` };
   }
   const full = inside(repository, relPath);
   if (full === undefined) {
-    return { "ok": false, "reason": `"${relPath}" is outside the repository.` };
+    return { ok: false, reason: `"${relPath}" is outside the repository.` };
   }
-  const repoReal = existsSync(repository) ? realpathSync(repository) : resolve(repository);
+  const repoReal = existsSync(repository)
+    ? realpathSync(repository)
+    : resolve(repository);
   const relFromRepo = relative(repository, full);
   const walkParts = relFromRepo.length === 0 ? [] : relFromRepo.split(sep);
   const walkErr = walkRepoSegments(repository, relPath, walkParts, options);
   if (walkErr !== undefined) {
-    return { "ok": false, "reason": walkErr };
+    return { ok: false, reason: walkErr };
   }
   const targetReal = realpathSync(full);
-  if (!(isWithinRoot(repoReal, targetReal))) {
-    return { "ok": false, "reason": `"${relPath}" resolves outside the repository via symbolic link.` };
+  if (!isWithinRoot(repoReal, targetReal)) {
+    return {
+      ok: false,
+      reason: `"${relPath}" resolves outside the repository via symbolic link.`,
+    };
   }
-  const realRelPosix = (relative(repoReal, targetReal)).replaceAll("\\", "/");
-  const denyErr = checkDeniedRepoPrefix(relPath, realRelPosix, (options.denyPrefixes ?? []));
+  const realRelPosix = relative(repoReal, targetReal).replaceAll("\\", "/");
+  const denyErr = checkDeniedRepoPrefix(
+    relPath,
+    realRelPosix,
+    options.denyPrefixes ?? []
+  );
   if (denyErr !== undefined) {
-    return { "ok": false, "reason": denyErr };
+    return { ok: false, reason: denyErr };
   }
-  if (!((statSync(full)).isFile())) {
-    return { "ok": false, "reason": `"${relPath}" is not a regular file.` };
+  if (!statSync(full).isFile()) {
+    return { ok: false, reason: `"${relPath}" is not a regular file.` };
   }
-  return { "fullPath": full, "ok": true };
+  return { fullPath: full, ok: true };
 };
 
-export const readRepoFileSafe = (repository: string, relPath: string, options: RepoSafeReadOptions = {  }): | { readonly ok: true; readonly text: string }
+export const readRepoFileSafe = (
+  repository: string,
+  relPath: string,
+  options: RepoSafeReadOptions = {}
+):
+  | { readonly ok: true; readonly text: string }
   | { readonly ok: false; readonly reason: string } => {
   const resolved = resolveRepoPathSafe(repository, relPath, options);
-  if (!(resolved.ok)) {
+  if (!resolved.ok) {
     return resolved;
   }
-  return { "ok": true, "text": readFileSync(resolved.fullPath, "utf8") };
+  return { ok: true, text: readFileSync(resolved.fullPath, "utf8") };
 };
 
 export const globBaseDir = (pattern: string): string => {
   return probeGlobBaseDir(pattern);
 };
 
-export const extractStaticRepoCalls = (program: unknown): readonly StaticRepoCall[] =>
-  extractStaticProbeCalls(program, REPO_PATH_OP_SET) as readonly StaticRepoCall[];
+export const extractStaticRepoCalls = (
+  program: unknown
+): readonly StaticRepoCall[] =>
+  extractStaticProbeCalls(
+    program,
+    REPO_PATH_OP_SET
+  ) as readonly StaticRepoCall[];
 
 export const normalizeProbeSource = (text: string): string =>
-  (((text.trim()).replace(WHITESPACE_RUN_RE, " ")).replace(SPACE_BEFORE_PUNCT_RE, "$1")).replace(SPACE_AFTER_PUNCT_RE, "$1");
+  text
+    .trim()
+    .replace(WHITESPACE_RUN_RE, " ")
+    .replace(SPACE_BEFORE_PUNCT_RE, "$1")
+    .replace(SPACE_AFTER_PUNCT_RE, "$1");
 
 const collectBindingNames = (name: BindingName, out: Set<string>): void => {
   if (isIdentifier(name)) {
@@ -174,7 +260,10 @@ const collectBindingNames = (name: BindingName, out: Set<string>): void => {
   }
 };
 
-const collectExportDeclarationNames = (stmt: ExportDeclaration, names: Set<string>): void => {
+const collectExportDeclarationNames = (
+  stmt: ExportDeclaration,
+  names: Set<string>
+): void => {
   const clause = stmt.exportClause;
   if (clause === undefined) {
     return;
@@ -188,12 +277,21 @@ const collectExportDeclarationNames = (stmt: ExportDeclaration, names: Set<strin
   }
 };
 
-const collectExportedStatementNames = (stmt: Statement, names: Set<string>): void => {
+const collectExportedStatementNames = (
+  stmt: Statement,
+  names: Set<string>
+): void => {
   if (isExportDeclaration(stmt)) {
     collectExportDeclarationNames(stmt, names);
     return;
   }
-  if (!((canHaveModifiers(stmt) && ((getModifiers(stmt))?.some(((m) => m.kind === SyntaxKind.ExportKeyword)) ?? false)))) {
+  if (
+    !(
+      canHaveModifiers(stmt) &&
+      (getModifiers(stmt)?.some((m) => m.kind === SyntaxKind.ExportKeyword) ??
+        false)
+    )
+  ) {
     return;
   }
   if (isVariableStatement(stmt)) {
@@ -202,7 +300,14 @@ const collectExportedStatementNames = (stmt: Statement, names: Set<string>): voi
     }
     return;
   }
-  if (((((isFunctionDeclaration(stmt) || isClassDeclaration(stmt)) || isInterfaceDeclaration(stmt)) || isTypeAliasDeclaration(stmt)) || isEnumDeclaration(stmt)) && (stmt.name !== undefined)) {
+  if (
+    (isFunctionDeclaration(stmt) ||
+      isClassDeclaration(stmt) ||
+      isInterfaceDeclaration(stmt) ||
+      isTypeAliasDeclaration(stmt) ||
+      isEnumDeclaration(stmt)) &&
+    stmt.name !== undefined
+  ) {
     names.add(stmt.name.text);
   }
 };
@@ -213,28 +318,36 @@ export const extractTsExports = (source: string): readonly string[] => {
   for (const stmt of sf.statements) {
     collectExportedStatementNames(stmt, names);
   }
-  return ([...(names)]).sort();
+  return [...names].sort();
 };
 
 export const includesNormalized = (text: string, needle: string): boolean => {
   const normalizedNeedle = normalizeProbeSource(needle);
-  return (normalizedNeedle.length === 0) || (normalizeProbeSource(text)).includes(normalizedNeedle);
+  return (
+    normalizedNeedle.length === 0 ||
+    normalizeProbeSource(text).includes(normalizedNeedle)
+  );
 };
 
-export const includesAllTokens = (text: string, tokens: readonly string[]): boolean => {
+export const includesAllTokens = (
+  text: string,
+  tokens: readonly string[]
+): boolean => {
   const normalizedText = normalizeProbeSource(text);
-  return tokens.every(((token) => {
-  const normalizedToken = normalizeProbeSource(token);
-  return (normalizedToken.length === 0) || normalizedText.includes(normalizedToken);
-}));
+  return tokens.every((token) => {
+    const normalizedToken = normalizeProbeSource(token);
+    return (
+      normalizedToken.length === 0 || normalizedText.includes(normalizedToken)
+    );
+  });
 };
 
 const globToRegex = (pattern: string): RegExp => {
   let out = "^";
   for (let i = 0; i < pattern.length; i += 1) {
     const ch = pattern[i] ?? "";
-    if ((ch === "*") && (pattern[(i + 1)] === "*")) {
-      if (pattern[(i + 2)] === "/") {
+    if (ch === "*" && pattern[i + 1] === "*") {
+      if (pattern[i + 2] === "/") {
         out += "(?:.*/)?";
         i += 2;
       } else {
@@ -245,7 +358,7 @@ const globToRegex = (pattern: string): RegExp => {
       out += "[^/]*";
     } else if (ch === "?") {
       out += "[^/]";
-    } else if (("\\^$+?.()|[]{}").includes(ch)) {
+    } else if ("\\^$+?.()|[]{}".includes(ch)) {
       out += `\\${ch}`;
     } else {
       out += ch;
@@ -255,7 +368,7 @@ const globToRegex = (pattern: string): RegExp => {
 };
 
 const filesAt = (repository: string, full: string): string[] => {
-  if (!(existsSync(full))) {
+  if (!existsSync(full)) {
     return [];
   }
   const st = lstatSync(full);
@@ -265,122 +378,212 @@ const filesAt = (repository: string, full: string): string[] => {
   if (st.isFile()) {
     return [relative(repository, full)];
   }
-  return (((readdirSync(full, { "withFileTypes": true })).filter(((entry) => !(SKIPPED.has(entry.name))))).flatMap(((entry) => {
-  if (entry.isDirectory()) {
-    return filesAt(repository, join(full, entry.name));
-  }
-  return entry.isFile() ? [relative(repository, join(full, entry.name))] : [];
-}))).sort();
+  return readdirSync(full, { withFileTypes: true })
+    .filter((entry) => !SKIPPED.has(entry.name))
+    .flatMap((entry) => {
+      if (entry.isDirectory()) {
+        return filesAt(repository, join(full, entry.name));
+      }
+      return entry.isFile()
+        ? [relative(repository, join(full, entry.name))]
+        : [];
+    })
+    .sort();
 };
 
 const readClosureText = (repository: string, entryPath: string) =>
-  Effect.map(readText(repository, "repo/read-closure", entryPath), ((initial) => {
-  const closure = resolveLocalTsClosure(repository, entryPath);
-  return closure.length <= 1 ? initial : (closure.map(((rel) => readFileSync(resolve(repository, rel), "utf8")))).join("\n");
-}));
+  Effect.map(
+    readText(repository, "repo/read-closure", entryPath),
+    (initial) => {
+      const closure = resolveLocalTsClosure(repository, entryPath);
+      return closure.length <= 1
+        ? initial
+        : closure
+            .map((rel) => readFileSync(resolve(repository, rel), "utf8"))
+            .join("\n");
+    }
+  );
 
 const readText = (repository: string, name: string, path: string) => {
   const safe = readRepoFileSafe(repository, path);
-  if (!(safe.ok)) {
+  if (!safe.ok) {
     return logicError(`${name}: ${safe.reason}`);
   }
   return Effect.succeed(safe.text);
 };
 
-const spawnDeclaredCommand = (name: string, program: string, args: readonly string[], cwd: string): Promise<
+const spawnDeclaredCommand = (
+  name: string,
+  program: string,
+  args: readonly string[],
+  cwd: string
+): Promise<
   | { readonly ok: true; readonly ran: Ran }
   | { readonly error: string; readonly ok: false }
 > =>
-  new Promise(((resolvePromise) => {
-  const child = spawn(program, [...(args)], { cwd, "stdio": ["ignore", "pipe", "pipe"] });
-  let stdout = "";
-  let stderr = "";
-  let settled = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const finish = (outcome: | { readonly ok: true; readonly ran: Ran }
-        | { readonly error: string; readonly ok: false }) => {
-  if (settled) {
-    return;
-  }
-  settled = true;
-  clearTimeout(timer);
-  return resolvePromise(outcome);
-};
-  timer = setTimeout((() => {
-  child.kill("SIGTERM");
-  return finish({ "error": `repo/run: the command "${name}" did not finish: timed out after ${COMMAND_TIMEOUT}ms.`, "ok": false });
-}), COMMAND_TIMEOUT);
-  child.stdout?.setEncoding("utf8");
-  child.stderr?.setEncoding("utf8");
-  child.stdout?.on("data", ((chunk: string) => {
-  stdout += chunk;
-}));
-  child.stderr?.on("data", ((chunk: string) => {
-  stderr += chunk;
-}));
-  child.on("error", ((err) => {
-  return finish({ "error": `repo/run: the command "${name}" did not finish: ${err.message}.`, "ok": false });
-}));
-  return child.on("close", ((code, signal) => {
-  if (code === null) {
-    finish({ "error": `repo/run: the command "${name}" did not finish: ${signal ?? "stopped"}.`, "ok": false });
-    return;
-  }
-  return finish({ "ok": true, "ran": { "exit": code, "output": `${stdout}${stderr}` } });
-}));
-}));
+  new Promise((resolvePromise) => {
+    const child = spawn(program, [...args], {
+      cwd,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (
+      outcome:
+        | { readonly ok: true; readonly ran: Ran }
+        | { readonly error: string; readonly ok: false }
+    ) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      return resolvePromise(outcome);
+    };
+    timer = setTimeout(() => {
+      child.kill("SIGTERM");
+      return finish({
+        error: `repo/run: the command "${name}" did not finish: timed out after ${COMMAND_TIMEOUT}ms.`,
+        ok: false,
+      });
+    }, COMMAND_TIMEOUT);
+    child.stdout?.setEncoding("utf8");
+    child.stderr?.setEncoding("utf8");
+    child.stdout?.on("data", (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr?.on("data", (chunk: string) => {
+      stderr += chunk;
+    });
+    child.on("error", (err) => {
+      return finish({
+        error: `repo/run: the command "${name}" did not finish: ${err.message}.`,
+        ok: false,
+      });
+    });
+    return child.on("close", (code, signal) => {
+      if (code === null) {
+        finish({
+          error: `repo/run: the command "${name}" did not finish: ${signal ?? "stopped"}.`,
+          ok: false,
+        });
+        return;
+      }
+      return finish({
+        ok: true,
+        ran: { exit: code, output: `${stdout}${stderr}` },
+      });
+    });
+  });
 
-export const repositoryFunctions = (repository: string, commands: Readonly<Record<string, Command>> = {  }) => {
+export const repositoryFunctions = (
+  repository: string,
+  commands: Readonly<Record<string, Command>> = {}
+) => {
   const ran = new Map<string, Ran>();
-  const inFlight = new Map<string, Promise<
+  const inFlight = new Map<
+    string,
+    Promise<
       | { readonly ok: true; readonly ran: Ran }
       | { readonly error: string; readonly ok: false }
-    >>();
+    >
+  >();
   const runCommand = (name: string) => {
-  const declared = Object.hasOwn(commands, name) ? commands[name] : undefined;
-  const __d0 = declared?.command ?? [];
-  const program = __d0[0];
-  const args = __d0.slice(1);
-  if ((declared === undefined) || (program === undefined)) {
-    return logicError(`repo/run: no command "${name}" is declared in ${COMMANDS}.`);
-  }
-  const cwd = inside(repository, (declared.cwd ?? "."));
-  if (cwd === undefined) {
-    return logicError(`repo/run: the command "${name}" runs outside the repository.`);
-  }
-  const before = ran.get(name);
-  if (before !== undefined) {
-    return Effect.succeed(before);
-  }
-  let pending = inFlight.get(name);
-  if (pending === undefined) {
-    pending = (spawnDeclaredCommand(name, program, args, cwd)).then(((res) => {
-  inFlight.delete(name);
-  if (res.ok) {
-    ran.set(name, res.ran);
-  }
-  return res;
-}));
-    inFlight.set(name, pending);
-  }
-  return Effect.flatMap(Effect.promise((() => pending)), ((outcome) => outcome.ok ? Effect.succeed(outcome.ran) : logicError(outcome.error)));
-};
-  return { "repo/exports": overEffect([Schema.String], ((path) => Effect.map(readText(repository, "repo/exports", path), ((src) => collectExportsWithStarReExports(repository, path, src, extractTsExports))))), "repo/files": overEffect([Schema.String], ((path) => {
-  if (HAS_GLOB.test(path)) {
-    const base = globBaseDir(path);
-    const fullBase = inside(repository, base);
-    if (fullBase === undefined) {
-      return logicError(`repo/files: "${path}" is outside the repository.`);
+    const declared = Object.hasOwn(commands, name) ? commands[name] : undefined;
+    const __d0 = declared?.command ?? [];
+    const program = __d0[0];
+    const args = __d0.slice(1);
+    if (declared === undefined || program === undefined) {
+      return logicError(
+        `repo/run: no command "${name}" is declared in ${COMMANDS}.`
+      );
     }
-    const matcher = globToRegex(path.replace(LEADING_DOT_SLASH, ""));
-    return Effect.succeed((filesAt(repository, fullBase)).filter(((f) => matcher.test(f))));
-  }
-  const full = inside(repository, path);
-  return full === undefined ? logicError(`repo/files: "${path}" is outside the repository.`) : Effect.succeed(filesAt(repository, full));
-})), "repo/includes-normalized?": overEffect([Schema.String, Schema.String], ((text, needle) => Effect.succeed(includesNormalized(text, needle)))), "repo/includes-tokens?": overEffect([Schema.String, Schema.Array(Schema.String)], ((text, tokens) => Effect.succeed(includesAllTokens(text, tokens)))), "repo/json": overEffect([Schema.String], ((path) => Effect.flatMap(readText(repository, "repo/json", path), ((text) => (Effect.try({ "catch": (() => undefined), "try": (() => JSON.parse(text) as unknown) })).pipe(Effect.catch((() => logicError(`repo/json: "${path}" is not JSON.`)))))))), "repo/read": overEffect([Schema.String], ((path) => readText(repository, "repo/read", path))), "repo/read-closure": overEffect([Schema.String], ((path) => readClosureText(repository, path))), "repo/run": overEffect([Schema.String], runCommand) };
+    const cwd = inside(repository, declared.cwd ?? ".");
+    if (cwd === undefined) {
+      return logicError(
+        `repo/run: the command "${name}" runs outside the repository.`
+      );
+    }
+    const before = ran.get(name);
+    if (before !== undefined) {
+      return Effect.succeed(before);
+    }
+    let pending = inFlight.get(name);
+    if (pending === undefined) {
+      pending = spawnDeclaredCommand(name, program, args, cwd).then((res) => {
+        inFlight.delete(name);
+        if (res.ok) {
+          ran.set(name, res.ran);
+        }
+        return res;
+      });
+      inFlight.set(name, pending);
+    }
+    return Effect.flatMap(
+      Effect.promise(() => pending),
+      (outcome) =>
+        outcome.ok ? Effect.succeed(outcome.ran) : logicError(outcome.error)
+    );
+  };
+  return {
+    "repo/exports": overEffect([Schema.String], (path) =>
+      Effect.map(readText(repository, "repo/exports", path), (src) =>
+        collectExportsWithStarReExports(repository, path, src, extractTsExports)
+      )
+    ),
+    "repo/files": overEffect([Schema.String], (path) => {
+      if (HAS_GLOB.test(path)) {
+        const base = globBaseDir(path);
+        const fullBase = inside(repository, base);
+        if (fullBase === undefined) {
+          return logicError(`repo/files: "${path}" is outside the repository.`);
+        }
+        const matcher = globToRegex(path.replace(LEADING_DOT_SLASH, ""));
+        return Effect.succeed(
+          filesAt(repository, fullBase).filter((f) => matcher.test(f))
+        );
+      }
+      const full = inside(repository, path);
+      return full === undefined
+        ? logicError(`repo/files: "${path}" is outside the repository.`)
+        : Effect.succeed(filesAt(repository, full));
+    }),
+    "repo/includes-normalized?": overEffect(
+      [Schema.String, Schema.String],
+      (text, needle) => Effect.succeed(includesNormalized(text, needle))
+    ),
+    "repo/includes-tokens?": overEffect(
+      [Schema.String, Schema.Array(Schema.String)],
+      (text, tokens) => Effect.succeed(includesAllTokens(text, tokens))
+    ),
+    "repo/json": overEffect([Schema.String], (path) =>
+      Effect.flatMap(readText(repository, "repo/json", path), (text) =>
+        Effect.try({
+          catch: () => undefined,
+          try: () => JSON.parse(text) as unknown,
+        }).pipe(
+          Effect.catch(() => logicError(`repo/json: "${path}" is not JSON.`))
+        )
+      )
+    ),
+    "repo/read": overEffect([Schema.String], (path) =>
+      readText(repository, "repo/read", path)
+    ),
+    "repo/read-closure": overEffect([Schema.String], (path) =>
+      readClosureText(repository, path)
+    ),
+    "repo/run": overEffect([Schema.String], runCommand),
+  };
 };
 
-export const readCommands = (repository: string, folder: string): Record<string, Command> => {
+export const readCommands = (
+  repository: string,
+  folder: string
+): Record<string, Command> => {
   const file = join(repository, folder, COMMANDS);
-  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, Command>) : {  };
+  return existsSync(file)
+    ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, Command>)
+    : {};
 };

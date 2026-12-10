@@ -128,7 +128,7 @@
               "cliSpecs",
               [
                 "quote",
-                "specs/cli/memory-vector-index.lion.json"
+                "packages/cli/src/memory-vector-index.ts"
               ]
             ],
             [
@@ -419,7 +419,7 @@
         "mut",
         [
           "repo/read",
-          "specs/metrics/mutations.lion.json"
+          "packages/metrics/src/mutations.ts"
         ]
       ],
       [

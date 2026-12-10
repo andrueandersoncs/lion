@@ -57,7 +57,6 @@ import {
 
 const OPTIONS = { arbitrary: { runs: 300 } };
 const INLINE_SCRIPT_RE = /<script(?![^>]*\bsrc=)[^>]*>/;
-const SPEC_IDENT_RE = /[A-Za-z_][A-Za-z0-9_]*/g;
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -541,29 +540,15 @@ describe("blog renderer", () => {
     { arbitrary: { runs: 60 } }
   );
 
-  const renderBlogSpec = JSON.parse(
-    readFileSync(
-      resolve(
-        import.meta.dirname,
-        "../../../../specs/site-runtime/render-blog.lion.json"
-      ),
-      "utf8"
-    )
-  ) as {
-    readonly constants?: readonly {
-      readonly export?: boolean;
-      readonly name: string;
-      readonly value?: unknown;
-    }[];
-    readonly functions?: readonly unknown[];
-    readonly imports?: readonly {
-      readonly from: string;
-      readonly names?: readonly string[];
-      readonly typeNames?: readonly string[];
-    }[];
-    readonly interfaces?: Readonly<Record<string, string>>;
-    readonly types?: { readonly BlogBlock?: string };
-  };
+  const renderBlogSource = readFileSync(
+    resolve(import.meta.dirname, "../../src/render-blog.ts"),
+    "utf8"
+  );
+  const renderBlogBlockMatch =
+    /export type BlogBlock\s*=([\s\S]*?)\nexport (?:type|interface|const) /m.exec(
+      renderBlogSource
+    );
+  const renderBlogBlockType = renderBlogBlockMatch?.[1] ?? "";
   const retiredOrUnknownKindArb = Arbitrary.map(
     Arbitrary.all([
       Arbitrary.schema(
@@ -575,14 +560,14 @@ describe("blog renderer", () => {
   );
 
   it.prop(
-    "retires the raw html BlogBlock variant from render-blog spec and rejects retired or unknown block kinds at runtime instead of emitting unescaped markup",
+    "retires the raw html BlogBlock variant from render-blog and rejects retired or unknown block kinds at runtime instead of emitting unescaped markup",
     {
       htmlPayload: unsafeArb,
       retiredKind: retiredOrUnknownKindArb,
       slug: slugArb,
     },
     ({ htmlPayload, retiredKind, slug }) => {
-      const blockType = renderBlogSpec.types?.BlogBlock ?? "";
+      const blockType = renderBlogBlockType;
       expect(blockType).not.toContain('kind: "html"');
       for (const activeKind of [
         "heading",
@@ -692,23 +677,9 @@ describe("blog renderer", () => {
     { arbitrary: { runs: 60 } }
   );
 
-  const declaredBlogSymbols = [
-    ...(renderBlogSpec.imports ?? []).flatMap((imp) => [
-      ...(imp.names ?? []),
-      ...(imp.typeNames ?? []),
-    ]),
-    ...(renderBlogSpec.constants ?? [])
-      .filter((c) => !c.export)
-      .map((c) => c.name),
-  ];
-  const referencedBlogIdentifiers = new Set(
-    JSON.stringify({
-      constants: (renderBlogSpec.constants ?? []).map((c) => c.value),
-      functions: renderBlogSpec.functions ?? [],
-      interfaces: renderBlogSpec.interfaces ?? {},
-      types: renderBlogSpec.types ?? {},
-    }).match(SPEC_IDENT_RE) ?? []
-  );
+  const declaredPrivateConstants = [
+    ...renderBlogSource.matchAll(/^const ([A-Za-z_][A-Za-z0-9_]*) =/gm),
+  ].map((match) => match[1] ?? "");
   const headingTextArb = Arbitrary.map(
     Arbitrary.all([
       Arbitrary.schema(
@@ -726,17 +697,19 @@ describe("blog renderer", () => {
   const headingLevelArb = Arbitrary.schema(Schema.Literals([2, 3]));
 
   it.prop(
-    "keeps every import and private constant in render-blog spec referenced and delegates heading slugs to slugifyHeading",
+    "keeps every private constant in render-blog.ts referenced and delegates heading slugs to slugifyHeading",
     {
+      constantIndex: int(0, Math.max(0, declaredPrivateConstants.length - 1)),
       headingLevel: headingLevelArb,
       headingText: headingTextArb,
-      symbolIndex: int(0, Math.max(0, declaredBlogSymbols.length - 1)),
     },
-    ({ headingLevel, headingText, symbolIndex }) => {
-      expect(declaredBlogSymbols.length).toBeGreaterThan(0);
-      const symbol = declaredBlogSymbols[symbolIndex];
-      expect(symbol).toBeDefined();
-      expect(referencedBlogIdentifiers.has(symbol ?? "")).toBe(true);
+    ({ constantIndex, headingLevel, headingText }) => {
+      expect(declaredPrivateConstants.length).toBeGreaterThan(0);
+      const constantName = declaredPrivateConstants[constantIndex] ?? "";
+      expect(constantName.length).toBeGreaterThan(0);
+      expect(renderBlogSource.split(constantName).length - 1).toBeGreaterThan(
+        1
+      );
 
       const html = renderBlogBlockHtml({
         kind: "heading",
@@ -801,12 +774,9 @@ describe("blog renderer", () => {
       tailToken,
       xss,
     }) => {
-      const constantNames = new Set(
-        (renderBlogSpec.constants ?? []).map((c) => c.name)
-      );
-      expect(constantNames.has("INLINE_CODE_RE")).toBe(false);
-      expect(constantNames.has("INLINE_BOLD_RE")).toBe(false);
-      expect(constantNames.has("INLINE_ITALIC_RE")).toBe(false);
+      expect(renderBlogSource).not.toContain("INLINE_CODE_RE");
+      expect(renderBlogSource).not.toContain("INLINE_BOLD_RE");
+      expect(renderBlogSource).not.toContain("INLINE_ITALIC_RE");
 
       const rawInline = `Double \`\` \`${innerToken}\` \`\` and \`\`**\`${innerToken}\`**\`\` before \`${tailToken}\`, **\`${innerToken}\`**, [[${keyLabel}]], [docs](${safeHref}), [evil](${badHref}), and ${xss}`;
       const expectedInlineHtml = parseInlineProse(rawInline)
@@ -868,19 +838,10 @@ describe("blog renderer", () => {
     },
     ({ label, moduleName, safeHref, tail, uiKind }) => {
       const repoRoot = resolve(import.meta.dirname, "../../../..");
-      const specText = readFileSync(
-        join(repoRoot, `specs/site-runtime/${moduleName}.lion.json`),
-        "utf8"
-      );
       const tsText = readFileSync(
         join(repoRoot, `packages/site-runtime/src/${moduleName}.ts`),
         "utf8"
       );
-
-      expect(specText).toContain('"@lionlang/ui/ssr"');
-      expect(specText).toContain('"renderUiToHtml"');
-      expect(specText).not.toContain("@lionlang/ui/lower-ui");
-      expect(specText).not.toContain("lowerUiToVNode");
 
       expect(tsText).toContain("@lionlang/ui/ssr");
       expect(tsText).toContain("renderUiToHtml");

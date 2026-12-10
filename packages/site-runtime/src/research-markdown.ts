@@ -1,8 +1,5 @@
-// Generated from specs/site-runtime/research-markdown.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Pure Markdown-to-structured-blocks parser and README runs table reader for the Lion Research Runs Viewer.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { normalizeText } from "@lionlang/core/modules/string";
@@ -49,13 +46,15 @@ interface ReportScanState {
   title: string;
 }
 
-export type ResearchTopic = | "Agent & Memory"
+export type ResearchTopic =
+  | "Agent & Memory"
   | "Language & Types"
   | "Storage & Scaling"
   | "Tooling & UI"
   | "Verification & Logic";
 
-export type ResearchBlock = | { readonly kind: "code"; readonly lang: string; readonly text: string }
+export type ResearchBlock =
+  | { readonly kind: "code"; readonly lang: string; readonly text: string }
   | { readonly items: readonly ResearchListItem[]; readonly kind: "list" }
   | { readonly kind: "paragraph"; readonly text: string }
   | { readonly kind: "quote"; readonly text: string }
@@ -66,7 +65,13 @@ export type ResearchBlock = | { readonly kind: "code"; readonly lang: string; re
       readonly rows: readonly (readonly string[])[];
     };
 
-export const RESEARCH_TOPICS: readonly ResearchTopic[] = ["Verification & Logic", "Storage & Scaling", "Language & Types", "Agent & Memory", "Tooling & UI"];
+export const RESEARCH_TOPICS: readonly ResearchTopic[] = [
+  "Verification & Logic",
+  "Storage & Scaling",
+  "Language & Types",
+  "Agent & Memory",
+  "Tooling & UI",
+];
 
 const EMOJI_RE = /\p{Extended_Pictographic}/gu;
 
@@ -104,7 +109,8 @@ const META_BASELINE_RE = /^\*\*Lion baseline:\*\*\s*(.+)$/i;
 
 const META_SOURCES_RE = /^\*\*Sources:\*\*\s*(.+)$/i;
 
-const README_ROW_RE = /^\|\s*`([a-z0-9-]+)`\s*\((\d{4}-\d{2}-\d{2})\)\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*\|$/;
+const README_ROW_RE =
+  /^\|\s*`([a-z0-9-]+)`\s*\((\d{4}-\d{2}-\d{2})\)\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*\|$/;
 
 const WHITESPACE_RE = /\s+/g;
 
@@ -121,13 +127,24 @@ export const normalizeResearchText = (text: string): string =>
   normalizeText(text);
 
 export const stripEmoji = (text: string): string =>
-  ((text.replace(EMOJI_RE, "")).replace(WHITESPACE_RE, " ")).trim();
+  text.replace(EMOJI_RE, "").replace(WHITESPACE_RE, " ").trim();
 
 export const cleanInlineMarkdown = (raw: string): string =>
-  (((((((raw.replace(MD_LINK_RE, "$1")).replace(MD_BOLD_RE, "$1")).replace(MD_ITALIC_STAR_RE, "$1$2")).replace(MD_ITALIC_UNDER_RE, "$1$2")).replace(MD_INLINE_CODE_RE, "$1")).replaceAll("\\|", "|")).replace(WHITESPACE_RE, " ")).trim();
+  raw
+    .replace(MD_LINK_RE, "$1")
+    .replace(MD_BOLD_RE, "$1")
+    .replace(MD_ITALIC_STAR_RE, "$1$2")
+    .replace(MD_ITALIC_UNDER_RE, "$1$2")
+    .replace(MD_INLINE_CODE_RE, "$1")
+    .replaceAll("\\|", "|")
+    .replace(WHITESPACE_RE, " ")
+    .trim();
 
 const splitTableCells = (line: string): string[] => {
-  const inner = ((line.trim()).replace(LEADING_PIPE_RE, "")).replace(TRAILING_PIPE_RE, "");
+  const inner = line
+    .trim()
+    .replace(LEADING_PIPE_RE, "")
+    .replace(TRAILING_PIPE_RE, "");
   const cells: string[] = [];
   let current = "";
   let escaped = false;
@@ -152,57 +169,97 @@ const splitTableCells = (line: string): string[] => {
   return cells;
 };
 
-const parseListItem = (rawItem: string, depth: number, marker: string): ResearchListItem => {
+const parseListItem = (
+  rawItem: string,
+  depth: number,
+  marker: string
+): ResearchListItem => {
   const trimmed = rawItem.trim();
-  const patterns: readonly (readonly [RegExp, boolean])[] = [[BOLD_COLON_INSIDE_RE, false], [BOLD_LEAD_RE, true], [CODE_LEAD_RE, false]];
+  const patterns: readonly (readonly [RegExp, boolean])[] = [
+    [BOLD_COLON_INSIDE_RE, false],
+    [BOLD_LEAD_RE, true],
+    [CODE_LEAD_RE, false],
+  ];
   for (const [pattern, stripTrailingColon] of patterns) {
     const match = trimmed.match(pattern);
-    if (!(match)) {
+    if (!match) {
       continue;
     }
-    const rawTitle = cleanInlineMarkdown((match[1] ?? ""));
-    const title = stripTrailingColon ? rawTitle.replace(TRAILING_COLON_RE, "") : rawTitle;
-    const subtitle = cleanInlineMarkdown((match[2] ?? ""));
-    if ((title.length > 0) && (subtitle.length > 0)) {
-      return { depth, "isBoldLead": true, marker, subtitle, title };
+    const rawTitle = cleanInlineMarkdown(match[1] ?? "");
+    const title = stripTrailingColon
+      ? rawTitle.replace(TRAILING_COLON_RE, "")
+      : rawTitle;
+    const subtitle = cleanInlineMarkdown(match[2] ?? "");
+    if (title.length > 0 && subtitle.length > 0) {
+      return { depth, isBoldLead: true, marker, subtitle, title };
     }
   }
   const wholeBold = trimmed.match(BOLD_WHOLE_RE);
   if (wholeBold) {
-    return { depth, "isBoldLead": true, marker, "subtitle": "", "title": cleanInlineMarkdown((wholeBold[1] ?? "")) };
+    return {
+      depth,
+      isBoldLead: true,
+      marker,
+      subtitle: "",
+      title: cleanInlineMarkdown(wholeBold[1] ?? ""),
+    };
   }
-  return { depth, "isBoldLead": false, marker, "subtitle": "", "title": cleanInlineMarkdown(trimmed) };
+  return {
+    depth,
+    isBoldLead: false,
+    marker,
+    subtitle: "",
+    title: cleanInlineMarkdown(trimmed),
+  };
 };
 
 const isPipeTableStart = (lines: readonly string[], idx: number): boolean => {
   const line = lines[idx] ?? "";
-  const next = lines[(idx + 1)] ?? "";
+  const next = lines[idx + 1] ?? "";
   return line.includes("|") && TABLE_SEP_RE.test(next);
 };
 
 const isBlockBoundary = (lines: readonly string[], idx: number): boolean => {
   const curr = lines[idx] ?? "";
   const currTrim = curr.trim();
-  return ((((((currTrim === "") || HR_RE.test(currTrim)) || FENCE_RE.test(currTrim)) || HEADING_RE.test(currTrim)) || BULLET_RE.test(curr)) || currTrim.startsWith(">")) || isPipeTableStart(lines, idx);
+  return (
+    currTrim === "" ||
+    HR_RE.test(currTrim) ||
+    FENCE_RE.test(currTrim) ||
+    HEADING_RE.test(currTrim) ||
+    BULLET_RE.test(curr) ||
+    currTrim.startsWith(">") ||
+    isPipeTableStart(lines, idx)
+  );
 };
 
-const readCodeBlock = (lines: readonly string[], start: number, lang: string): { readonly block: ResearchBlock; readonly next: number } => {
+const readCodeBlock = (
+  lines: readonly string[],
+  start: number,
+  lang: string
+): { readonly block: ResearchBlock; readonly next: number } => {
   const codeLines: string[] = [];
   let i = start + 1;
-  while ((i < lines.length) && !(FENCE_RE.test(((lines[i] ?? "")).trim()))) {
-    codeLines.push((lines[i] ?? ""));
+  while (i < lines.length && !FENCE_RE.test((lines[i] ?? "").trim())) {
+    codeLines.push(lines[i] ?? "");
     i += 1;
   }
-  return { "block": { "kind": "code", lang, "text": (codeLines.join("\n")).trimEnd() }, "next": (i < lines.length ? (i + 1) : i) };
+  return {
+    block: { kind: "code", lang, text: codeLines.join("\n").trimEnd() },
+    next: i < lines.length ? i + 1 : i,
+  };
 };
 
-const readPipeTable = (lines: readonly string[], start: number): { readonly block: ResearchBlock | null; readonly next: number } => {
-  const columns = (splitTableCells((lines[start] ?? ""))).map(stripEmoji);
+const readPipeTable = (
+  lines: readonly string[],
+  start: number
+): { readonly block: ResearchBlock | null; readonly next: number } => {
+  const columns = splitTableCells(lines[start] ?? "").map(stripEmoji);
   let i = start + 2;
   const rows: string[][] = [];
   while (i < lines.length) {
-    const rowLine = ((lines[i] ?? "")).trim();
-    if ((rowLine === "") || !(rowLine.includes("|"))) {
+    const rowLine = (lines[i] ?? "").trim();
+    if (rowLine === "" || !rowLine.includes("|")) {
       break;
     }
     const cells = splitTableCells(rowLine);
@@ -212,26 +269,39 @@ const readPipeTable = (lines: readonly string[], start: number): { readonly bloc
     rows.push(cells.slice(0, columns.length));
     i += 1;
   }
-  return { "block": ((columns.length > 0) && (rows.length > 0) ? { columns, "kind": "table", rows } : null), "next": i };
+  return {
+    block:
+      columns.length > 0 && rows.length > 0
+        ? { columns, kind: "table", rows }
+        : null,
+    next: i,
+  };
 };
 
-const readBlockquote = (lines: readonly string[], start: number): { readonly block: ResearchBlock | null; readonly next: number } => {
+const readBlockquote = (
+  lines: readonly string[],
+  start: number
+): { readonly block: ResearchBlock | null; readonly next: number } => {
   const quoteLines: string[] = [];
   let i = start;
-  while ((i < lines.length) && (((lines[i] ?? "")).trim()).startsWith(">")) {
-    quoteLines.push((((lines[i] ?? "")).trim()).replace(BLOCKQUOTE_PREFIX_RE, ""));
+  while (i < lines.length && (lines[i] ?? "").trim().startsWith(">")) {
+    quoteLines.push((lines[i] ?? "").trim().replace(BLOCKQUOTE_PREFIX_RE, ""));
     i += 1;
   }
   const text = cleanInlineMarkdown(quoteLines.join(" "));
-  return { "block": (text.length > 0 ? { "kind": "quote", text } : null), "next": i };
+  return { block: text.length > 0 ? { kind: "quote", text } : null, next: i };
 };
 
-const readListContinuation = (lines: readonly string[], start: number, parts: string[]): number => {
+const readListContinuation = (
+  lines: readonly string[],
+  start: number,
+  parts: string[]
+): number => {
   let i = start;
   while (i < lines.length) {
     const cont = lines[i] ?? "";
     const isIndented = cont.startsWith("  ") || cont.startsWith("\t");
-    if (!(isIndented) || isBlockBoundary(lines, i)) {
+    if (!isIndented || isBlockBoundary(lines, i)) {
       break;
     }
     parts.push(cont.trim());
@@ -240,56 +310,71 @@ const readListContinuation = (lines: readonly string[], start: number, parts: st
   return i;
 };
 
-const readListBlock = (lines: readonly string[], start: number): { readonly block: ResearchBlock | null; readonly next: number } => {
+const readListBlock = (
+  lines: readonly string[],
+  start: number
+): { readonly block: ResearchBlock | null; readonly next: number } => {
   const items: ResearchListItem[] = [];
   let i = start;
   let baseIndent: number | null = null;
   while (i < lines.length) {
-    const match = ((lines[i] ?? "")).match(BULLET_RE);
-    if (!(match)) {
+    const match = (lines[i] ?? "").match(BULLET_RE);
+    if (!match) {
       break;
     }
-    const rawIndent = (((match[1] ?? "")).replaceAll("\t", "  ")).length;
+    const rawIndent = (match[1] ?? "").replaceAll("\t", "  ").length;
     if (baseIndent === null) {
       baseIndent = rawIndent;
     }
-    const depth = rawIndent >= (baseIndent + 2) ? 1 : 0;
+    const depth = rawIndent >= baseIndent + 2 ? 1 : 0;
     const marker = match[2] ? `${match[2]}.` : "•";
-    const parts: string[] = [(match[3] ?? "")];
-    i = readListContinuation(lines, (i + 1), parts);
+    const parts: string[] = [match[3] ?? ""];
+    i = readListContinuation(lines, i + 1, parts);
     const parsed = parseListItem(parts.join(" "), depth, marker);
     if (parsed.title.length > 0) {
       items.push(parsed);
     }
   }
-  return { "block": (items.length > 0 ? { items, "kind": "list" } : null), "next": i };
+  return { block: items.length > 0 ? { items, kind: "list" } : null, next: i };
 };
 
-const readParagraphBlock = (lines: readonly string[], start: number): { readonly block: ResearchBlock | null; readonly next: number } => {
+const readParagraphBlock = (
+  lines: readonly string[],
+  start: number
+): { readonly block: ResearchBlock | null; readonly next: number } => {
   const paraLines: string[] = [];
   let i = start;
-  while ((i < lines.length) && !(isBlockBoundary(lines, i))) {
-    paraLines.push(((lines[i] ?? "")).trim());
+  while (i < lines.length && !isBlockBoundary(lines, i)) {
+    paraLines.push((lines[i] ?? "").trim());
     i += 1;
   }
   const text = cleanInlineMarkdown(paraLines.join(" "));
-  return { "block": (text.length > 0 ? { "kind": "paragraph", text } : null), "next": i };
+  return {
+    block: text.length > 0 ? { kind: "paragraph", text } : null,
+    next: i,
+  };
 };
 
-const parseNextBlock = (lines: readonly string[], i: number): { readonly block: ResearchBlock | null; readonly next: number } => {
+const parseNextBlock = (
+  lines: readonly string[],
+  i: number
+): { readonly block: ResearchBlock | null; readonly next: number } => {
   const rawLine = lines[i] ?? "";
   const trimmed = rawLine.trim();
-  if ((trimmed === "") || HR_RE.test(trimmed)) {
-    return { "block": null, "next": (i + 1) };
+  if (trimmed === "" || HR_RE.test(trimmed)) {
+    return { block: null, next: i + 1 };
   }
   const fence = trimmed.match(FENCE_RE);
   if (fence) {
-    return readCodeBlock(lines, i, (fence[1] ?? ""));
+    return readCodeBlock(lines, i, fence[1] ?? "");
   }
   const heading = trimmed.match(HEADING_RE);
-  if (heading && ((heading[1]?.length ?? 0) >= 3)) {
-    const text = stripEmoji(cleanInlineMarkdown((heading[2] ?? "")));
-    return { "block": (text.length > 0 ? { "kind": "subheading", text } : null), "next": (i + 1) };
+  if (heading && (heading[1]?.length ?? 0) >= 3) {
+    const text = stripEmoji(cleanInlineMarkdown(heading[2] ?? ""));
+    return {
+      block: text.length > 0 ? { kind: "subheading", text } : null,
+      next: i + 1,
+    };
   }
   if (isPipeTableStart(lines, i)) {
     return readPipeTable(lines, i);
@@ -311,46 +396,64 @@ const parseBlocks = (lines: readonly string[]): ResearchBlock[] => {
     if (block) {
       blocks.push(block);
     }
-    i = Math.max((i + 1), next);
+    i = Math.max(i + 1, next);
   }
   return blocks;
 };
 
 const plainTextOfBlock = (block: ResearchBlock): string => {
-  if ((block.kind === "code") || (block.kind === "paragraph") || (block.kind === "quote") || (block.kind === "subheading")) {
+  if (
+    block.kind === "code" ||
+    block.kind === "paragraph" ||
+    block.kind === "quote" ||
+    block.kind === "subheading"
+  ) {
     return block.text;
-  } else if (block.kind === "list") {
-    return (block.items.map(((it) => it.subtitle ? `${it.title} ${it.subtitle}` : it.title))).join(" ");
-  } else if (block.kind === "table") {
-    return ([block.columns.join(" "), ...(block.rows.map(((row) => row.join(" "))))]).join(" ");
-  } else {
-    return "";
   }
+  if (block.kind === "list") {
+    return block.items
+      .map((it) => (it.subtitle ? `${it.title} ${it.subtitle}` : it.title))
+      .join(" ");
+  }
+  if (block.kind === "table") {
+    return [
+      block.columns.join(" "),
+      ...block.rows.map((row) => row.join(" ")),
+    ].join(" ");
+  }
+  return "";
 };
 
-const consumeMetadataLine = (trimmed: string, state: ReportScanState): boolean => {
+const consumeMetadataLine = (
+  trimmed: string,
+  state: ReportScanState
+): boolean => {
   const qMatch = trimmed.match(META_QUESTION_RE);
-  if (qMatch && !(state.question)) {
-    state.question = cleanInlineMarkdown((qMatch[1] ?? ""));
+  if (qMatch && !state.question) {
+    state.question = cleanInlineMarkdown(qMatch[1] ?? "");
     return true;
   }
   const bMatch = trimmed.match(META_BASELINE_RE);
-  if (bMatch && !(state.baseline)) {
-    state.baseline = cleanInlineMarkdown((bMatch[1] ?? ""));
+  if (bMatch && !state.baseline) {
+    state.baseline = cleanInlineMarkdown(bMatch[1] ?? "");
     return true;
   }
   const sMatch = trimmed.match(META_SOURCES_RE);
-  if (sMatch && !(state.sourcesNote)) {
-    state.sourcesNote = cleanInlineMarkdown((sMatch[1] ?? ""));
+  if (sMatch && !state.sourcesNote) {
+    state.sourcesNote = cleanInlineMarkdown(sMatch[1] ?? "");
     return true;
   }
   return false;
 };
 
-const scanReportLine = (line: string, state: ReportScanState, fallbackTitle: string): void => {
+const scanReportLine = (
+  line: string,
+  state: ReportScanState,
+  fallbackTitle: string
+): void => {
   const trimmed = line.trim();
   if (FENCE_RE.test(trimmed)) {
-    state.inCodeFence = !(state.inCodeFence);
+    state.inCodeFence = !state.inCodeFence;
     state.current.lines.push(line);
     return;
   }
@@ -359,28 +462,44 @@ const scanReportLine = (line: string, state: ReportScanState, fallbackTitle: str
     return;
   }
   const heading = trimmed.match(HEADING_RE);
-  if ((heading && (heading[1] === "#")) && !(state.seenH1)) {
-    state.title = stripEmoji(cleanInlineMarkdown((heading[2] ?? fallbackTitle)));
+  if (heading && heading[1] === "#" && !state.seenH1) {
+    state.title = stripEmoji(cleanInlineMarkdown(heading[2] ?? fallbackTitle));
     state.seenH1 = true;
     return;
   }
-  if (heading && (heading[1] === "##")) {
+  if (heading && heading[1] === "##") {
     if (state.current.lines.length > 0) {
       state.sectionBuffers.push(state.current);
     }
     state.seenH2 = true;
-    state.current = { "lines": [], "title": stripEmoji(cleanInlineMarkdown((heading[2] ?? "Section"))) };
+    state.current = {
+      lines: [],
+      title: stripEmoji(cleanInlineMarkdown(heading[2] ?? "Section")),
+    };
     return;
   }
-  if (!(state.seenH2) && consumeMetadataLine(trimmed, state)) {
+  if (!state.seenH2 && consumeMetadataLine(trimmed, state)) {
     return;
   }
   state.current.lines.push(line);
 };
 
-export const parseMarkdownReport = (markdown: string, fallbackTitle = "Research Report"): ParsedReport => {
-  const state: ReportScanState = { "baseline": "", "current": { "lines": [], "title": "Overview" }, "inCodeFence": false, "question": "", "sectionBuffers": [], "seenH1": false, "seenH2": false, "sourcesNote": "", "title": fallbackTitle };
-  for (const line of (markdown.replaceAll("\r\n", "\n")).split("\n")) {
+export const parseMarkdownReport = (
+  markdown: string,
+  fallbackTitle = "Research Report"
+): ParsedReport => {
+  const state: ReportScanState = {
+    baseline: "",
+    current: { lines: [], title: "Overview" },
+    inCodeFence: false,
+    question: "",
+    sectionBuffers: [],
+    seenH1: false,
+    seenH2: false,
+    sourcesNote: "",
+    title: fallbackTitle,
+  };
+  for (const line of markdown.replaceAll("\r\n", "\n").split("\n")) {
     scanReportLine(line, state, fallbackTitle);
   }
   if (state.current.lines.length > 0) {
@@ -390,26 +509,45 @@ export const parseMarkdownReport = (markdown: string, fallbackTitle = "Research 
   for (const buf of state.sectionBuffers) {
     const blocks = parseBlocks(buf.lines);
     if (blocks.length > 0) {
-      sections.push({ blocks, "title": buf.title });
+      sections.push({ blocks, title: buf.title });
     }
   }
-  const plainParts = ([state.title, state.question, state.baseline, state.sourcesNote, ...(sections.flatMap(((sec) => [sec.title, ...(sec.blocks.map(plainTextOfBlock))])))]).filter(Boolean);
-  const plainText = ((plainParts.join(" ")).replace(WHITESPACE_RE, " ")).trim();
-  const wordCount = plainText.length > 0 ? (plainText.split(" ")).length : 0;
-  return { "baseline": state.baseline, plainText, "question": state.question, sections, "sourcesNote": state.sourcesNote, "title": state.title, wordCount };
+  const plainParts = [
+    state.title,
+    state.question,
+    state.baseline,
+    state.sourcesNote,
+    ...sections.flatMap((sec) => [
+      sec.title,
+      ...sec.blocks.map(plainTextOfBlock),
+    ]),
+  ].filter(Boolean);
+  const plainText = plainParts.join(" ").replace(WHITESPACE_RE, " ").trim();
+  const wordCount = plainText.length > 0 ? plainText.split(" ").length : 0;
+  return {
+    baseline: state.baseline,
+    plainText,
+    question: state.question,
+    sections,
+    sourcesNote: state.sourcesNote,
+    title: state.title,
+    wordCount,
+  };
 };
 
-export const parseReadmeRunsTable = (readmeMarkdown: string): ReadonlyMap<string, ReadmeRunEntry> => {
+export const parseReadmeRunsTable = (
+  readmeMarkdown: string
+): ReadonlyMap<string, ReadmeRunEntry> => {
   const entries = new Map<string, ReadmeRunEntry>();
-  for (const line of (readmeMarkdown.replaceAll("\r\n", "\n")).split("\n")) {
+  for (const line of readmeMarkdown.replaceAll("\r\n", "\n").split("\n")) {
     const match = line.match(README_ROW_RE);
-    if (!(match)) {
+    if (!match) {
       continue;
     }
     const id = match[1] ?? "";
     const date = match[2] ?? "";
-    const steps = cleanInlineMarkdown((match[3] ?? ""));
-    const question = cleanInlineMarkdown((match[4] ?? ""));
+    const steps = cleanInlineMarkdown(match[3] ?? "");
+    const question = cleanInlineMarkdown(match[4] ?? "");
     if (id) {
       entries.set(id, { date, id, question, steps });
     }
@@ -417,25 +555,77 @@ export const parseReadmeRunsTable = (readmeMarkdown: string): ReadonlyMap<string
   return entries;
 };
 
-export const classifyResearchTopic = (slug: string, text: unknown = ""): ResearchTopic => {
+export const classifyResearchTopic = (
+  slug: string,
+  text: unknown = ""
+): ResearchTopic => {
   const direct = TOPIC_BY_SLUG[slug];
   if (direct) {
     return direct;
   }
-  const haystack = (`${slug} ${text}`).toLowerCase();
-  if ((((haystack.includes("tla") || haystack.includes("lean")) || haystack.includes("smt")) || haystack.includes("verification")) || haystack.includes("separation logic")) {
+  const haystack = `${slug} ${text}`.toLowerCase();
+  if (
+    haystack.includes("tla") ||
+    haystack.includes("lean") ||
+    haystack.includes("smt") ||
+    haystack.includes("verification") ||
+    haystack.includes("separation logic")
+  ) {
     return "Verification & Logic";
   }
-  if (((((haystack.includes("datomic") || haystack.includes("scal")) || haystack.includes("storage")) || haystack.includes("join")) || haystack.includes("algebra")) || haystack.includes("search")) {
+  if (
+    haystack.includes("datomic") ||
+    haystack.includes("scal") ||
+    haystack.includes("storage") ||
+    haystack.includes("join") ||
+    haystack.includes("algebra") ||
+    haystack.includes("search")
+  ) {
     return "Storage & Scaling";
   }
-  if ((haystack.includes("agent") || haystack.includes("memory")) || haystack.includes("ontology")) {
+  if (
+    haystack.includes("agent") ||
+    haystack.includes("memory") ||
+    haystack.includes("ontology")
+  ) {
     return "Agent & Memory";
   }
-  if (((haystack.includes("type") || haystack.includes("number")) || haystack.includes("language")) || haystack.includes("refinement")) {
+  if (
+    haystack.includes("type") ||
+    haystack.includes("number") ||
+    haystack.includes("language") ||
+    haystack.includes("refinement")
+  ) {
     return "Language & Types";
   }
   return "Tooling & UI";
 };
 
-const TOPIC_BY_SLUG: Readonly<Record<string, ResearchTopic>> = { "alexnot": "Agent & Memory", "auto-fa": "Tooling & UI", "auto-ontology": "Agent & Memory", "bitter-lesson-agent-memory": "Agent & Memory", "cirt-refinement-types": "Language & Types", "clef": "Language & Types", "consolidation": "Tooling & UI", "datomic": "Storage & Scaling", "everystate": "Verification & Logic", "exact-numbers": "Language & Types", "formal-verification": "Verification & Logic", "full-repo-spec-extraction": "Tooling & UI", "join-gap": "Storage & Scaling", "kosha": "Storage & Scaling", "lean-prover": "Verification & Logic", "lion-improvements": "Storage & Scaling", "repl-on-lion-ui": "Tooling & UI", "scaling": "Storage & Scaling", "self-improvement": "Tooling & UI", "separation-logic": "Verification & Logic", "set-theory-type-theory": "Language & Types", "strata": "Language & Types", "subq-agent": "Agent & Memory", "tla-plus": "Verification & Logic", "tufazip": "Tooling & UI", "unified-algebra": "Storage & Scaling" };
+const TOPIC_BY_SLUG: Readonly<Record<string, ResearchTopic>> = {
+  alexnot: "Agent & Memory",
+  "auto-fa": "Tooling & UI",
+  "auto-ontology": "Agent & Memory",
+  "bitter-lesson-agent-memory": "Agent & Memory",
+  "cirt-refinement-types": "Language & Types",
+  clef: "Language & Types",
+  consolidation: "Tooling & UI",
+  datomic: "Storage & Scaling",
+  everystate: "Verification & Logic",
+  "exact-numbers": "Language & Types",
+  "formal-verification": "Verification & Logic",
+  "full-repo-spec-extraction": "Tooling & UI",
+  "join-gap": "Storage & Scaling",
+  kosha: "Storage & Scaling",
+  "lean-prover": "Verification & Logic",
+  "lion-improvements": "Storage & Scaling",
+  "repl-on-lion-ui": "Tooling & UI",
+  scaling: "Storage & Scaling",
+  "self-improvement": "Tooling & UI",
+  "separation-logic": "Verification & Logic",
+  "set-theory-type-theory": "Language & Types",
+  strata: "Language & Types",
+  "subq-agent": "Agent & Memory",
+  "tla-plus": "Verification & Logic",
+  tufazip: "Tooling & UI",
+  "unified-algebra": "Storage & Scaling",
+};

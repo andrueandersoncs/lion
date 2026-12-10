@@ -4,23 +4,85 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "circuitSpec", ["repo/read", "specs/ui/circuit-layout-kernel.lion.json"]],
-      ["define", "renderSpec", ["repo/read", "specs/site-runtime/render-ui-html.lion.json"]],
-      ["define", "ftsSpec", ["repo/read", "specs/fts.lion.json"]],
+      [
+        "define",
+        "circuitSpec",
+        [
+          "repo/read",
+          "specs/ui/circuit-layout-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "renderSpec",
+        [
+          "repo/read",
+          "packages/site-runtime/src/render-ui-html.ts"
+        ]
+      ],
+      [
+        "define",
+        "ftsSpec",
+        [
+          "repo/read",
+          "packages/core/src/logic/fts.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["boolean/not", ["string/includes", "circuitSpec", "\"name\": \"boxesOverlap\""]],
-            ["boolean/not", ["string/includes", "renderSpec", "\"name\": \"escapeHtml\""]],
-            ["boolean/not", ["string/includes", "renderSpec", "\"name\": \"escapeAttribute\""]],
-            ["boolean/not", ["string/includes", "ftsSpec", "\"name\": \"searchRelation\""]],
-            ["string/includes", "ftsSpec", "\"searchFulltext\""]
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "circuitSpec",
+                "\"name\": \"boxesOverlap\""
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "renderSpec",
+                "\"name\": \"escapeHtml\""
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "renderSpec",
+                "\"name\": \"escapeAttribute\""
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "ftsSpec",
+                "\"name\": \"searchRelation\""
+              ]
+            ],
+            [
+              "string/includes",
+              "ftsSpec",
+              "\"searchFulltext\""
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -29,22 +91,68 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "evalErrors", ["repo/read", "packages/core/src/errors/evaluation.ts"]],
-      ["define", "modDb", ["repo/read", "specs/mod-db.lion.json"]],
-      ["define", "modProof", ["repo/read", "specs/mod-proof.lion.json"]],
+      [
+        "define",
+        "evalErrors",
+        [
+          "repo/read",
+          "packages/core/src/errors/evaluation.ts"
+        ]
+      ],
+      [
+        "define",
+        "modDb",
+        [
+          "repo/read",
+          "packages/core/src/modules/db.ts"
+        ]
+      ],
+      [
+        "define",
+        "modProof",
+        [
+          "repo/read",
+          "packages/core/src/modules/proof.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "evalErrors", "export const expects ="],
-            ["string/includes", "evalErrors", "export const expectsField ="],
-            ["string/includes", "modDb", "\"expects\""],
-            ["string/includes", "modProof", "\"expects\""]
+            [
+              "string/includes",
+              "evalErrors",
+              "export const expects ="
+            ],
+            [
+              "string/includes",
+              "evalErrors",
+              "export const expectsField ="
+            ],
+            [
+              "string/includes",
+              "modDb",
+              "\"expects\""
+            ],
+            [
+              "string/includes",
+              "modProof",
+              "\"expects\""
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -53,20 +161,84 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "spec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
-      ["define", "consts", ["object/get", "spec", ["quote", "constants"]]],
+      [
+        "define",
+        "spec",
+        [
+          "repo/json",
+          "packages/metrics/src/policy/quality-ratchet.ts"
+        ]
+      ],
+      [
+        "define",
+        "consts",
+        [
+          "object/get",
+          "spec",
+          [
+            "quote",
+            "constants"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThanOrEqualTo", ["array/length", "consts"], 5],
-            ["number/lessThanOrEqualTo", ["object/get", ["array/at", "consts", 3], ["quote", "value"]], 11],
-            ["number/lessThanOrEqualTo", ["object/get", ["array/at", "consts", 4], ["quote", "value"]], 506]
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "array/length",
+                "consts"
+              ],
+              5
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                [
+                  "array/at",
+                  "consts",
+                  3
+                ],
+                [
+                  "quote",
+                  "value"
+                ]
+              ],
+              11
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                [
+                  "array/at",
+                  "consts",
+                  4
+                ],
+                [
+                  "quote",
+                  "value"
+                ]
+              ],
+              506
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

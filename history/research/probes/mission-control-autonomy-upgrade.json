@@ -9,7 +9,7 @@
         "core_files",
         [
           "repo/files",
-          "specs/eval-incomplete.lion.json"
+          "packages/core/src/evaluation/incomplete.ts"
         ]
       ],
       [
@@ -17,7 +17,7 @@
         "ui_files",
         [
           "repo/files",
-          "specs/ui/hole-inspect.lion.json"
+          "packages/ui/src/hole-inspect.ts"
         ]
       ],
       [
@@ -337,7 +337,7 @@
         "cap_files",
         [
           "repo/files",
-          "specs/metrics/qa-video-capture.lion.json"
+          "packages/metrics/src/qa-video-capture.ts"
         ]
       ],
       [
@@ -411,7 +411,7 @@
         "pl_files",
         [
           "repo/files",
-          "specs/metrics/post-landing-closure.lion.json"
+          "packages/metrics/src/post-landing-closure.ts"
         ]
       ],
       [

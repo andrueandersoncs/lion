@@ -43,7 +43,7 @@
       "metrics-outer-host-ceiling-requires-lion-specs",
       "agent",
       "metrics",
-      "promoted",
+      "wontfix",
       "packages/metrics/src/policy/outer-host-boundary.ts",
       "policy:outer-host-ceiling-exceeded"
     ],

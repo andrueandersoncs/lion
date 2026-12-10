@@ -4,26 +4,112 @@
     "case": "shared-wal-readonly-and-fence-retry-verified",
     "program": [
       "begin",
-      ["define", "mcpRepo", ["repo/read", "packages/metrics/src/mcp-repo.ts"]],
-      ["define", "queueSpec", ["repo/read", "specs/metrics/queue-cli.lion.json"]],
-      ["define", "workerSpec", ["repo/read", "specs/metrics/worker-cli.lion.json"]],
-      ["define", "mqSpec", ["repo/read", "specs/metrics/merge-queue-cli.lion.json"]],
+      [
+        "define",
+        "mcpRepo",
+        [
+          "repo/read",
+          "packages/metrics/src/mcp-repo.ts"
+        ]
+      ],
+      [
+        "define",
+        "queueSpec",
+        [
+          "repo/read",
+          "packages/metrics/src/queue-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "workerSpec",
+        [
+          "repo/read",
+          "packages/metrics/src/worker-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "mqSpec",
+        [
+          "repo/read",
+          "packages/metrics/src/merge-queue-cli.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "mcpRepo", ["quote", "isTransientWalFenceError"]],
-            ["string/includes", "mcpRepo", ["quote", "readOnly"]],
-            ["string/includes", "mcpRepo", ["quote", "skipRefreshIfInitialized"]],
-            ["string/includes", "queueSpec", ["quote", "withSharedQueueRetry"]],
-            ["string/includes", "queueSpec", ["quote", "readOnly"]],
-            ["string/includes", "workerSpec", ["quote", "withSharedQueueRetry"]],
-            ["string/includes", "mqSpec", ["quote", "readOnly"]]
+            [
+              "string/includes",
+              "mcpRepo",
+              [
+                "quote",
+                "isTransientWalFenceError"
+              ]
+            ],
+            [
+              "string/includes",
+              "mcpRepo",
+              [
+                "quote",
+                "readOnly"
+              ]
+            ],
+            [
+              "string/includes",
+              "mcpRepo",
+              [
+                "quote",
+                "skipRefreshIfInitialized"
+              ]
+            ],
+            [
+              "string/includes",
+              "queueSpec",
+              [
+                "quote",
+                "withSharedQueueRetry"
+              ]
+            ],
+            [
+              "string/includes",
+              "queueSpec",
+              [
+                "quote",
+                "readOnly"
+              ]
+            ],
+            [
+              "string/includes",
+              "workerSpec",
+              [
+                "quote",
+                "withSharedQueueRetry"
+              ]
+            ],
+            [
+              "string/includes",
+              "mqSpec",
+              [
+                "quote",
+                "readOnly"
+              ]
+            ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -32,19 +118,56 @@
     "case": "blog-code-snippets-verified",
     "program": [
       "begin",
-      ["define", "testSrc", ["repo/read", "packages/site-runtime/src/tests/docs-model.test.ts"]],
+      [
+        "define",
+        "testSrc",
+        [
+          "repo/read",
+          "packages/site-runtime/src/tests/docs-model.test.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "testSrc", ["quote", "docs-model/blog"]],
-            ["string/includes", "testSrc", ["quote", "getPreEmitDiagnostics"]],
-            ["string/includes", "testSrc", ["quote", "blog code snippets"]]
+            [
+              "string/includes",
+              "testSrc",
+              [
+                "quote",
+                "docs-model/blog"
+              ]
+            ],
+            [
+              "string/includes",
+              "testSrc",
+              [
+                "quote",
+                "getPreEmitDiagnostics"
+              ]
+            ],
+            [
+              "string/includes",
+              "testSrc",
+              [
+                "quote",
+                "blog code snippets"
+              ]
+            ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -53,25 +176,104 @@
     "case": "reserved-keyword-property-arbitraries-filtered",
     "program": [
       "begin",
-      ["define", "objErr", ["repo/read", "packages/core/src/modules/tests/object-errors.test.ts"]],
-      ["define", "helpers", ["repo/read", "packages/metrics/src/tests/policy-test-helpers.ts"]],
-      ["define", "extGuards", ["repo/read", "packages/metrics/src/tests/extraction-guards.test.ts"]],
-      ["define", "specLift", ["repo/read", "packages/metrics/src/tests/spec-ir-and-lift.test.ts"]],
-      ["define", "specBegin", ["repo/read", "packages/metrics/src/tests/spec-begin-and-grammar.test.ts"]],
+      [
+        "define",
+        "objErr",
+        [
+          "repo/read",
+          "packages/core/src/modules/tests/object-errors.test.ts"
+        ]
+      ],
+      [
+        "define",
+        "helpers",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/policy-test-helpers.ts"
+        ]
+      ],
+      [
+        "define",
+        "extGuards",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/extraction-guards.test.ts"
+        ]
+      ],
+      [
+        "define",
+        "specLift",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/spec-ir-and-lift.test.ts"
+        ]
+      ],
+      [
+        "define",
+        "specBegin",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/spec-begin-and-grammar.test.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "objErr", ["quote", "RESERVED_LION_NAMES"]],
-            ["string/includes", "helpers", ["quote", "JS_AND_LION_RESERVED_WORDS"]],
-            ["string/includes", "extGuards", ["quote", "JS_AND_LION_RESERVED_WORDS"]],
-            ["string/includes", "specLift", ["quote", "safeIdentArb"]],
-            ["string/includes", "specBegin", ["quote", "safeIdentArb"]]
+            [
+              "string/includes",
+              "objErr",
+              [
+                "quote",
+                "RESERVED_LION_NAMES"
+              ]
+            ],
+            [
+              "string/includes",
+              "helpers",
+              [
+                "quote",
+                "JS_AND_LION_RESERVED_WORDS"
+              ]
+            ],
+            [
+              "string/includes",
+              "extGuards",
+              [
+                "quote",
+                "JS_AND_LION_RESERVED_WORDS"
+              ]
+            ],
+            [
+              "string/includes",
+              "specLift",
+              [
+                "quote",
+                "safeIdentArb"
+              ]
+            ],
+            [
+              "string/includes",
+              "specBegin",
+              [
+                "quote",
+                "safeIdentArb"
+              ]
+            ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

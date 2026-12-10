@@ -1,8 +1,5 @@
-// Generated from specs/metrics/policy-no-inline-js-strings.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Modular policy extension banning multi-line raw JavaScript script string blobs inside specs/**\/*.lion.json constants (enforce compiled typed specs + build-time bundling instead).
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { readFileSync } from "node:fs";
@@ -18,11 +15,18 @@ export interface InlineJsBlobFinding {
 
 export const INLINE_JS_MIN_LINES: number = 15;
 
-const JS_CODE_MARKERS = ["document.createElement", "addEventListener(", "window.location", "DecompressionStream(", "function (", "=> {"];
+const JS_CODE_MARKERS = [
+  "document.createElement",
+  "addEventListener(",
+  "window.location",
+  "DecompressionStream(",
+  "function (",
+  "=> {",
+];
 
 /** Returns the line count (> 0) iff text is a multi-line raw JavaScript script blob (>= INLINE_JS_MIN_LINES lines with >= 2 JS syntax markers). */
 export const looksLikeInlineJsBlob = (text: string): number => {
-  const lines = (text.split("\n")).length;
+  const lines = text.split("\n").length;
   if (lines < INLINE_JS_MIN_LINES) {
     return 0;
   }
@@ -39,24 +43,45 @@ export const looksLikeInlineJsBlob = (text: string): number => {
 };
 
 /** Scans a parsed LionModuleSpec JSON object for multi-line raw JS script string constants. */
-export const auditSpecForInlineJsBlobs = (specPath: string, parsed: unknown): readonly InlineJsBlobFinding[] => {
+export const auditSpecForInlineJsBlobs = (
+  specPath: string,
+  parsed: unknown
+): readonly InlineJsBlobFinding[] => {
   const out = [] as InlineJsBlobFinding[];
-  if (!((typeof (parsed) === "object" && (parsed) !== null && !Array.isArray(parsed))) || ((parsed) === null) || Array.isArray(parsed)) {
+  if (
+    !(
+      typeof parsed === "object" &&
+      parsed !== null &&
+      !Array.isArray(parsed)
+    ) ||
+    parsed === null ||
+    Array.isArray(parsed)
+  ) {
     return out;
   }
-  const consts = ((parsed as Record<string, unknown>)).constants;
-  if (!(Array.isArray(consts))) {
+  const consts = (parsed as Record<string, unknown>).constants;
+  if (!Array.isArray(consts)) {
     return out;
   }
   for (const item of consts) {
-    if ((typeof (item) === "object" && (item) !== null && !Array.isArray(item)) && !(((item) === null))) {
+    if (
+      typeof item === "object" &&
+      item !== null &&
+      !Array.isArray(item) &&
+      !(item === null)
+    ) {
       const rec = item as Record<string, unknown>;
-      const name = (rec).name;
-      const val = (rec).value;
-      if ((typeof (name) === "string") && Array.isArray(val) && (val[0] === "quote") && (typeof (val[1]) === "string")) {
+      const name = rec.name;
+      const val = rec.value;
+      if (
+        typeof name === "string" &&
+        Array.isArray(val) &&
+        val[0] === "quote" &&
+        typeof val[1] === "string"
+      ) {
         const jsLines = looksLikeInlineJsBlob(val[1]);
         if (jsLines > 0) {
-          (out).push({ "constName": name, "lines": jsLines, specPath });
+          out.push({ constName: name, lines: jsLines, specPath });
         }
       }
     }
@@ -65,21 +90,29 @@ export const auditSpecForInlineJsBlobs = (specPath: string, parsed: unknown): re
 };
 
 /** Walks specs/**\/*.lion.json under repoRoot via listSpecFilesRecursive and emits spec_inline_js_blob Datalog facts for every multi-line raw JS script string constant. */
-export const collectNoInlineJsStringAtoms = (repoRoot: string): readonly unknown[] => {
+export const collectNoInlineJsStringAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
   const files = listSpecFilesRecursive(repoRoot);
   const atoms = [] as unknown[];
   for (const absPath of files) {
     try {
-      const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+      const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
       const parsed = JSON.parse(readFileSync(absPath, "utf8"));
       for (const f of auditSpecForInlineJsBlobs(relPath, parsed)) {
-        (atoms).push(["spec_inline_js_blob", ["quote", f.specPath], ["quote", f.constName], f.lines]);
+        atoms.push([
+          "spec_inline_js_blob",
+          ["quote", f.specPath],
+          ["quote", f.constName],
+          f.lines,
+        ]);
       }
-    } catch (_err) {
-
-    }
+    } catch (_err) {}
   }
   return atoms;
 };
 
-export const noInlineJsStringsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectNoInlineJsStringAtoms(repoRoot)), "name": "no-inline-js-strings" };
+export const noInlineJsStringsExtension: PolicyExtensionSpec = {
+  collectAtoms: (repoRoot) => collectNoInlineJsStringAtoms(repoRoot),
+  name: "no-inline-js-strings",
+};

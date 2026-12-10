@@ -1,14 +1,5 @@
-// Generated from specs/rex/federation-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Formally verified multi-host Rex federation kernel: fail-closed --server <host> validation, bounded <=16 host registration, collision-free host-scoped session/block IDs, non-overlapping per-host cluster geometry, host filtering, and cluster bounding-box synthesis for <lion-rex-canvas>.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] isValidRexServerTarget rejects CLI flag injection, shell metacharacters, whitespace, and empty strings while accepting valid host specs (proved: true, proof/valid?: true)
- * - [prove] normalizeRexHostId maps local aliases to local and normalizes remote scheme URIs deterministically (proved: true, proof/valid?: true)
- * - [prove] makeFederatedId and splitFederatedId preserve local IDs and round-trip remote IDs without cross-host collisions (proved: true, proof/valid?: true)
- * - [prove] canRegisterFederatedHost enforces the <=16 host ceiling while allowing idempotent updates (proved: true, proof/valid?: true)
- * - [prove] hostClusterOriginX guarantees strict horizontal non-overlap with >=72px gap between adjacent host clusters (proved: true, proof/valid?: true)
- * - [prove] formatServerCliFlag omits --server for local targets and emits verified --server pair for remote hosts (proved: true, proof/valid?: true)
  */
 
 export interface RexFederatedHostView {
@@ -95,24 +86,63 @@ export const REX_HOST_TILE_GAP: number = 36;
 
 /** Fail-closed validation for --server <host> targets: rejects empty/oversized strings, leading '-' CLI flag injection, whitespace, control characters, and shell metacharacters. */
 export const isValidRexServerTarget = (target: string): boolean => {
-  const trimmed = (target).trim();
-  const len = (trimmed).length;
-  return (trimmed === target) && (len >= 1) && (len <= 256) && !((trimmed).startsWith("-")) && !((trimmed).includes(" ")) && !((trimmed).includes("\t")) && !((trimmed).includes("\n")) && !((trimmed).includes("\r")) && !((trimmed).includes(";")) && !((trimmed).includes("|")) && !((trimmed).includes("&")) && !((trimmed).includes("`")) && !((trimmed).includes("$")) && !((trimmed).includes("(")) && !((trimmed).includes(")")) && !((trimmed).includes("<")) && !((trimmed).includes(">")) && !((trimmed).includes("\"")) && !((trimmed).includes("'")) && !((trimmed).includes("\\")) && !((trimmed).includes("\u0000"));
+  const trimmed = target.trim();
+  const len = trimmed.length;
+  return (
+    trimmed === target &&
+    len >= 1 &&
+    len <= 256 &&
+    !trimmed.startsWith("-") &&
+    !trimmed.includes(" ") &&
+    !trimmed.includes("\t") &&
+    !trimmed.includes("\n") &&
+    !trimmed.includes("\r") &&
+    !trimmed.includes(";") &&
+    !trimmed.includes("|") &&
+    !trimmed.includes("&") &&
+    !trimmed.includes("`") &&
+    !trimmed.includes("$") &&
+    !trimmed.includes("(") &&
+    !trimmed.includes(")") &&
+    !trimmed.includes("<") &&
+    !trimmed.includes(">") &&
+    !trimmed.includes('"') &&
+    !trimmed.includes("'") &&
+    !trimmed.includes("\\") &&
+    !trimmed.includes("\u0000")
+  );
 };
 
 /** Normalizes a --server <host> argument into a canonical host identifier ('local' for local targets, or scheme-stripped lowercase identifier capped at 48 chars). */
 export const normalizeRexHostId = (serverArg: string): string => {
-  const raw = ((serverArg).trim()).toLowerCase();
-  if ((raw === "") || (raw === "local") || (raw === "localhost") || (raw === "127.0.0.1") || (raw === "::1")) {
+  const raw = serverArg.trim().toLowerCase();
+  if (
+    raw === "" ||
+    raw === "local" ||
+    raw === "localhost" ||
+    raw === "127.0.0.1" ||
+    raw === "::1"
+  ) {
     return "local";
   }
-  const noScheme = (raw).startsWith("ssh://") ? (raw).slice(6, (raw).length) : ((raw).startsWith("unix://") ? (raw).slice(7, (raw).length) : ((raw).startsWith("tcp://") ? (raw).slice(6, (raw).length) : ((raw).startsWith("https://") ? (raw).slice(8, (raw).length) : ((raw).startsWith("http://") ? (raw).slice(7, (raw).length) : raw))));
-  const s1 = (noScheme).replaceAll("/", "-");
-  const s2 = (s1).replaceAll(":", "-");
-  const s3 = (s2).replaceAll("@", "-");
-  const s4 = (s3).replaceAll(" ", "-");
-  const trimmedLead = (s4).startsWith("-") ? (s4).slice(1, (s4).length) : s4;
-  const capped = (trimmedLead).length > 48 ? (trimmedLead).slice(0, 48) : trimmedLead;
+  const noScheme = raw.startsWith("ssh://")
+    ? raw.slice(6, raw.length)
+    : raw.startsWith("unix://")
+      ? raw.slice(7, raw.length)
+      : raw.startsWith("tcp://")
+        ? raw.slice(6, raw.length)
+        : raw.startsWith("https://")
+          ? raw.slice(8, raw.length)
+          : raw.startsWith("http://")
+            ? raw.slice(7, raw.length)
+            : raw;
+  const s1 = noScheme.replaceAll("/", "-");
+  const s2 = s1.replaceAll(":", "-");
+  const s3 = s2.replaceAll("@", "-");
+  const s4 = s3.replaceAll(" ", "-");
+  const trimmedLead = s4.startsWith("-") ? s4.slice(1, s4.length) : s4;
+  const capped =
+    trimmedLead.length > 48 ? trimmedLead.slice(0, 48) : trimmedLead;
   if (capped === "") {
     return "remote";
   }
@@ -122,10 +152,10 @@ export const normalizeRexHostId = (serverArg: string): string => {
 /** Scopes a Rex session or block ID with its host identifier ('<hostId>::<rawId>' for remote hosts; unchanged for 'local' or already-scoped IDs). */
 export const makeFederatedId = (hostId: string, rawId: string): string => {
   const prefix = `${hostId}${"::"}`;
-  if ((rawId === "") || (hostId === "") || (hostId === "local")) {
+  if (rawId === "" || hostId === "" || hostId === "local") {
     return rawId;
   }
-  if ((rawId).startsWith(prefix)) {
+  if (rawId.startsWith(prefix)) {
     return rawId;
   }
   return `${prefix}${rawId}`;
@@ -133,27 +163,39 @@ export const makeFederatedId = (hostId: string, rawId: string): string => {
 
 /** Splits a federated session or block ID into { hostId, rawId } ('local' when unprefixed). */
 export const splitFederatedId = (scopedId: string): RexFederatedIdParts => {
-  const idx = (scopedId).indexOf("::");
+  const idx = scopedId.indexOf("::");
   if (idx > 0) {
-    return { "hostId": (scopedId).slice(0, idx), "rawId": (scopedId).slice((idx + 2), (scopedId).length) };
+    return {
+      hostId: scopedId.slice(0, idx),
+      rawId: scopedId.slice(idx + 2, scopedId.length),
+    };
   }
-  return { "hostId": "local", "rawId": scopedId };
+  return { hostId: "local", rawId: scopedId };
 };
 
 /** Returns true iff a host may be registered (either already registered for idempotent refresh or strictly below the 16-host federation ceiling). */
-export const canRegisterFederatedHost = (currentCount: number, alreadyRegistered: boolean): boolean =>
-  alreadyRegistered || ((currentCount >= 0) && (currentCount < 16));
+export const canRegisterFederatedHost = (
+  currentCount: number,
+  alreadyRegistered: boolean
+): boolean => alreadyRegistered || (currentCount >= 0 && currentCount < 16);
 
 /** Computes deterministic, horizontally disjoint world X coordinates for tile placement inside hostIndex's 2-column cluster. */
-export const hostClusterOriginX = (hostIndex: number, tileIndex: number, tileWidth: number): number => {
+export const hostClusterOriginX = (
+  hostIndex: number,
+  tileIndex: number,
+  tileWidth: number
+): number => {
   const col = tileIndex % 2;
-  return 48 + ((hostIndex * 844) + (col * (tileWidth + 36)));
+  return 48 + (hostIndex * 844 + col * (tileWidth + 36));
 };
 
 /** Computes deterministic world Y coordinates for tile placement inside a host cluster's 2-column grid. */
-export const hostClusterOriginY = (tileIndex: number, tileHeight: number): number => {
-  const row = Math.floor((tileIndex / 2));
-  return 96 + (row * (tileHeight + 36));
+export const hostClusterOriginY = (
+  tileIndex: number,
+  tileHeight: number
+): number => {
+  const row = Math.floor(tileIndex / 2);
+  return 96 + row * (tileHeight + 36);
 };
 
 /** Formats the verified Rex CLI global --server flag pair for a host target (empty array for local host). */
@@ -162,7 +204,7 @@ export const formatServerCliFlag = (serverArg: string): readonly string[] => {
   if (norm === "local") {
     return [];
   }
-  return ["--server", (serverArg).trim()];
+  return ["--server", serverArg.trim()];
 };
 
 /** Maps a host identifier to a deterministic high-contrast accent color for per-host cluster frames and badges. */
@@ -170,7 +212,7 @@ export const pickHostAccentColor = (hostId: string): string => {
   if (hostId === "local") {
     return "#38bdf8";
   }
-  const bucket = (hostId).length % 5;
+  const bucket = hostId.length % 5;
   if (bucket === 0) {
     return "#34d399";
   }
@@ -187,19 +229,26 @@ export const pickHostAccentColor = (hostId: string): string => {
 };
 
 /** Resolves the canonical hostId for a canvas tile using its explicit host_id or federated session_id prefix. */
-export const resolveTileHostId = (tile: { readonly host_id?: string; readonly session_id: string }): string =>
-  ((typeof tile.host_id) === "string") && (((tile.host_id as string)).length > 0) ? (tile.host_id as string) : (splitFederatedId(tile.session_id)).hostId;
+export const resolveTileHostId = (tile: {
+  readonly host_id?: string;
+  readonly session_id: string;
+}): string =>
+  typeof tile.host_id === "string" && (tile.host_id as string).length > 0
+    ? (tile.host_id as string)
+    : splitFederatedId(tile.session_id).hostId;
 
 /** Parses a comma-separated --server target list into deduplicated, validated server targets. */
-export const parseServerFlagList = (rawServer: string | undefined): readonly string[] => {
-  if (((typeof rawServer) !== "string") || ((rawServer.trim()).length === 0)) {
+export const parseServerFlagList = (
+  rawServer: string | undefined
+): readonly string[] => {
+  if (typeof rawServer !== "string" || rawServer.trim().length === 0) {
     return [];
   }
   const out = [] as string[];
   const seen = new Set<string>();
   for (const part of rawServer.split(",")) {
     const trimmed = part.trim();
-    if (isValidRexServerTarget(trimmed) && !(seen.has(trimmed))) {
+    if (isValidRexServerTarget(trimmed) && !seen.has(trimmed)) {
       seen.add(trimmed);
       out.push(trimmed);
     }
@@ -208,14 +257,37 @@ export const parseServerFlagList = (rawServer: string | undefined): readonly str
 };
 
 /** Filters canvas tiles by hostFilter ('all' or empty string returns every federated host's tiles). */
-export const filterTilesByHost = (tiles: readonly RexClusterTileInput[], hostFilter: string): readonly RexClusterTileInput[] =>
-  (hostFilter === "") || (hostFilter === "all") ? tiles : tiles.filter(((t) => resolveTileHostId(t) === hostFilter));
+export const filterTilesByHost = (
+  tiles: readonly RexClusterTileInput[],
+  hostFilter: string
+): readonly RexClusterTileInput[] =>
+  hostFilter === "" || hostFilter === "all"
+    ? tiles
+    : tiles.filter((t) => resolveTileHostId(t) === hostFilter);
 
 /** Builds a padded cluster bounding box for one host from its tiles (or a deterministic placeholder when empty). */
-const buildSingleHostClusterBox = (host: RexFederatedHostView, hostIdx: number, hostTiles: readonly RexClusterTileInput[], attnCount: number): RexHostClusterBox => {
+const buildSingleHostClusterBox = (
+  host: RexFederatedHostView,
+  hostIdx: number,
+  hostTiles: readonly RexClusterTileInput[],
+  attnCount: number
+): RexHostClusterBox => {
   const hid = host.id;
   if (hostTiles.length === 0) {
-    return { "accentColor": pickHostAccentColor(hid), "active": host.active, "attentionCount": attnCount, "connected": host.connected, "h": 220, "hostId": hid, "label": host.label, "serverArg": host.serverArg, "tileCount": 0, "w": 396, "x": (hostClusterOriginX(hostIdx, 0, 340) - 28), "y": (96 - 66) };
+    return {
+      accentColor: pickHostAccentColor(hid),
+      active: host.active,
+      attentionCount: attnCount,
+      connected: host.connected,
+      h: 220,
+      hostId: hid,
+      label: host.label,
+      serverArg: host.serverArg,
+      tileCount: 0,
+      w: 396,
+      x: hostClusterOriginX(hostIdx, 0, 340) - 28,
+      y: 96 - 66,
+    };
   }
   const first = hostTiles[0] as RexClusterTileInput;
   let minX = first.x;
@@ -238,15 +310,32 @@ const buildSingleHostClusterBox = (host: RexFederatedHostView, hostIdx: number, 
       maxY = ry;
     }
   }
-  return { "accentColor": pickHostAccentColor(hid), "active": host.active, "attentionCount": attnCount, "connected": host.connected, "h": ((maxY - minY) + 94), "hostId": hid, "label": host.label, "serverArg": host.serverArg, "tileCount": hostTiles.length, "w": ((maxX - minX) + 56), "x": (minX - 28), "y": (minY - 66) };
+  return {
+    accentColor: pickHostAccentColor(hid),
+    active: host.active,
+    attentionCount: attnCount,
+    connected: host.connected,
+    h: maxY - minY + 94,
+    hostId: hid,
+    label: host.label,
+    serverArg: host.serverArg,
+    tileCount: hostTiles.length,
+    w: maxX - minX + 56,
+    x: minX - 28,
+    y: minY - 66,
+  };
 };
 
 /** Computes per-host visual cluster bounding boxes from registered hosts, canvas tiles, and shared Datalog attention_needed entries. */
-export const computeHostClusterBoxes = (hosts: readonly RexFederatedHostView[], tiles: readonly RexClusterTileInput[], attentionItems: readonly RexClusterAttentionInput[]): readonly RexHostClusterBox[] => {
+export const computeHostClusterBoxes = (
+  hosts: readonly RexFederatedHostView[],
+  tiles: readonly RexClusterTileInput[],
+  attentionItems: readonly RexClusterAttentionInput[]
+): readonly RexHostClusterBox[] => {
   const attentionByHost = new Map<string, number>();
   for (const item of attentionItems) {
     const hid = resolveTileHostId(item);
-    attentionByHost.set(hid, ((attentionByHost.get(hid) ?? 0) + 1));
+    attentionByHost.set(hid, (attentionByHost.get(hid) ?? 0) + 1);
   }
   const tilesByHost = new Map<string, RexClusterTileInput[]>();
   for (const tile of tiles) {
@@ -265,9 +354,20 @@ export const computeHostClusterBoxes = (hosts: readonly RexFederatedHostView[], 
     orderedHosts.push(h);
   }
   for (const hid of tilesByHost.keys()) {
-    if (!(seenIds.has(hid))) {
+    if (!seenIds.has(hid)) {
       seenIds.add(hid);
-      orderedHosts.push({ "active": (hid === "local"), "apiRevision": null, "attentionCount": (attentionByHost.get(hid) ?? 0), "connected": false, "id": hid, "label": hid, "serverArg": (hid === "local" ? "local" : hid), "sessionsCount": 0, "tier": "tier1-documented", "tileCount": 0 });
+      orderedHosts.push({
+        active: hid === "local",
+        apiRevision: null,
+        attentionCount: attentionByHost.get(hid) ?? 0,
+        connected: false,
+        id: hid,
+        label: hid,
+        serverArg: hid === "local" ? "local" : hid,
+        sessionsCount: 0,
+        tier: "tier1-documented",
+        tileCount: 0,
+      });
     }
   }
   const boxes = [] as RexHostClusterBox[];

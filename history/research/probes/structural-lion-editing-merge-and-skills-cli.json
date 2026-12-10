@@ -4,30 +4,144 @@
     "case": "agent-structural-lion-ast-tools-wired",
     "program": [
       "begin",
-      ["define", "kernel", ["repo/files", "specs/agent/structural-ast-kernel.lion.json"]],
-      ["define", "tools", ["repo/files", "specs/agent/structural-ast-tools.lion.json"]],
-      ["define", "models", ["repo/read", "packages/agent/src/models.ts"]],
-      ["define", "runtime", ["repo/read", "packages/agent/src/runtime.ts"]],
-      ["define", "batch", ["repo/read", "packages/agent/src/tool-batch-kernel.ts"]],
-      ["define", "headless", ["repo/read", "packages/agent/src/headless.ts"]],
+      [
+        "define",
+        "kernel",
+        [
+          "repo/files",
+          "specs/agent/structural-ast-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "tools",
+        [
+          "repo/files",
+          "packages/agent/src/structural-ast-tools.ts"
+        ]
+      ],
+      [
+        "define",
+        "models",
+        [
+          "repo/read",
+          "packages/agent/src/models.ts"
+        ]
+      ],
+      [
+        "define",
+        "runtime",
+        [
+          "repo/read",
+          "packages/agent/src/runtime.ts"
+        ]
+      ],
+      [
+        "define",
+        "batch",
+        [
+          "repo/read",
+          "packages/agent/src/tool-batch-kernel.ts"
+        ]
+      ],
+      [
+        "define",
+        "headless",
+        [
+          "repo/read",
+          "packages/agent/src/headless.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThan", ["array/length", "kernel"], 0],
-            ["number/greaterThan", ["array/length", "tools"], 0],
-            ["string/includes", "models", ["quote", "\"lion-view\""]],
-            ["string/includes", "models", ["quote", "\"lion-edit\""]],
-            ["string/includes", "models", ["quote", "\"lion-rename\""]],
-            ["string/includes", "models", ["quote", "\"lion-refs\""]],
-            ["string/includes", "runtime", ["quote", "case \"lion-edit\":"]],
-            ["string/includes", "batch", ["quote", "\"lion-view\""]],
-            ["string/includes", "headless", ["quote", "\"lion-edit\""]]
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "kernel"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "tools"
+              ],
+              0
+            ],
+            [
+              "string/includes",
+              "models",
+              [
+                "quote",
+                "\"lion-view\""
+              ]
+            ],
+            [
+              "string/includes",
+              "models",
+              [
+                "quote",
+                "\"lion-edit\""
+              ]
+            ],
+            [
+              "string/includes",
+              "models",
+              [
+                "quote",
+                "\"lion-rename\""
+              ]
+            ],
+            [
+              "string/includes",
+              "models",
+              [
+                "quote",
+                "\"lion-refs\""
+              ]
+            ],
+            [
+              "string/includes",
+              "runtime",
+              [
+                "quote",
+                "case \"lion-edit\":"
+              ]
+            ],
+            [
+              "string/includes",
+              "batch",
+              [
+                "quote",
+                "\"lion-view\""
+              ]
+            ],
+            [
+              "string/includes",
+              "headless",
+              [
+                "quote",
+                "\"lion-edit\""
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -36,26 +150,123 @@
     "case": "gitattributes-lion-merge-file-and-worker-prompts-wired",
     "program": [
       "begin",
-      ["define", "ga", ["repo/read", ".gitattributes"]],
-      ["define", "md", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
-      ["define", "wh", ["repo/read", "packages/metrics/src/worker-cli-helpers.ts"]],
-      ["define", "ag", ["repo/read", "docs-model/repo/agents.json"]],
+      [
+        "define",
+        "ga",
+        [
+          "repo/read",
+          ".gitattributes"
+        ]
+      ],
+      [
+        "define",
+        "md",
+        [
+          "repo/read",
+          "packages/metrics/src/merge-driver.ts"
+        ]
+      ],
+      [
+        "define",
+        "wh",
+        [
+          "repo/read",
+          "packages/metrics/src/worker-cli-helpers.ts"
+        ]
+      ],
+      [
+        "define",
+        "ag",
+        [
+          "repo/read",
+          "docs-model/repo/agents.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "ga", ["quote", "lion merge-file"]],
-            ["string/includes", "ga", ["quote", "merge=lion-merge-file"]],
-            ["string/includes", "md", ["quote", "LION_MERGE_FILE_DRIVER_NAME"]],
-            ["string/includes", "wh", ["quote", "lion-edit"]],
-            ["string/includes", "wh", ["quote", "lion doc"]],
-            ["or", ["string/includes", "ag", ["quote", "lion ast merge-file"]], ["string/includes", "ag", ["quote", "lion merge-file"]]],
-            ["string/includes", "ag", ["quote", "lion skill"]]
+            [
+              "string/includes",
+              "ga",
+              [
+                "quote",
+                "lion merge-file"
+              ]
+            ],
+            [
+              "string/includes",
+              "ga",
+              [
+                "quote",
+                "merge=lion-merge-file"
+              ]
+            ],
+            [
+              "string/includes",
+              "md",
+              [
+                "quote",
+                "LION_MERGE_FILE_DRIVER_NAME"
+              ]
+            ],
+            [
+              "string/includes",
+              "wh",
+              [
+                "quote",
+                "lion-edit"
+              ]
+            ],
+            [
+              "string/includes",
+              "wh",
+              [
+                "quote",
+                "lion doc"
+              ]
+            ],
+            [
+              "or",
+              [
+                "string/includes",
+                "ag",
+                [
+                  "quote",
+                  "lion ast merge-file"
+                ]
+              ],
+              [
+                "string/includes",
+                "ag",
+                [
+                  "quote",
+                  "lion merge-file"
+                ]
+              ]
+            ],
+            [
+              "string/includes",
+              "ag",
+              [
+                "quote",
+                "lion skill"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -64,27 +275,120 @@
     "case": "structural-editing-proofs-policy-and-blog-wired",
     "program": [
       "begin",
-      ["define", "formal", ["repo/files", "packages/metrics/ops/proofs/structural-lion-editing-merge-skills.formal.lion.json"]],
-      ["define", "tla", ["repo/files", "packages/metrics/ops/proofs/structural-lion-editing-merge-skills.tla.lion.json"]],
-      ["define", "inv", ["repo/files", "policy/invariants/structural-lion-editing-merge-skills.json"]],
-      ["define", "blog", ["repo/files", "docs-model/blog/dogfood-structural-lion-editing-merge-and-skills-cli.json"]],
-      ["define", "agTest", ["repo/files", "packages/agent/src/tests/structural-ast-tools.test.ts"]],
-      ["define", "mTest", ["repo/files", "packages/metrics/src/tests/structural-lion-editing-merge-skills.test.ts"]],
+      [
+        "define",
+        "formal",
+        [
+          "repo/files",
+          "packages/metrics/ops/proofs/structural-lion-editing-merge-skills.formal.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "tla",
+        [
+          "repo/files",
+          "packages/metrics/ops/proofs/structural-lion-editing-merge-skills.tla.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "inv",
+        [
+          "repo/files",
+          "policy/invariants/structural-lion-editing-merge-skills.json"
+        ]
+      ],
+      [
+        "define",
+        "blog",
+        [
+          "repo/files",
+          "docs-model/blog/dogfood-structural-lion-editing-merge-and-skills-cli.json"
+        ]
+      ],
+      [
+        "define",
+        "agTest",
+        [
+          "repo/files",
+          "packages/agent/src/tests/structural-ast-tools.test.ts"
+        ]
+      ],
+      [
+        "define",
+        "mTest",
+        [
+          "repo/files",
+          "packages/metrics/src/tests/structural-lion-editing-merge-skills.test.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThan", ["array/length", "formal"], 0],
-            ["number/greaterThan", ["array/length", "tla"], 0],
-            ["number/greaterThan", ["array/length", "inv"], 0],
-            ["number/greaterThan", ["array/length", "blog"], 0],
-            ["number/greaterThan", ["array/length", "agTest"], 0],
-            ["number/greaterThan", ["array/length", "mTest"], 0]
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "formal"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "tla"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "inv"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "blog"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "agTest"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "mTest"
+              ],
+              0
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

@@ -4,36 +4,177 @@
     "case": "duodiscover-stage1-yardsticks-ready",
     "program": [
       "begin",
-      ["define", "yk", ["repo/files", "specs/metrics/yardstick-fidelity-kernel.lion.json"]],
-      ["define", "yf", ["repo/files", "specs/metrics/yardstick-fidelity.lion.json"]],
-      ["define", "yc", ["repo/files", "specs/metrics/yardstick-codiscovery.lion.json"]],
-      ["define", "ySpec", ["repo/files", "packages/metrics/yardstick/formal-spec.lion.json"]],
-      ["define", "yTla", ["repo/files", "packages/metrics/yardstick/tla-model.lion.json"]],
-      ["define", "hs", ["repo/read", "packages/metrics/src/harness-stats.ts"]],
-      ["define", "eg", ["repo/read", "packages/metrics/src/eval-gates.ts"]],
-      ["define", "bm", ["repo/read", "packages/metrics/src/benchmarks.ts"]],
-      ["define", "ev", ["repo/read", "packages/metrics/src/evolution-search.ts"]],
-      ["define", "coreY", ["repo/files", "packages/core/src/*yardstick*.ts"]],
+      [
+        "define",
+        "yk",
+        [
+          "repo/files",
+          "specs/metrics/yardstick-fidelity-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "yf",
+        [
+          "repo/files",
+          "packages/metrics/src/yardstick-fidelity.ts"
+        ]
+      ],
+      [
+        "define",
+        "yc",
+        [
+          "repo/files",
+          "packages/metrics/src/yardstick-codiscovery.ts"
+        ]
+      ],
+      [
+        "define",
+        "ySpec",
+        [
+          "repo/files",
+          "packages/metrics/yardstick/formal-spec.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "yTla",
+        [
+          "repo/files",
+          "packages/metrics/yardstick/tla-model.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "hs",
+        [
+          "repo/read",
+          "packages/metrics/src/harness-stats.ts"
+        ]
+      ],
+      [
+        "define",
+        "eg",
+        [
+          "repo/read",
+          "packages/metrics/src/eval-gates.ts"
+        ]
+      ],
+      [
+        "define",
+        "bm",
+        [
+          "repo/read",
+          "packages/metrics/src/benchmarks.ts"
+        ]
+      ],
+      [
+        "define",
+        "ev",
+        [
+          "repo/read",
+          "packages/metrics/src/evolution-search.ts"
+        ]
+      ],
+      [
+        "define",
+        "coreY",
+        [
+          "repo/files",
+          "packages/core/src/*yardstick*.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThan", ["array/length", "yk"], 0],
-            ["number/greaterThan", ["array/length", "yf"], 0],
-            ["number/greaterThan", ["array/length", "yc"], 0],
-            ["number/greaterThan", ["array/length", "ySpec"], 0],
-            ["number/greaterThan", ["array/length", "yTla"], 0],
-            ["string/includes", "hs", "kendall"],
-            ["string/includes", "hs", "sigmaHat"],
-            ["string/includes", "eg", "invalidateYardstick"],
-            ["string/includes", "bm", "lowerConfidence"],
-            ["string/includes", "ev", "yardstick"],
-            ["=", ["array/length", "coreY"], 0]
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "yk"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "yf"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "yc"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "ySpec"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "yTla"
+              ],
+              0
+            ],
+            [
+              "string/includes",
+              "hs",
+              "kendall"
+            ],
+            [
+              "string/includes",
+              "hs",
+              "sigmaHat"
+            ],
+            [
+              "string/includes",
+              "eg",
+              "invalidateYardstick"
+            ],
+            [
+              "string/includes",
+              "bm",
+              "lowerConfidence"
+            ],
+            [
+              "string/includes",
+              "ev",
+              "yardstick"
+            ],
+            [
+              "=",
+              [
+                "array/length",
+                "coreY"
+              ],
+              0
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

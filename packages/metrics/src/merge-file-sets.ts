@@ -1,8 +1,5 @@
-// Generated from specs/metrics/merge-file-sets.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Zero-dependency 3-way merge file partition helper shared by extract-batch.ts and affected.ts without coupling extraction bootstrap to policy/extensions.ts.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 export interface MergeFileSets {
@@ -20,13 +17,19 @@ export interface ClassifyMergeFilesInput {
 }
 
 /** Classifies files in a live 2-parent merge commit into conflict (differs from both HEAD and MERGE_HEAD, plus untracked), head, and other. */
-export const classifyMergeFiles = (input: ClassifyMergeFilesInput): MergeFileSets => {
+export const classifyMergeFiles = (
+  input: ClassifyMergeFilesInput
+): MergeFileSets => {
   const mergeHeadChanged = new Set(input.mergeHeadToWt);
-  const conflict = new Set((input.untracked ?? []));
+  const conflict = new Set(input.untracked ?? []);
   for (const file of input.headToWt) {
     if (mergeHeadChanged.has(file)) {
       conflict.add(file);
     }
   }
-  return { "conflict": (Array.from(conflict)).sort(), "head": (Array.from(new Set(input.mergeBaseToHead))).sort(), "other": (Array.from(new Set(input.mergeBaseToMergeHead))).sort() };
+  return {
+    conflict: Array.from(conflict).sort(),
+    head: Array.from(new Set(input.mergeBaseToHead)).sort(),
+    other: Array.from(new Set(input.mergeBaseToMergeHead)).sort(),
+  };
 };

@@ -117,7 +117,7 @@
         "specFiles",
         [
           "repo/files",
-          "specs/metrics/affected-check-scope.lion.json"
+          "packages/metrics/src/affected-check-scope.ts"
         ]
       ],
       [

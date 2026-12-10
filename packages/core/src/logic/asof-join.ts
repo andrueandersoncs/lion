@@ -1,15 +1,17 @@
-// Generated from specs/asof-join.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Partitioned sort-merge ASOF nearest-preceding and nearest-following temporal join for Lion Datalog rules.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] asofSatisfies and asofOpKind enforce exact boundary and domain semantics for strict vs inclusive ASOF comparisons (proved: true, proof/valid?: true)
- * - [prove] asofMeetsThreshold is false whenever either side is below threshold (proved: true, proof/valid?: true)
  */
 
 import type { CompiledRule } from "@/logic/compile";
 import { flipComparisonOp } from "@/logic/range-index-kernel";
-import { Atom, compareValues, DeferredCall, LogicVariable, nameOf, valueKey } from "@/logic/terms";
+import {
+  Atom,
+  compareValues,
+  DeferredCall,
+  LogicVariable,
+  nameOf,
+  valueKey,
+} from "@/logic/terms";
 import { isNumber } from "@/numbers/exact";
 
 export interface AsofJoinMatch {
@@ -69,8 +71,7 @@ const ASOF_OP_KIND_TABLE: Readonly<Record<string, string>> = {
 };
 
 /** Expected homogeneous column kind for an ordered comparison operator: `"number"`, `"string"`, or `""` if unsupported. */
-export const asofOpKind = (op: string): string =>
-  ASOF_OP_KIND_TABLE[op] ?? "";
+export const asofOpKind = (op: string): string => ASOF_OP_KIND_TABLE[op] ?? "";
 
 const ASOF_IS_STRICT_TABLE: Readonly<Record<string, boolean>> = {
   "number/greaterThan": true,
@@ -107,17 +108,25 @@ export const asofSatisfies = (cmp: number, op: string): boolean => {
 };
 
 /** Whether both input relations are large enough to engage partitioned sort-merge ASOF execution. */
-export const asofMeetsThreshold = (leftSize: number, rightSize: number, threshold: number): boolean =>
-  (leftSize >= threshold) && (rightSize >= threshold);
+export const asofMeetsThreshold = (
+  leftSize: number,
+  rightSize: number,
+  threshold: number
+): boolean => leftSize >= threshold && rightSize >= threshold;
 
 /** Binary-searches a sorted array `items` by `keyOf(item)` for the lower bound (`upper = false`) or upper bound (`upper = true`) of `target`. */
-export const binarySearchByKey = <T>(items: readonly T[], keyOf: (item: T) => unknown, target: unknown, upper: boolean): number => {
+export const binarySearchByKey = <T>(
+  items: readonly T[],
+  keyOf: (item: T) => unknown,
+  target: unknown,
+  upper: boolean
+): number => {
   let lo = 0;
   let hi = items.length;
   while (lo < hi) {
-    const mid = Math.floor(((lo + hi) / 2));
-    const cmp = compareValues(keyOf((items[mid] as T)), target);
-    if (upper ? (cmp <= 0) : (cmp < 0)) {
+    const mid = Math.floor((lo + hi) / 2);
+    const cmp = compareValues(keyOf(items[mid] as T), target);
+    if (upper ? cmp <= 0 : cmp < 0) {
       lo = mid + 1;
     } else {
       hi = mid;
@@ -126,30 +135,36 @@ export const binarySearchByKey = <T>(items: readonly T[], keyOf: (item: T) => un
   return lo;
 };
 
-export const isHomogeneousOrdered = <T>(entries: readonly T[], keyOf: (entry: T) => unknown): "number" | "string" | undefined => {
+export const isHomogeneousOrdered = <T>(
+  entries: readonly T[],
+  keyOf: (entry: T) => unknown
+): "number" | "string" | undefined => {
   if (entries.length === 0) {
     return "number";
   }
-  const first = keyOf((entries[0] as T));
+  const first = keyOf(entries[0] as T);
   const wantNumber = isNumber(first);
-  if (!(wantNumber) && ((typeof first) !== "string")) {
+  if (!wantNumber && typeof first !== "string") {
     return undefined;
   }
   for (const entry of entries) {
     const v = keyOf(entry);
-    if (wantNumber ? !(isNumber(v)) : ((typeof v) !== "string")) {
+    if (wantNumber ? !isNumber(v) : typeof v !== "string") {
       return undefined;
     }
   }
   return wantNumber ? "number" : "string";
 };
 
-export const partitionKeyOf = (tuple: readonly unknown[], cols: readonly number[]): string => {
+export const partitionKeyOf = (
+  tuple: readonly unknown[],
+  cols: readonly number[]
+): string => {
   if (cols.length === 0) {
     return "";
   }
   if (cols.length === 1) {
-    return valueKey(tuple[(cols[0] as number)]);
+    return valueKey(tuple[cols[0] as number]);
   }
   const parts = [] as unknown[];
   for (const col of cols) {
@@ -159,17 +174,28 @@ export const partitionKeyOf = (tuple: readonly unknown[], cols: readonly number[
 };
 
 const sortBucket = (bucket: IndexedTuple[], dir: number): void => {
-  bucket.sort(((a, b) => {
-  const c = dir * compareValues(a.orderValue, b.orderValue);
-  return c !== 0 ? c : (a.slot - b.slot);
-}));
+  bucket.sort((a, b) => {
+    const c = dir * compareValues(a.orderValue, b.orderValue);
+    return c === 0 ? a.slot - b.slot : c;
+  });
 };
 
-const mergeAsofPartition = (leftBucket: IndexedTuple[], rightBucket: IndexedTuple[], op: string, dir: number, matches: AsofJoinMatch[]): boolean => {
+const mergeAsofPartition = (
+  leftBucket: IndexedTuple[],
+  rightBucket: IndexedTuple[],
+  op: string,
+  dir: number,
+  matches: AsofJoinMatch[]
+): boolean => {
   const expectedKind = asofOpKind(op);
-  const leftKind = isHomogeneousOrdered(leftBucket, ((e) => e.orderValue));
-  const rightKind = isHomogeneousOrdered(rightBucket, ((e) => e.orderValue));
-  if ((leftKind === undefined) || (rightKind === undefined) || (leftKind !== rightKind) || (leftKind !== expectedKind)) {
+  const leftKind = isHomogeneousOrdered(leftBucket, (e) => e.orderValue);
+  const rightKind = isHomogeneousOrdered(rightBucket, (e) => e.orderValue);
+  if (
+    leftKind === undefined ||
+    rightKind === undefined ||
+    leftKind !== rightKind ||
+    leftKind !== expectedKind
+  ) {
     return false;
   }
   sortBucket(leftBucket, dir);
@@ -177,33 +203,65 @@ const mergeAsofPartition = (leftBucket: IndexedTuple[], rightBucket: IndexedTupl
   let rIdx = 0;
   const rLen = rightBucket.length;
   for (const leftEntry of leftBucket) {
-    while ((rIdx < rLen) && asofSatisfies(compareValues(((rightBucket[rIdx] as IndexedTuple)).orderValue, leftEntry.orderValue), op)) {
+    while (
+      rIdx < rLen &&
+      asofSatisfies(
+        compareValues(
+          (rightBucket[rIdx] as IndexedTuple).orderValue,
+          leftEntry.orderValue
+        ),
+        op
+      )
+    ) {
       rIdx += 1;
     }
     if (rIdx === 0) {
       continue;
     }
-    const bestVal = ((rightBucket[(rIdx - 1)] as IndexedTuple)).orderValue;
+    const bestVal = (rightBucket[rIdx - 1] as IndexedTuple).orderValue;
     let tieStart = rIdx - 1;
-    while ((tieStart > 0) && (compareValues(((rightBucket[(tieStart - 1)] as IndexedTuple)).orderValue, bestVal) === 0)) {
+    while (
+      tieStart > 0 &&
+      compareValues(
+        (rightBucket[tieStart - 1] as IndexedTuple).orderValue,
+        bestVal
+      ) === 0
+    ) {
       tieStart -= 1;
     }
     for (let t = tieStart; t < rIdx; t += 1) {
       const rightEntry = rightBucket[t] as IndexedTuple;
-      matches.push({ "leftSlot": leftEntry.slot, "leftTuple": leftEntry.tuple, "rightSlot": rightEntry.slot, "rightTuple": rightEntry.tuple });
+      matches.push({
+        leftSlot: leftEntry.slot,
+        leftTuple: leftEntry.tuple,
+        rightSlot: rightEntry.slot,
+        rightTuple: rightEntry.tuple,
+      });
     }
   }
   return true;
 };
 
 /** Executes a partitioned sort-merge ASOF join (`right[rightOrderCol] op left[leftOrderCol]`). Emits all right tuples tied at the exact nearest order key so downstream `argMax`/`argMin` tie-breaking matches naive evaluation, sorted in canonical `(leftSlot, rightSlot)` order. Returns `undefined` if order columns are not homogeneously ordered or do not match the operator's domain. */
-export const asofJoinPartitions = (leftRows: AsofRowsLike, rightRows: AsofRowsLike, leftPartitionCols: readonly number[], rightPartitionCols: readonly number[], leftOrderCol: number, rightOrderCol: number, op: string): readonly AsofJoinMatch[] | undefined => {
+export const asofJoinPartitions = (
+  leftRows: AsofRowsLike,
+  rightRows: AsofRowsLike,
+  leftPartitionCols: readonly number[],
+  rightPartitionCols: readonly number[],
+  leftOrderCol: number,
+  rightOrderCol: number,
+  op: string
+): readonly AsofJoinMatch[] | undefined => {
   const dir = asofOrderDirection(op);
   if (dir === 0) {
     return undefined;
   }
-  const leftParts = new Map(([] as readonly (readonly [string, IndexedTuple[]])[]));
-  const rightParts = new Map(([] as readonly (readonly [string, IndexedTuple[]])[]));
+  const leftParts = new Map(
+    [] as readonly (readonly [string, IndexedTuple[]])[]
+  );
+  const rightParts = new Map(
+    [] as readonly (readonly [string, IndexedTuple[]])[]
+  );
   for (const tuple of leftRows.values()) {
     const key = partitionKeyOf(tuple, leftPartitionCols);
     let bucket = leftParts.get(key);
@@ -211,11 +269,15 @@ export const asofJoinPartitions = (leftRows: AsofRowsLike, rightRows: AsofRowsLi
       bucket = [] as IndexedTuple[];
       leftParts.set(key, bucket);
     }
-    bucket.push({ "orderValue": tuple[leftOrderCol], "slot": leftRows.slotOf(tuple), tuple });
+    bucket.push({
+      orderValue: tuple[leftOrderCol],
+      slot: leftRows.slotOf(tuple),
+      tuple,
+    });
   }
   for (const tuple of rightRows.values()) {
     const key = partitionKeyOf(tuple, rightPartitionCols);
-    if (!(leftParts.has(key))) {
+    if (!leftParts.has(key)) {
       continue;
     }
     let bucket = rightParts.get(key);
@@ -223,27 +285,37 @@ export const asofJoinPartitions = (leftRows: AsofRowsLike, rightRows: AsofRowsLi
       bucket = [] as IndexedTuple[];
       rightParts.set(key, bucket);
     }
-    bucket.push({ "orderValue": tuple[rightOrderCol], "slot": rightRows.slotOf(tuple), tuple });
+    bucket.push({
+      orderValue: tuple[rightOrderCol],
+      slot: rightRows.slotOf(tuple),
+      tuple,
+    });
   }
   const matches = [] as AsofJoinMatch[];
   for (const [key, leftBucket] of leftParts) {
     const rightBucket = rightParts.get(key);
-    if ((rightBucket === undefined) || (rightBucket.length === 0)) {
+    if (rightBucket === undefined || rightBucket.length === 0) {
       continue;
     }
-    if (!(mergeAsofPartition(leftBucket, rightBucket, op, dir, matches))) {
+    if (!mergeAsofPartition(leftBucket, rightBucket, op, dir, matches)) {
       return undefined;
     }
   }
-  matches.sort(((a, b) => a.leftSlot !== b.leftSlot ? (a.leftSlot - b.leftSlot) : (a.rightSlot - b.rightSlot)));
+  matches.sort((a, b) =>
+    a.leftSlot === b.leftSlot
+      ? a.rightSlot - b.rightSlot
+      : a.leftSlot - b.leftSlot
+  );
   return matches;
 };
 
-export const collectPlainVars = (atom: Atom): Map<string, number> | undefined => {
-  const vars = new Map(([] as readonly (readonly [string, number])[]));
+export const collectPlainVars = (
+  atom: Atom
+): Map<string, number> | undefined => {
+  const vars = new Map([] as readonly (readonly [string, number])[]);
   for (let i = 0; i < atom.args.length; i += 1) {
     const arg = atom.args[i];
-    if (!((arg instanceof LogicVariable))) {
+    if (!(arg instanceof LogicVariable)) {
       return undefined;
     }
     if (vars.has(arg.name)) {
@@ -254,39 +326,50 @@ export const collectPlainVars = (atom: Atom): Map<string, number> | undefined =>
   return vars;
 };
 
-const headAggregateOrderVar = (rule: CompiledRule): { readonly kind: "max" | "min"; readonly orderVar: string } | undefined => {
+const headAggregateOrderVar = (
+  rule: CompiledRule
+): { readonly kind: "max" | "min"; readonly orderVar: string } | undefined => {
   if (rule.aggregates.length !== 1) {
     return undefined;
   }
   const pos = rule.aggregates[0] as number;
   const agg = rule.head.args[pos];
-  if (!((agg instanceof DeferredCall))) {
+  if (!(agg instanceof DeferredCall)) {
     return undefined;
   }
   const kind = agg.aggregate;
-  if ((typeof kind) !== "string") {
+  if (typeof kind !== "string") {
     return undefined;
   }
   const inner = agg.args[0];
-  if (((kind === "max") || (kind === "min")) && (inner instanceof LogicVariable)) {
-    return { kind, "orderVar": inner.name };
+  if ((kind === "max" || kind === "min") && inner instanceof LogicVariable) {
+    return { kind, orderVar: inner.name };
   }
-  if (((kind === "argMax") || (kind === "argMin")) && (inner instanceof DeferredCall) && (nameOf(inner.fn) === "array/make") && (inner.args.length === 2)) {
+  if (
+    (kind === "argMax" || kind === "argMin") &&
+    inner instanceof DeferredCall &&
+    nameOf(inner.fn) === "array/make" &&
+    inner.args.length === 2
+  ) {
     const keyArg = inner.args[0];
     if (keyArg instanceof LogicVariable) {
-      return { "kind": (kind === "argMax" ? "max" : "min"), "orderVar": keyArg.name };
+      return { kind: kind === "argMax" ? "max" : "min", orderVar: keyArg.name };
     }
   }
   return undefined;
 };
 
-export const headBoundByLeft = (rule: CompiledRule, aggPos: number, v0: ReadonlyMap<string, number>): boolean => {
+export const headBoundByLeft = (
+  rule: CompiledRule,
+  aggPos: number,
+  v0: ReadonlyMap<string, number>
+): boolean => {
   for (let i = 0; i < rule.head.args.length; i += 1) {
     if (i === aggPos) {
       continue;
     }
     const hArg = rule.head.args[i];
-    if ((hArg instanceof LogicVariable) && !(v0.has(hArg.name))) {
+    if (hArg instanceof LogicVariable && !v0.has(hArg.name)) {
       return false;
     }
     if (hArg instanceof DeferredCall) {
@@ -296,30 +379,38 @@ export const headBoundByLeft = (rule: CompiledRule, aggPos: number, v0: Readonly
   return true;
 };
 
-const resolveAsofComparison = (cmp: DeferredCall, orderVar: string, v0: ReadonlyMap<string, number>, v1: ReadonlyMap<string, number>): { readonly leftOrderVar: string; readonly op: string } | undefined => {
+const resolveAsofComparison = (
+  cmp: DeferredCall,
+  orderVar: string,
+  v0: ReadonlyMap<string, number>,
+  v1: ReadonlyMap<string, number>
+): { readonly leftOrderVar: string; readonly op: string } | undefined => {
   const opName = nameOf(cmp.fn) ?? "";
-  if ((cmp.args.length !== 2) || (asofOrderDirection(opName) === 0)) {
+  if (cmp.args.length !== 2 || asofOrderDirection(opName) === 0) {
     return undefined;
   }
   const lhs = cmp.args[0];
   const rhs = cmp.args[1];
-  if (!((lhs instanceof LogicVariable)) || !((rhs instanceof LogicVariable))) {
+  if (!(lhs instanceof LogicVariable && rhs instanceof LogicVariable)) {
     return undefined;
   }
-  if ((lhs.name === orderVar) && v0.has(rhs.name) && !(v1.has(rhs.name))) {
-    return { "leftOrderVar": rhs.name, "op": opName };
+  if (lhs.name === orderVar && v0.has(rhs.name) && !v1.has(rhs.name)) {
+    return { leftOrderVar: rhs.name, op: opName };
   }
-  if ((rhs.name === orderVar) && v0.has(lhs.name) && !(v1.has(lhs.name))) {
+  if (rhs.name === orderVar && v0.has(lhs.name) && !v1.has(lhs.name)) {
     const flipped = flipComparisonOp(opName);
     if (flipped === undefined) {
       return undefined;
     }
-    return { "leftOrderVar": lhs.name, "op": flipped };
+    return { leftOrderVar: lhs.name, op: flipped };
   }
   return undefined;
 };
 
-export const sharedAsofPartitions = (v0: ReadonlyMap<string, number>, v1: ReadonlyMap<string, number>): { readonly left: readonly number[]; readonly right: readonly number[] } => {
+export const sharedAsofPartitions = (
+  v0: ReadonlyMap<string, number>,
+  v1: ReadonlyMap<string, number>
+): { readonly left: readonly number[]; readonly right: readonly number[] } => {
   const left = [] as number[];
   const right = [] as number[];
   for (const [name, lCol] of v0) {
@@ -343,17 +434,23 @@ const detectAsofPlan = (rule: CompiledRule): AsofPlan | undefined => {
   const a0 = rule.body[0];
   const a1 = rule.body[1];
   const cmp = rule.body[2];
-  if (!((a0 instanceof Atom)) || !((a1 instanceof Atom)) || !((cmp instanceof DeferredCall))) {
+  if (
+    !(a0 instanceof Atom && a1 instanceof Atom && cmp instanceof DeferredCall)
+  ) {
     return undefined;
   }
   const v0 = collectPlainVars(a0);
   const v1 = collectPlainVars(a1);
-  if ((v0 === undefined) || (v1 === undefined)) {
+  if (v0 === undefined || v1 === undefined) {
     return undefined;
   }
   const orderVar = aggInfo.orderVar;
   const aggPos = rule.aggregates[0] as number;
-  if (!(v1.has(orderVar)) || v0.has(orderVar) || !(headBoundByLeft(rule, aggPos, v0))) {
+  if (
+    !v1.has(orderVar) ||
+    v0.has(orderVar) ||
+    !headBoundByLeft(rule, aggPos, v0)
+  ) {
     return undefined;
   }
   const resolved = resolveAsofComparison(cmp, orderVar, v0, v1);
@@ -364,30 +461,51 @@ const detectAsofPlan = (rule: CompiledRule): AsofPlan | undefined => {
     return undefined;
   }
   const parts = sharedAsofPartitions(v0, v1);
-  return { "leftAtom": a0, "leftOrderCol": (v0.get(resolved.leftOrderVar) as number), "leftPartitionCols": parts.left, "leftVars": v0, "op": resolved.op, "rightAtom": a1, "rightOrderCol": (v1.get(orderVar) as number), "rightPartitionCols": parts.right, "rightVars": v1 };
+  return {
+    leftAtom: a0,
+    leftOrderCol: v0.get(resolved.leftOrderVar) as number,
+    leftPartitionCols: parts.left,
+    leftVars: v0,
+    op: resolved.op,
+    rightAtom: a1,
+    rightOrderCol: v1.get(orderVar) as number,
+    rightPartitionCols: parts.right,
+    rightVars: v1,
+  };
 };
 
 /** Attempts to execute a flat ASOF aggregate rule (`argMax`/`argMin`/`max`/`min` over two atoms and one temporal inequality) via partitioned sort-merge ASOF join when both relations meet `ASOF_THRESHOLD`. Returns variable assignments for all winning (including tied) pairs in canonical slot order, or `undefined` to fall back. */
-export const tryAsofRule = (rule: CompiledRule, getRows: (name: string) => AsofRowsLike | undefined): readonly ReadonlyMap<string, unknown>[] | undefined => {
+export const tryAsofRule = (
+  rule: CompiledRule,
+  getRows: (name: string) => AsofRowsLike | undefined
+): readonly ReadonlyMap<string, unknown>[] | undefined => {
   const plan = detectAsofPlan(rule);
   if (plan === undefined) {
     return undefined;
   }
   const leftRows = getRows(plan.leftAtom.relation.name);
   const rightRows = getRows(plan.rightAtom.relation.name);
-  if ((leftRows === undefined) || (rightRows === undefined)) {
+  if (leftRows === undefined || rightRows === undefined) {
     return undefined;
   }
-  if (!(asofMeetsThreshold(leftRows.size, rightRows.size, ASOF_THRESHOLD))) {
+  if (!asofMeetsThreshold(leftRows.size, rightRows.size, ASOF_THRESHOLD)) {
     return undefined;
   }
-  const matches = asofJoinPartitions(leftRows, rightRows, plan.leftPartitionCols, plan.rightPartitionCols, plan.leftOrderCol, plan.rightOrderCol, plan.op);
+  const matches = asofJoinPartitions(
+    leftRows,
+    rightRows,
+    plan.leftPartitionCols,
+    plan.rightPartitionCols,
+    plan.leftOrderCol,
+    plan.rightOrderCol,
+    plan.op
+  );
   if (matches === undefined) {
     return undefined;
   }
   const answers = [] as ReadonlyMap<string, unknown>[];
   for (const m of matches) {
-    const vars = new Map(([] as readonly (readonly [string, unknown])[]));
+    const vars = new Map([] as readonly (readonly [string, unknown])[]);
     for (const [name, col] of plan.leftVars) {
       vars.set(name, m.leftTuple[col]);
     }

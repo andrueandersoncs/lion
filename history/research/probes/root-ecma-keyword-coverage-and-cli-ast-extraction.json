@@ -4,23 +4,88 @@
     "case": "spec-grammar-rules-covers-all-unsupported-ecma-reserved-keywords",
     "program": [
       "begin",
-      ["define", "spec", ["repo/read", "specs/metrics/spec-grammar-rules.lion.json"]],
-      ["define", "test", ["repo/read", "packages/metrics/src/tests/spec-dsl-hints.test.ts"]],
+      [
+        "define",
+        "spec",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-grammar-rules.ts"
+        ]
+      ],
+      [
+        "define",
+        "test",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/spec-dsl-hints.test.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "spec", ["quote", "\"await\""]],
-            ["string/includes", "spec", ["quote", "\"in\""]],
-            ["string/includes", "spec", ["quote", "\"this\""]],
-            ["string/includes", "spec", ["quote", "\"true\""]],
-            ["string/includes", "test", ["quote", "ECMA_RESERVED_KEYWORDS"]],
-            ["string/includes", "test", ["quote", "JS_RESERVED_KEYWORD_HINTS"]]
+            [
+              "string/includes",
+              "spec",
+              [
+                "quote",
+                "\"await\""
+              ]
+            ],
+            [
+              "string/includes",
+              "spec",
+              [
+                "quote",
+                "\"in\""
+              ]
+            ],
+            [
+              "string/includes",
+              "spec",
+              [
+                "quote",
+                "\"this\""
+              ]
+            ],
+            [
+              "string/includes",
+              "spec",
+              [
+                "quote",
+                "\"true\""
+              ]
+            ],
+            [
+              "string/includes",
+              "test",
+              [
+                "quote",
+                "ECMA_RESERVED_KEYWORDS"
+              ]
+            ],
+            [
+              "string/includes",
+              "test",
+              [
+                "quote",
+                "JS_RESERVED_KEYWORD_HINTS"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -29,23 +94,92 @@
     "case": "cli-ast-tools-transforms-extracted-and-ceiling-retired",
     "program": [
       "begin",
-      ["define", "specs", ["repo/files", "specs/cli"]],
-      ["define", "astTools", ["repo/read", "packages/cli/src/ast-tools.ts"]],
-      ["define", "ceiling", ["repo/read", "packages/metrics/src/policy/tooling-file-size-ceiling.ts"]],
-      ["define", "astLines", ["array/length", ["string/split", "astTools", "\n"]]],
+      [
+        "define",
+        "specs",
+        [
+          "repo/files",
+          "specs/cli"
+        ]
+      ],
+      [
+        "define",
+        "astTools",
+        [
+          "repo/read",
+          "packages/cli/src/ast-tools.ts"
+        ]
+      ],
+      [
+        "define",
+        "ceiling",
+        [
+          "repo/read",
+          "packages/metrics/src/policy/tooling-file-size-ceiling.ts"
+        ]
+      ],
+      [
+        "define",
+        "astLines",
+        [
+          "array/length",
+          [
+            "string/split",
+            "astTools",
+            "\n"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "specs", ["quote", "specs/cli/ast-transform-ops.lion.json"]],
-            ["string/includes", "astTools", ["quote", "./ast-transform-ops.ts"]],
-            ["number/lessThan", "astLines", 1000],
-            ["not", ["string/includes", "ceiling", ["quote", "\"packages/cli/src/ast-tools.ts\""]]]
+            [
+              "array/includes?",
+              "specs",
+              [
+                "quote",
+                "packages/cli/src/ast-transform-ops.ts"
+              ]
+            ],
+            [
+              "string/includes",
+              "astTools",
+              [
+                "quote",
+                "./ast-transform-ops.ts"
+              ]
+            ],
+            [
+              "number/lessThan",
+              "astLines",
+              1000
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "ceiling",
+                [
+                  "quote",
+                  "\"packages/cli/src/ast-tools.ts\""
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

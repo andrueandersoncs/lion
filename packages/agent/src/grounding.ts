@@ -1,8 +1,5 @@
-// Generated from specs/agent/grounding.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Pure post-write sentence-level entailment grounding parser, zero-cost-first tag classifier, and inline markdown annotator for @lionlang/agent.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -47,7 +44,12 @@ export interface GroundingAuditResult {
   readonly unsupportedCount: number;
 }
 
-export type GroundingTag = "grounded" | "unsupported" | "unscored-cap" | "unscored-no-model" | "unscored-uncited";
+export type GroundingTag =
+  | "grounded"
+  | "unsupported"
+  | "unscored-cap"
+  | "unscored-no-model"
+  | "unscored-uncited";
 
 export const DEFAULT_MIN_GROUNDING: number = 0.7;
 
@@ -59,10 +61,11 @@ const HEADING_RE: RegExp = /^#{1,6}\s+/;
 
 const CITATION_REF_RE: RegExp = /\[\^([A-Za-z0-9_.:-]+)\]/g;
 
-const SENTENCE_END_RE: RegExp = /([.!?](?:\s*\[\^[A-Za-z0-9_.:-]+\])*)\s+(?=[A-Z0-9"'(])/g;
+const SENTENCE_END_RE: RegExp =
+  /([.!?](?:\s*\[\^[A-Za-z0-9_.:-]+\])*)\s+(?=[A-Z0-9"'(])/g;
 
 const isDiagnosticTagId = (id: string): boolean => {
-  return (id === "unsupported") || id.startsWith("unscored-");
+  return id === "unsupported" || id.startsWith("unscored-");
 };
 
 /** Extracts all non-diagnostic inline footnote citation IDs (`[^fact_...]`) from a sentence in order without duplicates. */
@@ -73,7 +76,7 @@ export const extractCitationIds = (sentence: string): readonly string[] => {
   let m = re.exec(sentence);
   while (m !== null) {
     const id = m[1];
-    if ((id !== undefined) && !(isDiagnosticTagId(id)) && !(seen.has(id))) {
+    if (id !== undefined && !isDiagnosticTagId(id) && !seen.has(id)) {
       seen.add(id);
       ids.push(id);
     }
@@ -83,7 +86,9 @@ export const extractCitationIds = (sentence: string): readonly string[] => {
 };
 
 /** Extracts prose sentences and their inline `[^id]` citations from Markdown, skipping headings, fenced code blocks, and footnote definitions. */
-export const splitCitedSentences = (markdown: string): readonly ParsedCitedSentence[] => {
+export const splitCitedSentences = (
+  markdown: string
+): readonly ParsedCitedSentence[] => {
   const out = [] as ParsedCitedSentence[];
   const lines = markdown.split(LINE_BREAK_RE);
   let inFence = false;
@@ -94,7 +99,7 @@ export const splitCitedSentences = (markdown: string): readonly ParsedCitedSente
     i += 1;
     const rawLine = lines[idx] ?? "";
     const trimmed = rawLine.trim();
-    if ((idx === 0) && (trimmed === "---")) {
+    if (idx === 0 && trimmed === "---") {
       inFrontmatter = true;
       continue;
     }
@@ -105,36 +110,50 @@ export const splitCitedSentences = (markdown: string): readonly ParsedCitedSente
       continue;
     }
     if (trimmed.startsWith("```")) {
-      inFence = !(inFence);
+      inFence = !inFence;
       continue;
     }
-    if (inFence || (trimmed.length === 0) || HEADING_RE.test(trimmed) || FOOTNOTE_DEF_RE.test(trimmed)) {
+    if (
+      inFence ||
+      trimmed.length === 0 ||
+      HEADING_RE.test(trimmed) ||
+      FOOTNOTE_DEF_RE.test(trimmed)
+    ) {
       continue;
     }
     const re = new RegExp(SENTENCE_END_RE.source, "g");
     let cursor = 0;
     let sm = re.exec(trimmed);
     while (sm !== null) {
-      const tailLen = ((sm[1] ?? "")).length;
+      const tailLen = (sm[1] ?? "").length;
       const cut = sm.index + tailLen;
-      const s = (trimmed.slice(cursor, cut)).trim();
+      const s = trimmed.slice(cursor, cut).trim();
       if (s.length > 0) {
-        out.push({ "citationIds": extractCitationIds(s), "sentence": s });
+        out.push({ citationIds: extractCitationIds(s), sentence: s });
       }
       cursor = sm.index + sm[0].length;
       sm = re.exec(trimmed);
     }
-    const rest = (trimmed.slice(cursor)).trim();
+    const rest = trimmed.slice(cursor).trim();
     if (rest.length > 0) {
-      out.push({ "citationIds": extractCitationIds(rest), "sentence": rest });
+      out.push({ citationIds: extractCitationIds(rest), sentence: rest });
     }
   }
   return out;
 };
 
 /** Zero-cost-first grounding tag classifier: checks missing citations and formal proof/verbatim verification before falling back to explicit unscored-* tags or verified groundingMeetsFloor. */
-export const classifySentenceTag = (hasCitations: boolean, hasMissingCitation: boolean, formallyVerified: boolean, budgetExceeded: boolean, hasScorer: boolean, score: number | undefined, minGrounding: number, requireCitations = false): GroundingTag => {
-  if (!(hasCitations)) {
+export const classifySentenceTag = (
+  hasCitations: boolean,
+  hasMissingCitation: boolean,
+  formallyVerified: boolean,
+  budgetExceeded: boolean,
+  hasScorer: boolean,
+  score: number | undefined,
+  minGrounding: number,
+  requireCitations = false
+): GroundingTag => {
+  if (!hasCitations) {
     return requireCitations ? "unsupported" : "unscored-uncited";
   }
   if (hasMissingCitation) {
@@ -146,14 +165,17 @@ export const classifySentenceTag = (hasCitations: boolean, hasMissingCitation: b
   if (budgetExceeded) {
     return "unscored-cap";
   }
-  if (!(hasScorer) || (score === undefined)) {
+  if (!hasScorer || score === undefined) {
     return "unscored-no-model";
   }
   return groundingMeetsFloor(score, minGrounding) ? "grounded" : "unsupported";
 };
 
 /** Appends explicit inline `[^unsupported]` / `[^unscored-*]` tags to flagged sentences in `markdown` without double-tagging. */
-export const annotateGroundedMarkdown = (markdown: string, records: readonly SentenceGroundingRecord[]): string => {
+export const annotateGroundedMarkdown = (
+  markdown: string,
+  records: readonly SentenceGroundingRecord[]
+): string => {
   let output = markdown;
   for (const rec of records) {
     if (rec.tag === "grounded") {
@@ -180,7 +202,11 @@ export const stripCitationMarkers = (text: string): string => {
 };
 
 /** Aggregates sentence grounding records and produces the annotated markdown summary. */
-export const summarizeGroundingAudit = (markdown: string, records: readonly SentenceGroundingRecord[], minGrounding: number): GroundingAuditResult => {
+export const summarizeGroundingAudit = (
+  markdown: string,
+  records: readonly SentenceGroundingRecord[],
+  minGrounding: number
+): GroundingAuditResult => {
   let groundedCount = 0;
   let unsupportedCount = 0;
   for (const r of records) {
@@ -191,23 +217,66 @@ export const summarizeGroundingAudit = (markdown: string, records: readonly Sent
       unsupportedCount += 1;
     }
   }
-  const unscoredCount = (records.length - groundedCount) - unsupportedCount;
-  return { "allGrounded": ((unsupportedCount === 0) && (unscoredCount === 0)), "annotatedMarkdown": annotateGroundedMarkdown(markdown, records), groundedCount, minGrounding, records, unscoredCount, unsupportedCount };
+  const unscoredCount = records.length - groundedCount - unsupportedCount;
+  return {
+    allGrounded: unsupportedCount === 0 && unscoredCount === 0,
+    annotatedMarkdown: annotateGroundedMarkdown(markdown, records),
+    groundedCount,
+    minGrounding,
+    records,
+    unscoredCount,
+    unsupportedCount,
+  };
 };
 
 /** Collects standing facts (verifying why proofs via proof/valid?) and verbatim fact_quote text from journal. */
-const collectStandingEvidenceFromJournal = (journal: JournaledDatabase): { readonly evidence: Map<string, string[]>; readonly formallyVerifiedIds: Set<string> } => {
+const collectStandingEvidenceFromJournal = (
+  journal: JournaledDatabase
+): {
+  readonly evidence: Map<string, string[]>;
+  readonly formallyVerifiedIds: Set<string>;
+} => {
   const db = journal.database;
   const evidence = new Map<string, string[]>();
   const formallyVerifiedIds = new Set<string>();
-  const standingRows = Effect.runSync(Effect.orElseSucceed(run((["find",["array/make","?f","?c","?e","?s","?v"],["standing_fact","?f","?c","?e","?s","?v"]] as never), (safeStdlib as never), { "database": db, "permissions": { "readOnly": true } }), (() => [] as unknown[]))) as readonly (readonly unknown[])[];
+  const standingRows = Effect.runSync(
+    Effect.orElseSucceed(
+      run(
+        [
+          "find",
+          ["array/make", "?f", "?c", "?e", "?s", "?v"],
+          ["standing_fact", "?f", "?c", "?e", "?s", "?v"],
+        ] as never,
+        safeStdlib as never,
+        { database: db, permissions: { readOnly: true } }
+      ),
+      () => [] as unknown[]
+    )
+  ) as readonly (readonly unknown[])[];
   for (const row of standingRows) {
     const fid = row[0];
     const claim = row[1];
-    if (!((typeof (fid) === "string")) || !((typeof (claim) === "string"))) {
+    if (!(typeof fid === "string" && typeof claim === "string")) {
       continue;
     }
-    const proofValid = Effect.runSync(Effect.orElseSucceed(run((["begin", ["define", "w", ["why", ["standing_fact", fid, claim, row[2], row[3], row[4]]]], ["proof/valid?", "w"]] as never), (safeStdlib as never), { "database": db, "permissions": { "readOnly": true } }), (() => false)));
+    const proofValid = Effect.runSync(
+      Effect.orElseSucceed(
+        run(
+          [
+            "begin",
+            [
+              "define",
+              "w",
+              ["why", ["standing_fact", fid, claim, row[2], row[3], row[4]]],
+            ],
+            ["proof/valid?", "w"],
+          ] as never,
+          safeStdlib as never,
+          { database: db, permissions: { readOnly: true } }
+        ),
+        () => false
+      )
+    );
     if (proofValid === true) {
       formallyVerifiedIds.add(fid);
     }
@@ -218,7 +287,11 @@ const collectStandingEvidenceFromJournal = (journal: JournaledDatabase): { reado
     for (const q of quoteRel.values()) {
       const fid = q[0];
       const txt = q[8];
-      if ((typeof (fid) === "string") && (typeof (txt) === "string") && (txt.length > 0)) {
+      if (
+        typeof fid === "string" &&
+        typeof txt === "string" &&
+        txt.length > 0
+      ) {
         const list = evidence.get(fid);
         if (list !== undefined) {
           list.push(txt);
@@ -230,41 +303,93 @@ const collectStandingEvidenceFromJournal = (journal: JournaledDatabase): { reado
 };
 
 /** Normalizes sync, Promise, or Effect sentence entailment scorer outputs into Effect<number, Error>. */
-const evaluateSentenceScore = (scorer: NonNullable<GroundingAuditOptions["scorer"]>, sentence: string, quotes: readonly string[]): Effect.Effect<number, Error> => {
+const evaluateSentenceScore = (
+  scorer: NonNullable<GroundingAuditOptions["scorer"]>,
+  sentence: string,
+  quotes: readonly string[]
+): Effect.Effect<number, Error> => {
   const out = scorer(sentence, quotes);
   if (Effect.isEffect(out)) {
     return out;
   }
   if (out instanceof Promise) {
-    return Effect.tryPromise({ "catch": ((e) => e instanceof Error ? e : new Error(String(e))), "try": (() => out) });
+    return Effect.tryPromise({
+      catch: (e) => (e instanceof Error ? e : new Error(String(e))),
+      try: () => out,
+    });
   }
   return Effect.succeed(out);
 };
 
 /** Post-write sentence-level entailment grounding audit: runs zero-cost Lion why + proof/valid? + verbatim quote verification first, then optional scorer against minGrounding, tagging failures with [^unsupported] or [^unscored-*]. */
-export const auditSentenceGrounding = (journal: JournaledDatabase, markdown: string, options: GroundingAuditOptions = {  }): Effect.Effect<GroundingAuditResult, Error> =>
+export const auditSentenceGrounding = (
+  journal: JournaledDatabase,
+  markdown: string,
+  options: GroundingAuditOptions = {}
+): Effect.Effect<GroundingAuditResult, Error> =>
   Effect.gen(function* () {
-  const minGrounding = options.minGrounding ?? DEFAULT_MIN_GROUNDING;
-  const collected = collectStandingEvidenceFromJournal(journal);
-  const evidence = collected.evidence;
-  const formallyVerifiedIds = collected.formallyVerifiedIds;
-  if (options.evidenceByFactId !== undefined) {
-    for (const [fid, quotes] of options.evidenceByFactId as ReadonlyMap<string, readonly string[]>) {
-      evidence.set(fid, [...((evidence.get(fid) ?? [])), ...(quotes)]);
+    const minGrounding = options.minGrounding ?? DEFAULT_MIN_GROUNDING;
+    const collected = collectStandingEvidenceFromJournal(journal);
+    const evidence = collected.evidence;
+    const formallyVerifiedIds = collected.formallyVerifiedIds;
+    if (options.evidenceByFactId !== undefined) {
+      for (const [fid, quotes] of options.evidenceByFactId as ReadonlyMap<
+        string,
+        readonly string[]
+      >) {
+        evidence.set(fid, [...(evidence.get(fid) ?? []), ...quotes]);
+      }
     }
-  }
-  const records = [] as SentenceGroundingRecord[];
-  for (const item of splitCitedSentences(markdown)) {
-    const missingCitationIds = item.citationIds.filter(((id: string) => !(evidence.has(id))));
-    const quotes = item.citationIds.flatMap(((id: string) => evidence.get(id) ?? []));
-    const plain = stripCitationMarkers(item.sentence);
-    const formallyVerified = (item.citationIds.length > 0) && (missingCitationIds.length === 0) && quotes.some(((q: string) => stripCitationMarkers(q) === plain)) && item.citationIds.every(((id: string) => formallyVerifiedIds.has(id) || (options.evidenceByFactId?.has(id) ?? false)));
-    let score = undefined as number | undefined;
-    if ((item.citationIds.length > 0) && (missingCitationIds.length === 0) && !(formallyVerified) && (options.budgetExceeded !== true) && (options.scorer !== undefined)) {
-      score = yield* evaluateSentenceScore((options.scorer as NonNullable<GroundingAuditOptions["scorer"]>), plain, quotes);
+    const records = [] as SentenceGroundingRecord[];
+    for (const item of splitCitedSentences(markdown)) {
+      const missingCitationIds = item.citationIds.filter(
+        (id: string) => !evidence.has(id)
+      );
+      const quotes = item.citationIds.flatMap(
+        (id: string) => evidence.get(id) ?? []
+      );
+      const plain = stripCitationMarkers(item.sentence);
+      const formallyVerified =
+        item.citationIds.length > 0 &&
+        missingCitationIds.length === 0 &&
+        quotes.some((q: string) => stripCitationMarkers(q) === plain) &&
+        item.citationIds.every(
+          (id: string) =>
+            formallyVerifiedIds.has(id) ||
+            (options.evidenceByFactId?.has(id) ?? false)
+        );
+      let score = undefined as number | undefined;
+      if (
+        item.citationIds.length > 0 &&
+        missingCitationIds.length === 0 &&
+        !formallyVerified &&
+        options.budgetExceeded !== true &&
+        options.scorer !== undefined
+      ) {
+        score = yield* evaluateSentenceScore(
+          options.scorer as NonNullable<GroundingAuditOptions["scorer"]>,
+          plain,
+          quotes
+        );
+      }
+      const tag = classifySentenceTag(
+        item.citationIds.length > 0,
+        missingCitationIds.length > 0,
+        formallyVerified,
+        options.budgetExceeded === true,
+        options.scorer !== undefined,
+        score,
+        minGrounding,
+        options.requireCitations === true
+      );
+      records.push({
+        citationIds: item.citationIds,
+        missingCitationIds,
+        ...(score === undefined ? {} : { score }),
+        sentence: item.sentence,
+        tag,
+        verifiedByFormalProof: formallyVerified,
+      } as SentenceGroundingRecord);
     }
-    const tag = classifySentenceTag((item.citationIds.length > 0), (missingCitationIds.length > 0), formallyVerified, (options.budgetExceeded === true), (options.scorer !== undefined), score, minGrounding, (options.requireCitations === true));
-    records.push(({ "citationIds": item.citationIds, missingCitationIds, ...((score === undefined ? {  } : { score })), "sentence": item.sentence, tag, "verifiedByFormalProof": formallyVerified } as SentenceGroundingRecord));
-  }
-  return summarizeGroundingAudit(markdown, records, minGrounding);
-});
+    return summarizeGroundingAudit(markdown, records, minGrounding);
+  });

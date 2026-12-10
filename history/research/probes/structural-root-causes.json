@@ -4,17 +4,91 @@
     "case": "single-source-compiled-static-viewer",
     "program": [
       "begin",
-      ["define", "uiSpecs", ["repo/files", "specs/ui"]],
-      ["define", "invs", ["repo/files", "policy/invariants"]],
-      ["define", "hasContract", ["array/includes?", "uiSpecs", "specs/ui/share-contract-kernel.lion.json"]],
-      ["define", "hasViewerSpec", ["array/includes?", "uiSpecs", "specs/ui/static-viewer.lion.json"]],
-      ["define", "hasPolicy", ["array/includes?", "invs", "policy/invariants/no-inline-js-strings.json"]],
-      ["define", "art", ["repo/read", "specs/ui/artifact.lion.json"]],
-      ["define", "noInlineBlob", ["boolean/not", ["string/includes", "art", "FRAGMENT_VIEWER_SCRIPT"]]],
+      [
+        "define",
+        "uiSpecs",
+        [
+          "repo/files",
+          "specs/ui"
+        ]
+      ],
+      [
+        "define",
+        "invs",
+        [
+          "repo/files",
+          "policy/invariants"
+        ]
+      ],
+      [
+        "define",
+        "hasContract",
+        [
+          "array/includes?",
+          "uiSpecs",
+          "specs/ui/share-contract-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "hasViewerSpec",
+        [
+          "array/includes?",
+          "uiSpecs",
+          "packages/ui/src/static-viewer.ts"
+        ]
+      ],
+      [
+        "define",
+        "hasPolicy",
+        [
+          "array/includes?",
+          "invs",
+          "policy/invariants/no-inline-js-strings.json"
+        ]
+      ],
+      [
+        "define",
+        "art",
+        [
+          "repo/read",
+          "packages/ui/src/artifact.ts"
+        ]
+      ],
+      [
+        "define",
+        "noInlineBlob",
+        [
+          "boolean/not",
+          [
+            "string/includes",
+            "art",
+            "FRAGMENT_VIEWER_SCRIPT"
+          ]
+        ]
+      ],
       [
         "cond",
-        [["and", "hasContract", "hasViewerSpec", "hasPolicy", "noInlineBlob"], ["quote", "enforced"]],
-        ["else", ["quote", "missing"]]
+        [
+          [
+            "and",
+            "hasContract",
+            "hasViewerSpec",
+            "hasPolicy",
+            "noInlineBlob"
+          ],
+          [
+            "quote",
+            "enforced"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -23,15 +97,70 @@
     "case": "universal-geometry-scene-verifier",
     "program": [
       "begin",
-      ["define", "uiSpecs", ["repo/files", "specs/ui"]],
-      ["define", "hasScene", ["array/includes?", "uiSpecs", "specs/ui/geometry-scene.lion.json"]],
-      ["define", "kernel", ["repo/read", "specs/ui/graph-layout-kernel.lion.json"]],
-      ["define", "hasHeaderPad", ["string/includes", "kernel", "computeNestedGroupHeaderPad"]],
-      ["define", "hasDisjoint", ["string/includes", "kernel", "boxesDisjoint"]],
+      [
+        "define",
+        "uiSpecs",
+        [
+          "repo/files",
+          "specs/ui"
+        ]
+      ],
+      [
+        "define",
+        "hasScene",
+        [
+          "array/includes?",
+          "uiSpecs",
+          "packages/ui/src/geometry-scene.ts"
+        ]
+      ],
+      [
+        "define",
+        "kernel",
+        [
+          "repo/read",
+          "specs/ui/graph-layout-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "hasHeaderPad",
+        [
+          "string/includes",
+          "kernel",
+          "computeNestedGroupHeaderPad"
+        ]
+      ],
+      [
+        "define",
+        "hasDisjoint",
+        [
+          "string/includes",
+          "kernel",
+          "boxesDisjoint"
+        ]
+      ],
       [
         "cond",
-        [["and", "hasScene", "hasHeaderPad", "hasDisjoint"], ["quote", "enforced"]],
-        ["else", ["quote", "missing"]]
+        [
+          [
+            "and",
+            "hasScene",
+            "hasHeaderPad",
+            "hasDisjoint"
+          ],
+          [
+            "quote",
+            "enforced"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -40,17 +169,88 @@
     "case": "spec-ir-static-checker-and-ts-lifter",
     "program": [
       "begin",
-      ["define", "mFiles", ["repo/files", "packages/metrics/src"]],
-      ["define", "hasLift", ["array/includes?", "mFiles", "packages/metrics/src/spec-lift.ts"]],
-      ["define", "ext", ["repo/read", "packages/metrics/extract.ts"]],
-      ["define", "hasSchemaFlag", ["string/includes", "ext", "--schema"]],
-      ["define", "hasLiftFlag", ["string/includes", "ext", "--lift"]],
-      ["define", "rules", ["repo/read", "specs/metrics/spec-grammar-rules.lion.json"]],
-      ["define", "hasMutCheck", ["string/includes", "rules", "findConstReassignments"]],
+      [
+        "define",
+        "mFiles",
+        [
+          "repo/files",
+          "packages/metrics/src"
+        ]
+      ],
+      [
+        "define",
+        "hasLift",
+        [
+          "array/includes?",
+          "mFiles",
+          "packages/metrics/src/spec-lift.ts"
+        ]
+      ],
+      [
+        "define",
+        "ext",
+        [
+          "repo/read",
+          "packages/metrics/extract.ts"
+        ]
+      ],
+      [
+        "define",
+        "hasSchemaFlag",
+        [
+          "string/includes",
+          "ext",
+          "--schema"
+        ]
+      ],
+      [
+        "define",
+        "hasLiftFlag",
+        [
+          "string/includes",
+          "ext",
+          "--lift"
+        ]
+      ],
+      [
+        "define",
+        "rules",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-grammar-rules.ts"
+        ]
+      ],
+      [
+        "define",
+        "hasMutCheck",
+        [
+          "string/includes",
+          "rules",
+          "findConstReassignments"
+        ]
+      ],
       [
         "cond",
-        [["and", "hasLift", "hasSchemaFlag", "hasLiftFlag", "hasMutCheck"], ["quote", "supported"]],
-        ["else", ["quote", "missing"]]
+        [
+          [
+            "and",
+            "hasLift",
+            "hasSchemaFlag",
+            "hasLiftFlag",
+            "hasMutCheck"
+          ],
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -59,16 +259,88 @@
     "case": "cli-registry-and-docs-parity",
     "program": [
       "begin",
-      ["define", "idx", ["repo/read", "packages/cli/src/index.ts"]],
-      ["define", "lines", ["array/length", ["string/split", "idx", "\n"]]],
-      ["define", "ceil", ["repo/read", "packages/metrics/src/policy/tooling-file-size-ceiling.ts"]],
-      ["define", "retired", ["boolean/not", ["string/includes", "ceil", "packages/cli/src/index.ts"]]],
-      ["define", "invs", ["repo/files", "policy/invariants"]],
-      ["define", "hasParity", ["array/includes?", "invs", "policy/invariants/cli-docs-parity.json"]],
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "packages/cli/src/index.ts"
+        ]
+      ],
+      [
+        "define",
+        "lines",
+        [
+          "array/length",
+          [
+            "string/split",
+            "idx",
+            "\n"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "ceil",
+        [
+          "repo/read",
+          "packages/metrics/src/policy/tooling-file-size-ceiling.ts"
+        ]
+      ],
+      [
+        "define",
+        "retired",
+        [
+          "boolean/not",
+          [
+            "string/includes",
+            "ceil",
+            "packages/cli/src/index.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "invs",
+        [
+          "repo/files",
+          "policy/invariants"
+        ]
+      ],
+      [
+        "define",
+        "hasParity",
+        [
+          "array/includes?",
+          "invs",
+          "policy/invariants/cli-docs-parity.json"
+        ]
+      ],
       [
         "cond",
-        [["and", ["number/lessThanOrEqualTo", "lines", 1000], "retired", "hasParity"], ["quote", "enforced"]],
-        ["else", ["quote", "missing"]]
+        [
+          [
+            "and",
+            [
+              "number/lessThanOrEqualTo",
+              "lines",
+              1000
+            ],
+            "retired",
+            "hasParity"
+          ],
+          [
+            "quote",
+            "enforced"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -77,16 +349,78 @@
     "case": "immutable-research-probes-and-scoped-affected",
     "program": [
       "begin",
-      ["define", "rFiles", ["repo/files", "research/probes"]],
-      ["define", "hasRunner", ["array/includes?", "rFiles", "research/probes/safe-runner.mjs"]],
-      ["define", "invs", ["repo/files", "policy/invariants"]],
-      ["define", "hasPolicy", ["array/includes?", "invs", "policy/invariants/immutable-research-sources.json"]],
-      ["define", "aff", ["repo/read-closure", "packages/metrics/src/affected-cli.ts"]],
-      ["define", "hasScoped", ["string/includes", "aff", "--changed-packages"]],
+      [
+        "define",
+        "rFiles",
+        [
+          "repo/files",
+          "research/probes"
+        ]
+      ],
+      [
+        "define",
+        "hasRunner",
+        [
+          "array/includes?",
+          "rFiles",
+          "research/probes/safe-runner.mjs"
+        ]
+      ],
+      [
+        "define",
+        "invs",
+        [
+          "repo/files",
+          "policy/invariants"
+        ]
+      ],
+      [
+        "define",
+        "hasPolicy",
+        [
+          "array/includes?",
+          "invs",
+          "policy/invariants/immutable-research-sources.json"
+        ]
+      ],
+      [
+        "define",
+        "aff",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "hasScoped",
+        [
+          "string/includes",
+          "aff",
+          "--changed-packages"
+        ]
+      ],
       [
         "cond",
-        [["and", "hasRunner", "hasPolicy", "hasScoped"], ["quote", "enforced"]],
-        ["else", ["quote", "missing"]]
+        [
+          [
+            "and",
+            "hasRunner",
+            "hasPolicy",
+            "hasScoped"
+          ],
+          [
+            "quote",
+            "enforced"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

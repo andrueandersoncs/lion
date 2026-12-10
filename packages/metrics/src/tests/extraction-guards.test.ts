@@ -243,23 +243,23 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
         argCount >= requiredCount
       );
 
-      // Imported fromSpec function: `isForm` in specs/terms.lion.json accepts 2..5 arguments
-      // (value + 1 required form name + up to 3 optional form names).
+      // Imported fromSpec function: `entryInRange` in specs/journal-kernel.lion.json requires 3 arguments
+      // (revision, afterRevision, upToRevision).
       const importedSpec: LionModuleSpec = {
         description: "imported arity test",
         functions: [
           {
-            body: ["isForm", ...args],
-            name: "checkForm",
+            body: ["entryInRange", ...args],
+            name: "checkRange",
             params: [],
             returns: "boolean",
           },
         ],
         imports: [
           {
-            from: "@/logic/terms",
-            fromSpec: "specs/terms.lion.json",
-            names: ["isForm"],
+            from: "@/logic/journal-kernel",
+            fromSpec: "specs/journal-kernel.lion.json",
+            names: ["entryInRange"],
           },
         ],
         module: "imported-arity-test",
@@ -267,7 +267,7 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
         theorems: [],
       };
       const impErrs = validateSpecExpressions(importedSpec, REPO_ROOT);
-      expect(impErrs.length === 0).toBe(argCount >= 2 && argCount <= 5);
+      expect(impErrs.length === 0).toBe(argCount === 3);
     },
     { arbitrary: { runs: 40 } }
   );
@@ -392,8 +392,8 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
     "classifyConflicts partitions spec-generated, doc, and history files cleanly from handwritten sources",
     {
       genPick: Schema.Literals([
-        "packages/core/src/logic/database.ts",
-        "packages/core/src/logic/journal.ts",
+        "packages/core/src/logic/calm-kernel.ts",
+        "packages/core/src/logic/journal-kernel.ts",
         "docs/docs.html",
         "docs/artifacts/company-brain.html",
         "guidelines/recording-changes.md",
@@ -401,7 +401,7 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
         "DECISIONS.md",
       ]),
       handPick: Schema.Literals([
-        "specs/journal.lion.json",
+        "specs/journal-kernel.lion.json",
         "docs-model/pages/reference/logic-forms.json",
         "packages/core/src/logic/tests/datomic.test.ts",
         "packages/metrics/src/message-rules.json",

@@ -1,8 +1,5 @@
-// Generated from specs/metrics/policy-skill-progressive-disclosure.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Modular policy extension enforcing Lion's progressive-disclosure skill router, Agent Skills frontmatter & <=500-line SKILL.md budgets, supply-chain hygiene, and opencode.json / .claude-plugin manifest parity.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -11,19 +8,28 @@ import { auditSkillDocument, auditSkillManifests } from "../skill-router.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 
 /** Collects skill_root_router_present, skill_doc_issue, and skill_manifest_issue Lion facts across skills/*, opencode.json, and .claude-plugin/*. */
-export const collectSkillProgressiveDisclosureAtoms = (repoRoot: string): readonly unknown[] => {
+export const collectSkillProgressiveDisclosureAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
   const atoms = [] as unknown[];
   const skillsDir = join(repoRoot, "skills");
   const discoveredDirs = [] as string[];
   let hasRootRouter = false;
   if (existsSync(skillsDir)) {
-    const dirs = ((readdirSync(skillsDir, { "withFileTypes": true })).filter(((e) => e.isDirectory()))).sort(((a, b) => a.name.localeCompare(b.name)));
+    const dirs = readdirSync(skillsDir, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of dirs) {
       const dirName = entry.name;
       const relPath = `skills/${dirName}/SKILL.md`;
       const absPath = join(repoRoot, relPath);
-      if (!(existsSync(absPath))) {
-        atoms.push(["skill_doc_issue", ["quote", relPath], ["quote", "frontmatter"], ["quote", "skill directory is missing required SKILL.md"]]);
+      if (!existsSync(absPath)) {
+        atoms.push([
+          "skill_doc_issue",
+          ["quote", relPath],
+          ["quote", "frontmatter"],
+          ["quote", "skill directory is missing required SKILL.md"],
+        ]);
         continue;
       }
       discoveredDirs.push(dirName);
@@ -33,16 +39,29 @@ export const collectSkillProgressiveDisclosureAtoms = (repoRoot: string): readon
       const md = readFileSync(absPath, "utf8");
       const audit = auditSkillDocument(dirName, relPath, md);
       for (const issue of audit.issues) {
-        atoms.push(["skill_doc_issue", ["quote", issue.file], ["quote", issue.category], ["quote", issue.detail]]);
+        atoms.push([
+          "skill_doc_issue",
+          ["quote", issue.file],
+          ["quote", issue.category],
+          ["quote", issue.detail],
+        ]);
       }
     }
   }
   atoms.push(["skill_root_router_present", hasRootRouter]);
   const manifestAudit = auditSkillManifests(repoRoot, discoveredDirs);
   for (const issue of manifestAudit.issues) {
-    atoms.push(["skill_manifest_issue", ["quote", issue.file], ["quote", issue.category], ["quote", issue.detail]]);
+    atoms.push([
+      "skill_manifest_issue",
+      ["quote", issue.file],
+      ["quote", issue.category],
+      ["quote", issue.detail],
+    ]);
   }
   return atoms;
 };
 
-export const skillProgressiveDisclosureExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSkillProgressiveDisclosureAtoms(repoRoot)), "name": "skill-progressive-disclosure" };
+export const skillProgressiveDisclosureExtension: PolicyExtensionSpec = {
+  collectAtoms: (repoRoot) => collectSkillProgressiveDisclosureAtoms(repoRoot),
+  name: "skill-progressive-disclosure",
+};

@@ -1,8 +1,5 @@
-// Generated from specs/metrics/policy-spec-lambda-return.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Modular policy extension catching bare ["if", cond, valA, valB] inside lambda / ts/async-lambda bodies across specs/**\/*.lion.json, which extract to void block statements without return.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { readFileSync } from "node:fs";
@@ -10,32 +7,54 @@ import { relative } from "node:path";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 
-const SPEC_STMT_HEADS: ReadonlySet<string> = new Set(["begin", "block", "break", "continue", "define", "for", "for-of", "if", "let", "return", "set!", "stmt", "throw", "try", "while"]);
+const SPEC_STMT_HEADS: ReadonlySet<string> = new Set([
+  "begin",
+  "block",
+  "break",
+  "continue",
+  "define",
+  "for",
+  "for-of",
+  "if",
+  "let",
+  "return",
+  "set!",
+  "stmt",
+  "throw",
+  "try",
+  "while",
+]);
 
 /** Scans a parsed .lion.json AST and returns snippet details for every lambda/ts/async-lambda whose body is a bare value-level 4-element ["if", cond, thenVal, elseVal] without return. */
-export const findLambdaIfMissingReturns = (root: unknown): readonly string[] => {
+export const findLambdaIfMissingReturns = (
+  root: unknown
+): readonly string[] => {
   const hits = [] as string[];
   const stack = [root] as unknown[];
   while (stack.length > 0) {
     const cur = stack.pop();
     if (Array.isArray(cur)) {
-      if (((cur[0] === "lambda") || (cur[0] === "ts/async-lambda")) && (cur.length === 3) && Array.isArray(cur[2])) {
+      if (
+        (cur[0] === "lambda" || cur[0] === "ts/async-lambda") &&
+        cur.length === 3 &&
+        Array.isArray(cur[2])
+      ) {
         const body = cur[2] as unknown[];
-        if ((body[0] === "if") && (body.length === 4)) {
+        if (body[0] === "if" && body.length === 4) {
           const tb = body[2];
           const eb = body[3];
           const tStmt = Array.isArray(tb) && SPEC_STMT_HEADS.has(String(tb[0]));
           const eStmt = Array.isArray(eb) && SPEC_STMT_HEADS.has(String(eb[0]));
-          if (!(tStmt) && !(eStmt)) {
-            hits.push((JSON.stringify(body)).slice(0, 120));
+          if (!(tStmt || eStmt)) {
+            hits.push(JSON.stringify(body).slice(0, 120));
           }
         }
       }
       for (const item of cur) {
         stack.push(item);
       }
-    } else if (((typeof cur) === "object") && (cur !== null)) {
-      for (const val of Object.values((cur as Record<string, unknown>))) {
+    } else if (typeof cur === "object" && cur !== null) {
+      for (const val of Object.values(cur as Record<string, unknown>)) {
         stack.push(val);
       }
     }
@@ -44,7 +63,9 @@ export const findLambdaIfMissingReturns = (root: unknown): readonly string[] => 
 };
 
 /** Walks specs/**\/*.lion.json via listSpecFilesRecursive and emits spec_lambda_if_missing_return Datalog facts for every bare value-level lambda-if violation. */
-export const collectSpecLambdaReturnAtoms = (repoRoot: string): readonly unknown[] => {
+export const collectSpecLambdaReturnAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
   const files = listSpecFilesRecursive(repoRoot);
   const atoms = [] as unknown[];
   for (const absPath of files) {
@@ -54,12 +75,19 @@ export const collectSpecLambdaReturnAtoms = (repoRoot: string): readonly unknown
     } catch (_err) {
       continue;
     }
-    const specRel = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    const specRel = relative(repoRoot, absPath).replaceAll("\\", "/");
     for (const hit of findLambdaIfMissingReturns(parsed)) {
-      atoms.push(["spec_lambda_if_missing_return", ["quote", specRel], ["quote", hit]]);
+      atoms.push([
+        "spec_lambda_if_missing_return",
+        ["quote", specRel],
+        ["quote", hit],
+      ]);
     }
   }
   return atoms;
 };
 
-export const specLambdaReturnExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSpecLambdaReturnAtoms(repoRoot)), "name": "spec-lambda-return" };
+export const specLambdaReturnExtension: PolicyExtensionSpec = {
+  collectAtoms: (repoRoot) => collectSpecLambdaReturnAtoms(repoRoot),
+  name: "spec-lambda-return",
+};

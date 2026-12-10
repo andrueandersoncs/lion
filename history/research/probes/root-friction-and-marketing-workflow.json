@@ -4,8 +4,22 @@
     "case": "spec-dsl-symbolic-and-theorem-guards",
     "program": [
       "begin",
-      ["define", "spec", ["repo/read", "specs/metrics/spec-grammar-rules.lion.json"]],
-      ["define", "gen", ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]],
+      [
+        "define",
+        "spec",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-grammar-rules.ts"
+        ]
+      ],
+      [
+        "define",
+        "gen",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-grammar-rules.ts"
+        ]
+      ],
       [
         "cond",
         [
@@ -14,17 +28,48 @@
             [
               "repo/includes-tokens?",
               "spec",
-              ["quote", ["\"...\"", "\"tpl\"", "\">\"", "\"<\"", "\"string/equals\"", "\"theorem.formula\"", "VALID_SYMBOLIC_SPEC_HEADS"]]
+              [
+                "quote",
+                [
+                  "\"...\"",
+                  "\"tpl\"",
+                  "\">\"",
+                  "\"<\"",
+                  "\"string/equals\"",
+                  "\"theorem.formula\"",
+                  "VALID_SYMBOLIC_SPEC_HEADS"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "gen",
-              ["quote", ["\"...\"", "\"tpl\"", "\">\"", "\"<\"", "\"string/equals\"", "\"theorem.formula\"", "VALID_SYMBOLIC_SPEC_HEADS"]]
+              [
+                "quote",
+                [
+                  "\"...\"",
+                  "\"tpl\"",
+                  "\">\"",
+                  "\"<\"",
+                  "\"string/equals\"",
+                  "\"theorem.formula\"",
+                  "VALID_SYMBOLIC_SPEC_HEADS"
+                ]
+              ]
             ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -33,25 +78,89 @@
     "case": "bundled-asset-paths-policy-invariant",
     "program": [
       "begin",
-      ["define", "kernelSpec", ["repo/read", "specs/metrics/bundled-asset-path-kernel.lion.json"]],
-      ["define", "policySpec", ["repo/read", "specs/metrics/policy-bundled-asset-paths.lion.json"]],
-      ["define", "policyTs", ["repo/read", "packages/metrics/src/policy/bundled-asset-paths.ts"]],
-      ["define", "inv", ["repo/read", "policy/invariants/bundled-asset-paths.json"]],
-      ["define", "testFile", ["repo/read", "packages/metrics/src/tests/policy-bundled-asset-paths.test.ts"]],
+      [
+        "define",
+        "kernelSpec",
+        [
+          "repo/read",
+          "specs/metrics/bundled-asset-path-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "policySpec",
+        [
+          "repo/read",
+          "packages/metrics/src/policy/bundled-asset-paths.ts"
+        ]
+      ],
+      [
+        "define",
+        "policyTs",
+        [
+          "repo/read",
+          "packages/metrics/src/policy/bundled-asset-paths.ts"
+        ]
+      ],
+      [
+        "define",
+        "inv",
+        [
+          "repo/read",
+          "policy/invariants/bundled-asset-paths.json"
+        ]
+      ],
+      [
+        "define",
+        "testFile",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/policy-bundled-asset-paths.test.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "kernelSpec", "isBundledAssetUrlSafe"],
-            ["string/includes", "policySpec", "bundledAssetPathsExtension"],
-            ["string/includes", "policyTs", "bundledAssetPathsExtension"],
-            ["string/includes", "inv", "unbundled-import-meta-url"],
-            ["string/includes", "testFile", "unbundled-import-meta-url"]
+            [
+              "string/includes",
+              "kernelSpec",
+              "isBundledAssetUrlSafe"
+            ],
+            [
+              "string/includes",
+              "policySpec",
+              "bundledAssetPathsExtension"
+            ],
+            [
+              "string/includes",
+              "policyTs",
+              "bundledAssetPathsExtension"
+            ],
+            [
+              "string/includes",
+              "inv",
+              "unbundled-import-meta-url"
+            ],
+            [
+              "string/includes",
+              "testFile",
+              "unbundled-import-meta-url"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -60,26 +169,100 @@
     "case": "repl-server-kernel-trailing-sep-and-dynamic-packages",
     "program": [
       "begin",
-      ["define", "kernel", ["repo/read", "specs/cli/repl-server-kernel.lion.json"]],
-      ["define", "kernelTs", ["repo/read", "packages/cli/src/repl-server-kernel.ts"]],
-      ["define", "outerInv", ["repo/read", "policy/invariants/outer-host-boundary.json"]],
-      ["define", "outerTest", ["repo/read", "packages/metrics/src/tests/policy-outer-host-boundary.test.ts"]],
-      ["define", "relTest", ["repo/read", "packages/metrics/src/tests/release.test.ts"]],
+      [
+        "define",
+        "kernel",
+        [
+          "repo/read",
+          "specs/cli/repl-server-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "kernelTs",
+        [
+          "repo/read",
+          "packages/cli/src/repl-server-kernel.ts"
+        ]
+      ],
+      [
+        "define",
+        "outerInv",
+        [
+          "repo/read",
+          "policy/invariants/outer-host-boundary.json"
+        ]
+      ],
+      [
+        "define",
+        "outerTest",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/policy-outer-host-boundary.test.ts"
+        ]
+      ],
+      [
+        "define",
+        "relTest",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/release.test.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "kernel", "stripTrailingSep"],
-            ["string/includes", "kernelTs", "stripTrailingSep"],
-            ["string/includes", "outerInv", "missing-package-boundary-config"],
-            ["boolean/not", ["string/includes", "outerTest", "toBe(11)"]],
-            ["string/includes", "outerTest", "missing-package-boundary-config"],
-            ["boolean/not", ["string/includes", "relTest", "discovers 5 public packages"]]
+            [
+              "string/includes",
+              "kernel",
+              "stripTrailingSep"
+            ],
+            [
+              "string/includes",
+              "kernelTs",
+              "stripTrailingSep"
+            ],
+            [
+              "string/includes",
+              "outerInv",
+              "missing-package-boundary-config"
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "outerTest",
+                "toBe(11)"
+              ]
+            ],
+            [
+              "string/includes",
+              "outerTest",
+              "missing-package-boundary-config"
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "relTest",
+                "discovers 5 public packages"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -88,26 +271,94 @@
     "case": "ui-scoped-dark-theme-and-hidden-stylesheet-proof",
     "program": [
       "begin",
-      ["define", "uiCss", ["repo/read", "packages/ui/src/styles.css"]],
-      ["define", "replCss", ["repo/read", "packages/repl/src/styles.css"]],
-      ["define", "verifyTs", ["repo/read-closure", "packages/ui/src/verify.ts"]],
+      [
+        "define",
+        "uiCss",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
+      [
+        "define",
+        "replCss",
+        [
+          "repo/read",
+          "packages/repl/src/styles.css"
+        ]
+      ],
+      [
+        "define",
+        "verifyTs",
+        [
+          "repo/read-closure",
+          "packages/ui/src/verify.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "uiCss", "[data-lion-theme=\"dark\"]"],
-            ["string/includes", "uiCss", "[data-lion-theme=\"light\"]"],
-            ["string/includes", "uiCss", "[hidden]"],
-            ["string/includes", "replCss", "[hidden]"],
-            ["boolean/not", ["string/includes", "replCss", ".graph-context-bar[hidden]"]],
-            ["boolean/not", ["string/includes", "replCss", ".rex-canvas-toolbar button"]],
-            ["string/includes", "verifyTs", "css/missing-hidden-attribute-guard"],
-            ["string/includes", "verifyTs", "css/asymmetric-theme-token-scoping"]
+            [
+              "string/includes",
+              "uiCss",
+              "[data-lion-theme=\"dark\"]"
+            ],
+            [
+              "string/includes",
+              "uiCss",
+              "[data-lion-theme=\"light\"]"
+            ],
+            [
+              "string/includes",
+              "uiCss",
+              "[hidden]"
+            ],
+            [
+              "string/includes",
+              "replCss",
+              "[hidden]"
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "replCss",
+                ".graph-context-bar[hidden]"
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "replCss",
+                ".rex-canvas-toolbar button"
+              ]
+            ],
+            [
+              "string/includes",
+              "verifyTs",
+              "css/missing-hidden-attribute-guard"
+            ],
+            [
+              "string/includes",
+              "verifyTs",
+              "css/asymmetric-theme-token-scoping"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -116,26 +367,102 @@
     "case": "agents-marketing-materials-rule",
     "program": [
       "begin",
-      ["define", "model", ["repo/read", "docs-model/repo/agents.json"]],
-      ["define", "agentsMd", ["repo/read", "AGENTS.md"]],
-      ["define", "claudeMd", ["repo/read", "CLAUDE.md"]],
-      ["define", "agentsLines", ["array/length", ["string/split", "agentsMd", "\n"]]],
-      ["define", "claudeLines", ["array/length", ["string/split", "claudeMd", "\n"]]],
+      [
+        "define",
+        "model",
+        [
+          "repo/read",
+          "docs-model/repo/agents.json"
+        ]
+      ],
+      [
+        "define",
+        "agentsMd",
+        [
+          "repo/read",
+          "AGENTS.md"
+        ]
+      ],
+      [
+        "define",
+        "claudeMd",
+        [
+          "repo/read",
+          "CLAUDE.md"
+        ]
+      ],
+      [
+        "define",
+        "agentsLines",
+        [
+          "array/length",
+          [
+            "string/split",
+            "agentsMd",
+            "\n"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "claudeLines",
+        [
+          "array/length",
+          [
+            "string/split",
+            "claudeMd",
+            "\n"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "model", "Twitter/X"],
-            ["string/includes", "agentsMd", "Twitter/X"],
-            ["string/includes", "agentsMd", "marketing materials"],
-            ["string/includes", "claudeMd", "Twitter/X"],
-            ["number/lessThan", "agentsLines", 201],
-            ["number/lessThan", "claudeLines", 201]
+            [
+              "string/includes",
+              "model",
+              "Twitter/X"
+            ],
+            [
+              "string/includes",
+              "agentsMd",
+              "Twitter/X"
+            ],
+            [
+              "string/includes",
+              "agentsMd",
+              "marketing materials"
+            ],
+            [
+              "string/includes",
+              "claudeMd",
+              "Twitter/X"
+            ],
+            [
+              "number/lessThan",
+              "agentsLines",
+              201
+            ],
+            [
+              "number/lessThan",
+              "claudeLines",
+              201
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

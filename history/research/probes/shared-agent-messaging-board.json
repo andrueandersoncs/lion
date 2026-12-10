@@ -340,7 +340,7 @@
           "repo/read",
           [
             "quote",
-            "specs/ui/verify.lion.json"
+            "packages/ui/src/verify.ts"
           ]
         ]
       ],
@@ -438,7 +438,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/mcp-repo.lion.json"
+            "packages/metrics/src/mcp-repo.ts"
           ]
         ]
       ],

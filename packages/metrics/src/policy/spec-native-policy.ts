@@ -1,8 +1,5 @@
-// Generated from specs/metrics/policy-spec-native-policy.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Spec-native Lion Datalog policy collector (zero TypeScript AST parsing!). Projects structured facts directly from `specs/**\/*.lion.json` so duplicate tooling exports, duplicate spec targets, dangling declarative `registerIn` barrel entries, and forbidden core I/O imports are verified natively in Lion Datalog without reparsing generated TypeScript via `ts.createSourceFile`.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { readFileSync } from "node:fs";
@@ -18,16 +15,29 @@ const pkgOfTarget = (target: string): string => {
   return m === null ? "other" : (m[1] ?? "other");
 };
 
-const q = (value: string): readonly ["quote", string] =>
-  ["quote", value];
+const q = (value: string): readonly ["quote", string] => ["quote", value];
 
-const pushEnumFact = (atoms: unknown[], relPath: string, field: string, value: unknown): void => {
+const pushEnumFact = (
+  atoms: unknown[],
+  relPath: string,
+  field: string,
+  value: unknown
+): void => {
   if (value !== undefined) {
-    atoms.push(["spec_enum_field", q(relPath), q(field), q(((typeof value) === "string" ? value : JSON.stringify(value)))]);
+    atoms.push([
+      "spec_enum_field",
+      q(relPath),
+      q(field),
+      q(typeof value === "string" ? value : JSON.stringify(value)),
+    ]);
   }
 };
 
-const pushSpecEnumFacts = (atoms: unknown[], relPath: string, spec: LionModuleSpec): void => {
+const pushSpecEnumFacts = (
+  atoms: unknown[],
+  relPath: string,
+  spec: LionModuleSpec
+): void => {
   pushEnumFact(atoms, relPath, "module.tier", spec.tier);
   pushEnumFact(atoms, relPath, "module.numericMode", spec.numericMode);
   for (const fn of spec.functions) {
@@ -49,14 +59,23 @@ const pushSpecEnumFacts = (atoms: unknown[], relPath: string, spec: LionModuleSp
   }
 };
 
-export const atomsForLionSpec = (relPath: string, spec: LionModuleSpec): readonly unknown[] => {
+export const atomsForLionSpec = (
+  relPath: string,
+  spec: LionModuleSpec
+): readonly unknown[] => {
   const atoms = [] as unknown[];
   const pkg = pkgOfTarget(spec.target);
   atoms.push(["spec_target_owner", q(relPath), q(pkg), q(spec.target)]);
   pushSpecEnumFacts(atoms, relPath, spec);
   for (const fn of spec.functions) {
     if (fn.export !== false) {
-      atoms.push(["spec_export", q(relPath), q(pkg), q(fn.name), q("function")]);
+      atoms.push([
+        "spec_export",
+        q(relPath),
+        q(pkg),
+        q(fn.name),
+        q("function"),
+      ]);
     }
   }
   for (const c of spec.constants ?? []) {
@@ -65,11 +84,21 @@ export const atomsForLionSpec = (relPath: string, spec: LionModuleSpec): readonl
     }
   }
   for (const reg of spec.barrel?.registries ?? []) {
-    atoms.push(["spec_barrel_registry", q(relPath), q(spec.module), q(reg.name)]);
+    atoms.push([
+      "spec_barrel_registry",
+      q(relPath),
+      q(spec.module),
+      q(reg.name),
+    ]);
   }
   for (const reg of spec.registerIn ?? []) {
-    if (((reg.registry ?? "")).length > 0) {
-      atoms.push(["spec_register_in", q(relPath), q(reg.barrel), q((reg.registry as string))]);
+    if ((reg.registry ?? "").length > 0) {
+      atoms.push([
+        "spec_register_in",
+        q(relPath),
+        q(reg.barrel),
+        q(reg.registry as string),
+      ]);
     }
   }
   for (const imp of spec.imports ?? []) {
@@ -80,14 +109,19 @@ export const atomsForLionSpec = (relPath: string, spec: LionModuleSpec): readonl
   return atoms;
 };
 
-export const collectSpecNativePolicyAtoms = (repoRoot: string): readonly unknown[] => {
+export const collectSpecNativePolicyAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
   const atoms = [] as unknown[];
   for (const absPath of listSpecFilesRecursive(repoRoot)) {
-    const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
     const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
-    atoms.push(...(atomsForLionSpec(relPath, spec)));
+    atoms.push(...atomsForLionSpec(relPath, spec));
   }
   return atoms;
 };
 
-export const specNativePolicyExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectSpecNativePolicyAtoms(repoRoot)), "name": "spec-native-policy" };
+export const specNativePolicyExtension: PolicyExtensionSpec = {
+  collectAtoms: (repoRoot: string) => collectSpecNativePolicyAtoms(repoRoot),
+  name: "spec-native-policy",
+};

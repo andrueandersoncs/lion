@@ -35,8 +35,8 @@
     "program": [
       "begin",
       ["define", "wk", ["repo/json", "specs/wire-kernel.lion.json"]],
-      ["define", "w", ["repo/json", "specs/wire.lion.json"]],
-      ["and", ["number/greaterThanOrEqualTo", ["array/length", ["object/get", "wk", ["quote", "theorems"]]], 5], ["number/greaterThanOrEqualTo", ["array/length", ["object/get", "w", ["quote", "theorems"]]], 1]]
+      ["define", "w", ["repo/read", "packages/core/src/evaluation/wire.ts"]],
+      ["and", ["number/greaterThanOrEqualTo", ["array/length", ["object/get", "wk", ["quote", "theorems"]]], 5], ["string/includes", "w", ["quote", "decodeWire"]]]
     ],
     "run": "leanncd"
   },

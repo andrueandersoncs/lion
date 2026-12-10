@@ -1,17 +1,28 @@
-// Generated from specs/mod-time.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Lion standard library `time/*` proleptic Gregorian calendar, ISO-8601 parsing, and duration arithmetic.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] daysFromCivilBig and isLeapYear satisfy epoch zero and Gregorian leap-year rules (proved: true, proof/valid?: true)
  */
 
 import { Effect, Schema } from "effect";
 import { expects, logicError, takes } from "@/errors/evaluation";
 import { createVirtualClock } from "@/modules/lib/mock";
 import { over, overEffect } from "@/modules/lib/shared";
-import { civilFromDays, daysFromCivilBig, floorMod, validCivilDate } from "@/numbers/calendar-kernel";
-import { difference, fromRational, isInteger, type LionNumber, product, quotient, ratio, sum, toRational } from "@/numbers/exact";
+import {
+  civilFromDays,
+  daysFromCivilBig,
+  floorMod,
+  validCivilDate,
+} from "@/numbers/calendar-kernel";
+import {
+  difference,
+  fromRational,
+  isInteger,
+  type LionNumber,
+  product,
+  quotient,
+  ratio,
+  sum,
+  toRational,
+} from "@/numbers/exact";
 import { floorDiv } from "@/numbers/exact-math";
 import { NumberSchema } from "@/schemas/number";
 
@@ -26,7 +37,13 @@ const MS_PER_HOUR = 3600000n;
 
 const MS_PER_DAY = 86400000n;
 
-const UNIT_MS: Readonly<Record<string, number>> = { "ms": 1, "seconds": 1000, "minutes": 60_000, "hours": 3_600_000, "days": 86_400_000 };
+const UNIT_MS: Readonly<Record<string, number>> = {
+  ms: 1,
+  seconds: 1000,
+  minutes: 60_000,
+  hours: 3_600_000,
+  days: 86_400_000,
+};
 
 const PRECISIONS = ["date", "minute", "second", "ms"] as const;
 
@@ -34,16 +51,53 @@ const daysFromCivil = (year: bigint, month: number, day: number): bigint =>
   daysFromCivilBig(year, BigInt(month), BigInt(day));
 
 const pad = (value: number | bigint, width: number) => {
-  const negative = (typeof value) === "bigint" ? (value < 0n) : (value < 0);
-  const digits = (String((negative ? -(value) : value))).padStart(width, "0");
+  const negative = typeof value === "bigint" ? value < 0n : value < 0;
+  const digits = String(negative ? -value : value).padStart(width, "0");
   return negative ? `-${digits}` : digits;
 };
 
-const validParts = (year: bigint, month: number, day: number, hour: number, minute: number, second: number, ms: number, offsetMinutes: number) =>
-  (((((((((validCivilDate(year, month, day) && (hour >= 0)) && (hour <= 23)) && (minute >= 0)) && (minute <= 59)) && (second >= 0)) && (second <= 59)) && (ms >= 0)) && (ms <= 999)) && (offsetMinutes >= -1439)) && (offsetMinutes <= 1439);
+const validParts = (
+  year: bigint,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  ms: number,
+  offsetMinutes: number
+) =>
+  validCivilDate(year, month, day) &&
+  hour >= 0 &&
+  hour <= 23 &&
+  minute >= 0 &&
+  minute <= 59 &&
+  second >= 0 &&
+  second <= 59 &&
+  ms >= 0 &&
+  ms <= 999 &&
+  offsetMinutes >= -1439 &&
+  offsetMinutes <= 1439;
 
-const toEpochMs = (year: bigint, month: number, day: number, hour: number, minute: number, second: number, ms: number, offsetMinutes: number): LionNumber =>
-  fromRational(ratio(((((((daysFromCivil(year, month, day) * MS_PER_DAY) + (BigInt(hour) * MS_PER_HOUR)) + (BigInt(minute) * MS_PER_MINUTE)) + (BigInt(second) * MS_PER_SECOND)) + BigInt(ms)) - (BigInt(offsetMinutes) * MS_PER_MINUTE))));
+const toEpochMs = (
+  year: bigint,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  ms: number,
+  offsetMinutes: number
+): LionNumber =>
+  fromRational(
+    ratio(
+      daysFromCivil(year, month, day) * MS_PER_DAY +
+        BigInt(hour) * MS_PER_HOUR +
+        BigInt(minute) * MS_PER_MINUTE +
+        BigInt(second) * MS_PER_SECOND +
+        BigInt(ms) -
+        BigInt(offsetMinutes) * MS_PER_MINUTE
+    )
+  );
 
 /** Parses an ISO-8601 date (`"2026-03-03"`) or UTC/offset timestamp (`"2026-03-03T11:40:00-05:00"`, `"2026-03-03 16:40 UTC"`) into exact integer UTC epoch milliseconds, or null when the string is not a valid date/timestamp. */
 const parseTimestamp = (text: string): LionNumber | null => {
@@ -52,7 +106,7 @@ const parseTimestamp = (text: string): LionNumber | null => {
   if (found === null) {
     return null;
   }
-  const year = BigInt((found[1] as string));
+  const year = BigInt(found[1] as string);
   const month = Number(found[2]);
   const day = Number(found[3]);
   let hour = 0;
@@ -68,64 +122,137 @@ const parseTimestamp = (text: string): LionNumber | null => {
     if (found[9] !== undefined) {
       const offsetHours = Number(found[10]);
       const offsetMins = Number(found[11]);
-      if ((offsetHours > 23) || (offsetMins > 59)) {
+      if (offsetHours > 23 || offsetMins > 59) {
         return null;
       }
-      offsetMinutes = (found[9] === "-" ? -1 : 1) * ((offsetHours * 60) + offsetMins);
+      offsetMinutes =
+        (found[9] === "-" ? -1 : 1) * (offsetHours * 60 + offsetMins);
     }
   }
-  return validParts(year, month, day, hour, minute, second, ms, offsetMinutes) ? toEpochMs(year, month, day, hour, minute, second, ms, offsetMinutes) : null;
+  return validParts(year, month, day, hour, minute, second, ms, offsetMinutes)
+    ? toEpochMs(year, month, day, hour, minute, second, ms, offsetMinutes)
+    : null;
 };
 
 const decompose = (epochMs: LionNumber) => {
-  const totalMs = (toRational(epochMs)).n;
+  const totalMs = toRational(epochMs).n;
   const days = floorDiv(totalMs, MS_PER_DAY);
   const remDay = floorMod(totalMs, MS_PER_DAY);
-  const hour = Number((remDay / MS_PER_HOUR));
+  const hour = Number(remDay / MS_PER_HOUR);
   const remHour = remDay % MS_PER_HOUR;
-  const minute = Number((remHour / MS_PER_MINUTE));
+  const minute = Number(remHour / MS_PER_MINUTE);
   const remMinute = remHour % MS_PER_MINUTE;
-  const second = Number((remMinute / MS_PER_SECOND));
-  const ms = Number((remMinute % MS_PER_SECOND));
+  const second = Number(remMinute / MS_PER_SECOND);
+  const ms = Number(remMinute % MS_PER_SECOND);
   const { year, month, day, dayOfWeek } = civilFromDays(days);
-  return { "year": fromRational(ratio(year)), "yearBig": year, month, day, hour, minute, second, ms, dayOfWeek };
+  return {
+    year: fromRational(ratio(year)),
+    yearBig: year,
+    month,
+    day,
+    hour,
+    minute,
+    second,
+    ms,
+    dayOfWeek,
+  };
 };
 
 const requireWholeEpoch = (name: string, epochMs: LionNumber) =>
-  isInteger(epochMs) ? Effect.succeed(epochMs) : expects(name, "a whole number of UTC milliseconds", epochMs);
+  isInteger(epochMs)
+    ? Effect.succeed(epochMs)
+    : expects(name, "a whole number of UTC milliseconds", epochMs);
 
 const requireUnit = (name: string, unit: string) => {
   const factor = UNIT_MS[unit];
-  return factor === undefined ? expects(name, "a unit of \"ms\", \"seconds\", \"minutes\", \"hours\", or \"days\"", unit) : Effect.succeed(factor);
+  return factor === undefined
+    ? expects(
+        name,
+        'a unit of "ms", "seconds", "minutes", "hours", or "days"',
+        unit
+      )
+    : Effect.succeed(factor);
 };
 
 const DATE_ONLY = /^(-?\d{4})-(\d{2})-(\d{2})$/;
 
-const DATE_TIME = /^(-?\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(?:([Zz])|(?: UTC)|([+-])(\d{2}):?(\d{2}))$/;
+const DATE_TIME =
+  /^(-?\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(?:([Zz])|(?: UTC)|([+-])(\d{2}):?(\d{2}))$/;
 
-export const module = { "symbol": Symbol("time"), "parse": over([Schema.String], parseTimestamp), "fromParts": overEffect([Schema.Int, Schema.Int, Schema.Int, Schema.Int, Schema.Int, Schema.Int, Schema.Int], ((year, month, day, hour = 0, minute = 0, second = 0, offsetMinutes = 0) => {
-  const y = BigInt(year);
-  return validParts(y, month, day, hour, minute, second, 0, offsetMinutes) ? Effect.succeed(toEpochMs(y, month, day, hour, minute, second, 0, offsetMinutes)) : logicError(`time/fromParts: ${year}-${pad(month, 2)}-${pad(day, 2)} ${pad(hour, 2)}:${pad(minute, 2)}:${pad(second, 2)} (offset ${offsetMinutes}) is not a valid calendar date or time.`);
-}), 3), "format": overEffect([NumberSchema, Schema.String], ((epochMs, precision = "second") => Effect.gen(function* () {
-  yield* requireWholeEpoch("time/format", epochMs);
-  if (!(PRECISIONS.includes((precision as Precision)))) {
-    return yield* expects("time/format", "precision \"date\", \"minute\", \"second\", or \"ms\"", precision);
-  }
-  const { yearBig, month, day, hour, minute, second, ms } = decompose(epochMs);
-  const date = `${pad(yearBig, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
-  if (precision === "date") {
-    return date;
-  }
-  const hm = `${date}T${pad(hour, 2)}:${pad(minute, 2)}`;
-  if (precision === "minute") {
-    return `${hm}Z`;
-  }
-  const hms = `${hm}:${pad(second, 2)}`;
-  return precision === "second" ? `${hms}Z` : `${hms}.${pad(ms, 3)}Z`;
-})), 1), "parts": overEffect([NumberSchema], ((epochMs) => Effect.map(requireWholeEpoch("time/parts", epochMs), (() => {
-  const { year, month, day, hour, minute, second, ms, dayOfWeek } = decompose(epochMs);
-  return { year, month, day, hour, minute, second, ms, dayOfWeek };
-})))), "diff": overEffect([NumberSchema, NumberSchema, Schema.String], ((endMs, startMs, unit = "ms") => Effect.map(requireUnit("time/diff", unit), ((factor) => {
-  const delta = difference(endMs, startMs);
-  return factor === 1 ? delta : (quotient(delta, factor) as LionNumber);
-}))), 2), "add": overEffect([NumberSchema, NumberSchema, Schema.String], ((epochMs, amount, unit) => Effect.map(requireUnit("time/add", unit), ((factor) => sum(epochMs, product(amount, factor)))))), "virtual-clock": takes([0, 1], createVirtualClock) };
+export const module = {
+  symbol: Symbol("time"),
+  parse: over([Schema.String], parseTimestamp),
+  fromParts: overEffect(
+    [
+      Schema.Int,
+      Schema.Int,
+      Schema.Int,
+      Schema.Int,
+      Schema.Int,
+      Schema.Int,
+      Schema.Int,
+    ],
+    (year, month, day, hour = 0, minute = 0, second = 0, offsetMinutes = 0) => {
+      const y = BigInt(year);
+      return validParts(y, month, day, hour, minute, second, 0, offsetMinutes)
+        ? Effect.succeed(
+            toEpochMs(y, month, day, hour, minute, second, 0, offsetMinutes)
+          )
+        : logicError(
+            `time/fromParts: ${year}-${pad(month, 2)}-${pad(day, 2)} ${pad(hour, 2)}:${pad(minute, 2)}:${pad(second, 2)} (offset ${offsetMinutes}) is not a valid calendar date or time.`
+          );
+    },
+    3
+  ),
+  format: overEffect(
+    [NumberSchema, Schema.String],
+    (epochMs, precision = "second") =>
+      Effect.gen(function* () {
+        yield* requireWholeEpoch("time/format", epochMs);
+        if (!PRECISIONS.includes(precision as Precision)) {
+          return yield* expects(
+            "time/format",
+            'precision "date", "minute", "second", or "ms"',
+            precision
+          );
+        }
+        const { yearBig, month, day, hour, minute, second, ms } =
+          decompose(epochMs);
+        const date = `${pad(yearBig, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
+        if (precision === "date") {
+          return date;
+        }
+        const hm = `${date}T${pad(hour, 2)}:${pad(minute, 2)}`;
+        if (precision === "minute") {
+          return `${hm}Z`;
+        }
+        const hms = `${hm}:${pad(second, 2)}`;
+        return precision === "second" ? `${hms}Z` : `${hms}.${pad(ms, 3)}Z`;
+      }),
+    1
+  ),
+  parts: overEffect([NumberSchema], (epochMs) =>
+    Effect.map(requireWholeEpoch("time/parts", epochMs), () => {
+      const { year, month, day, hour, minute, second, ms, dayOfWeek } =
+        decompose(epochMs);
+      return { year, month, day, hour, minute, second, ms, dayOfWeek };
+    })
+  ),
+  diff: overEffect(
+    [NumberSchema, NumberSchema, Schema.String],
+    (endMs, startMs, unit = "ms") =>
+      Effect.map(requireUnit("time/diff", unit), (factor) => {
+        const delta = difference(endMs, startMs);
+        return factor === 1 ? delta : (quotient(delta, factor) as LionNumber);
+      }),
+    2
+  ),
+  add: overEffect(
+    [NumberSchema, NumberSchema, Schema.String],
+    (epochMs, amount, unit) =>
+      Effect.map(requireUnit("time/add", unit), (factor) =>
+        sum(epochMs, product(amount, factor))
+      )
+  ),
+  "virtual-clock": takes([0, 1], createVirtualClock),
+};

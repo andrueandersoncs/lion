@@ -3,23 +3,6 @@
   "target": "packages/ui/src/vdom-kernel.ts",
   "tier": "verified-kernel",
   "description": "Verified Virtual DOM reconciliation, input focus-preservation, URL safety, and HTML void-tag decision kernel for @lionlang/ui.",
-  "registerIn": [
-    {
-      "barrel": "specs/ui/barrel.lion.json",
-      "registry": "UI_KERNEL_EXPORTS",
-      "key": "reconcileOp",
-      "export": "reconcileOp",
-      "reExportNames": [
-        "canReuseDomNode",
-        "isSafeHrefProtocol",
-        "isVoidHtmlTag",
-        "normalizeCodeSpanContent",
-        "reconcileOp",
-        "shouldPatchChildren",
-        "shouldSyncInputValue"
-      ]
-    }
-  ],
   "functions": [
     {
       "name": "canReuseDomNode",

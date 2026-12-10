@@ -46,7 +46,7 @@
       "id": "cap-compiler-spec-grammar",
       "kind": "file-marker",
       "layer": "compiler_specs",
-      "target": "specs/metrics/spec-grammar-rules.lion.json",
+      "target": "packages/metrics/src/spec-grammar-rules.ts",
       "title": "Pre-emit spec AST grammar and operator validation"
     },
     {
@@ -54,7 +54,7 @@
       "id": "cap-compiler-unused-symbols-guard",
       "kind": "file-marker",
       "layer": "compiler_specs",
-      "target": "specs/metrics/spec-unused-symbols.lion.json",
+      "target": "packages/metrics/src/spec-unused-symbols.ts",
       "title": "Whole-spec dead import, constant, function, class, and private-type guard"
     },
     {

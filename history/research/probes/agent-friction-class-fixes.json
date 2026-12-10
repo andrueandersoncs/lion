@@ -4,21 +4,60 @@
     "case": "spec-lift-self-verified-destructuring",
     "program": [
       "begin",
-      ["define", "lift", ["repo/read", "specs/metrics/spec-lift.lion.json"]],
-      ["define", "ext", ["repo/read", "packages/metrics/extract.ts"]],
+      [
+        "define",
+        "lift",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-lift.ts"
+        ]
+      ],
+      [
+        "define",
+        "ext",
+        [
+          "repo/read",
+          "packages/metrics/extract.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "lift", "liftDestructuringPrelude"],
-            ["string/includes", "lift", "isObjectBindingPattern"],
-            ["string/includes", "lift", "isArrayBindingPattern"],
-            ["string/includes", "ext", "verifyLiftedSpec"]
+            [
+              "string/includes",
+              "lift",
+              "liftDestructuringPrelude"
+            ],
+            [
+              "string/includes",
+              "lift",
+              "isObjectBindingPattern"
+            ],
+            [
+              "string/includes",
+              "lift",
+              "isArrayBindingPattern"
+            ],
+            [
+              "string/includes",
+              "ext",
+              "verifyLiftedSpec"
+            ]
           ],
-          ["quote", "enforced"]
+          [
+            "quote",
+            "enforced"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -27,19 +66,50 @@
     "case": "policy-dom-boundary-hygiene",
     "program": [
       "begin",
-      ["define", "invs", ["repo/files", "policy/invariants"]],
-      ["define", "specs", ["repo/files", "specs/metrics"]],
+      [
+        "define",
+        "invs",
+        [
+          "repo/files",
+          "policy/invariants"
+        ]
+      ],
+      [
+        "define",
+        "specs",
+        [
+          "repo/files",
+          "specs/metrics"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "invs", "policy/invariants/dom-boundary-hygiene.json"],
-            ["array/includes?", "specs", "specs/metrics/policy-dom-boundary-hygiene.lion.json"]
+            [
+              "array/includes?",
+              "invs",
+              "policy/invariants/dom-boundary-hygiene.json"
+            ],
+            [
+              "array/includes?",
+              "specs",
+              "packages/metrics/src/policy/dom-boundary-hygiene.ts"
+            ]
           ],
-          ["quote", "enforced"]
+          [
+            "quote",
+            "enforced"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -48,19 +118,50 @@
     "case": "policy-living-arch-and-hook-hygiene",
     "program": [
       "begin",
-      ["define", "invs", ["repo/files", "policy/invariants"]],
-      ["define", "specs", ["repo/files", "specs/metrics"]],
+      [
+        "define",
+        "invs",
+        [
+          "repo/files",
+          "policy/invariants"
+        ]
+      ],
+      [
+        "define",
+        "specs",
+        [
+          "repo/files",
+          "specs/metrics"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "invs", "policy/invariants/living-arch-and-hook-hygiene.json"],
-            ["array/includes?", "specs", "specs/metrics/policy-living-arch-and-hook-hygiene.lion.json"]
+            [
+              "array/includes?",
+              "invs",
+              "policy/invariants/living-arch-and-hook-hygiene.json"
+            ],
+            [
+              "array/includes?",
+              "specs",
+              "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts"
+            ]
           ],
-          ["quote", "enforced"]
+          [
+            "quote",
+            "enforced"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -69,19 +170,53 @@
     "case": "live-merge-check-scope-and-walker-parity",
     "program": [
       "begin",
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
-      ["define", "rules", ["repo/read", "specs/metrics/spec-grammar-rules.lion.json"]],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "rules",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-grammar-rules.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "cli", "changedFilesForPackageScope"],
-            ["boolean/not", ["string/includes", "rules", "[\"value/equals?\", \"head\", [\"quote\", \".call\"]]"]]
+            [
+              "string/includes",
+              "cli",
+              "changedFilesForPackageScope"
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "rules",
+                "[\"value/equals?\", \"head\", [\"quote\", \".call\"]]"
+              ]
+            ]
           ],
-          ["quote", "enforced"]
+          [
+            "quote",
+            "enforced"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

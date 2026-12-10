@@ -873,7 +873,7 @@
     [
       "policy_hint",
       "invalid-spec-tier",
-      "set tier in {subject} ({detail}) to one of verified-kernel, pure-spec, or effectful-shell"
+      "set tier in {subject} ({detail}) to verified-kernel"
     ],
     [
       "policy_hint",
@@ -1318,7 +1318,7 @@
     "rule",
     ["policy_violation", "invalid-spec-tier", "?path", "?tier"],
     ["spec_module", "?path", "?tier", "?_", "?_", "?_", "?_", "?_"],
-    ["not", ["in", "?tier", ["quote", ["verified-kernel", "compiled-module"]]]]
+    ["not", ["in", "?tier", ["quote", ["verified-kernel"]]]]
   ],
   [
     "rule",

@@ -4,23 +4,91 @@
     "case": "spec-begin-stmt-unification-verified",
     "program": [
       "begin",
-      ["define", "coreTs", ["repo/read", "packages/metrics/src/extract-ts-core.ts"]],
-      ["define", "compilerSpec", ["repo/read", "specs/lion-compiler.lion.json"]],
-      ["define", "ftsTs", ["repo/read", "packages/core/src/logic/fts.ts"]],
-      ["define", "rulesTs", ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]],
+      [
+        "define",
+        "coreTs",
+        [
+          "repo/read",
+          "packages/metrics/src/extract-ts-core.ts"
+        ]
+      ],
+      [
+        "define",
+        "compilerSpec",
+        [
+          "repo/read",
+          "specs/lion-compiler.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "ftsTs",
+        [
+          "repo/read",
+          "packages/core/src/logic/fts.ts"
+        ]
+      ],
+      [
+        "define",
+        "rulesTs",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-grammar-rules.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "coreTs", ["quote", "head === \"begin\""]],
-            ["string/includes", "compilerSpec", ["quote", "\"begin\""]],
-            ["boolean/not", ["string/includes", "ftsTs", ["quote", "(() => {"]]],
-            ["string/includes", "rulesTs", ["quote", "compiles as an IIFE"]]
+            [
+              "string/includes",
+              "coreTs",
+              [
+                "quote",
+                "head === \"begin\""
+              ]
+            ],
+            [
+              "string/includes",
+              "compilerSpec",
+              [
+                "quote",
+                "\"begin\""
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "ftsTs",
+                [
+                  "quote",
+                  "(() => {"
+                ]
+              ]
+            ],
+            [
+              "string/includes",
+              "rulesTs",
+              [
+                "quote",
+                "compiles as an IIFE"
+              ]
+            ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -29,23 +97,88 @@
     "case": "spec-whole-class-grammar-and-forms-cli-verified",
     "program": [
       "begin",
-      ["define", "rulesTs", ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]],
-      ["define", "extractCli", ["repo/read", "packages/metrics/extract.ts"]],
+      [
+        "define",
+        "rulesTs",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-grammar-rules.ts"
+        ]
+      ],
+      [
+        "define",
+        "extractCli",
+        [
+          "repo/read",
+          "packages/metrics/extract.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "rulesTs", ["quote", "global/"]],
-            ["string/includes", "rulesTs", ["quote", "define-mut"]],
-            ["string/includes", "rulesTs", ["quote", "ts/typeof"]],
-            ["string/includes", "rulesTs", ["quote", "HYPHENATED_SPEC_HEADS"]],
-            ["string/includes", "extractCli", ["quote", "--forms"]],
-            ["string/includes", "extractCli", ["quote", "--scaffold-module"]]
+            [
+              "string/includes",
+              "rulesTs",
+              [
+                "quote",
+                "global/"
+              ]
+            ],
+            [
+              "string/includes",
+              "rulesTs",
+              [
+                "quote",
+                "define-mut"
+              ]
+            ],
+            [
+              "string/includes",
+              "rulesTs",
+              [
+                "quote",
+                "ts/typeof"
+              ]
+            ],
+            [
+              "string/includes",
+              "rulesTs",
+              [
+                "quote",
+                "HYPHENATED_SPEC_HEADS"
+              ]
+            ],
+            [
+              "string/includes",
+              "extractCli",
+              [
+                "quote",
+                "--forms"
+              ]
+            ],
+            [
+              "string/includes",
+              "extractCli",
+              [
+                "quote",
+                "--scaffold-module"
+              ]
+            ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -54,21 +187,72 @@
     "case": "history-strict-probe-validation-and-area-hints-verified",
     "program": [
       "begin",
-      ["define", "probesTs", ["repo/read", "packages/history/src/probes.ts"]],
-      ["define", "planTs", ["repo/read", "packages/history/src/plan.ts"]],
+      [
+        "define",
+        "probesTs",
+        [
+          "repo/read",
+          "packages/history/src/probes.ts"
+        ]
+      ],
+      [
+        "define",
+        "planTs",
+        [
+          "repo/read",
+          "packages/history/src/plan.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "probesTs", ["quote", "validateProbeFilePayload"]],
-            ["string/includes", "probesTs", ["quote", "top-level JSON array"]],
-            ["string/includes", "planTs", ["quote", "AREA_ALIAS_HINTS"]],
-            ["string/includes", "planTs", ["quote", "did you mean"]]
+            [
+              "string/includes",
+              "probesTs",
+              [
+                "quote",
+                "validateProbeFilePayload"
+              ]
+            ],
+            [
+              "string/includes",
+              "probesTs",
+              [
+                "quote",
+                "top-level JSON array"
+              ]
+            ],
+            [
+              "string/includes",
+              "planTs",
+              [
+                "quote",
+                "AREA_ALIAS_HINTS"
+              ]
+            ],
+            [
+              "string/includes",
+              "planTs",
+              [
+                "quote",
+                "did you mean"
+              ]
+            ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -77,26 +261,112 @@
     "case": "outer-host-pure-extraction-and-policy-budget-verified",
     "program": [
       "begin",
-      ["define", "mcpSpec", ["repo/read", "specs/cli/mcp-protocol.lion.json"]],
-      ["define", "agentSpec", ["repo/read", "specs/agent/runtime-helpers.lion.json"]],
-      ["define", "mcpTs", ["repo/read", "packages/cli/src/mcp.ts"]],
-      ["define", "agentTs", ["repo/read", "packages/agent/src/runtime.ts"]],
-      ["define", "policyCli", ["repo/read", "packages/metrics/policy.ts"]],
+      [
+        "define",
+        "mcpSpec",
+        [
+          "repo/read",
+          "packages/cli/src/mcp-protocol.ts"
+        ]
+      ],
+      [
+        "define",
+        "agentSpec",
+        [
+          "repo/read",
+          "packages/agent/src/runtime-helpers.ts"
+        ]
+      ],
+      [
+        "define",
+        "mcpTs",
+        [
+          "repo/read",
+          "packages/cli/src/mcp.ts"
+        ]
+      ],
+      [
+        "define",
+        "agentTs",
+        [
+          "repo/read",
+          "packages/agent/src/runtime.ts"
+        ]
+      ],
+      [
+        "define",
+        "policyCli",
+        [
+          "repo/read",
+          "packages/metrics/policy.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "mcpSpec", ["quote", "TOOL_DEFINITIONS"]],
-            ["string/includes", "agentSpec", ["quote", "AGENT_CONTRACT_REFINEMENT_PROGRAM"]],
-            ["string/includes", "mcpTs", ["quote", "./mcp-protocol.ts"]],
-            ["string/includes", "agentTs", ["quote", "./runtime-helpers.ts"]],
-            ["string/includes", "policyCli", ["quote", "--budget"]],
-            ["string/includes", "policyCli", ["quote", "assertKnownFlags"]]
+            [
+              "string/includes",
+              "mcpSpec",
+              [
+                "quote",
+                "TOOL_DEFINITIONS"
+              ]
+            ],
+            [
+              "string/includes",
+              "agentSpec",
+              [
+                "quote",
+                "AGENT_CONTRACT_REFINEMENT_PROGRAM"
+              ]
+            ],
+            [
+              "string/includes",
+              "mcpTs",
+              [
+                "quote",
+                "./mcp-protocol.ts"
+              ]
+            ],
+            [
+              "string/includes",
+              "agentTs",
+              [
+                "quote",
+                "./runtime-helpers.ts"
+              ]
+            ],
+            [
+              "string/includes",
+              "policyCli",
+              [
+                "quote",
+                "--budget"
+              ]
+            ],
+            [
+              "string/includes",
+              "policyCli",
+              [
+                "quote",
+                "assertKnownFlags"
+              ]
+            ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -105,19 +375,56 @@
     "case": "circuit-port-y-verified-float-bounds-verified",
     "program": [
       "begin",
-      ["define", "spec", ["repo/read", "specs/ui/circuit-layout-kernel.lion.json"]],
-      ["define", "gen", ["repo/read", "packages/ui/src/circuit-layout-kernel.ts"]],
+      [
+        "define",
+        "spec",
+        [
+          "repo/read",
+          "specs/ui/circuit-layout-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "gen",
+        [
+          "repo/read",
+          "packages/ui/src/circuit-layout-kernel.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "spec", ["quote", "effectivePad"]],
-            ["string/includes", "gen", ["quote", "portYPosition stays inside [y, y + h]"]]
+            [
+              "string/includes",
+              "spec",
+              [
+                "quote",
+                "effectivePad"
+              ]
+            ],
+            [
+              "string/includes",
+              "gen",
+              [
+                "quote",
+                "portYPosition stays inside [y, y + h]"
+              ]
+            ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

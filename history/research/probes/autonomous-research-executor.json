@@ -30,7 +30,7 @@
           ],
           [
             "quote",
-            "specs/metrics/research-execute.lion.json"
+            "packages/metrics/src/research-execute.ts"
           ]
         ]
       ],

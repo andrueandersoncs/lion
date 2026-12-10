@@ -4,22 +4,68 @@
     "case": "spec-target-manifest-sync",
     "program": [
       "begin",
-      ["define", "hasManifest", ["array/includes?", ["repo/files", "policy/*.json"], "policy/spec-targets.json"]],
-      ["define", "gitattrs", ["repo/read", ".gitattributes"]],
-      ["define", "biome", ["repo/read", "biome.jsonc"]],
+      [
+        "define",
+        "hasManifest",
+        [
+          "array/includes?",
+          [
+            "repo/files",
+            "policy/*.json"
+          ],
+          "policy/spec-targets.json"
+        ]
+      ],
+      [
+        "define",
+        "gitattrs",
+        [
+          "repo/read",
+          ".gitattributes"
+        ]
+      ],
+      [
+        "define",
+        "biome",
+        [
+          "repo/read",
+          "biome.jsonc"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
             "hasManifest",
-            ["string/includes", "gitattrs", "BEGIN LION-SPEC-TARGETS"],
-            ["string/includes", "gitattrs", "packages/metrics/src/lion-compiler.ts merge=lion-generated"],
-            ["string/includes", "biome", "BEGIN LION-SPEC-TARGETS"]
+            [
+              "string/includes",
+              "gitattrs",
+              "BEGIN LION-SPEC-TARGETS"
+            ],
+            [
+              "string/includes",
+              "gitattrs",
+              "packages/metrics/src/lion-compiler.ts merge=lion-generated"
+            ],
+            [
+              "string/includes",
+              "biome",
+              "BEGIN LION-SPEC-TARGETS"
+            ]
           ],
-          ["quote", "synced"]
+          [
+            "quote",
+            "synced"
+          ]
         ],
-        ["else", ["quote", "unsynced"]]
+        [
+          "else",
+          [
+            "quote",
+            "unsynced"
+          ]
+        ]
       ]
     ]
   },
@@ -28,21 +74,63 @@
     "case": "declarative-esm-barrel-synthesis",
     "program": [
       "begin",
-      ["define", "coreSrc", ["repo/read", "packages/metrics/src/extract-ts-core.ts"]],
-      ["define", "compilerSpec", ["repo/read", "specs/lion-compiler.lion.json"]],
-      ["define", "nestedSpecs", ["repo/files", "specs/**/*.lion.json"]],
+      [
+        "define",
+        "coreSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/extract-ts-core.ts"
+        ]
+      ],
+      [
+        "define",
+        "compilerSpec",
+        [
+          "repo/read",
+          "specs/lion-compiler.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "nestedSpecs",
+        [
+          "repo/files",
+          "specs/**/*.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "coreSrc", "LionBarrelSpec"],
-            ["string/includes", "compilerSpec", "emitBarrel"],
-            ["array/includes?", "nestedSpecs", "specs/ui/barrel.lion.json"]
+            [
+              "string/includes",
+              "coreSrc",
+              "LionBarrelSpec"
+            ],
+            [
+              "string/includes",
+              "compilerSpec",
+              "emitBarrel"
+            ],
+            [
+              "array/includes?",
+              "nestedSpecs",
+              "packages/ui/src/barrel.ts"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -51,19 +139,50 @@
     "case": "outer-host-boundary-policy-ratchet",
     "program": [
       "begin",
-      ["define", "invFiles", ["repo/files", "policy/invariants/*.json"]],
-      ["define", "extFiles", ["repo/files", "packages/metrics/src/policy/*.ts"]],
+      [
+        "define",
+        "invFiles",
+        [
+          "repo/files",
+          "policy/invariants/*.json"
+        ]
+      ],
+      [
+        "define",
+        "extFiles",
+        [
+          "repo/files",
+          "packages/metrics/src/policy/*.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "invFiles", "policy/invariants/outer-host-boundary.json"],
-            ["array/includes?", "extFiles", "packages/metrics/src/policy/outer-host-boundary.ts"]
+            [
+              "array/includes?",
+              "invFiles",
+              "policy/invariants/outer-host-boundary.json"
+            ],
+            [
+              "array/includes?",
+              "extFiles",
+              "packages/metrics/src/policy/outer-host-boundary.ts"
+            ]
           ],
-          ["quote", "enforced"]
+          [
+            "quote",
+            "enforced"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

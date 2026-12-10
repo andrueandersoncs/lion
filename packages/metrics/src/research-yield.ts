@@ -1,13 +1,14 @@
-// Generated from specs/metrics/research-yield.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Empirical per-level isolated channel and niche yield calibrator reading Lion's research frontier archive, run reports, live capability probes, and optional triage ledger.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type LevelYieldSummary, summarizeLevelPool, type YieldObservation } from "./research-yield-kernel.ts";
+import {
+  type LevelYieldSummary,
+  summarizeLevelPool,
+  type YieldObservation,
+} from "./research-yield-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export interface ResearchYieldReport {
@@ -17,10 +18,19 @@ export interface ResearchYieldReport {
   readonly totalRunsTracked: number;
 }
 
-export const ABSTRACTION_LEVELS: readonly string[] = ["field", "subfield", "paradigm", "system", "feature", "ux_pattern"];
+export const ABSTRACTION_LEVELS: readonly string[] = [
+  "field",
+  "subfield",
+  "paradigm",
+  "system",
+  "feature",
+  "ux_pattern",
+];
 
 /** Computes isolated per-abstraction-level yield summaries from research/frontier/taxonomy.json, research/runs/*\/report.md, and research/probes/capabilities/*.json. */
-export const collectResearchYieldReport = (repoRoot: string = REPOSITORY): ResearchYieldReport => {
+export const collectResearchYieldReport = (
+  repoRoot: string = REPOSITORY
+): ResearchYieldReport => {
   const taxPath = join(repoRoot, "research/frontier/taxonomy.json");
   const runsDir = join(repoRoot, "research/runs");
   const capDir = join(repoRoot, "research/probes/capabilities");
@@ -37,11 +47,11 @@ export const collectResearchYieldReport = (repoRoot: string = REPOSITORY): Resea
   if (existsSync(taxPath)) {
     const tax = JSON.parse(readFileSync(taxPath, "utf8")) as unknown[];
     for (const form of tax) {
-      if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+      if (!Array.isArray(form) || form[0] !== "fact") {
         continue;
       }
       for (const atom of form.slice(1)) {
-        if (!(Array.isArray(atom)) || (atom[0] !== "explored_run")) {
+        if (!Array.isArray(atom) || atom[0] !== "explored_run") {
           continue;
         }
         const runId = String(atom[1]);
@@ -60,7 +70,14 @@ export const collectResearchYieldReport = (repoRoot: string = REPOSITORY): Resea
             shipped = 1;
           }
         }
-        observations.push({ adopted, "channel": "historical-run", domain, "evaluated": 1, level, shipped });
+        observations.push({
+          adopted,
+          channel: "historical-run",
+          domain,
+          evaluated: 1,
+          level,
+          shipped,
+        });
       }
     }
   }
@@ -71,5 +88,10 @@ export const collectResearchYieldReport = (repoRoot: string = REPOSITORY): Resea
     byLevel.push(summary);
     levelMap.set(lvl, summary.laplaceYieldBps);
   }
-  return { byLevel, "levelYieldMap": Object.fromEntries(levelMap), observations, "totalRunsTracked": trackedRuns.size };
+  return {
+    byLevel,
+    levelYieldMap: Object.fromEntries(levelMap),
+    observations,
+    totalRunsTracked: trackedRuns.size,
+  };
 };

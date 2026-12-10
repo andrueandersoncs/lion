@@ -1,8 +1,5 @@
-// Generated from specs/ui/session.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * DOM-free stateful and streaming UI session runtime (`createUiSession`) for `@lionlang/ui/session`.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -10,9 +7,13 @@ import { readJson } from "@lionlang/core/evaluation/reading";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import { isUiNode, type UiNode } from "./types.ts";
-import { type UiUxVerificationResult, verifyUiTree, type VerifyUiTreeOptions } from "./verify.ts";
 import { makeUiBindings } from "./bindings.ts";
+import { isUiNode, type UiNode } from "./types.ts";
+import {
+  type UiUxVerificationResult,
+  type VerifyUiTreeOptions,
+  verifyUiTree,
+} from "./verify.ts";
 
 export interface UiSessionOptions {
   /** Extra host bindings merged on top of `stdlib` and `makeUiBindings()`. */
@@ -51,104 +52,156 @@ export interface UiSession {
   ) => Effect.Effect<UiUxVerificationResult | null, unknown>;
 }
 
-export type UiSessionVerifyMode = | boolean
+export type UiSessionVerifyMode =
+  | boolean
   | "report"
   | "strict"
   | (VerifyUiTreeOptions & { readonly mode?: "report" | "strict" });
 
 const decodeInput = (input: unknown) =>
-  (typeof input) === "string" ? readJson(input) : Effect.succeed(input);
+  typeof input === "string" ? readJson(input) : Effect.succeed(input);
 
-const resolveVerifyConfig = (option: UiSessionVerifyMode | undefined): {
+const resolveVerifyConfig = (
+  option: UiSessionVerifyMode | undefined
+): {
   readonly enabled: boolean;
   readonly mode: "report" | "strict";
   readonly treeOptions: VerifyUiTreeOptions;
 } => {
-  if (!(option)) {
-    return { "enabled": false, "mode": "report", "treeOptions": {  } };
+  if (!option) {
+    return { enabled: false, mode: "report", treeOptions: {} };
   }
-  if ((option === true) || (option === "report")) {
-    return { "enabled": true, "mode": "report", "treeOptions": {  } };
+  if (option === true || option === "report") {
+    return { enabled: true, mode: "report", treeOptions: {} };
   }
   if (option === "strict") {
-    return { "enabled": true, "mode": "strict", "treeOptions": {  } };
+    return { enabled: true, mode: "strict", treeOptions: {} };
   }
   const mode = option.mode ?? "report";
-  const treeOptions = Object.fromEntries((Object.entries(option)).filter(((__p0) => {
-  const k = __p0[0];
-  return k !== "mode";
-}))) as VerifyUiTreeOptions;
-  return { "enabled": true, mode, treeOptions };
+  const treeOptions = Object.fromEntries(
+    Object.entries(option).filter((__p0) => {
+      const k = __p0[0];
+      return k !== "mode";
+    })
+  ) as VerifyUiTreeOptions;
+  return { enabled: true, mode, treeOptions };
 };
 
 const formatStrictError = (result: UiUxVerificationResult): Error => {
-  const details = (result.violations.map(((v) => `[${v.rule}] ${v.nodeId}: ${v.message}`))).join(" | ");
-  return new Error(`UI/UX verification rejected rendered view "${result.specId}": ${details || "verification failed"}`);
+  const details = result.violations
+    .map((v) => `[${v.rule}] ${v.nodeId}: ${v.message}`)
+    .join(" | ");
+  return new Error(
+    `UI/UX verification rejected rendered view "${result.specId}": ${details || "verification failed"}`
+  );
 };
 
-export const createUiSession = (options: UiSessionOptions = {  }): UiSession => {
-  const baseEnv: Record<string, unknown> = { ...(stdlib), ...(makeUiBindings()), ...(options.environment) };
+export const createUiSession = (options: UiSessionOptions = {}): UiSession => {
+  const baseEnv: Record<string, unknown> = {
+    ...stdlib,
+    ...makeUiBindings(),
+    ...options.environment,
+  };
   const verifyConfig = resolveVerifyConfig(options.verify);
   let database = new LogicDatabase();
   let lastResult: unknown = null;
   let lastVerification: UiUxVerificationResult | null = null;
   const hasView = () => database.definitions.has("view");
-  const runVerification = (value: unknown, overrideOptions?: VerifyUiTreeOptions, enforceStrict = false): Effect.Effect<UiUxVerificationResult | null, unknown> => Effect.gen(function* () {
-  if (!(isUiNode(value))) {
-    return null;
-  }
-  const report = yield* verifyUiTree(value, { ...(verifyConfig.treeOptions), ...(overrideOptions) });
-  lastVerification = report;
-  (options.onVerification)?.(report);
-  if (enforceStrict && !(report.hardPassed)) {
-    return yield* Effect.fail(formatStrictError(report));
-  }
-  return report;
-});
-  const maybeAutoVerify = (value: unknown): Effect.Effect<unknown, unknown> => verifyConfig.enabled ? (runVerification(value, undefined, (verifyConfig.mode === "strict"))).pipe(Effect.as(value)) : Effect.succeed(value);
-  const renderCurrent = (): Effect.Effect<unknown, unknown> => Effect.suspend((() => hasView() ? (run(["view"], baseEnv, { database })).pipe(Effect.tap(((value) => Effect.sync((() => {
-  lastResult = value;
-}))))) : Effect.succeed(lastResult)));
-  const load = (input: unknown): Effect.Effect<unknown, unknown> => Effect.gen(function* () {
-  const program = yield* decodeInput(input);
-  database = new LogicDatabase();
-  lastVerification = null;
-  const result = yield* run(program, baseEnv, { database });
-  if (options.invariants && (options.invariants.length > 0)) {
-    yield* run(["begin", ...(options.invariants)], baseEnv, { database });
-  }
-  if (isUiNode(result)) {
-    lastResult = result;
-    return yield* maybeAutoVerify(result);
-  }
-  if (hasView()) {
-    const rendered = yield* renderCurrent();
-    return yield* maybeAutoVerify(rendered);
-  }
-  lastResult = result;
-  return result;
-});
-  const step = (input: unknown): Effect.Effect<unknown, unknown> => Effect.gen(function* () {
-  const form = yield* decodeInput(input);
-  const result = yield* run(form, baseEnv, { database });
-  if (hasView()) {
-    const rendered = yield* renderCurrent();
-    return yield* maybeAutoVerify(rendered);
-  }
-  lastResult = result;
-  return result;
-});
-  const dispatch = (action: unknown, value?: unknown): Effect.Effect<unknown, unknown> => Effect.gen(function* () {
-  const form = yield* decodeInput(action);
-  const env = value === undefined ? baseEnv : { ...(baseEnv), value };
-  yield* run(form, env, { database });
-  const rendered = yield* renderCurrent();
-  return yield* maybeAutoVerify(rendered);
-});
-  const verify = (overrideOptions?: VerifyUiTreeOptions): Effect.Effect<UiUxVerificationResult | null, unknown> => Effect.suspend((() => runVerification(lastResult, overrideOptions, false)));
-  return { get database() {
-  return database;
-}, dispatch, get lastVerification() {
-  return lastVerification;
-}, load, "render": renderCurrent, step, verify };
+  const runVerification = (
+    value: unknown,
+    overrideOptions?: VerifyUiTreeOptions,
+    enforceStrict = false
+  ): Effect.Effect<UiUxVerificationResult | null, unknown> =>
+    Effect.gen(function* () {
+      if (!isUiNode(value)) {
+        return null;
+      }
+      const report = yield* verifyUiTree(value, {
+        ...verifyConfig.treeOptions,
+        ...overrideOptions,
+      });
+      lastVerification = report;
+      options.onVerification?.(report);
+      if (enforceStrict && !report.hardPassed) {
+        return yield* Effect.fail(formatStrictError(report));
+      }
+      return report;
+    });
+  const maybeAutoVerify = (value: unknown): Effect.Effect<unknown, unknown> =>
+    verifyConfig.enabled
+      ? runVerification(value, undefined, verifyConfig.mode === "strict").pipe(
+          Effect.as(value)
+        )
+      : Effect.succeed(value);
+  const renderCurrent = (): Effect.Effect<unknown, unknown> =>
+    Effect.suspend(() =>
+      hasView()
+        ? run(["view"], baseEnv, { database }).pipe(
+            Effect.tap((value) =>
+              Effect.sync(() => {
+                lastResult = value;
+              })
+            )
+          )
+        : Effect.succeed(lastResult)
+    );
+  const load = (input: unknown): Effect.Effect<unknown, unknown> =>
+    Effect.gen(function* () {
+      const program = yield* decodeInput(input);
+      database = new LogicDatabase();
+      lastVerification = null;
+      const result = yield* run(program, baseEnv, { database });
+      if (options.invariants && options.invariants.length > 0) {
+        yield* run(["begin", ...options.invariants], baseEnv, { database });
+      }
+      if (isUiNode(result)) {
+        lastResult = result;
+        return yield* maybeAutoVerify(result);
+      }
+      if (hasView()) {
+        const rendered = yield* renderCurrent();
+        return yield* maybeAutoVerify(rendered);
+      }
+      lastResult = result;
+      return result;
+    });
+  const step = (input: unknown): Effect.Effect<unknown, unknown> =>
+    Effect.gen(function* () {
+      const form = yield* decodeInput(input);
+      const result = yield* run(form, baseEnv, { database });
+      if (hasView()) {
+        const rendered = yield* renderCurrent();
+        return yield* maybeAutoVerify(rendered);
+      }
+      lastResult = result;
+      return result;
+    });
+  const dispatch = (
+    action: unknown,
+    value?: unknown
+  ): Effect.Effect<unknown, unknown> =>
+    Effect.gen(function* () {
+      const form = yield* decodeInput(action);
+      const env = value === undefined ? baseEnv : { ...baseEnv, value };
+      yield* run(form, env, { database });
+      const rendered = yield* renderCurrent();
+      return yield* maybeAutoVerify(rendered);
+    });
+  const verify = (
+    overrideOptions?: VerifyUiTreeOptions
+  ): Effect.Effect<UiUxVerificationResult | null, unknown> =>
+    Effect.suspend(() => runVerification(lastResult, overrideOptions, false));
+  return {
+    get database() {
+      return database;
+    },
+    dispatch,
+    get lastVerification() {
+      return lastVerification;
+    },
+    load,
+    render: renderCurrent,
+    step,
+    verify,
+  };
 };

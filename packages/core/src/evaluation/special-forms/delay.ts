@@ -1,13 +1,10 @@
-// Generated from specs/sf-delay.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Lion `delay` and `force` special forms implementing memoized lazy promises.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
-import { compile, type Compiled, toEffect } from "@/evaluation/compiled";
+import { type Compiled, compile, toEffect } from "@/evaluation/compiled";
 import type { Scope } from "@/evaluation/environment";
 import type { DelayFormSchema } from "@/schemas/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
@@ -42,19 +39,34 @@ export class Delayed {
       return Effect.succeed(this.given.value);
     }
     if (this.running) {
-      return Effect.fail(new LogicError({ "message": "A promise was forced while it was being forced, so forcing it would never end." }));
+      return Effect.fail(
+        new LogicError({
+          message:
+            "A promise was forced while it was being forced, so forcing it would never end.",
+        })
+      );
     }
     this.running = true;
-    return (Effect.suspend((() => toEffect(this.run())))).pipe(Effect.tap(((value) => Effect.sync((() => {
-  this.given = { value };
-})))), Effect.ensuring(Effect.sync((() => {
-  this.running = false;
-}))));
+    return Effect.suspend(() => toEffect(this.run())).pipe(
+      Effect.tap((value) =>
+        Effect.sync(() => {
+          this.given = { value };
+        })
+      ),
+      Effect.ensuring(
+        Effect.sync(() => {
+          this.running = false;
+        })
+      )
+    );
   }
 }
 
 /** Makes a promise of an expression, written in the scope the form is in, as Racket's `delay` does. Nothing runs until `value/force` asks. */
-export const compileDelay = ([_, expression]: typeof DelayFormSchema.Type, scope: Scope | undefined): Compiled => {
+export const compileDelay = (
+  [_, expression]: typeof DelayFormSchema.Type,
+  scope: Scope | undefined
+): Compiled => {
   const compiled = compile(expression, scope);
-  return (environment) => new Delayed((() => compiled(environment, 0)));
+  return (environment) => new Delayed(() => compiled(environment, 0));
 };

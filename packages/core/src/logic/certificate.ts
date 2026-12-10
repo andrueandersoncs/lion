@@ -1,16 +1,36 @@
-// Generated from specs/certificate.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Linear arithmetic Farkas and cutting-plane proof certificate construction and independent verification.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] combineRelation is commutative and strict inequality dominates non-strict inequality (proved: true, proof/valid?: true)
- * - [prove] splitLowBound and splitHighBound satisfy integer dichotomy sum -1 for all integers (proved: true, proof/valid?: true)
  */
 
-import { type CertRelation, combineRelation, isFalseConstant, isValidMultiplier, splitHighBound, splitLowBound, tightenConstant } from "@/logic/certificate-kernel";
-import { allVarsInteger, cases as splitCases, coefficientGcd, type Constraint, intBoundConstraint, relaxSorts, scaleToWhole, solve, type Sort, sortsFor } from "@/logic/solver";
+import {
+  type CertRelation,
+  combineRelation,
+  isFalseConstant,
+  isValidMultiplier,
+  splitHighBound,
+  splitLowBound,
+  tightenConstant,
+} from "@/logic/certificate-kernel";
+import {
+  allVarsInteger,
+  type Constraint,
+  coefficientGcd,
+  intBoundConstraint,
+  relaxSorts,
+  type Sort,
+  scaleToWhole,
+  solve,
+  sortsFor,
+  cases as splitCases,
+} from "@/logic/solver";
 import { isPlainObject } from "@/logic/terms";
-import { floor as floorRat, fromRational, type LionNumber, ratio, toWholeBigInt } from "@/numbers/exact";
+import {
+  floor as floorRat,
+  fromRational,
+  type LionNumber,
+  ratio,
+  toWholeBigInt,
+} from "@/numbers/exact";
 
 export interface Line {
   readonly constant: LionNumber;
@@ -56,11 +76,16 @@ export type ProofCertificate = Certificate | SplitCertificate;
 const MOST_LINES = 20_000;
 
 /** A constraint as whole numbers: multiplied by a positive whole number. */
-const wholeOf = (c: Constraint): Whole =>
-  ({ ...(scaleToWhole(c.linear)), "relation": c.relation as Whole["relation"] });
+const wholeOf = (c: Constraint): Whole => ({
+  ...scaleToWhole(c.linear),
+  relation: c.relation as Whole["relation"],
+});
 
 /** Lines added, each multiplied: what a step makes before tightening. */
-export const combine = <W extends Whole>(lines: readonly W[], from: readonly (readonly [number, bigint])[]): Whole => {
+export const combine = <W extends Whole>(
+  lines: readonly W[],
+  from: readonly (readonly [number, bigint])[]
+): Whole => {
   const coefficients = new Map<string, bigint>();
   let constant = 0n;
   let relation: CertRelation = "=";
@@ -70,12 +95,12 @@ export const combine = <W extends Whole>(lines: readonly W[], from: readonly (re
       continue;
     }
     for (const [name, k] of line.coefficients) {
-      coefficients.set(name, ((coefficients.get(name) ?? 0n) + (m * k)));
+      coefficients.set(name, (coefficients.get(name) ?? 0n) + m * k);
     }
     constant += m * line.constant;
     relation = combineRelation(relation, line.relation);
   }
-  for (const [name, k] of [...(coefficients)]) {
+  for (const [name, k] of [...coefficients]) {
     if (k === 0n) {
       coefficients.delete(name);
     }
@@ -88,12 +113,25 @@ export const tighten = (line: Whole): Whole | undefined => {
   const relation: CertRelation = line.relation === ">" ? ">=" : line.relation;
   const g = coefficientGcd(line.coefficients);
   if (g <= 1n) {
-    return { "coefficients": line.coefficients, "constant": tightenConstant(line.relation, line.constant, g), relation };
+    return {
+      coefficients: line.coefficients,
+      constant: tightenConstant(line.relation, line.constant, g),
+      relation,
+    };
   }
-  if ((relation === "=") && ((line.constant % g) !== 0n)) {
+  if (relation === "=" && line.constant % g !== 0n) {
     return undefined;
   }
-  return { "coefficients": new Map(([...(line.coefficients)]).map((([name, k]) => [name, (k / g)]))), "constant": relation === "=" ? (line.constant / g) : tightenConstant(line.relation, line.constant, g), relation };
+  return {
+    coefficients: new Map(
+      [...line.coefficients].map(([name, k]) => [name, k / g])
+    ),
+    constant:
+      relation === "="
+        ? line.constant / g
+        : tightenConstant(line.relation, line.constant, g),
+    relation,
+  };
 };
 
 /** Whether a line with no variables is false. */
@@ -107,21 +145,29 @@ export const isFalse = (line: Whole | undefined) => {
   return isFalseConstant(line.relation, line.constant);
 };
 
-const seedInitialLines = (lines: readonly Whole[], given: number, sorts: ReadonlyMap<string, Sort>, make: (from: (readonly [number, bigint])[]) => Made | "false"): { readonly current: Made[] } | { readonly falseAt: number } => {
+const seedInitialLines = (
+  lines: readonly Whole[],
+  given: number,
+  sorts: ReadonlyMap<string, Sort>,
+  make: (from: (readonly [number, bigint])[]) => Made | "false"
+): { readonly current: Made[] } | { readonly falseAt: number } => {
   const current: Made[] = [];
   for (let at = 0; at < given; at += 1) {
     const line = lines[at] as Whole;
     if (isFalse(line)) {
-      return { "falseAt": at };
+      return { falseAt: at };
     }
-    const tightens = (allVarsInteger(line.coefficients.keys(), sorts) && (line.coefficients.size > 0)) && ((line.relation === ">") || ((tighten(line))?.constant !== line.constant));
-    if (!(tightens)) {
-      current.push({ ...(line), at });
+    const tightens =
+      allVarsInteger(line.coefficients.keys(), sorts) &&
+      line.coefficients.size > 0 &&
+      (line.relation === ">" || tighten(line)?.constant !== line.constant);
+    if (!tightens) {
+      current.push({ ...line, at });
       continue;
     }
     const made = make([[at, 1n]]);
     if (made === "false") {
-      return { "falseAt": lines.length - 1 };
+      return { falseAt: lines.length - 1 };
     }
     current.push(made);
   }
@@ -129,38 +175,47 @@ const seedInitialLines = (lines: readonly Whole[], given: number, sorts: Readonl
 };
 
 /** A certificate that the constraints, none of them "not equal", have no solution; undefined when elimination does not refute them. */
-export const refute = (constraints: readonly Constraint[], sorts: ReadonlyMap<string, Sort>): Certificate | undefined => {
-  if (constraints.some(((c) => c.relation === "!="))) {
+export const refute = (
+  constraints: readonly Constraint[],
+  sorts: ReadonlyMap<string, Sort>
+): Certificate | undefined => {
+  if (constraints.some((c) => c.relation === "!=")) {
     return undefined;
   }
   const lines: Whole[] = constraints.map(wholeOf);
-  const steps: { from: (readonly [number, bigint])[]; tightened: boolean }[] = [];
+  const steps: { from: (readonly [number, bigint])[]; tightened: boolean }[] =
+    [];
   const make = (from: (readonly [number, bigint])[]): Made | "false" => {
-  const combined = combine(lines, from);
-  const tightened = allVarsInteger(combined.coefficients.keys(), sorts) ? tighten(combined) : combined;
-  steps.push({ from, "tightened": tightened !== combined });
-  lines.push((tightened ?? combined));
-  return (tightened === undefined) || isFalse(tightened) ? "false" : { ...(tightened), "at": lines.length - 1 };
-};
+    const combined = combine(lines, from);
+    const tightened = allVarsInteger(combined.coefficients.keys(), sorts)
+      ? tighten(combined)
+      : combined;
+    steps.push({ from, tightened: tightened !== combined });
+    lines.push(tightened ?? combined);
+    return tightened === undefined || isFalse(tightened)
+      ? "false"
+      : { ...tightened, at: lines.length - 1 };
+  };
   const seeded = seedInitialLines(lines, constraints.length, sorts, make);
   if ("falseAt" in seeded) {
     return finish(constraints.length, lines, steps, seeded.falseAt, sorts);
   }
   let { current } = seeded;
-  const order = (names: Iterable<string>) => ([...(new Set(names))]).sort(((a, b) => {
-  const real = (n: string) => sorts.get(n) === "integer" ? 1 : 0;
-  return (real(a) - real(b)) || (a < b ? -1 : 1);
-}));
-  for (; ; ) {
-    const [name] = order(current.flatMap(((l) => [...(l.coefficients.keys())])));
+  const order = (names: Iterable<string>) =>
+    [...new Set(names)].sort((a, b) => {
+      const real = (n: string) => (sorts.get(n) === "integer" ? 1 : 0);
+      return real(a) - real(b) || (a < b ? -1 : 1);
+    });
+  for (;;) {
+    const [name] = order(current.flatMap((l) => [...l.coefficients.keys()]));
     if (name === undefined) {
       return undefined;
     }
     const next = eliminate(current, name, make);
     if (next === "false") {
-      return finish(constraints.length, lines, steps, (lines.length - 1), sorts);
+      return finish(constraints.length, lines, steps, lines.length - 1, sorts);
     }
-    if ((next === undefined) || (lines.length > MOST_LINES)) {
+    if (next === undefined || lines.length > MOST_LINES) {
       return undefined;
     }
     current = next;
@@ -168,10 +223,14 @@ export const refute = (constraints: readonly Constraint[], sorts: ReadonlyMap<st
 };
 
 /** The lines without one variable, made from those with it. */
-const eliminate = (current: readonly Made[], name: string, make: (from: (readonly [number, bigint])[]) => Made | "false"): Made[] | "false" | undefined => {
-  const out: Made[] = current.filter(((l) => !(l.coefficients.has(name))));
-  const about = current.filter(((l) => l.coefficients.has(name)));
-  const equation = about.find(((l) => l.relation === "="));
+const eliminate = (
+  current: readonly Made[],
+  name: string,
+  make: (from: (readonly [number, bigint])[]) => Made | "false"
+): Made[] | "false" | undefined => {
+  const out: Made[] = current.filter((l) => !l.coefficients.has(name));
+  const about = current.filter((l) => l.coefficients.has(name));
+  const equation = about.find((l) => l.relation === "=");
   if (equation !== undefined) {
     const e = equation.coefficients.get(name) as bigint;
     const sign = e < 0n ? -1n : 1n;
@@ -180,7 +239,10 @@ const eliminate = (current: readonly Made[], name: string, make: (from: (readonl
         continue;
       }
       const k = line.coefficients.get(name) as bigint;
-      const made = make([[line.at, (e * sign)], [equation.at, (-(k) * sign)]]);
+      const made = make([
+        [line.at, e * sign],
+        [equation.at, -k * sign],
+      ]);
       if (made === "false") {
         return "false";
       }
@@ -188,13 +250,16 @@ const eliminate = (current: readonly Made[], name: string, make: (from: (readonl
     }
     return out;
   }
-  const lower = about.filter(((l) => (l.coefficients.get(name) as bigint) > 0n));
-  const upper = about.filter(((l) => (l.coefficients.get(name) as bigint) < 0n));
+  const lower = about.filter((l) => (l.coefficients.get(name) as bigint) > 0n);
+  const upper = about.filter((l) => (l.coefficients.get(name) as bigint) < 0n);
   for (const l of lower) {
     for (const u of upper) {
       const a = l.coefficients.get(name) as bigint;
-      const b = -((u.coefficients.get(name) as bigint));
-      const made = make([[l.at, b], [u.at, a]]);
+      const b = -(u.coefficients.get(name) as bigint);
+      const made = make([
+        [l.at, b],
+        [u.at, a],
+      ]);
       if (made === "false") {
         return "false";
       }
@@ -205,65 +270,109 @@ const eliminate = (current: readonly Made[], name: string, make: (from: (readonl
 };
 
 /** A whole number as the Lion number it is, written exactly however large. */
-const whole = (n: bigint) =>
-  fromRational(ratio(n));
+const whole = (n: bigint) => fromRational(ratio(n));
 
 /** The certificate up to the false line, with only the steps that line needs; undefined when a number in it is too large to write exactly. */
-const finish = (given: number, lines: readonly Whole[], steps: readonly {
+const finish = (
+  given: number,
+  lines: readonly Whole[],
+  steps: readonly {
     from: readonly (readonly [number, bigint])[];
     tightened: boolean;
-  }[], last: number, sorts: ReadonlyMap<string, Sort>): Certificate | undefined => {
+  }[],
+  last: number,
+  sorts: ReadonlyMap<string, Sort>
+): Certificate | undefined => {
   if (last < given) {
-    return written(lines.slice(0, given), [{ "from": [[last, 1n]], "tightened": false }], sorts);
+    return written(
+      lines.slice(0, given),
+      [{ from: [[last, 1n]], tightened: false }],
+      sorts
+    );
   }
   const needed = new Set<number>();
   const visit = (at: number) => {
-  if ((at < given) || needed.has(at)) {
-    return;
-  }
-  needed.add(at);
-  for (const [from] of (steps[(at - given)])?.from ?? []) {
-    visit(from);
-  }
-};
+    if (at < given || needed.has(at)) {
+      return;
+    }
+    needed.add(at);
+    for (const [from] of steps[at - given]?.from ?? []) {
+      visit(from);
+    }
+  };
   visit(last);
-  const kept = ([...(needed)]).sort(((a, b) => a - b));
+  const kept = [...needed].sort((a, b) => a - b);
   const renumber = new Map<number, number>();
   for (const [index, at] of kept.entries()) {
-    renumber.set(at, (given + index));
+    renumber.set(at, given + index);
   }
-  const at = (n: number) => n < given ? n : (renumber.get(n) as number);
-  return written(lines.slice(0, given), kept.map(((n) => {
-  const step = steps[(n - given)] as (typeof steps)[number];
-  return { "from": step.from.map((([f, m]) => [at(f), m] as const)), "tightened": step.tightened };
-})), sorts);
+  const at = (n: number) => (n < given ? n : (renumber.get(n) as number));
+  return written(
+    lines.slice(0, given),
+    kept.map((n) => {
+      const step = steps[n - given] as (typeof steps)[number];
+      return {
+        from: step.from.map(([f, m]) => [at(f), m] as const),
+        tightened: step.tightened,
+      };
+    }),
+    sorts
+  );
 };
 
-const toWholeLine = (l: Whole): Line =>
-  ({ "constant": whole(l.constant), "relation": l.relation, "sum": Object.fromEntries(([...(l.coefficients)]).map((([name, k]) => [name, whole(k)]))) });
+const toWholeLine = (l: Whole): Line => ({
+  constant: whole(l.constant),
+  relation: l.relation,
+  sum: Object.fromEntries(
+    [...l.coefficients].map(([name, k]) => [name, whole(k)])
+  ),
+});
 
-const serializeSorts = (sorts: ReadonlyMap<string, Sort>): Readonly<Record<string, Sort>> | undefined =>
+const serializeSorts = (
+  sorts: ReadonlyMap<string, Sort>
+): Readonly<Record<string, Sort>> | undefined =>
   sorts.size === 0 ? undefined : Object.fromEntries(sorts);
 
-const written = (constraints: readonly Whole[], steps: readonly {
+const written = (
+  constraints: readonly Whole[],
+  steps: readonly {
     from: readonly (readonly [number, bigint])[];
     tightened: boolean;
-  }[], sorts: ReadonlyMap<string, Sort>): Certificate | undefined => {
-  const needsSorts = steps.some(((s) => s.tightened));
+  }[],
+  sorts: ReadonlyMap<string, Sort>
+): Certificate | undefined => {
+  const needsSorts = steps.some((s) => s.tightened);
   const sortMap = needsSorts ? serializeSorts(sorts) : undefined;
-  return { "constraints": constraints.map(toWholeLine), "kind": "linear", ...((sortMap === undefined ? {  } : { "sorts": sortMap })), "steps": steps.map(((s) => ({ "from": s.from.map((([f, m]) => [f, whole(m)] as const)), "tightened": s.tightened }))) };
+  return {
+    constraints: constraints.map(toWholeLine),
+    kind: "linear",
+    ...(sortMap === undefined ? {} : { sorts: sortMap }),
+    steps: steps.map((s) => ({
+      from: s.from.map(([f, m]) => [f, whole(m)] as const),
+      tightened: s.tightened,
+    })),
+  };
 };
 
 /** Refutes constraints using Farkas/Chvátal-Gomory elimination first, and falls back to bounded integer branch-and-bound dichotomy splits (`expr <= b` vs `expr >= b + 1`) to certify Omega dark/grey shadow integer refutations. */
-export const refuteWithSplits = (constraints: readonly Constraint[], sorts: ReadonlyMap<string, Sort>, depth = 0): ProofCertificate | undefined => {
+export const refuteWithSplits = (
+  constraints: readonly Constraint[],
+  sorts: ReadonlyMap<string, Sort>,
+  depth = 0
+): ProofCertificate | undefined => {
   const linear = refute(constraints, sorts);
   if (linear !== undefined) {
     return linear;
   }
-  if ((depth >= MAX_SPLIT_DEPTH) || constraints.some(((c) => c.relation === "!="))) {
+  if (
+    depth >= MAX_SPLIT_DEPTH ||
+    constraints.some((c) => c.relation === "!=")
+  ) {
     return undefined;
   }
-  const intVars = (([...(sorts)]).filter((([, sort]) => sort === "integer"))).map((([name]) => name));
+  const intVars = [...sorts]
+    .filter(([, sort]) => sort === "integer")
+    .map(([name]) => name);
   if (intVars.length === 0) {
     return undefined;
   }
@@ -271,25 +380,49 @@ export const refuteWithSplits = (constraints: readonly Constraint[], sorts: Read
   if (relaxed === undefined) {
     return undefined;
   }
-  const splitVar = intVars.find(((name) => {
-  const val = relaxed.get(name);
-  return (val !== undefined) && (val.d > 1n);
-}));
+  const splitVar = intVars.find((name) => {
+    const val = relaxed.get(name);
+    return val !== undefined && val.d > 1n;
+  });
   if (splitVar === undefined) {
     return undefined;
   }
-  const bound = floorRat((relaxed.get(splitVar) as NonNullable<ReturnType<typeof relaxed.get>>));
-  const low = refuteWithSplits([...(constraints), intBoundConstraint(splitVar, bound, false)], sorts, (depth + 1));
-  const high = low === undefined ? undefined : refuteWithSplits([...(constraints), intBoundConstraint(splitVar, (bound + 1n), true)], sorts, (depth + 1));
-  if ((low === undefined) || (high === undefined)) {
+  const bound = floorRat(
+    relaxed.get(splitVar) as NonNullable<ReturnType<typeof relaxed.get>>
+  );
+  const low = refuteWithSplits(
+    [...constraints, intBoundConstraint(splitVar, bound, false)],
+    sorts,
+    depth + 1
+  );
+  const high =
+    low === undefined
+      ? undefined
+      : refuteWithSplits(
+          [...constraints, intBoundConstraint(splitVar, bound + 1n, true)],
+          sorts,
+          depth + 1
+        );
+  if (low === undefined || high === undefined) {
     return undefined;
   }
   const sortMap = serializeSorts(sorts);
-  return { "bound": whole(bound), "constraints": constraints.map(((c) => toWholeLine(wholeOf(c)))), "expr": { [splitVar]: 1 }, high, "kind": "split", low, ...((sortMap === undefined ? {  } : { "sorts": sortMap })) };
+  return {
+    bound: whole(bound),
+    constraints: constraints.map((c) => toWholeLine(wholeOf(c))),
+    expr: { [splitVar]: 1 },
+    high,
+    kind: "split",
+    low,
+    ...(sortMap === undefined ? {} : { sorts: sortMap }),
+  };
 };
 
 /** Refutes each `!=`-split case of `constraints`, returning `undefined` if any case fails. */
-export const refuteCases = (constraints: readonly Constraint[], sorts: ReadonlyMap<string, Sort>): ProofCertificate[] | undefined => {
+export const refuteCases = (
+  constraints: readonly Constraint[],
+  sorts: ReadonlyMap<string, Sort>
+): ProofCertificate[] | undefined => {
   const certs: ProofCertificate[] = [];
   for (const each of splitCases(constraints)) {
     const cert = refuteWithSplits(each, sortsFor(each, sorts));
@@ -302,11 +435,14 @@ export const refuteCases = (constraints: readonly Constraint[], sorts: ReadonlyM
 };
 
 /** A minimal valid linear certificate for a trivially false (0 > 0) contradiction. */
-export const contradictionCertificate = (): Certificate =>
-  ({ "constraints": [{ "constant": 0, "relation": ">", "sum": {  } }], "kind": "linear", "steps": [{ "from": [[0, 1]], "tightened": false }] });
+export const contradictionCertificate = (): Certificate => ({
+  constraints: [{ constant: 0, relation: ">", sum: {} }],
+  kind: "linear",
+  steps: [{ from: [[0, 1]], tightened: false }],
+});
 
 const parseCoeffMap = (raw: unknown): Map<string, bigint> | undefined => {
-  if (!(isPlainObject(raw))) {
+  if (!isPlainObject(raw)) {
     return undefined;
   }
   const coeffs = new Map<string, bigint>();
@@ -323,20 +459,26 @@ const parseCoeffMap = (raw: unknown): Map<string, bigint> | undefined => {
 };
 
 const parseLine = (raw: unknown): Whole | undefined => {
-  if (!(isPlainObject(raw))) {
+  if (!isPlainObject(raw)) {
     return undefined;
   }
   const rel = raw.relation;
-  if (((rel !== ">=") && (rel !== ">")) && (rel !== "=")) {
+  if (rel !== ">=" && rel !== ">" && rel !== "=") {
     return undefined;
   }
   const c = toWholeBigInt(raw.constant);
   const coefficients = parseCoeffMap(raw.sum);
-  return (c === undefined) || (coefficients === undefined) ? undefined : { coefficients, "constant": c, "relation": rel };
+  return c === undefined || coefficients === undefined
+    ? undefined
+    : { coefficients, constant: c, relation: rel };
 };
 
 const sameWholeLine = (a: Whole, b: Whole): boolean => {
-  if (((a.relation !== b.relation) || (a.constant !== b.constant)) || (a.coefficients.size !== b.coefficients.size)) {
+  if (
+    a.relation !== b.relation ||
+    a.constant !== b.constant ||
+    a.coefficients.size !== b.coefficients.size
+  ) {
     return false;
   }
   for (const [name, k] of a.coefficients) {
@@ -348,7 +490,7 @@ const sameWholeLine = (a: Whole, b: Whole): boolean => {
 };
 
 const parseLines = (raw: unknown): Whole[] | undefined => {
-  if (!(Array.isArray(raw))) {
+  if (!Array.isArray(raw)) {
     return undefined;
   }
   const lines: Whole[] = [];
@@ -362,28 +504,49 @@ const parseLines = (raw: unknown): Whole[] | undefined => {
   return lines;
 };
 
-const parseStepPair = (pair: unknown, lines: readonly Whole[]): readonly [number, bigint] | undefined => {
-  if (!(Array.isArray(pair)) || (pair.length !== 2)) {
+const parseStepPair = (
+  pair: unknown,
+  lines: readonly Whole[]
+): readonly [number, bigint] | undefined => {
+  if (!Array.isArray(pair) || pair.length !== 2) {
     return undefined;
   }
   const [rawAt, rawM] = pair;
-  if (((((typeof rawAt) !== "number") || !(Number.isInteger(rawAt))) || (rawAt < 0)) || (rawAt >= lines.length)) {
+  if (
+    typeof rawAt !== "number" ||
+    !Number.isInteger(rawAt) ||
+    rawAt < 0 ||
+    rawAt >= lines.length
+  ) {
     return undefined;
   }
   const line = lines[rawAt];
   const m = toWholeBigInt(rawM);
-  if (((line === undefined) || (m === undefined)) || !(isValidMultiplier(line.relation, m))) {
+  if (
+    line === undefined ||
+    m === undefined ||
+    !isValidMultiplier(line.relation, m)
+  ) {
     return undefined;
   }
   return [rawAt, m];
 };
 
-const parseStepFrom = (step: unknown, lines: readonly Whole[]): | {
+const parseStepFrom = (
+  step: unknown,
+  lines: readonly Whole[]
+):
+  | {
       readonly from: readonly (readonly [number, bigint])[];
       readonly tightened: boolean;
     }
   | undefined => {
-  if (((((typeof step) !== "object") || (step === null)) || !(Array.isArray(((step as { from?: unknown })).from))) || ((typeof ((step as { tightened?: unknown })).tightened) !== "boolean")) {
+  if (
+    typeof step !== "object" ||
+    step === null ||
+    !Array.isArray((step as { from?: unknown }).from) ||
+    typeof (step as { tightened?: unknown }).tightened !== "boolean"
+  ) {
     return undefined;
   }
   const { from, tightened } = step as { from: unknown[]; tightened: boolean };
@@ -395,19 +558,21 @@ const parseStepFrom = (step: unknown, lines: readonly Whole[]): | {
     }
     parsedFrom.push(parsed);
   }
-  return { "from": parsedFrom, tightened };
+  return { from: parsedFrom, tightened };
 };
 
-const parseCertSorts = (raw: unknown): ReadonlyMap<string, Sort> | null | undefined => {
+const parseCertSorts = (
+  raw: unknown
+): ReadonlyMap<string, Sort> | null | undefined => {
   if (raw === undefined) {
     return undefined;
   }
-  if (!(isPlainObject(raw))) {
+  if (!isPlainObject(raw)) {
     return null;
   }
   const map = new Map<string, Sort>();
   for (const [name, sort] of Object.entries(raw)) {
-    if ((sort !== "integer") && (sort !== "real")) {
+    if (sort !== "integer" && sort !== "real") {
       return null;
     }
     map.set(name, sort);
@@ -417,12 +582,15 @@ const parseCertSorts = (raw: unknown): ReadonlyMap<string, Sort> | null | undefi
 
 /** Whether a linear certificate proves its constraints have no solution, checked with whole numbers alone. */
 export const checks = (certificate: Certificate): boolean => {
-  if (!((isPlainObject(certificate) && Array.isArray(certificate.steps))) || (certificate.steps.length === 0)) {
+  if (
+    !(isPlainObject(certificate) && Array.isArray(certificate.steps)) ||
+    certificate.steps.length === 0
+  ) {
     return false;
   }
   const sorts = parseCertSorts(certificate.sorts);
   const lines = parseLines(certificate.constraints);
-  if ((sorts === null) || (lines === undefined)) {
+  if (sorts === null || lines === undefined) {
     return false;
   }
   for (let at = 0; at < certificate.steps.length; at += 1) {
@@ -431,46 +599,83 @@ export const checks = (certificate: Certificate): boolean => {
       return false;
     }
     const combined = combine(lines, parsed.from);
-    if (parsed.tightened && !(allVarsInteger(combined.coefficients.keys(), sorts))) {
+    if (
+      parsed.tightened &&
+      !allVarsInteger(combined.coefficients.keys(), sorts)
+    ) {
       return false;
     }
     const next = parsed.tightened ? tighten(combined) : combined;
     if (next === undefined) {
-      return at === (certificate.steps.length - 1);
+      return at === certificate.steps.length - 1;
     }
     lines.push(next);
   }
   return isFalse(lines.at(-1));
 };
 
-const parseBranchLines = (branch: unknown, expectedLength: number): Whole[] | undefined =>
-  (isPlainObject(branch) && Array.isArray(branch.constraints)) && (branch.constraints.length === expectedLength) ? parseLines(branch.constraints) : undefined;
+const parseBranchLines = (
+  branch: unknown,
+  expectedLength: number
+): Whole[] | undefined =>
+  isPlainObject(branch) &&
+  Array.isArray(branch.constraints) &&
+  branch.constraints.length === expectedLength
+    ? parseLines(branch.constraints)
+    : undefined;
 
 const checkSplitCertificate = (rec: Record<string, unknown>): boolean => {
   const bound = toWholeBigInt(rec.bound);
   const baseLines = parseLines(rec.constraints);
   const pos = parseCoeffMap(rec.expr);
   const sorts = parseCertSorts(rec.sorts);
-  if ((((((bound === undefined) || (baseLines === undefined)) || (pos === undefined)) || (pos.size === 0)) || (sorts === null)) || !(allVarsInteger(pos.keys(), sorts))) {
+  if (
+    bound === undefined ||
+    baseLines === undefined ||
+    pos === undefined ||
+    pos.size === 0 ||
+    sorts === null ||
+    !allVarsInteger(pos.keys(), sorts)
+  ) {
     return false;
   }
-  const lowExtra: Whole = { "coefficients": new Map(([...(pos)]).map((([name, k]) => [name, -(k)]))), "constant": splitLowBound(bound), "relation": ">=" };
-  const highExtra: Whole = { "coefficients": pos, "constant": splitHighBound(bound), "relation": ">=" };
-  const lowLines = parseBranchLines(rec.low, (baseLines.length + 1));
-  const highLines = parseBranchLines(rec.high, (baseLines.length + 1));
-  if ((lowLines === undefined) || (highLines === undefined)) {
+  const lowExtra: Whole = {
+    coefficients: new Map([...pos].map(([name, k]) => [name, -k])),
+    constant: splitLowBound(bound),
+    relation: ">=",
+  };
+  const highExtra: Whole = {
+    coefficients: pos,
+    constant: splitHighBound(bound),
+    relation: ">=",
+  };
+  const lowLines = parseBranchLines(rec.low, baseLines.length + 1);
+  const highLines = parseBranchLines(rec.high, baseLines.length + 1);
+  if (lowLines === undefined || highLines === undefined) {
     return false;
   }
-  const basesMatch = baseLines.every(((base, i) => sameWholeLine((lowLines[i] as Whole), base) && sameWholeLine((highLines[i] as Whole), base)));
-  return (((basesMatch && sameWholeLine((lowLines[baseLines.length] as Whole), lowExtra)) && sameWholeLine((highLines[baseLines.length] as Whole), highExtra)) && checksProof(rec.low)) && checksProof(rec.high);
+  const basesMatch = baseLines.every(
+    (base, i) =>
+      sameWholeLine(lowLines[i] as Whole, base) &&
+      sameWholeLine(highLines[i] as Whole, base)
+  );
+  return (
+    basesMatch &&
+    sameWholeLine(lowLines[baseLines.length] as Whole, lowExtra) &&
+    sameWholeLine(highLines[baseLines.length] as Whole, highExtra) &&
+    checksProof(rec.low) &&
+    checksProof(rec.high)
+  );
 };
 
 /** Checks either a linear Farkas/CG certificate or an integer dichotomy split tree. */
 export const checksProof = (cert: unknown): boolean => {
-  if (!(isPlainObject(cert))) {
+  if (!isPlainObject(cert)) {
     return false;
   }
-  return cert.kind === "split" ? checkSplitCertificate(cert) : checks(((cert as unknown) as Certificate));
+  return cert.kind === "split"
+    ? checkSplitCertificate(cert)
+    : checks(cert as unknown as Certificate);
 };
 
 const MAX_SPLIT_DEPTH = 6;

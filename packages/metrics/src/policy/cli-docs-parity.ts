@@ -1,8 +1,5 @@
-// Generated from specs/metrics/policy-cli-docs-parity.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Modular policy extension verifying that every CLI subcommand registered in packages/cli/src/index.ts CLI_SUBCOMMAND_REGISTRY is documented in docs-model/pages/reference/cli.json.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -18,19 +15,37 @@ export interface CliSubcommandParity {
 }
 
 /** Checks each registered CLI subcommand against docs-model/pages/reference/cli.json for an explicit `lion <subcommand>` entry. */
-export const auditCliDocsParity = (cliIndexSource: string, cliDocsSource: string): readonly CliSubcommandParity[] => {
+export const auditCliDocsParity = (
+  cliIndexSource: string,
+  cliDocsSource: string
+): readonly CliSubcommandParity[] => {
   const subcommands = extractRegisteredCliSubcommands(cliIndexSource);
-  return subcommands.map(((name) => ({ "documented": cliDocsSource.includes(`lion ${name}`), name })));
+  return subcommands.map((name) => ({
+    documented: cliDocsSource.includes(`lion ${name}`),
+    name,
+  }));
 };
 
-export const collectCliDocsParityAtoms = (repoRoot: string): readonly unknown[] => {
+export const collectCliDocsParityAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
   const cliPath = join(repoRoot, "packages/cli/src/index.ts");
   const docsPath = join(repoRoot, "docs-model/pages/reference/cli.json");
-  if (!(existsSync(cliPath)) || !(existsSync(docsPath))) {
+  if (!(existsSync(cliPath) && existsSync(docsPath))) {
     return [];
   }
-  const audits = auditCliDocsParity(readFileSync(cliPath, "utf8"), readFileSync(docsPath, "utf8"));
-  return audits.map(((a) => ["cli_subcommand_doc", ["quote", a.name], a.documented]));
+  const audits = auditCliDocsParity(
+    readFileSync(cliPath, "utf8"),
+    readFileSync(docsPath, "utf8")
+  );
+  return audits.map((a) => [
+    "cli_subcommand_doc",
+    ["quote", a.name],
+    a.documented,
+  ]);
 };
 
-export const cliDocsParityExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectCliDocsParityAtoms(repoRoot)), "name": "cli-docs-parity" };
+export const cliDocsParityExtension: PolicyExtensionSpec = {
+  collectAtoms: (repoRoot) => collectCliDocsParityAtoms(repoRoot),
+  name: "cli-docs-parity",
+};

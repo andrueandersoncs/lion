@@ -1,11 +1,15 @@
-// Generated from specs/metrics/policy-extensions-facade.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Backward-compatible downward-delegating facade for modular policy extension auto-discovery hosted in ../policy-extensions.ts (metrics/(root)).
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { discoverPolicyExtensionFiles as discoverPolicyExtensionFilesImpl, discoverPolicyExtensions as discoverPolicyExtensionsImpl, isPolicyExtensionSpec as isPolicyExtensionSpecImpl, loadPolicyExtensions as loadPolicyExtensionsImpl, loadPolicyExtensionsFromDir as loadPolicyExtensionsFromDirImpl, POLICY_EXTENSIONS as POLICY_EXTENSIONS_IMPL } from "../policy-extensions.ts";
+import {
+  discoverPolicyExtensionFiles as discoverPolicyExtensionFilesImpl,
+  discoverPolicyExtensions as discoverPolicyExtensionsImpl,
+  isPolicyExtensionSpec as isPolicyExtensionSpecImpl,
+  loadPolicyExtensionsFromDir as loadPolicyExtensionsFromDirImpl,
+  loadPolicyExtensions as loadPolicyExtensionsImpl,
+  POLICY_EXTENSIONS as POLICY_EXTENSIONS_IMPL,
+} from "../policy-extensions.ts";
 
 export const discoverPolicyExtensionFiles = discoverPolicyExtensionFilesImpl;
 

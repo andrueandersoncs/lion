@@ -22,7 +22,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-alignment.lion.json"
+            "packages/metrics/src/ops-alignment.ts"
           ]
         ]
       ],
@@ -168,7 +168,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-conductor.lion.json"
+            "packages/metrics/src/ops-conductor.ts"
           ]
         ]
       ],
@@ -307,7 +307,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/merge-queue-recovery.lion.json"
+            "packages/metrics/src/merge-queue-recovery.ts"
           ]
         ]
       ],
@@ -420,7 +420,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/work-queue-hitl.lion.json"
+            "packages/metrics/src/work-queue-hitl.ts"
           ]
         ]
       ],

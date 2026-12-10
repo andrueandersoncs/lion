@@ -1023,7 +1023,7 @@
         "catalog",
         [
           "repo/json",
-          "specs/site-runtime/site-catalog.lion.json"
+          "packages/site-runtime/src/site-catalog.ts"
         ]
       ],
       [

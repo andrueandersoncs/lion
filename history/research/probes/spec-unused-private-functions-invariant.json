@@ -4,21 +4,55 @@
     "case": "spec-unused-private-functions-kernel-verified",
     "program": [
       "begin",
-      ["define", "kernelExports", ["repo/exports", "packages/metrics/src/spec-unused-symbols-kernel.ts"]],
-      ["define", "kernelText", ["repo/read", "packages/metrics/src/spec-unused-symbols-kernel.ts"]],
+      [
+        "define",
+        "kernelExports",
+        [
+          "repo/exports",
+          "packages/metrics/src/spec-unused-symbols-kernel.ts"
+        ]
+      ],
+      [
+        "define",
+        "kernelText",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-unused-symbols-kernel.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "kernelExports", ["quote", "shouldFlagUnusedFunction"]],
-            ["string/includes", "kernelText", ["quote", "proved: true, proof/valid?: true"]]
+            [
+              "array/includes?",
+              "kernelExports",
+              [
+                "quote",
+                "shouldFlagUnusedFunction"
+              ]
+            ],
+            [
+              "string/includes",
+              "kernelText",
+              [
+                "quote",
+                "proved: true, proof/valid?: true"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
         [
           "else",
-          ["quote", "missing"]
+          [
+            "quote",
+            "missing"
+          ]
         ]
       ]
     ]
@@ -28,24 +62,79 @@
     "case": "spec-unused-private-functions-unified-fixpoint",
     "program": [
       "begin",
-      ["define", "analyzerText", ["repo/read", "packages/metrics/src/spec-unused-symbols.ts"]],
-      ["define", "invariantText", ["repo/read", "policy/invariants/spec-unused-symbols.json"]],
-      ["define", "testText", ["repo/read", "packages/metrics/src/tests/policy-spec-unused-private-functions.test.ts"]],
+      [
+        "define",
+        "analyzerText",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-unused-symbols.ts"
+        ]
+      ],
+      [
+        "define",
+        "invariantText",
+        [
+          "repo/read",
+          "policy/invariants/spec-unused-symbols.json"
+        ]
+      ],
+      [
+        "define",
+        "testText",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/policy-spec-unused-private-functions.test.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "analyzerText", ["quote", "shouldFlagUnusedFunction"]],
-            ["string/includes", "analyzerText", ["quote", "unused-function"]],
-            ["string/includes", "invariantText", ["quote", "helper function"]],
-            ["string/includes", "testText", ["quote", "unused-function"]]
+            [
+              "string/includes",
+              "analyzerText",
+              [
+                "quote",
+                "shouldFlagUnusedFunction"
+              ]
+            ],
+            [
+              "string/includes",
+              "analyzerText",
+              [
+                "quote",
+                "unused-function"
+              ]
+            ],
+            [
+              "string/includes",
+              "invariantText",
+              [
+                "quote",
+                "helper function"
+              ]
+            ],
+            [
+              "string/includes",
+              "testText",
+              [
+                "quote",
+                "unused-function"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
         [
           "else",
-          ["quote", "missing"]
+          [
+            "quote",
+            "missing"
+          ]
         ]
       ]
     ]
@@ -55,21 +144,61 @@
     "case": "spec-unused-private-functions-repo-clean",
     "program": [
       "begin",
-      ["define", "runtimeHelpersSpec", ["repo/read", "specs/agent/runtime-helpers.lion.json"]],
-      ["define", "runtimeHelpersTs", ["repo/read", "packages/agent/src/runtime-helpers.ts"]],
+      [
+        "define",
+        "runtimeHelpersSpec",
+        [
+          "repo/read",
+          "packages/agent/src/runtime-helpers.ts"
+        ]
+      ],
+      [
+        "define",
+        "runtimeHelpersTs",
+        [
+          "repo/read",
+          "packages/agent/src/runtime-helpers.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["boolean/not", ["string/includes", "runtimeHelpersSpec", ["quote", "buildMiddleTextPreview"]]],
-            ["boolean/not", ["string/includes", "runtimeHelpersTs", ["quote", "buildMiddleTextPreview"]]]
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "runtimeHelpersSpec",
+                [
+                  "quote",
+                  "buildMiddleTextPreview"
+                ]
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "runtimeHelpersTs",
+                [
+                  "quote",
+                  "buildMiddleTextPreview"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
         [
           "else",
-          ["quote", "missing"]
+          [
+            "quote",
+            "missing"
+          ]
         ]
       ]
     ]

@@ -1,8 +1,5 @@
-// Generated from specs/site-runtime/research-live-probes.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Offline deterministic live capability probe runner for research/probes/capabilities/*.json.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -14,7 +11,28 @@ import { stdlib } from "@lionlang/core/modules";
 import { over, overEffect } from "@lionlang/core/modules/lib/shared";
 import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
 import { Effect, Schema } from "effect";
-import { type BindingName, canHaveModifiers, createSourceFile, type ExportDeclaration, getModifiers, isBindingElement, isClassDeclaration, isEnumDeclaration, isExportDeclaration, isFunctionDeclaration, isIdentifier, isInterfaceDeclaration, isNamedExports, isNamespaceExport, isTypeAliasDeclaration, isVariableStatement, type Node, ScriptTarget, type Statement, SyntaxKind } from "typescript";
+import {
+  type BindingName,
+  canHaveModifiers,
+  createSourceFile,
+  type ExportDeclaration,
+  getModifiers,
+  isBindingElement,
+  isClassDeclaration,
+  isEnumDeclaration,
+  isExportDeclaration,
+  isFunctionDeclaration,
+  isIdentifier,
+  isInterfaceDeclaration,
+  isNamedExports,
+  isNamespaceExport,
+  isTypeAliasDeclaration,
+  isVariableStatement,
+  type Node,
+  ScriptTarget,
+  type Statement,
+  SyntaxKind,
+} from "typescript";
 import { globToRegExp } from "./doc-probes.ts";
 
 export interface ResearchCapabilityProbe {
@@ -57,15 +75,27 @@ const LEADING_DOT_SLASH_RE = /^\.\//;
 const HAS_GLOB_RE = /[*?]/;
 
 const normalizeSnippet = (text: string): string =>
-  (((text.replace(WHITESPACE_RUN_RE, " ")).replace(SPACE_BEFORE_PUNCT_RE, "$1")).replace(SPACE_AFTER_PUNCT_RE, "$1")).trim();
+  text
+    .replace(WHITESPACE_RUN_RE, " ")
+    .replace(SPACE_BEFORE_PUNCT_RE, "$1")
+    .replace(SPACE_AFTER_PUNCT_RE, "$1")
+    .trim();
 
-const insideRepo = (repository: string, relPath: string): string | undefined => {
+const insideRepo = (
+  repository: string,
+  relPath: string
+): string | undefined => {
   const full = resolve(repository, relPath);
   const from = relative(repository, full);
   return from.startsWith("..") || isAbsolute(from) ? undefined : full;
 };
 
-const walkFiles = (root: string, dir: string, out: string[], dirCache: Map<string, readonly string[]> | undefined): void => {
+const walkFiles = (
+  root: string,
+  dir: string,
+  out: string[],
+  dirCache: Map<string, readonly string[]> | undefined
+): void => {
   if (dirCache !== undefined) {
     const cached = dirCache.get(dir);
     if (cached !== undefined) {
@@ -75,7 +105,7 @@ const walkFiles = (root: string, dir: string, out: string[], dirCache: Map<strin
       return;
     }
   }
-  if (!(existsSync(dir))) {
+  if (!existsSync(dir)) {
     if (dirCache !== undefined) {
       dirCache.set(dir, []);
     }
@@ -83,7 +113,7 @@ const walkFiles = (root: string, dir: string, out: string[], dirCache: Map<strin
   }
   const st = statSync(dir);
   if (st.isFile()) {
-    const rel = (relative(root, dir)).replaceAll("\\", "/");
+    const rel = relative(root, dir).replaceAll("\\", "/");
     if (dirCache !== undefined) {
       dirCache.set(dir, [rel]);
     }
@@ -91,7 +121,7 @@ const walkFiles = (root: string, dir: string, out: string[], dirCache: Map<strin
     return;
   }
   const localOut: string[] = [];
-  for (const entry of readdirSync(dir, { "withFileTypes": true })) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (SKIPPED_DIRS.has(entry.name)) {
       continue;
     }
@@ -99,7 +129,7 @@ const walkFiles = (root: string, dir: string, out: string[], dirCache: Map<strin
     if (entry.isDirectory()) {
       walkFiles(root, next, localOut, dirCache);
     } else if (entry.isFile()) {
-      localOut.push((relative(root, next)).replaceAll("\\", "/"));
+      localOut.push(relative(root, next).replaceAll("\\", "/"));
     }
   }
   if (dirCache !== undefined) {
@@ -110,7 +140,12 @@ const walkFiles = (root: string, dir: string, out: string[], dirCache: Map<strin
   }
 };
 
-const listRepoFiles = (repository: string, pattern: string, dirCache: Map<string, readonly string[]> | undefined, globCache: Map<string, readonly string[]> | undefined): readonly string[] => {
+const listRepoFiles = (
+  repository: string,
+  pattern: string,
+  dirCache: Map<string, readonly string[]> | undefined,
+  globCache: Map<string, readonly string[]> | undefined
+): readonly string[] => {
   if (globCache !== undefined) {
     const hit = globCache.get(pattern);
     if (hit !== undefined) {
@@ -118,9 +153,9 @@ const listRepoFiles = (repository: string, pattern: string, dirCache: Map<string
     }
   }
   const cleaned = pattern.replace(LEADING_DOT_SLASH_RE, "");
-  if (!(HAS_GLOB_RE.test(cleaned))) {
+  if (!HAS_GLOB_RE.test(cleaned)) {
     const abs = insideRepo(repository, cleaned);
-    if (!((abs && existsSync(abs)))) {
+    if (!(abs && existsSync(abs))) {
       const empty: readonly string[] = [];
       if (globCache !== undefined) {
         globCache.set(pattern, empty);
@@ -145,7 +180,7 @@ const listRepoFiles = (repository: string, pattern: string, dirCache: Map<string
   }
   const baseDir = baseParts.length > 0 ? baseParts.join("/") : ".";
   const absBase = insideRepo(repository, baseDir);
-  if (!((absBase && existsSync(absBase)))) {
+  if (!(absBase && existsSync(absBase))) {
     const empty: readonly string[] = [];
     if (globCache !== undefined) {
       globCache.set(pattern, empty);
@@ -155,7 +190,7 @@ const listRepoFiles = (repository: string, pattern: string, dirCache: Map<string
   const all: string[] = [];
   walkFiles(repository, absBase, all, dirCache);
   const re = globToRegExp(cleaned);
-  const matched = (all.filter(((p) => re.test(p)))).sort();
+  const matched = all.filter((p) => re.test(p)).sort();
   if (globCache !== undefined) {
     globCache.set(pattern, matched);
   }
@@ -163,9 +198,14 @@ const listRepoFiles = (repository: string, pattern: string, dirCache: Map<string
 };
 
 const hasExportModifier = (node: Node): boolean =>
-  canHaveModifiers(node) && ((getModifiers(node))?.some(((m) => m.kind === SyntaxKind.ExportKeyword)) ?? false);
+  canHaveModifiers(node) &&
+  (getModifiers(node)?.some((m) => m.kind === SyntaxKind.ExportKeyword) ??
+    false);
 
-const collectBindingExportNames = (name: BindingName, out: Set<string>): void => {
+const collectBindingExportNames = (
+  name: BindingName,
+  out: Set<string>
+): void => {
   if (isIdentifier(name)) {
     out.add(name.text);
     return;
@@ -177,7 +217,10 @@ const collectBindingExportNames = (name: BindingName, out: Set<string>): void =>
   }
 };
 
-const collectExportDeclNames = (stmt: ExportDeclaration, names: Set<string>): void => {
+const collectExportDeclNames = (
+  stmt: ExportDeclaration,
+  names: Set<string>
+): void => {
   const clause = stmt.exportClause;
   if (clause === undefined) {
     return;
@@ -196,7 +239,7 @@ const collectStmtExportNames = (stmt: Statement, names: Set<string>): void => {
     collectExportDeclNames(stmt, names);
     return;
   }
-  if (!(hasExportModifier(stmt))) {
+  if (!hasExportModifier(stmt)) {
     return;
   }
   if (isVariableStatement(stmt)) {
@@ -205,7 +248,14 @@ const collectStmtExportNames = (stmt: Statement, names: Set<string>): void => {
     }
     return;
   }
-  if ((isFunctionDeclaration(stmt) || (isClassDeclaration(stmt) || (isInterfaceDeclaration(stmt) || (isTypeAliasDeclaration(stmt) || isEnumDeclaration(stmt))))) && (stmt.name !== undefined)) {
+  if (
+    (isFunctionDeclaration(stmt) ||
+      isClassDeclaration(stmt) ||
+      isInterfaceDeclaration(stmt) ||
+      isTypeAliasDeclaration(stmt) ||
+      isEnumDeclaration(stmt)) &&
+    stmt.name !== undefined
+  ) {
     names.add(stmt.name.text);
   }
 };
@@ -216,92 +266,128 @@ const extractExportsFromSource = (source: string): string[] => {
   for (const stmt of sf.statements) {
     collectStmtExportNames(stmt, names);
   }
-  return ([...(names)]).sort();
+  return [...names].sort();
 };
 
-export const createCapabilityProbeEnv = (repository: string): Record<string, unknown> => {
+export const createCapabilityProbeEnv = (
+  repository: string
+): Record<string, unknown> => {
   const readCache = new Map<string, string | null>();
   const exportsCache = new Map<string, readonly string[]>();
   const jsonCache = new Map<string, unknown>();
   const dirWalkCache = new Map<string, readonly string[]>();
   const globResultCache = new Map<string, readonly string[]>();
   const readCached = (relPath: string) => {
-  const cached = readCache.get(relPath);
-  if (cached !== undefined) {
-    return cached === null ? undefined : cached;
-  }
-  const abs = insideRepo(repository, relPath);
-  if (!((abs && existsSync(abs))) || (statSync(abs)).isDirectory()) {
-    readCache.set(relPath, null);
-    return undefined;
-  }
-  const text = readFileSync(abs, "utf8");
-  readCache.set(relPath, text);
-  return text;
-};
-  return { ...(stdlib), "lion/special-form?": over([Schema.String], ((name) => ((SPECIAL_FORM_NAMES as readonly string[])).includes(name))), "repo/exports": overEffect([Schema.String], ((relPath) => {
-  const cached = exportsCache.get(relPath);
-  if (cached !== undefined) {
-    return Effect.succeed(cached);
-  }
-  const text = readCached(relPath);
-  if (text === undefined) {
-    return logicError(`repo/exports: file not found: ${relPath}`);
-  }
-  const parsed = extractExportsFromSource(text);
-  exportsCache.set(relPath, parsed);
-  return Effect.succeed(parsed);
-})), "repo/files": over([Schema.String], ((pattern) => listRepoFiles(repository, pattern, dirWalkCache, globResultCache))), "repo/includes-normalized?": over([Schema.String, Schema.String], ((haystack, needle) => (normalizeSnippet(haystack)).includes(normalizeSnippet(needle)))), "repo/includes-tokens?": over([Schema.String, Schema.Array(Schema.String)], ((haystack, tokens) => {
-  let cursor = 0;
-  for (const tok of tokens) {
-    const at = haystack.indexOf(tok, cursor);
-    if (at === -1) {
-      return false;
+    const cached = readCache.get(relPath);
+    if (cached !== undefined) {
+      return cached === null ? undefined : cached;
     }
-    cursor = at + tok.length;
-  }
-  return true;
-})), "repo/json": overEffect([Schema.String], ((relPath) => {
-  if (jsonCache.has(relPath)) {
-    return Effect.succeed(jsonCache.get(relPath));
-  }
-  const text = readCached(relPath);
-  if (text === undefined) {
-    return logicError(`repo/json: file not found: ${relPath}`);
-  }
-  try {
-    const parsed = JSON.parse(text) as unknown;
-    jsonCache.set(relPath, parsed);
-    return Effect.succeed(parsed);
-  } catch (err) {
-    return logicError(`repo/json: invalid JSON in ${relPath}: ${String(err)}`);
-  }
-})), "repo/read": overEffect([Schema.String], ((relPath) => {
-  const text = readCached(relPath);
-  if (text === undefined) {
-    return logicError(`repo/read: file not found: ${relPath}`);
-  }
-  return Effect.succeed(text);
-})) };
+    const abs = insideRepo(repository, relPath);
+    if (!(abs && existsSync(abs)) || statSync(abs).isDirectory()) {
+      readCache.set(relPath, null);
+      return undefined;
+    }
+    const text = readFileSync(abs, "utf8");
+    readCache.set(relPath, text);
+    return text;
+  };
+  return {
+    ...stdlib,
+    "lion/special-form?": over([Schema.String], (name) =>
+      (SPECIAL_FORM_NAMES as readonly string[]).includes(name)
+    ),
+    "repo/exports": overEffect([Schema.String], (relPath) => {
+      const cached = exportsCache.get(relPath);
+      if (cached !== undefined) {
+        return Effect.succeed(cached);
+      }
+      const text = readCached(relPath);
+      if (text === undefined) {
+        return logicError(`repo/exports: file not found: ${relPath}`);
+      }
+      const parsed = extractExportsFromSource(text);
+      exportsCache.set(relPath, parsed);
+      return Effect.succeed(parsed);
+    }),
+    "repo/files": over([Schema.String], (pattern) =>
+      listRepoFiles(repository, pattern, dirWalkCache, globResultCache)
+    ),
+    "repo/includes-normalized?": over(
+      [Schema.String, Schema.String],
+      (haystack, needle) =>
+        normalizeSnippet(haystack).includes(normalizeSnippet(needle))
+    ),
+    "repo/includes-tokens?": over(
+      [Schema.String, Schema.Array(Schema.String)],
+      (haystack, tokens) => {
+        let cursor = 0;
+        for (const tok of tokens) {
+          const at = haystack.indexOf(tok, cursor);
+          if (at === -1) {
+            return false;
+          }
+          cursor = at + tok.length;
+        }
+        return true;
+      }
+    ),
+    "repo/json": overEffect([Schema.String], (relPath) => {
+      if (jsonCache.has(relPath)) {
+        return Effect.succeed(jsonCache.get(relPath));
+      }
+      const text = readCached(relPath);
+      if (text === undefined) {
+        return logicError(`repo/json: file not found: ${relPath}`);
+      }
+      try {
+        const parsed = JSON.parse(text) as unknown;
+        jsonCache.set(relPath, parsed);
+        return Effect.succeed(parsed);
+      } catch (err) {
+        return logicError(
+          `repo/json: invalid JSON in ${relPath}: ${String(err)}`
+        );
+      }
+    }),
+    "repo/read": overEffect([Schema.String], (relPath) => {
+      const text = readCached(relPath);
+      if (text === undefined) {
+        return logicError(`repo/read: file not found: ${relPath}`);
+      }
+      return Effect.succeed(text);
+    }),
+  };
 };
 
-const parseProbeEntry = (item: unknown, file: string): ResearchCapabilityProbe | undefined => {
-  if (!((item && ((typeof item) === "object"))) || Array.isArray(item)) {
+const parseProbeEntry = (
+  item: unknown,
+  file: string
+): ResearchCapabilityProbe | undefined => {
+  if (!(item && typeof item === "object") || Array.isArray(item)) {
     return undefined;
   }
   const rec = item as Record<string, unknown>;
-  return { "feature": ((typeof rec.feature) === "string" ? rec.feature : ""), "id": ((typeof rec.id) === "string" ? rec.id : ""), "program": rec.program, "run": ((typeof rec.run) === "string" ? rec.run : file.slice(0, -((".json").length))) };
+  return {
+    feature: typeof rec.feature === "string" ? rec.feature : "",
+    id: typeof rec.id === "string" ? rec.id : "",
+    program: rec.program,
+    run: typeof rec.run === "string" ? rec.run : file.slice(0, -".json".length),
+  };
 };
 
-export const loadCapabilityProbeEntries = (repository: string): readonly {
+export const loadCapabilityProbeEntries = (
+  repository: string
+): readonly {
   readonly file: string;
   readonly probe: ResearchCapabilityProbe;
 }[] => {
   const dir = join(repository, CAPABILITY_PROBES_DIR);
-  if (!(existsSync(dir))) {
+  if (!existsSync(dir)) {
     return [];
   }
-  const files = ((readdirSync(dir)).filter(((f) => f.endsWith(".json")))).sort();
+  const files = readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .sort();
   const out: {
     readonly file: string;
     readonly probe: ResearchCapabilityProbe;
@@ -309,21 +395,25 @@ export const loadCapabilityProbeEntries = (repository: string): readonly {
   for (const file of files) {
     const rel = `${CAPABILITY_PROBES_DIR}/${file}`;
     const raw = JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown;
-    if (!(Array.isArray(raw))) {
+    if (!Array.isArray(raw)) {
       continue;
     }
     for (const item of raw) {
       const probe = parseProbeEntry(item, file);
       if (probe) {
-        out.push({ "file": rel, probe });
+        out.push({ file: rel, probe });
       }
     }
   }
   return out;
 };
 
-const trackDuplicate = (value: string, seen: Set<string>, dups: Set<string>): void => {
-  if (!(value)) {
+const trackDuplicate = (
+  value: string,
+  seen: Set<string>,
+  dups: Set<string>
+): void => {
+  if (!value) {
     return;
   }
   if (seen.has(value)) {
@@ -332,22 +422,61 @@ const trackDuplicate = (value: string, seen: Set<string>, dups: Set<string>): vo
   seen.add(value);
 };
 
-const runSingleProbe = async (file: string, probe: ResearchCapabilityProbe, env: Record<string, unknown>): Promise<ResearchCapabilityProbeResult> => {
-  if (!((probe.id && probe.feature)) || (probe.program === undefined)) {
-    return { "error": "Probe must declare non-empty string id, feature, and program.", "feature": probe.feature, file, "has": null, "id": probe.id, "ok": false, "run": probe.run };
+const runSingleProbe = async (
+  file: string,
+  probe: ResearchCapabilityProbe,
+  env: Record<string, unknown>
+): Promise<ResearchCapabilityProbeResult> => {
+  if (!(probe.id && probe.feature) || probe.program === undefined) {
+    return {
+      error: "Probe must declare non-empty string id, feature, and program.",
+      feature: probe.feature,
+      file,
+      has: null,
+      id: probe.id,
+      ok: false,
+      run: probe.run,
+    };
   }
   try {
-    const value = await Effect.runPromise(run((probe.program as never), env, { "database": new LogicDatabase() }));
-    if ((typeof value) !== "boolean") {
-      return { "error": `Probe "${probe.id}" returned ${typeof value} instead of boolean.`, "feature": probe.feature, file, "has": null, "id": probe.id, "ok": false, "run": probe.run };
+    const value = await Effect.runPromise(
+      run(probe.program as never, env, { database: new LogicDatabase() })
+    );
+    if (typeof value !== "boolean") {
+      return {
+        error: `Probe "${probe.id}" returned ${typeof value} instead of boolean.`,
+        feature: probe.feature,
+        file,
+        has: null,
+        id: probe.id,
+        ok: false,
+        run: probe.run,
+      };
     }
-    return { "feature": probe.feature, file, "has": value, "id": probe.id, "ok": true, "run": probe.run };
+    return {
+      feature: probe.feature,
+      file,
+      has: value,
+      id: probe.id,
+      ok: true,
+      run: probe.run,
+    };
   } catch (err) {
-    return { "error": (err instanceof Error ? err.message : String(err)), "feature": probe.feature, file, "has": null, "id": probe.id, "ok": false, "run": probe.run };
+    return {
+      error: err instanceof Error ? err.message : String(err),
+      feature: probe.feature,
+      file,
+      has: null,
+      id: probe.id,
+      ok: false,
+      run: probe.run,
+    };
   }
 };
 
-export const evaluateLiveCapabilityProbes = async (repository: string): Promise<LiveCapabilityProbeReport> => {
+export const evaluateLiveCapabilityProbes = async (
+  repository: string
+): Promise<LiveCapabilityProbeReport> => {
   const entries = loadCapabilityProbeEntries(repository);
   const env = createCapabilityProbeEnv(repository);
   const seenFeatures = new Set<string>();
@@ -358,13 +487,28 @@ export const evaluateLiveCapabilityProbes = async (repository: string): Promise<
   for (const { file, probe } of entries) {
     trackDuplicate(probe.feature, seenFeatures, duplicateFeatures);
     trackDuplicate(probe.id, seenIds, duplicateIds);
-    results.push((await runSingleProbe(file, probe, env)));
+    results.push(await runSingleProbe(file, probe, env));
   }
-  const validCount = (results.filter(((r) => r.ok))).length;
-  return { "duplicateFeatures": ([...(duplicateFeatures)]).sort(), "duplicateIds": ([...(duplicateIds)]).sort(), "failedCount": (results.length - validCount), results, validCount };
+  const validCount = results.filter((r) => r.ok).length;
+  return {
+    duplicateFeatures: [...duplicateFeatures].sort(),
+    duplicateIds: [...duplicateIds].sort(),
+    failedCount: results.length - validCount,
+    results,
+    validCount,
+  };
 };
 
-export const buildLiveProbesStepProgram = (report: LiveCapabilityProbeReport): readonly unknown[] => {
-  const facts = (report.results.filter(((r) => r.ok && ((typeof r.has) === "boolean")))).map(((r) => ["live_lion_has", ["quote", r.feature], r.has, ["quote", r.id]]));
-  return facts.length > 0 ? ["begin", ["fact", ...(facts)]] : ["begin", true];
+export const buildLiveProbesStepProgram = (
+  report: LiveCapabilityProbeReport
+): readonly unknown[] => {
+  const facts = report.results
+    .filter((r) => r.ok && typeof r.has === "boolean")
+    .map((r) => [
+      "live_lion_has",
+      ["quote", r.feature],
+      r.has,
+      ["quote", r.id],
+    ]);
+  return facts.length > 0 ? ["begin", ["fact", ...facts]] : ["begin", true];
 };

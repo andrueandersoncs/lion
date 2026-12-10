@@ -49,7 +49,7 @@
         "sp",
         [
           "repo/files",
-          "specs/agent/claude-code.lion.json"
+          "packages/agent/src/claude-code.ts"
         ]
       ],
       [

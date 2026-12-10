@@ -289,14 +289,11 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
   );
 
   it.effect.prop(
-    "Datalog rules flag pure/host ceiling excess, bootstrap cycles, Stage-0 self-dependency, and manifest drift",
+    "Datalog rules flag bootstrap cycles, Stage-0 self-dependency, and manifest drift",
     {
-      excess: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 }))
-      ),
-      pkg: pkgArb,
+      _tick: Arbitrary.schema(Schema.Literals([0])),
     },
-    ({ excess, pkg }) =>
+    () =>
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
         const report = yield* evaluateRepoPolicy(
@@ -304,16 +301,6 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
           policyProgram,
           emptyFacts({
             extraAtoms: [
-              [
-                "package_host_boundary",
-                ["quote", pkg],
-                0,
-                100 + excess,
-                100 + excess,
-                0,
-                200,
-              ],
-              ["package_host_loc", ["quote", pkg], 999_999 + excess],
               [
                 "bootstrap_edge",
                 ["quote", "stage0-seed"],
@@ -340,28 +327,14 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
                 ["quote", "policy/spec-targets.json"],
                 false,
               ],
-              [
-                "package_host_boundary",
-                ["quote", `unconfigured-${pkg}`],
-                0,
-                0,
-                0,
-                0,
-                0,
-              ],
             ],
           })
         );
         const kinds = new Set(report.violations.map((v) => v.kind));
-        expect(kinds.has("outer-pure-ceiling-exceeded")).toBe(true);
-        expect(kinds.has("outer-host-ceiling-exceeded")).toBe(true);
-        expect(kinds.has("outer-generated-floor-violation")).toBe(true);
-        expect(kinds.has("outer-host-loc-ceiling-exceeded")).toBe(true);
         expect(kinds.has("bootstrap-cycle-violation")).toBe(true);
         expect(kinds.has("extractor-policy-coupling")).toBe(true);
         expect(kinds.has("stage0-seed-self-dependency")).toBe(true);
         expect(kinds.has("spec-manifest-drift")).toBe(true);
-        expect(kinds.has("missing-package-boundary-config")).toBe(true);
       }),
     { arbitrary: { runs: 10 } }
   );
@@ -400,7 +373,7 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
       }
       expect(audit.edges.some((e) => e.to === "policy")).toBe(false);
       const atoms = collectOuterHostBoundaryAtoms(REPOSITORY);
-      expect(atoms.length).toBeGreaterThan(10);
+      expect(atoms.length).toBeGreaterThanOrEqual(5);
     },
     { arbitrary: { runs: 1 } }
   );

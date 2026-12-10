@@ -25,7 +25,7 @@
       "repl-server-trailing-sep-and-hardcoded-package-counts",
       "agent",
       "cli",
-      "promoted",
+      "wontfix",
       "specs/cli/repl-server-kernel.lion.json",
       "policy:missing-package-boundary-config"
     ],

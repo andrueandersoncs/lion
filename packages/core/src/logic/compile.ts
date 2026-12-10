@@ -1,18 +1,52 @@
-// Generated from specs/compile.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Datalog rule compiler lowering Lion logic forms into stratified join plans, bindings, aggregates, and negation.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { Effect } from "effect";
-import { arrayIsCallMsg, computesWithUnknown, existsVarFreshMsg, goalShapeMsg, inventsIntoAggregate, LogicError, varsDirectArgsMsg } from "@/errors/evaluation";
+import {
+  arrayIsCallMsg,
+  computesWithUnknown,
+  existsVarFreshMsg,
+  goalShapeMsg,
+  inventsIntoAggregate,
+  LogicError,
+  varsDirectArgsMsg,
+} from "@/errors/evaluation";
 import { aggregateCall } from "@/logic/aggregates";
 import { unlisted } from "@/logic/listing";
-import { detectSelfJoinAggregate, type SelfJoinAggregatePlan } from "@/logic/self-join-aggregate";
-import { isInductiveSchema, symbolic } from "@/logic/symbols";
-import { Atom, callsOf, containsNestedLogic, DeferredCall, getOrSet, type Goal, isForm, isGoal, isQuestion, isRelational, isWaitingForm, LogicForm, logicKey, LogicValue, LogicVariable, memoWeak, type MergeKind, ownVariables, patternParts, type RelationInfo, render, replaceVariables, show, stripRenameSuffix, termVariables } from "@/logic/terms";
+import {
+  detectSelfJoinAggregate,
+  type SelfJoinAggregatePlan,
+} from "@/logic/self-join-aggregate";
 import { solverLimitMsg } from "@/logic/solver";
+import { isInductiveSchema, symbolic } from "@/logic/symbols";
+import {
+  Atom,
+  callsOf,
+  containsNestedLogic,
+  DeferredCall,
+  type Goal,
+  getOrSet,
+  isForm,
+  isGoal,
+  isQuestion,
+  isRelational,
+  isWaitingForm,
+  LogicForm,
+  LogicValue,
+  LogicVariable,
+  logicKey,
+  type MergeKind,
+  memoWeak,
+  ownVariables,
+  patternParts,
+  type RelationInfo,
+  render,
+  replaceVariables,
+  show,
+  stripRenameSuffix,
+  termVariables,
+} from "@/logic/terms";
 
 export interface CompiledRule {
   /** Head positions that hold an aggregate; empty for an ordinary rule. */
@@ -62,10 +96,10 @@ export interface CompiledRule {
    * rewrite.
    */
   readonly key?: string;
-  /** The rendered `rule` form. Alternatives of one `or` share it. */
-  readonly source: unknown;
   /** Optional compiled single-pass `min != max` plan for key-grouped self-join inequality rules. */
   readonly selfJoinAggregate?: SelfJoinAggregatePlan;
+  /** The rendered `rule` form. Alternatives of one `or` share it. */
+  readonly source: unknown;
   /**
    * The rule as written, when the merge a relation's rules aggregate with
    * made its head give a candidate of that merge.
@@ -128,7 +162,13 @@ export class Solved extends LogicForm {
   /** The other variables its goals need, bound before it runs. */
   readonly inputs: readonly string[];
 
-  constructor(literals: readonly Literal[], symbols: readonly string[], defines: readonly Define[], keeps: readonly string[], inputs: readonly string[]) {
+  constructor(
+    literals: readonly Literal[],
+    symbols: readonly string[],
+    defines: readonly Define[],
+    keeps: readonly string[],
+    inputs: readonly string[]
+  ) {
     super("and", literals);
     this.symbols = symbols;
     this.defines = defines;
@@ -147,12 +187,15 @@ const problem = (message: string): never => {
 
 /** Runs the compiler, which fails with why a goal cannot be compiled. */
 export const compiling = <A>(compile: () => A) =>
-  Effect.try({ "try": compile, "catch": (error) => {
-  if (error instanceof Problem) {
-    return new LogicError({ "message": error.message });
-  }
-  throw error;
-} });
+  Effect.try({
+    try: compile,
+    catch: (error) => {
+      if (error instanceof Problem) {
+        return new LogicError({ message: error.message });
+      }
+      throw error;
+    },
+  });
 
 /** Runs the compiler, and gives undefined when a goal cannot be compiled. */
 export const compilable = <A>(compile: () => A): A | undefined => {
@@ -168,7 +211,7 @@ export const compilable = <A>(compile: () => A): A | undefined => {
 
 /** Gives an anonymous variable a name of its own, so its occurrences stay independent of each other, and of the variables of every other body. */
 const fresh = (term: unknown) => {
-  if (!(((term instanceof LogicVariable) && term.anonymous))) {
+  if (!(term instanceof LogicVariable && term.anonymous)) {
     return term;
   }
   anonymous += 1;
@@ -186,50 +229,68 @@ const unwrapWas = (__init_term: unknown): unknown => {
   }
 };
 
-const bindingPairs = (literal: Literal): readonly (readonly [
+const bindingPairs = (
+  literal: Literal
+): readonly (readonly [
   target: unknown,
   source: unknown,
   asSchema: boolean,
 ])[] => {
   const [first, second] = literal.parts;
   if (isForm(literal, "=")) {
-    return [[first, second, false], [second, first, false]];
+    return [
+      [first, second, false],
+      [second, first, false],
+    ];
   }
   if (isForm(literal, "in")) {
     return [[first, second, false]];
   }
   if (isForm(literal, "schema/fits?")) {
-    return [[second, first, true], [first, second, false]];
+    return [
+      [second, first, true],
+      [first, second, false],
+    ];
   }
   return [];
 };
 
 export const isPlainRule = (rule: CompiledRule): boolean =>
-  ((rule.aggregates.length === 0) && (rule.invents === undefined)) && (rule.equates !== true);
+  rule.aggregates.length === 0 &&
+  rule.invents === undefined &&
+  rule.equates !== true;
 
 export const makesValues = (rule: CompiledRule): boolean =>
-  (rule.invents !== undefined) || (rule.equates === true);
+  rule.invents !== undefined || rule.equates === true;
 
 const isBinder = (goal: unknown): goal is Atom | LogicForm => {
   const inner = unwrapWas(goal);
-  return (inner instanceof Atom) || isForm(inner, "=", "in", "schema/fits?");
+  return inner instanceof Atom || isForm(inner, "=", "in", "schema/fits?");
 };
 
 /** The variables a value binds when it is matched against a term: the term itself when it is a variable, and the variables that stand in a pattern, a record or list that waits, or for a schema, what a `schema` function waits to build. An anonymous variable inside a pattern fits any value and binds nothing. */
-const holes = (term: unknown, asSchema: boolean, inside = false): readonly string[] => {
+const holes = (
+  term: unknown,
+  asSchema: boolean,
+  inside = false
+): readonly string[] => {
   if (term instanceof LogicVariable) {
     return inside && term.anonymous ? [] : [term.name];
   }
   const parts = patternParts(term, asSchema);
-  return parts === undefined ? [] : parts.flatMap(((part) => holes(part, asSchema, true)));
+  return parts === undefined
+    ? []
+    : parts.flatMap((part) => holes(part, asSchema, true));
 };
 
 /** The goal of an `exists`, with the variables it lists renamed apart from every other, so they are its own wherever it stands. A name that no program can write keeps them from meeting a variable of the program. */
 const opened = (exists: LogicForm) => {
   const [names, goal] = exists.parts as [readonly string[], unknown];
   local += 1;
-  const renamed = new Map(names.map(((name) => [name, new LogicVariable(`${name}#${local}`)])));
-  return replaceVariables(goal, (({ name }) => renamed.get(name)));
+  const renamed = new Map(
+    names.map((name) => [name, new LogicVariable(`${name}#${local}`)])
+  );
+  return replaceVariables(goal, ({ name }) => renamed.get(name));
 };
 
 /** Readies a goal to be expanded: names its anonymous variables, opens an `exists`, and takes a goal out from under two `not`s, where it is a goal of the body again instead of a question. */
@@ -243,7 +304,7 @@ const prepare = (goal: unknown): unknown => {
   if (isForm(goal, "was")) {
     const inner = goal.parts[0];
     if (isForm(inner, "and", "or")) {
-      return inner.map(((part) => prepare(new LogicForm("was", [part]))));
+      return inner.map((part) => prepare(new LogicForm("was", [part])));
     }
     if (isForm(inner, "exists")) {
       return prepare(new LogicForm("was", [opened(inner)]));
@@ -273,61 +334,89 @@ const checkNested = (owner: unknown, terms: readonly unknown[]): void => {
 
 /** Expands a goal into alternatives, each a list of literals to satisfy. An `or` of relation goals gives one alternative for each. A choice between filters stays one test, so like the plain `or` it stops at the first filter that holds. A goal under `not` stays whole: it is a question. */
 const alternatives = (goal: unknown): Literal[][] => {
-  if ((typeof goal) === "boolean") {
+  if (typeof goal === "boolean") {
     return goal ? [[]] : [];
   }
-  if (!(isGoal(goal))) {
+  if (!isGoal(goal)) {
     return problem(goalShapeMsg(show(goal)));
   }
   if (isForm(goal, "or") && isRelational(goal)) {
     return goal.parts.flatMap(alternatives);
   }
-  if (!(isForm(goal, "and"))) {
-    checkNested(goal, (isBinder(goal) ? goal.parts : [goal]));
-    return [[(goal as Literal)]];
+  if (!isForm(goal, "and")) {
+    checkNested(goal, isBinder(goal) ? goal.parts : [goal]);
+    return [[goal as Literal]];
   }
-  return goal.parts.reduce<Literal[][]>(((all, part) => {
-  const expanded = alternatives(part);
-  const combined = all.flatMap(((prefix) => expanded.map(((suffix) => [...(prefix), ...(suffix)]))));
-  return combined.length > MAX_ALTERNATIVES ? problem(solverLimitMsg("goal alternatives", String(MAX_ALTERNATIVES))) : combined;
-}), [[]]);
+  return goal.parts.reduce<Literal[][]>(
+    (all, part) => {
+      const expanded = alternatives(part);
+      const combined = all.flatMap((prefix) =>
+        expanded.map((suffix) => [...prefix, ...suffix])
+      );
+      return combined.length > MAX_ALTERNATIVES
+        ? problem(solverLimitMsg("goal alternatives", String(MAX_ALTERNATIVES)))
+        : combined;
+    },
+    [[]]
+  );
 };
 
 /** The variables a term needs bound before it can be evaluated. A question needs only the variables that `scope`, the body around it, can bind: the rest are the question's own. So does a form that waits, such as a `cond`, since it may ask questions when it runs. */
-const wants = (term: unknown, scope: ReadonlySet<string>): readonly string[] => {
+const wants = (
+  term: unknown,
+  scope: ReadonlySet<string>
+): readonly string[] => {
   if (term instanceof LogicVariable) {
     return [term.name];
   }
-  if (!((term instanceof LogicValue))) {
+  if (!(term instanceof LogicValue)) {
     return [];
   }
   if (isQuestion(term) || isForm(term, "exists", "some")) {
-    return term.variables.filter(((name) => scope.has(name)));
+    return term.variables.filter((name) => scope.has(name));
   }
   if (isForm(term, "=", "in", "schema/fits?")) {
     const [first, second] = term.parts;
     const asSchema = term.form === "schema/fits?";
-    return [...((asSchema ? wants(first, scope) : needs(first, false, scope, true))), ...((term.form === "in" ? wants(second, scope) : needs(second, asSchema, scope, true)))];
+    return [
+      ...(asSchema ? wants(first, scope) : needs(first, false, scope, true)),
+      ...(term.form === "in"
+        ? wants(second, scope)
+        : needs(second, asSchema, scope, true)),
+    ];
   }
-  const asks = (term instanceof DeferredCall) && isWaitingForm(term);
-  return term.parts.flatMap(((part) => (asks && (part instanceof LogicVariable)) && !(scope.has(part.name)) ? [] : wants(part, scope)));
+  const asks = term instanceof DeferredCall && isWaitingForm(term);
+  return term.parts.flatMap((part) =>
+    asks && part instanceof LogicVariable && !scope.has(part.name)
+      ? []
+      : wants(part, scope)
+  );
 };
 
 /** The variables a pattern needs bound before a value can be matched against it: those of everything in it that is not itself a variable or a pattern. With `tested`, the pattern binds nothing, so its variables are needed too, except the anonymous ones. */
-function needs(term: unknown, asSchema: boolean, scope: ReadonlySet<string>, tested = false): readonly string[] {
+function needs(
+  term: unknown,
+  asSchema: boolean,
+  scope: ReadonlySet<string>,
+  tested = false
+): readonly string[] {
   if (term instanceof LogicVariable) {
-    return tested && !(term.anonymous) ? [term.name] : [];
+    return tested && !term.anonymous ? [term.name] : [];
   }
   const parts = patternParts(term, asSchema);
-  return parts === undefined ? wants(term, scope) : parts.flatMap(((part) => needs(part, asSchema, scope, tested)));
+  return parts === undefined
+    ? wants(term, scope)
+    : parts.flatMap((part) => needs(part, asSchema, scope, tested));
 }
 
 /** The questions a term asks: goals with a relation in them, and finds. */
 const questionsIn = (term: unknown): readonly LogicValue[] => {
-  if (!((term instanceof LogicValue)) || isForm(term, "some")) {
+  if (!(term instanceof LogicValue) || isForm(term, "some")) {
     return [];
   }
-  return isQuestion(term) && !(isForm(term, "not", "was")) ? [term] : term.parts.flatMap(questionsIn);
+  return isQuestion(term) && !isForm(term, "not", "was")
+    ? [term]
+    : term.parts.flatMap(questionsIn);
 };
 
 /** The variables a goal's relation goals, "=", "in", and "schema/fits?" can bind. */
@@ -340,33 +429,49 @@ const binders = (goal: unknown): readonly string[] => {
   }
   if (isForm(goal, "exists")) {
     const own = ownVariables(goal);
-    return (binders(goal.parts[1])).filter(((name) => !(own.includes(name))));
+    return binders(goal.parts[1]).filter((name) => !own.includes(name));
   }
   if (isForm(goal, "was")) {
     return binders(goal.parts[0]);
   }
-  if (!(isBinder(goal))) {
+  if (!isBinder(goal)) {
     return [];
   }
   if (isForm(goal, "schema/fits?")) {
-    return [...(holes(goal.parts[1], true)), ...(holes(goal.parts[0], false))];
+    return [...holes(goal.parts[1], true), ...holes(goal.parts[0], false)];
   }
-  return goal.parts.flatMap(((part) => holes(part, (goal instanceof Atom))));
+  return goal.parts.flatMap((part) => holes(part, goal instanceof Atom));
 };
 
 /** The variables some literals can bind: the scope of the questions among them, whose other variables are their own. */
-export const scopeOf = (literals: readonly Literal[], bound: Iterable<string> = []): ReadonlySet<string> =>
-  new Set([...(bound), ...(literals.flatMap(binders))]);
+export const scopeOf = (
+  literals: readonly Literal[],
+  bound: Iterable<string> = []
+): ReadonlySet<string> => new Set([...bound, ...literals.flatMap(binders)]);
 
 /** True when a term can be evaluated once the variables in `bound` are, in a body whose literals bind `scope`. A question in it waits only for the variables of the scope, since the rest are the question's own. */
-export const isEvaluable = (term: unknown, bound: ReadonlySet<string>, scope: ReadonlySet<string>) =>
-  (wants(term, scope)).every(((name) => bound.has(name)));
+export const isEvaluable = (
+  term: unknown,
+  bound: ReadonlySet<string>,
+  scope: ReadonlySet<string>
+) => wants(term, scope).every((name) => bound.has(name));
 
-const schemaFitReady = (first: unknown, second: unknown, known: Ready, free: Ready): boolean => {
+const schemaFitReady = (
+  first: unknown,
+  second: unknown,
+  known: Ready,
+  free: Ready
+): boolean => {
   if (known(first)) {
     return free(second, true) || known(second);
   }
-  return (free(first) && known(second)) && (second instanceof LogicValue ? ((second.variables.length > 0) || !((first instanceof LogicVariable))) : (unlisted(second) === undefined));
+  return (
+    free(first) &&
+    known(second) &&
+    (second instanceof LogicValue
+      ? second.variables.length > 0 || !(first instanceof LogicVariable)
+      : unlisted(second) === undefined)
+  );
 };
 
 /** Whether a goal that is not a relation goal can run: "in", "=", and schema/fits? bind a variable from what is known; anything else is a test, which needs every variable it waits for. */
@@ -377,27 +482,42 @@ const formReady = (literal: Literal, known: Ready, free: Ready) => {
   }
   if (isForm(literal, "=")) {
     const [left, right] = [known(first), known(second)];
-    return ((left || free(first)) && (right || free(second))) && (left || right);
+    return (left || free(first)) && (right || free(second)) && (left || right);
   }
-  return isForm(literal, "schema/fits?") ? schemaFitReady(first, second, known, free) : known(literal);
+  return isForm(literal, "schema/fits?")
+    ? schemaFitReady(first, second, known, free)
+    : known(literal);
 };
 
-const isReady = (literal: Literal, bound: ReadonlySet<string>, scope: ReadonlySet<string>) => {
+const isReady = (
+  literal: Literal,
+  bound: ReadonlySet<string>,
+  scope: ReadonlySet<string>
+) => {
   const inner = unwrapWas(literal) as Literal;
   if (inner instanceof Solved) {
-    return inner.inputs.every(((name) => bound.has(name)));
+    return inner.inputs.every((name) => bound.has(name));
   }
   const known = (term: unknown) => isEvaluable(term, bound, scope);
-  const free = (term: unknown, asSchema = false) => ((term instanceof LogicVariable) || (patternParts(term, asSchema) !== undefined)) && (needs(term, asSchema, scope)).every(((name) => bound.has(name)));
-  if (!((inner instanceof Atom))) {
+  const free = (term: unknown, asSchema = false) =>
+    (term instanceof LogicVariable ||
+      patternParts(term, asSchema) !== undefined) &&
+    needs(term, asSchema, scope).every((name) => bound.has(name));
+  if (!(inner instanceof Atom)) {
     return formReady(inner, known, free);
   }
   const inputs = inner.relation.computed?.inputs ?? 0;
-  return inner.args.every(((arg, position) => (free(arg, true) && (position >= inputs)) || known(arg)));
+  return inner.args.every(
+    (arg, position) => (free(arg, true) && position >= inputs) || known(arg)
+  );
 };
 
 /** Adds the variables a literal binds. With `fromData`, only variables whose values come from facts rather than from computation: bound by a relation goal, or by "=" or "in" from such variables or plain values. */
-export const bindVariables = (literal: Literal, bound: Set<string>, fromData = false) => {
+export const bindVariables = (
+  literal: Literal,
+  bound: Set<string>,
+  fromData = false
+) => {
   const inner = unwrapWas(literal) as Literal;
   if (inner instanceof Solved) {
     for (const name of inner.keeps) {
@@ -406,19 +526,23 @@ export const bindVariables = (literal: Literal, bound: Set<string>, fromData = f
     return;
   }
   const bind = (term: unknown, asSchema: boolean) => {
-  for (const name of holes(term, asSchema)) {
-    bound.add(name);
-  }
-};
+    for (const name of holes(term, asSchema)) {
+      bound.add(name);
+    }
+  };
   if (inner instanceof Atom) {
     for (const arg of inner.args) {
       bind(arg, true);
     }
     return;
   }
-  const known = (term: unknown) => !(fromData) || (term instanceof LogicVariable ? bound.has(term.name) : !((term instanceof LogicValue)));
+  const known = (term: unknown) =>
+    !fromData ||
+    (term instanceof LogicVariable
+      ? bound.has(term.name)
+      : !(term instanceof LogicValue));
   const pairs = bindingPairs(inner);
-  const ready = pairs.map((([, source]) => known(source)));
+  const ready = pairs.map(([, source]) => known(source));
   for (const [at, [target, , asSchema]] of pairs.entries()) {
     if (ready[at]) {
       bind(target, asSchema);
@@ -434,25 +558,31 @@ export const columnOf = (relation: string, position: number) =>
 export const valueOrigins = (body: readonly Literal[]) => {
   const origins = columnOrigins(body);
   for (const literal of body) {
-    if (!((literal instanceof Solved))) {
+    if (!(literal instanceof Solved)) {
       continue;
     }
     for (const name of literal.keeps) {
-      origins.set(name, { "columns": new Map(), "made": true });
+      origins.set(name, { columns: new Map(), made: true });
     }
   }
   const of = (term: unknown) => originOf(term, origins);
   const take = (pattern: unknown, from: Origin, asSchema = false) => {
-  for (const name of holes(pattern, asSchema)) {
-    if (!(origins.has(name))) {
-      origins.set(name, from);
+    for (const name of holes(pattern, asSchema)) {
+      if (!origins.has(name)) {
+        origins.set(name, from);
+      }
     }
-  }
-};
+  };
   for (const literal of body) {
     for (const [target, source, asSchema] of bindingPairs(literal)) {
-      const items = isForm(literal, "in") ? patternParts(source, false) : undefined;
-      take(target, (items === undefined ? of(source) : joined(items.map(of))), asSchema);
+      const items = isForm(literal, "in")
+        ? patternParts(source, false)
+        : undefined;
+      take(
+        target,
+        items === undefined ? of(source) : joined(items.map(of)),
+        asSchema
+      );
     }
   }
   return origins;
@@ -463,40 +593,53 @@ const columnOrigins = (body: readonly Literal[]) => {
   const origins = new Map<string, Origin>();
   for (const raw of body) {
     const literal = unwrapWas(raw);
-    if (!((literal instanceof Atom))) {
+    if (!(literal instanceof Atom)) {
       continue;
     }
     const { name: relation } = literal.relation;
     for (const [position, arg] of literal.args.entries()) {
       for (const name of holes(arg, true)) {
-        const columns = new Map((origins.get(name))?.columns);
-        origins.set(name, { "columns": columns.set(columnOf(relation, position), relation), "made": false });
+        const columns = new Map(origins.get(name)?.columns);
+        origins.set(name, {
+          columns: columns.set(columnOf(relation, position), relation),
+          made: false,
+        });
       }
     }
   }
   return origins;
 };
 
-const joined = (origins: readonly Origin[]): Origin =>
-  ({ "columns": new Map(origins.flatMap((({ columns }) => [...(columns)]))), "made": origins.some((({ made }) => made)) });
+const joined = (origins: readonly Origin[]): Origin => ({
+  columns: new Map(origins.flatMap(({ columns }) => [...columns])),
+  made: origins.some(({ made }) => made),
+});
 
 /** Where a term's value comes from, once the variables it needs have theirs: a variable's value comes from where the variable's does, a value written in the program from nowhere, and anything else is made from its variables. */
-export const originOf = (term: unknown, origins: ReadonlyMap<string, Origin>): Origin => {
+export const originOf = (
+  term: unknown,
+  origins: ReadonlyMap<string, Origin>
+): Origin => {
   if (term instanceof LogicVariable) {
     return origins.get(term.name) ?? NOWHERE;
   }
-  if (!((term instanceof LogicValue))) {
+  if (!(term instanceof LogicValue)) {
     return NOWHERE;
   }
-  return { ...(joined(term.variables.map(((name) => origins.get(name) ?? NOWHERE)))), "made": true };
+  return {
+    ...joined(term.variables.map((name) => origins.get(name) ?? NOWHERE)),
+    made: true,
+  };
 };
 
 const boundArguments = (atom: Atom, bound: ReadonlySet<string>) =>
-  (atom.args.filter(((arg) => !((arg instanceof LogicVariable)) || bound.has(arg.name)))).length;
+  atom.args.filter(
+    (arg) => !(arg instanceof LogicVariable) || bound.has(arg.name)
+  ).length;
 
 /** Why a schema check could not bind the value it checks, when its schema is known and cannot list the values it allows. */
 const unlistedNote = (literal: Literal) => {
-  if (!(isForm(literal, "schema/fits?"))) {
+  if (!isForm(literal, "schema/fits?")) {
     return "";
   }
   const schema = literal.parts[1];
@@ -506,7 +649,7 @@ const unlistedNote = (literal: Literal) => {
 
 /** A call whose function is a logic variable, somewhere in a term: what an array of variables, such as `["?a", "?b"]`, reads as, because array syntax always invokes a head. */
 const variableCall = (term: unknown): DeferredCall | undefined => {
-  if ((term instanceof DeferredCall) && (term.fn instanceof LogicVariable)) {
+  if (term instanceof DeferredCall && term.fn instanceof LogicVariable) {
     return term;
   }
   let parts: readonly unknown[] = [];
@@ -525,22 +668,32 @@ const variableCall = (term: unknown): DeferredCall | undefined => {
 };
 
 /** That an array written as a list, such as `["?a", "?b"]`, is a call of its first item, and how to write the list: the words the message of a goal that cannot run ends with, and the lint of a program read as data says. Each part is given as Lion writes it. */
-export const listWrittenAsCall = (written: string, head: string, items: readonly string[]) =>
-  arrayIsCallMsg(written, head, items);
+export const listWrittenAsCall = (
+  written: string,
+  head: string,
+  items: readonly string[]
+) => arrayIsCallMsg(written, head, items);
 
 /** What a goal that cannot run says besides: when it holds a call of a logic variable, that the call is no list, and how to write the list. */
 const callNote = (literal: Literal) => {
   const call = variableCall(literal);
-  return call === undefined ? "" : ` ${listWrittenAsCall(show(call), show(call.fn), ([call.fn, ...(call.args)]).map(show))}`;
+  return call === undefined
+    ? ""
+    : ` ${listWrittenAsCall(show(call), show(call.fn), [call.fn, ...call.args].map(show))}`;
 };
 
 /** Variables as the program wrote them, without what `exists` adds. */
 const variableNames = (names: readonly string[]) =>
-  ([...(new Set(names.map(((name) => `?${stripRenameSuffix(name)}`))))]).join(", ");
+  [...new Set(names.map((name) => `?${stripRenameSuffix(name)}`))].join(", ");
 
 /** True for a schema check that would bind the value it checks to each value its schema allows, because nothing has bound the value yet. */
-const lists = (literal: Literal, bound: ReadonlySet<string>, scope: ReadonlySet<string>) =>
-  isForm(literal, "schema/fits?") && !(isEvaluable(literal.parts[0], bound, scope));
+const lists = (
+  literal: Literal,
+  bound: ReadonlySet<string>,
+  scope: ReadonlySet<string>
+) =>
+  isForm(literal, "schema/fits?") &&
+  !isEvaluable(literal.parts[0], bound, scope);
 
 /** The next literal that can run: the first filter that is ready, in the order written, or else the relation goal with the most known arguments, or else a schema check that lists the values its schema allows, which binds a value only where nothing else can. */
 const atomOf = (literal: Literal): Atom | undefined => {
@@ -548,37 +701,74 @@ const atomOf = (literal: Literal): Atom | undefined => {
   return inner instanceof Atom ? inner : undefined;
 };
 
-const nextReady = (remaining: readonly Literal[], bound: ReadonlySet<string>, scope: ReadonlySet<string>) => {
-  const ready = remaining.filter(((literal) => isReady(literal, bound, scope)));
-  return (ready.find(((literal) => !(((atomOf(literal) !== undefined) || lists(literal, bound, scope))))) ?? (ready.filter(((literal) => atomOf(literal) !== undefined))).reduce<Literal | undefined>(((best, literal) => (best !== undefined) && (boundArguments((atomOf(best) as Atom), bound) >= boundArguments((atomOf(literal) as Atom), bound)) ? best : literal), undefined)) ?? ready.find(((literal) => lists(literal, bound, scope)));
+const nextReady = (
+  remaining: readonly Literal[],
+  bound: ReadonlySet<string>,
+  scope: ReadonlySet<string>
+) => {
+  const ready = remaining.filter((literal) => isReady(literal, bound, scope));
+  return (
+    ready.find(
+      (literal) =>
+        !(atomOf(literal) !== undefined || lists(literal, bound, scope))
+    ) ??
+    ready
+      .filter((literal) => atomOf(literal) !== undefined)
+      .reduce<Literal | undefined>(
+        (best, literal) =>
+          best !== undefined &&
+          boundArguments(atomOf(best) as Atom, bound) >=
+            boundArguments(atomOf(literal) as Atom, bound)
+            ? best
+            : literal,
+        undefined
+      ) ??
+    ready.find((literal) => lists(literal, bound, scope))
+  );
 };
 
 /** Checks that the questions some terms ask can be asked once `bound` is. */
-const checkQuestions = (terms: readonly unknown[], bound: ReadonlySet<string>) => {
+const checkQuestions = (
+  terms: readonly unknown[],
+  bound: ReadonlySet<string>
+) => {
   for (const question of terms.flatMap(questionsIn)) {
-    questionPlans(question, ((name) => bound.has(name)));
+    questionPlans(question, (name) => bound.has(name));
   }
 };
 
 /** Orders literals so each one runs only after the variables it needs are bound: filters as early as possible, in the order written, then the most constrained relation. Fails when a literal can never run, or asks a question that cannot be asked. */
-export const planLiterals = (literals: readonly Literal[], initiallyBound: Iterable<string> = [], needed?: ReadonlySet<string>): Literal[] => {
-  const remaining = [...(literals)];
+export const planLiterals = (
+  literals: readonly Literal[],
+  initiallyBound: Iterable<string> = [],
+  needed?: ReadonlySet<string>
+): Literal[] => {
+  const remaining = [...literals];
   const ordered: Literal[] = [];
   const bound = new Set<string>(initiallyBound);
   const scope = scopeOf(literals, bound);
   for (let [stuck] = remaining; stuck !== undefined; [stuck] = remaining) {
-    const next = nextReady(remaining, bound, scope) ?? solvable(remaining, bound, scope, needed);
+    const next =
+      nextReady(remaining, bound, scope) ??
+      solvable(remaining, bound, scope, needed);
     if (next === undefined) {
-      const unbound = (((isBinder(stuck) ? stuck.parts : [stuck])).flatMap(((part) => wants(part, scope)))).filter(((name) => !((bound.has(name) || name.startsWith("_")))));
-      return problem(`Unsafe goal ${show(stuck)}: ${variableNames(unbound) || "its inputs"} must first be bound by a relation, "=", "in", or "schema/fits?", or typed by a schema that says what kind its values are, such as value/integer?.${unlistedNote(stuck)}${callNote(stuck)}`);
+      const unbound = (isBinder(stuck) ? stuck.parts : [stuck])
+        .flatMap((part) => wants(part, scope))
+        .filter((name) => !(bound.has(name) || name.startsWith("_")));
+      return problem(
+        `Unsafe goal ${show(stuck)}: ${variableNames(unbound) || "its inputs"} must first be bound by a relation, "=", "in", or "schema/fits?", or typed by a schema that says what kind its values are, such as value/integer?.${unlistedNote(stuck)}${callNote(stuck)}`
+      );
     }
     if (next instanceof Solved) {
       for (const literal of next.parts) {
-        remaining.splice(remaining.indexOf((literal as Literal)), 1);
+        remaining.splice(remaining.indexOf(literal as Literal), 1);
       }
     } else {
       const unwrapped = unwrapWas(next) as Literal;
-      checkQuestions((unwrapped instanceof Atom ? unwrapped.args : [unwrapped]), bound);
+      checkQuestions(
+        unwrapped instanceof Atom ? unwrapped.args : [unwrapped],
+        bound
+      );
       remaining.splice(remaining.indexOf(next), 1);
     }
     ordered.push(next);
@@ -588,15 +778,19 @@ export const planLiterals = (literals: readonly Literal[], initiallyBound: Itera
 };
 
 /** When nothing else can run: the variables that schema checks type and no goal binds, those "=" gives values made of them, and the goals about them, as one step the solver takes. It binds the variables `needed` holds, all of them when it is not given, and those the goals after it need. Undefined when no schema check types a variable it can solve for. */
-const collectCallRoles = (term: unknown, callHeads: Set<string>, nonCallUses: Set<string>): void => {
+const collectCallRoles = (
+  term: unknown,
+  callHeads: Set<string>,
+  nonCallUses: Set<string>
+): void => {
   if (term instanceof LogicVariable) {
-    if (!(term.anonymous)) {
+    if (!term.anonymous) {
       nonCallUses.add(term.name);
     }
     return;
   }
   if (term instanceof DeferredCall) {
-    if ((term.fn instanceof LogicVariable) && !(term.fn.anonymous)) {
+    if (term.fn instanceof LogicVariable && !term.fn.anonymous) {
       callHeads.add(term.fn.name);
     } else {
       collectCallRoles(term.fn, callHeads, nonCallUses);
@@ -606,7 +800,7 @@ const collectCallRoles = (term: unknown, callHeads: Set<string>, nonCallUses: Se
     }
     return;
   }
-  if ((term instanceof LogicValue) || Array.isArray(term)) {
+  if (term instanceof LogicValue || Array.isArray(term)) {
     for (const part of term instanceof LogicValue ? term.parts : term) {
       collectCallRoles(part, callHeads, nonCallUses);
     }
@@ -614,7 +808,12 @@ const collectCallRoles = (term: unknown, callHeads: Set<string>, nonCallUses: Se
 };
 
 /** Unbound logic variables used purely in call-head position (`["?f", ...]`) inside a closed solver step (`needed` does not ask for them): treated as uninterpreted functions for EUF congruence reasoning. */
-const uninterpretedFnVars = (remaining: readonly Literal[], bound: ReadonlySet<string>, typed: ReadonlySet<string>, needed: ReadonlySet<string> | undefined): readonly string[] => {
+const uninterpretedFnVars = (
+  remaining: readonly Literal[],
+  bound: ReadonlySet<string>,
+  typed: ReadonlySet<string>,
+  needed: ReadonlySet<string> | undefined
+): readonly string[] => {
   if (needed === undefined) {
     return [];
   }
@@ -623,78 +822,151 @@ const uninterpretedFnVars = (remaining: readonly Literal[], bound: ReadonlySet<s
   for (const literal of remaining) {
     collectCallRoles(literal, callHeads, nonCallUses);
   }
-  return ([...(callHeads)]).filter(((name) => !((((bound.has(name) || typed.has(name)) || nonCallUses.has(name)) || needed.has(name)))));
+  return [...callHeads].filter(
+    (name) =>
+      !(
+        bound.has(name) ||
+        typed.has(name) ||
+        nonCallUses.has(name) ||
+        needed.has(name)
+      )
+  );
 };
 
-const solvable = (remaining: readonly Literal[], bound: ReadonlySet<string>, scope: ReadonlySet<string>, needed: ReadonlySet<string> | undefined): Solved | undefined => {
-  const typing = remaining.filter(((literal): literal is LogicForm => (((isForm(literal, "schema/fits?") && (literal.parts[0] instanceof LogicVariable)) && !(literal.parts[0].anonymous)) && !(bound.has(literal.parts[0].name))) && (literal.parts[1] instanceof LogicValue ? (literal.parts[1].variables.length === 0) : ((symbolic(literal.parts[1]) === undefined) || isInductiveSchema(literal.parts[1])))));
-  const typedNames = typing.map(((literal) => ((literal.parts[0] as LogicVariable)).name));
-  const ufns = uninterpretedFnVars(remaining, bound, new Set(typedNames), needed);
-  if ((typing.length === 0) && (ufns.length === 0)) {
+const solvable = (
+  remaining: readonly Literal[],
+  bound: ReadonlySet<string>,
+  scope: ReadonlySet<string>,
+  needed: ReadonlySet<string> | undefined
+): Solved | undefined => {
+  const typing = remaining.filter(
+    (literal): literal is LogicForm =>
+      isForm(literal, "schema/fits?") &&
+      literal.parts[0] instanceof LogicVariable &&
+      !literal.parts[0].anonymous &&
+      !bound.has(literal.parts[0].name) &&
+      (literal.parts[1] instanceof LogicValue
+        ? literal.parts[1].variables.length === 0
+        : symbolic(literal.parts[1]) === undefined ||
+          isInductiveSchema(literal.parts[1]))
+  );
+  const typedNames = typing.map(
+    (literal) => (literal.parts[0] as LogicVariable).name
+  );
+  const ufns = uninterpretedFnVars(
+    remaining,
+    bound,
+    new Set(typedNames),
+    needed
+  );
+  if (typing.length === 0 && ufns.length === 0) {
     return undefined;
   }
-  const symbols = [...(typedNames), ...(ufns)];
+  const symbols = [...typedNames, ...ufns];
   const made = new Set(symbols);
-  const known = (term: unknown) => (wants(term, scope)).every(((name) => bound.has(name) || made.has(name)));
-  const about = (term: unknown) => (term instanceof LogicValue) && term.variables.some(((name) => made.has(name)));
+  const known = (term: unknown) =>
+    wants(term, scope).every((name) => bound.has(name) || made.has(name));
+  const about = (term: unknown) =>
+    term instanceof LogicValue && term.variables.some((name) => made.has(name));
   const defines: Define[] = [];
   const defining: Literal[] = [];
-  const free = (term: unknown): term is LogicVariable => (((term instanceof LogicVariable) && !(term.anonymous)) && !(bound.has(term.name))) && !(made.has(term.name));
-  const defined = (literal: Literal): readonly [string, unknown] | undefined => {
-  if (!(isForm(literal, "=", "in"))) {
-    return undefined;
-  }
-  const pair = (bindingPairs(literal)).find((([target, source]) => (free(target) && known(source)) && about(source)));
-  return pair === undefined ? undefined : [((pair[0] as LogicVariable)).name, pair[1]];
-};
+  const free = (term: unknown): term is LogicVariable =>
+    term instanceof LogicVariable &&
+    !term.anonymous &&
+    !bound.has(term.name) &&
+    !made.has(term.name);
+  const defined = (
+    literal: Literal
+  ): readonly [string, unknown] | undefined => {
+    if (!isForm(literal, "=", "in")) {
+      return undefined;
+    }
+    const pair = bindingPairs(literal).find(
+      ([target, source]) => free(target) && known(source) && about(source)
+    );
+    return pair === undefined
+      ? undefined
+      : [(pair[0] as LogicVariable).name, pair[1]];
+  };
   for (let grew = true; grew; ) {
     grew = false;
     for (const literal of remaining) {
       const found = defining.includes(literal) ? undefined : defined(literal);
       if (found !== undefined) {
-        defines.push([...(found), literal]);
+        defines.push([...found, literal]);
         defining.push(literal);
         made.add(found[0]);
         grew = true;
       }
     }
   }
-  const constraints = remaining.filter(((literal) => (!((typing.includes((literal as LogicForm)) || defining.includes(literal))) && about(literal)) && known(literal)));
-  const group = [...(typing), ...(defining), ...(constraints)];
+  const constraints = remaining.filter(
+    (literal) =>
+      !(typing.includes(literal as LogicForm) || defining.includes(literal)) &&
+      about(literal) &&
+      known(literal)
+  );
+  const group = [...typing, ...defining, ...constraints];
   if (group.length === 0) {
     return undefined;
   }
-  const later = remaining.filter(((literal) => !(group.includes(literal))));
-  const keeps = ([...(made)]).filter(((name) => ((needed === undefined) || needed.has(name)) || later.some(((literal) => literal.variables.includes(name)))));
-  const inputs = ([...(new Set(group.flatMap(((literal) => wants(literal, scope)))))]).filter(((name) => !((made.has(name) || name.startsWith("_")))));
+  const later = remaining.filter((literal) => !group.includes(literal));
+  const keeps = [...made].filter(
+    (name) =>
+      needed === undefined ||
+      needed.has(name) ||
+      later.some((literal) => literal.variables.includes(name))
+  );
+  const inputs = [
+    ...new Set(group.flatMap((literal) => wants(literal, scope))),
+  ].filter((name) => !(made.has(name) || name.startsWith("_")));
   return new Solved(group, symbols, defines, keeps, inputs);
 };
 
 /** A goal's alternatives, each planned, with the variables it binds. */
-const plan = (goal: unknown, outer: readonly string[] = [], needed?: ReadonlySet<string>) =>
-  (alternatives(prepare(goal))).map(((literals): Plan => {
-  const body = planLiterals(literals, outer, needed);
-  const bound = new Set(outer);
-  for (const literal of body) {
-    bindVariables(literal, bound);
-  }
-  return { body, bound };
-}));
+const plan = (
+  goal: unknown,
+  outer: readonly string[] = [],
+  needed?: ReadonlySet<string>
+) =>
+  alternatives(prepare(goal)).map((literals): Plan => {
+    const body = planLiterals(literals, outer, needed);
+    const bound = new Set(outer);
+    for (const literal of body) {
+      bindVariables(literal, bound);
+    }
+    return { body, bound };
+  });
 
 /** Checks that values can be computed from a body's answers: no logic value hides in a list, the body binds every variable they need, and their questions can be asked. `unbound` words the message for missing variables. */
-const checkValues = (owner: unknown, terms: readonly unknown[], bound: ReadonlySet<string>, unbound: (names: string) => string) => {
+const checkValues = (
+  owner: unknown,
+  terms: readonly unknown[],
+  bound: ReadonlySet<string>,
+  unbound: (names: string) => string
+) => {
   checkNested(owner, terms);
-  const missing = (terms.flatMap(((term) => wants(term, bound)))).filter(((name) => !(bound.has(name))));
+  const missing = terms
+    .flatMap((term) => wants(term, bound))
+    .filter((name) => !bound.has(name));
   if (missing.length > 0) {
     problem(unbound(variableNames(missing)));
   }
   checkQuestions(terms, bound);
 };
 
-const planTemplate = (question: LogicValue, template: unknown, goal: unknown, outer: readonly string[], onUnsafe: (text: string, names: string) => string) => {
+const planTemplate = (
+  question: LogicValue,
+  template: unknown,
+  goal: unknown,
+  outer: readonly string[],
+  onUnsafe: (text: string, names: string) => string
+) => {
   const planned = plan(goal, outer);
   for (const { bound } of planned) {
-    checkValues(question, [template], bound, ((names) => onUnsafe(show(question), names)));
+    checkValues(question, [template], bound, (names) =>
+      onUnsafe(show(question), names)
+    );
   }
   return planned;
 };
@@ -708,16 +980,30 @@ const planQuestion = (question: LogicValue, outer: readonly string[]) => {
   }
   if (isForm(question, "proof/prove", "proof/sensitivity", "query")) {
     const [goal] = question.parts;
-    return (typeof goal) === "boolean" ? [{ "body": [], "bound": new Set(outer) }] : plan(goal, outer, NOTHING);
+    return typeof goal === "boolean"
+      ? [{ body: [], bound: new Set(outer) }]
+      : plan(goal, outer, NOTHING);
   }
   if (isForm(question, "proof/bounds", "proof/optimize")) {
     const isOpt = question.form === "proof/optimize";
-    return planTemplate(question, (isOpt ? question.parts[1] : question.parts[0]), (isOpt ? question.parts[2] : question.parts[1]), outer, unsafeBounds);
+    return planTemplate(
+      question,
+      isOpt ? question.parts[1] : question.parts[0],
+      isOpt ? question.parts[2] : question.parts[1],
+      outer,
+      unsafeBounds
+    );
   }
-  if (!(isForm(question, "find"))) {
+  if (!isForm(question, "find")) {
     return plan(question, outer, NOTHING);
   }
-  return planTemplate(question, question.parts[0], question.parts[1], outer, unsafeFind);
+  return planTemplate(
+    question,
+    question.parts[0],
+    question.parts[1],
+    outer,
+    unsafeFind
+  );
 };
 
 export const unsafeFind = (findText: string, names: string) =>
@@ -726,32 +1012,53 @@ export const unsafeFind = (findText: string, names: string) =>
 export const unsafeBounds = (boundsText: string, names: string) =>
   unsafeFormGoal("proof/bounds", boundsText, names);
 
-const unsafeFormGoal = (form: string, formText: string, names: string): string =>
-  `Unsafe ${form} ${formText}: its goal does not bind ${names}.`;
+const unsafeFormGoal = (
+  form: string,
+  formText: string,
+  names: string
+): string => `Unsafe ${form} ${formText}: its goal does not bind ${names}.`;
 
 export const anonymousRuleHead = (headText: string) =>
   `A rule head cannot use the anonymous variable "?_": ${headText}.`;
 
 export const unsafeRuleHead = (headText: string, names: string) =>
-  `Unsafe rule head ${headText}: ${names} never appears in a relation in the body. To say the head holds for some value nobody has given, list it in "exists": ["exists", [${((names.split(", ")).map(((name) => JSON.stringify(name)))).join(", ")}], head].`;
+  `Unsafe rule head ${headText}: ${names} never appears in a relation in the body. To say the head holds for some value nobody has given, list it in "exists": ["exists", [${(names.split(", ").map((name) => JSON.stringify(name))).join(", ")}], head].`;
 
 /** An `assuming` is asked of another database, so here it has nothing to match: the facts its changes state must be known when it is asked, and the questions of its expression must be ones that can be asked there, with the variables the rule or query around it binds. A rule it adds or takes back has variables of its own, and is checked when it is made. */
-const unsafeKnown = (form: "assuming" | "why", question: LogicValue, names: string) =>
+const unsafeKnown = (
+  form: "assuming" | "why",
+  question: LogicValue,
+  names: string
+) =>
   `Unsafe ${form} ${show(question)}: its inputs must be known, but ${names} is not bound by the rule or query around it.`;
 
 export const isWhereRetract = (change: LogicForm) =>
-  (change.form === "retract") && isForm(change.parts.at(-1), "where");
+  change.form === "retract" && isForm(change.parts.at(-1), "where");
 
 export const whereTargetGoal = (atom: Atom, whereGoal: unknown) =>
   whereGoal === true ? atom : new LogicForm("and", [atom, whereGoal]);
 
-const planAssuming = (question: LogicValue, outer: readonly string[]): readonly Plan[] => {
+const planAssuming = (
+  question: LogicValue,
+  outer: readonly string[]
+): readonly Plan[] => {
   const bound = new Set(outer);
-  const changes = (((question as LogicForm)).parts).slice(0, -1) as LogicForm[];
-  checkValues(question, changes.flatMap(((change) => (change.form === "rule") || isWhereRetract(change) ? [] : change.parts.flatMap(((part) => part instanceof Atom ? part.args : [])))), bound, ((names) => unsafeKnown("assuming", question, names)));
+  const changes = (question as LogicForm).parts.slice(0, -1) as LogicForm[];
+  checkValues(
+    question,
+    changes.flatMap((change) =>
+      change.form === "rule" || isWhereRetract(change)
+        ? []
+        : change.parts.flatMap((part) =>
+            part instanceof Atom ? part.args : []
+          )
+    ),
+    bound,
+    (names) => unsafeKnown("assuming", question, names)
+  );
   for (const change of changes) {
     if (isWhereRetract(change)) {
-      const whereGoal = (((change.parts.at(-1) as LogicForm)).parts)[0];
+      const whereGoal = (change.parts.at(-1) as LogicForm).parts[0];
       if (whereGoal !== false) {
         for (const atom of change.parts.slice(0, -1) as readonly Atom[]) {
           plan(whereTargetGoal(atom, whereGoal), outer, NOTHING);
@@ -759,81 +1066,117 @@ const planAssuming = (question: LogicValue, outer: readonly string[]): readonly 
       }
     }
   }
-  checkQuestions([(((question as LogicForm)).parts).at(-1)], bound);
-  return [{ "body": [], bound }];
+  checkQuestions([(question as LogicForm).parts.at(-1)], bound);
+  return [{ body: [], bound }];
 };
 
 /** A `why` explains one ground row, so every variable in the row's arguments must be bound by the rule or query around it. */
-const planWhy = (question: LogicValue, outer: readonly string[]): readonly Plan[] => {
+const planWhy = (
+  question: LogicValue,
+  outer: readonly string[]
+): readonly Plan[] => {
   const bound = new Set(outer);
-  const [atom] = ((question as LogicForm)).parts as [Atom];
-  checkValues(question, atom.args, bound, ((names) => unsafeKnown("why", question, names)));
-  return [{ "body": [], bound }];
+  const [atom] = (question as LogicForm).parts as [Atom];
+  checkValues(question, atom.args, bound, (names) =>
+    unsafeKnown("why", question, names)
+  );
+  return [{ body: [], bound }];
 };
 
 /** How to answer a question, a find or a goal with a relation in it, for an answer that has bound some of its variables. Those variables are fixed and every other variable is the question's own, so the question plans like a query that starts with them bound. Fails when it cannot be asked. */
-export const questionPlans = (question: LogicValue, isBound: (name: string) => boolean): readonly Plan[] => {
-  const outer = [...(new Set(question.variables.filter(isBound)))];
-  const plans = getOrSet(PLANS, question, (() => new Map()));
-  return getOrSet(plans, outer.join(" "), (() => planQuestion(question, outer)));
+export const questionPlans = (
+  question: LogicValue,
+  isBound: (name: string) => boolean
+): readonly Plan[] => {
+  const outer = [...new Set(question.variables.filter(isBound))];
+  const plans = getOrSet(PLANS, question, () => new Map());
+  return getOrSet(plans, outer.join(" "), () => planQuestion(question, outer));
 };
 
 export const aggregatesOf = (head: Atom) =>
-  head.args.flatMap(((arg, position) => (arg instanceof DeferredCall) && (arg.aggregate !== undefined) ? [position] : []));
+  head.args.flatMap((arg, position) =>
+    arg instanceof DeferredCall && arg.aggregate !== undefined ? [position] : []
+  );
 
 /** A head of a relation that merges what a key gets: each column it merges joins its values with its aggregate, as if the head said so. A head that aggregates there already keeps what it says, and must say the same. */
 const merging = (head: Atom): Atom =>
-  head.relation.merge === undefined ? head : withMerge(head, head.relation.merge);
+  head.relation.merge === undefined
+    ? head
+    : withMerge(head, head.relation.merge);
 
 /** A head whose merged columns join their values with the merge's aggregates. A column that aggregates already keeps what it says. */
-export const withMerge = (head: Atom, merge: readonly (readonly [number, MergeKind])[]): Atom => {
+export const withMerge = (
+  head: Atom,
+  merge: readonly (readonly [number, MergeKind])[]
+): Atom => {
   const kinds = new Map(merge);
-  return new Atom(head.relation, head.args.map(((arg, position) => {
-  const kind = kinds.get(position);
-  return (kind === undefined) || ((arg instanceof DeferredCall) && (arg.aggregate !== undefined)) ? arg : aggregateCall(kind, arg);
-})));
+  return new Atom(
+    head.relation,
+    head.args.map((arg, position) => {
+      const kind = kinds.get(position);
+      return kind === undefined ||
+        (arg instanceof DeferredCall && arg.aggregate !== undefined)
+        ? arg
+        : aggregateCall(kind, arg);
+    })
+  );
 };
 
 /** The relation calls and the "=" goals a head joins with "and". */
-const headParts = (goal: unknown): { calls: Atom[]; equals: LogicForm[] } | undefined => {
+const headParts = (
+  goal: unknown
+): { calls: Atom[]; equals: LogicForm[] } | undefined => {
   if (goal instanceof Atom) {
-    return { "calls": [goal], "equals": [] };
+    return { calls: [goal], equals: [] };
   }
   if (isForm(goal, "=")) {
-    return { "calls": [], "equals": [goal] };
+    return { calls: [], equals: [goal] };
   }
-  if (!(isForm(goal, "and"))) {
+  if (!isForm(goal, "and")) {
     return undefined;
   }
-  const parts = { "calls": [] as Atom[], "equals": [] as LogicForm[] };
+  const parts = { calls: [] as Atom[], equals: [] as LogicForm[] };
   for (const part of goal.parts) {
     const inner = headParts(part);
     if (inner === undefined) {
       return undefined;
     }
-    parts.calls.push(...(inner.calls));
-    parts.equals.push(...(inner.equals));
+    parts.calls.push(...inner.calls);
+    parts.equals.push(...inner.equals);
   }
   return parts;
 };
 
 /** What a rule's head says: its relation calls, the values it says are the same, and the variables `exists` lists, for which the rule invents values. `exists` goes over relation calls only. */
 const headOf = (head: unknown) => {
-  const [invented, goal] = isForm(head, "exists") ? (head.parts as [readonly string[], unknown]) : [[], head];
-  const parts = invented.length === 0 ? headParts(goal) : { "calls": callsOf(goal), "equals": [] };
+  const [invented, goal] = isForm(head, "exists")
+    ? (head.parts as [readonly string[], unknown])
+    : [[], head];
+  const parts =
+    invented.length === 0
+      ? headParts(goal)
+      : { calls: callsOf(goal), equals: [] };
   if (parts?.calls === undefined) {
-    return problem(`A rule head must be a relation call or "=", an "and" of those, or "exists" over relation calls, but found ${show(head)}.`);
+    return problem(
+      `A rule head must be a relation call or "=", an "and" of those, or "exists" over relation calls, but found ${show(head)}.`
+    );
   }
-  return { "calls": parts.calls, "equals": parts.equals, goal, invented };
+  return { calls: parts.calls, equals: parts.equals, goal, invented };
 };
 
 /** The invariant an equality rule stands for: no answer of its body gives the two sides different values. Each "=" of the head gives one. */
 export const equalityGoals = (head: unknown, body: readonly unknown[]) =>
-  (((headParts(head))?.equals ?? [])).map(((equal) => new LogicForm("and", [...(body), new LogicForm("not", [equal])])));
+  (headParts(head)?.equals ?? []).map(
+    (equal) => new LogicForm("and", [...body, new LogicForm("not", [equal])])
+  );
 
 /** Where an unknown can stand: as a whole argument, or inside a record or list, but not where something computes with it. Fails when the head computes with a variable that `exists` owns. */
-const planHeld = (head: unknown, calls: readonly Atom[], bound: ReadonlySet<string>) => {
-  const check = compilable((() => planLiterals(calls, bound)));
+const planHeld = (
+  head: unknown,
+  calls: readonly Atom[],
+  bound: ReadonlySet<string>
+) => {
+  const check = compilable(() => planLiterals(calls, bound));
   if (check === undefined) {
     return problem(computesWithUnknown(`Rule head ${show(head)}`, "exists"));
   }
@@ -841,53 +1184,125 @@ const planHeld = (head: unknown, calls: readonly Atom[], bound: ReadonlySet<stri
 };
 
 export const compileRule = (head: unknown, body: readonly unknown[]) =>
-  compiling((() => {
-  const { calls, equals, goal, invented } = headOf(head);
-  const sides = equals.map(((equal) => new Atom(EQUALITY, equal.parts)));
-  const direct = ([...(calls), ...(sides)]).flatMap(((call) => call.args.flatMap(((arg) => wants(arg, NOTHING)))));
-  if (direct.some(((name) => name.startsWith("_")))) {
-    problem(anonymousRuleHead(show(head)));
-  }
-  const heads = calls.map(((call) => invented.length === 0 ? call : (replaceVariables(call, ((variable) => invented.includes(variable.name) ? new LogicForm("some", [variable, goal]) : undefined)) as Atom)));
-  const aggregating = heads.some(((call) => (aggregatesOf(call)).length > 0));
-  const planned = plan(new LogicForm("and", body), [], (aggregating ? undefined : new Set(([...(heads), ...(sides)]).flatMap(((call) => call.args.flatMap(termVariables))))));
-  for (const { bound } of planned) {
-    const taken = invented.find(((name) => bound.has(name)));
-    if (taken !== undefined) {
-      problem(existsVarFreshMsg(show(head), taken));
+  compiling(() => {
+    const { calls, equals, goal, invented } = headOf(head);
+    const sides = equals.map((equal) => new Atom(EQUALITY, equal.parts));
+    const direct = [...calls, ...sides].flatMap((call) =>
+      call.args.flatMap((arg) => wants(arg, NOTHING))
+    );
+    if (direct.some((name) => name.startsWith("_"))) {
+      problem(anonymousRuleHead(show(head)));
     }
-    checkValues(head, ([...(heads), ...(sides)]).flatMap(((call) => call.args)), bound, ((names) => unsafeRuleHead(show(head), names)));
-  }
-  const aggregated = heads.find(((call) => (aggregatesOf(call)).length > 0));
-  if ((invented.length > 0) && (aggregated !== undefined)) {
-    problem(inventsIntoAggregate(`Rule head ${show(head)}`, aggregated.relation.name));
-  }
-  const definition = [head, ...(body)];
-  const key = logicKey(definition);
-  const rule = { definition, "source": ["rule", render(head), ...(body.map(render))], ...((key === undefined ? {  } : { key })) };
-  const makeRule = (headAtom: Atom, literals: readonly Literal[], extra?: Partial<CompiledRule>): CompiledRule => ({ ...(rule), "aggregates": [], "body": literals, "head": headAtom, ...(extra) });
-  if (invented.length === 0) {
-    return planned.flatMap((({ body: literals }) => [...((heads.map(merging)).map(((call) => {
-  const aggs = aggregatesOf(call);
-  const sja = aggs.length === 0 ? detectSelfJoinAggregate(call, literals) : undefined;
-  return makeRule(call, literals, (sja === undefined ? { "aggregates": aggs } : { "aggregates": aggs, "selfJoinAggregate": sja }));
-}))), ...(sides.map(((side) => makeRule(side, literals, { "equates": true }))))]));
-  }
-  return planned.map((({ body: literals, bound }) => makeRule((heads[0] as Atom), literals, { "invents": { "check": planHeld(head, calls, bound), goal, heads, "names": invented } })));
-}));
+    const heads = calls.map((call) =>
+      invented.length === 0
+        ? call
+        : (replaceVariables(call, (variable) =>
+            invented.includes(variable.name)
+              ? new LogicForm("some", [variable, goal])
+              : undefined
+          ) as Atom)
+    );
+    const aggregating = heads.some((call) => aggregatesOf(call).length > 0);
+    const planned = plan(
+      new LogicForm("and", body),
+      [],
+      aggregating
+        ? undefined
+        : new Set(
+            [...heads, ...sides].flatMap((call) =>
+              call.args.flatMap(termVariables)
+            )
+          )
+    );
+    for (const { bound } of planned) {
+      const taken = invented.find((name) => bound.has(name));
+      if (taken !== undefined) {
+        problem(existsVarFreshMsg(show(head), taken));
+      }
+      checkValues(
+        head,
+        [...heads, ...sides].flatMap((call) => call.args),
+        bound,
+        (names) => unsafeRuleHead(show(head), names)
+      );
+    }
+    const aggregated = heads.find((call) => aggregatesOf(call).length > 0);
+    if (invented.length > 0 && aggregated !== undefined) {
+      problem(
+        inventsIntoAggregate(
+          `Rule head ${show(head)}`,
+          aggregated.relation.name
+        )
+      );
+    }
+    const definition = [head, ...body];
+    const key = logicKey(definition);
+    const rule = {
+      definition,
+      source: ["rule", render(head), ...body.map(render)],
+      ...(key === undefined ? {} : { key }),
+    };
+    const makeRule = (
+      headAtom: Atom,
+      literals: readonly Literal[],
+      extra?: Partial<CompiledRule>
+    ): CompiledRule => ({
+      ...rule,
+      aggregates: [],
+      body: literals,
+      head: headAtom,
+      ...extra,
+    });
+    if (invented.length === 0) {
+      return planned.flatMap(({ body: literals }) => [
+        ...heads.map(merging).map((call) => {
+          const aggs = aggregatesOf(call);
+          const sja =
+            aggs.length === 0
+              ? detectSelfJoinAggregate(call, literals)
+              : undefined;
+          return makeRule(
+            call,
+            literals,
+            sja === undefined
+              ? { aggregates: aggs }
+              : { aggregates: aggs, selfJoinAggregate: sja }
+          );
+        }),
+        ...sides.map((side) => makeRule(side, literals, { equates: true })),
+      ]);
+    }
+    return planned.map(({ body: literals, bound }) =>
+      makeRule(heads[0] as Atom, literals, {
+        invents: {
+          check: planHeld(head, calls, bound),
+          goal,
+          heads,
+          names: invented,
+        },
+      })
+    );
+  });
 
 /** Compiles a goal for a query. An answer can bind the variables that the goal's own relation goals, "=", and "in" mention; a variable that only a question inside the goal mentions is the question's own. */
 export const compileQuery = (goal: unknown) =>
-  compiling(((): CompiledQuery => {
-  const bindable = new Set(binders(goal));
-  const outputs = ([...(new Set(termVariables(goal)))]).filter(((name) => bindable.has(name) && !(name.startsWith("_"))));
-  return { "bodies": (plan(goal, [], new Set(outputs))).map((({ body }) => body)), outputs };
-}));
+  compiling((): CompiledQuery => {
+    const bindable = new Set(binders(goal));
+    const outputs = [...new Set(termVariables(goal))].filter(
+      (name) => bindable.has(name) && !name.startsWith("_")
+    );
+    return {
+      bodies: plan(goal, [], new Set(outputs)).map(({ body }) => body),
+      outputs,
+    };
+  });
 
 /** Why a goal cannot be compiled. `compiling` reports it as a LogicError. */
 class Problem extends Error {}
 
-const singleHead = memoWeak(((rule: CompiledRule): readonly Atom[] => [rule.head]));
+const singleHead = memoWeak((rule: CompiledRule): readonly Atom[] => [
+  rule.head,
+]);
 
 const MAX_ALTERNATIVES = 64;
 
@@ -895,11 +1310,11 @@ let anonymous = 0;
 
 let local = 0;
 
-const NOWHERE: Origin = { "columns": new Map(), "made": false };
+const NOWHERE: Origin = { columns: new Map(), made: false };
 
 const PLANS = new WeakMap<LogicValue, Map<string, readonly Plan[]>>();
 
 const NOTHING: ReadonlySet<string> = new Set();
 
 /** Where an equality rule's head stands: a relation named "=", which no program can declare, since "=" is the name of a form. */
-export const EQUALITY: RelationInfo = { "name": "=", "columns": ["left", "right"] };
+export const EQUALITY: RelationInfo = { name: "=", columns: ["left", "right"] };

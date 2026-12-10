@@ -4,38 +4,97 @@
     "case": "site-capability-atlas-live-sync-ready",
     "program": [
       "begin",
-      ["define", "js_spec", ["repo/read", "specs/json-schema.lion.json"]],
-      ["define", "graph_spec", ["repo/read", "specs/mod-graph.lion.json"]],
+      [
+        "define",
+        "js_spec",
+        [
+          "repo/read",
+          "packages/core/src/logic/json-schema.ts"
+        ]
+      ],
+      [
+        "define",
+        "graph_spec",
+        [
+          "repo/read",
+          "packages/core/src/modules/graph.ts"
+        ]
+      ],
       [
         "define",
         "rv_spec",
-        ["repo/read", "specs/site-runtime/research-viewer.lion.json"]
+        [
+          "repo/read",
+          "packages/site-runtime/src/research-viewer.ts"
+        ]
       ],
       [
         "define",
         "build_art",
-        ["repo/read", "packages/site-runtime/build-artifacts.ts"]
+        [
+          "repo/read",
+          "packages/site-runtime/build-artifacts.ts"
+        ]
       ],
-      ["define", "site_specs", ["repo/files", "specs/site-runtime"]],
+      [
+        "define",
+        "site_specs",
+        [
+          "repo/files",
+          "specs/site-runtime"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "js_spec", "FormNotEqual"],
-            ["boolean/not", ["string/includes", "graph_spec", "max-flow"]],
-            ["string/includes", "graph_spec", "dominators"],
-            ["string/includes", "rv_spec", "artifacts/capability-atlas.html"],
-            ["string/includes", "build_art", "syncCapabilityAtlasProgram"],
+            [
+              "string/includes",
+              "js_spec",
+              "FormNotEqual"
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "graph_spec",
+                "max-flow"
+              ]
+            ],
+            [
+              "string/includes",
+              "graph_spec",
+              "dominators"
+            ],
+            [
+              "string/includes",
+              "rv_spec",
+              "artifacts/capability-atlas.html"
+            ],
+            [
+              "string/includes",
+              "build_art",
+              "syncCapabilityAtlasProgram"
+            ],
             [
               "array/includes?",
               "site_specs",
-              "specs/site-runtime/capability-atlas-sync.lion.json"
+              "packages/site-runtime/src/capability-atlas-sync.ts"
             ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

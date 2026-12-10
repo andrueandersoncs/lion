@@ -2,73 +2,6 @@
   "begin",
   [
     "relation",
-    "package_host_boundary",
-    [
-      "pkg",
-      "generated",
-      "pure_extractable",
-      "host_boundary",
-      "stage0_seed",
-      "total"
-    ],
-    {
-      "certified": true,
-      "description": "Measured non-test TypeScript/TSX source classification counts per workspace package",
-      "key": ["pkg"]
-    }
-  ],
-  [
-    "relation",
-    "package_pure_ceiling",
-    ["pkg", "max_pure"],
-    {
-      "certified": true,
-      "description": "Ratcheted ceiling on handwritten pure zero-I/O extractable .ts files per workspace package",
-      "key": ["pkg"]
-    }
-  ],
-  [
-    "relation",
-    "package_host_ceiling",
-    ["pkg", "max_host"],
-    {
-      "certified": true,
-      "description": "Ratcheted ceiling on handwritten host-I/O, TS-AST, JSX, and external-gen boundary files per workspace package",
-      "key": ["pkg"]
-    }
-  ],
-  [
-    "relation",
-    "package_generated_floor",
-    ["pkg", "min_generated"],
-    {
-      "certified": true,
-      "description": "Ratcheted minimum count of spec-extracted TypeScript files per workspace package",
-      "key": ["pkg"]
-    }
-  ],
-  [
-    "relation",
-    "package_host_loc",
-    ["pkg", "host_loc"],
-    {
-      "certified": true,
-      "description": "Measured total lines of code across handwritten host-boundary files per workspace package",
-      "key": ["pkg"]
-    }
-  ],
-  [
-    "relation",
-    "package_host_loc_ceiling",
-    ["pkg", "max_host_loc"],
-    {
-      "certified": true,
-      "description": "Ratcheted ceiling on total handwritten host-boundary lines of code per workspace package",
-      "key": ["pkg"]
-    }
-  ],
-  [
-    "relation",
     "bootstrap_edge",
     ["from_layer", "to_layer"],
     {
@@ -109,66 +42,6 @@
   ],
   [
     "fact",
-    ["package_pure_ceiling", "agent", 0],
-    ["package_pure_ceiling", "cli", 0],
-    ["package_pure_ceiling", "core", 1],
-    ["package_pure_ceiling", "examples", 0],
-    ["package_pure_ceiling", "history", 0],
-    ["package_pure_ceiling", "metrics", 0],
-    ["package_pure_ceiling", "repl", 0],
-    ["package_pure_ceiling", "site-runtime", 0],
-    ["package_pure_ceiling", "typesafe-ai", 0],
-    ["package_pure_ceiling", "ui", 0],
-    ["package_host_ceiling", "agent", 1],
-    ["package_host_ceiling", "cli", 7],
-    ["package_host_ceiling", "core", 9],
-    ["package_host_ceiling", "examples", 1],
-    ["package_host_ceiling", "history", 0],
-    ["package_host_ceiling", "metrics", 17],
-    ["package_host_ceiling", "repl", 2],
-    ["package_host_ceiling", "site-runtime", 2],
-    ["package_host_ceiling", "typesafe-ai", 0],
-    ["package_host_ceiling", "ui", 2],
-    ["package_generated_floor", "agent", 18],
-    ["package_generated_floor", "cli", 54],
-    ["package_generated_floor", "core", 153],
-    ["package_generated_floor", "examples", 5],
-    ["package_generated_floor", "history", 17],
-    ["package_generated_floor", "metrics", 196],
-    ["package_generated_floor", "repl", 23],
-    ["package_generated_floor", "site-runtime", 21],
-    ["package_generated_floor", "typesafe-ai", 4],
-    ["package_generated_floor", "ui", 42],
-    ["package_host_loc_ceiling", "agent", 100],
-    ["package_host_loc_ceiling", "cli", 4500],
-    ["package_host_loc_ceiling", "core", 1100],
-    ["package_host_loc_ceiling", "examples", 240],
-    ["package_host_loc_ceiling", "history", 0],
-    ["package_host_loc_ceiling", "metrics", 7600],
-    ["package_host_loc_ceiling", "repl", 2400],
-    ["package_host_loc_ceiling", "site-runtime", 1050],
-    ["package_host_loc_ceiling", "typesafe-ai", 0],
-    ["package_host_loc_ceiling", "ui", 1700],
-    [
-      "policy_hint",
-      "outer-generated-floor-violation",
-      "keep spec-extracted modules in packages/{subject} at or above its ratcheted floor ({detail})"
-    ],
-    [
-      "policy_hint",
-      "outer-host-loc-ceiling-exceeded",
-      "split pure functional-core logic out of handwritten host files in packages/{subject} into specs/{subject}/*.lion.json ({detail})"
-    ],
-    [
-      "policy_hint",
-      "outer-pure-ceiling-exceeded",
-      "extract pure zero-I/O modules in packages/{subject} into specs/{subject}/*.lion.json ({detail})"
-    ],
-    [
-      "policy_hint",
-      "outer-host-ceiling-exceeded",
-      "keep the host boundary thin in packages/{subject} instead of adding handwritten host/UI modules ({detail})"
-    ],
     [
       "policy_hint",
       "bootstrap-cycle-violation",
@@ -188,15 +61,6 @@
       "policy_hint",
       "spec-manifest-drift",
       "run `bun run extract` to resynchronize {subject} from specs/**/*.lion.json ({detail})"
-    ],
-    ["package_pure_ceiling", "rex", 0],
-    ["package_host_ceiling", "rex", 3],
-    ["package_generated_floor", "rex", 13],
-    ["package_host_loc_ceiling", "rex", 1800],
-    [
-      "policy_hint",
-      "missing-package-boundary-config",
-      "declare package_pure_ceiling, package_host_ceiling, package_generated_floor, and package_host_loc_ceiling facts for packages/{subject} in policy/invariants/outer-host-boundary.json ({detail})"
     ]
   ],
   ["rule", ["bootstrap_reaches", "?a", "?b"], ["bootstrap_edge", "?a", "?b"]],
@@ -205,74 +69,6 @@
     ["bootstrap_reaches", "?a", "?c"],
     ["bootstrap_edge", "?a", "?b"],
     ["bootstrap_reaches", "?b", "?c"]
-  ],
-  [
-    "rule",
-    ["policy_violation", "outer-pure-ceiling-exceeded", "?pkg", "?detail"],
-    ["package_host_boundary", "?pkg", "?_", "?pure", "?_", "?_", "?_"],
-    ["package_pure_ceiling", "?pkg", "?max"],
-    ["number/greaterThan", "?pure", "?max"],
-    [
-      "=",
-      "?detail",
-      [
-        "string/concat",
-        ["number/toString", "?pure"],
-        " pure extractable files > ceiling ",
-        ["number/toString", "?max"]
-      ]
-    ]
-  ],
-  [
-    "rule",
-    ["policy_violation", "outer-host-ceiling-exceeded", "?pkg", "?detail"],
-    ["package_host_boundary", "?pkg", "?_", "?_", "?host", "?_", "?_"],
-    ["package_host_ceiling", "?pkg", "?max"],
-    ["number/greaterThan", "?host", "?max"],
-    [
-      "=",
-      "?detail",
-      [
-        "string/concat",
-        ["number/toString", "?host"],
-        " host-boundary files > ceiling ",
-        ["number/toString", "?max"]
-      ]
-    ]
-  ],
-  [
-    "rule",
-    ["policy_violation", "outer-generated-floor-violation", "?pkg", "?detail"],
-    ["package_host_boundary", "?pkg", "?gen", "?_", "?_", "?_", "?_"],
-    ["package_generated_floor", "?pkg", "?min"],
-    ["number/lessThan", "?gen", "?min"],
-    [
-      "=",
-      "?detail",
-      [
-        "string/concat",
-        ["number/toString", "?gen"],
-        " generated spec files < floor ",
-        ["number/toString", "?min"]
-      ]
-    ]
-  ],
-  [
-    "rule",
-    ["policy_violation", "outer-host-loc-ceiling-exceeded", "?pkg", "?detail"],
-    ["package_host_loc", "?pkg", "?loc"],
-    ["package_host_loc_ceiling", "?pkg", "?max"],
-    ["number/greaterThan", "?loc", "?max"],
-    [
-      "=",
-      "?detail",
-      [
-        "string/concat",
-        ["number/toString", "?loc"],
-        " handwritten host LOC > ceiling ",
-        ["number/toString", "?max"]
-      ]
-    ]
   ],
   [
     "rule",
@@ -338,49 +134,5 @@
       "out of sync with specs/**/*.lion.json"
     ],
     ["spec_manifest_sync", "?artifact", false]
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "missing-package-boundary-config",
-      "?pkg",
-      "missing package_pure_ceiling fact in policy/invariants/outer-host-boundary.json"
-    ],
-    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
-    ["not", ["exists", ["?max"], ["package_pure_ceiling", "?pkg", "?max"]]]
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "missing-package-boundary-config",
-      "?pkg",
-      "missing package_host_ceiling fact in policy/invariants/outer-host-boundary.json"
-    ],
-    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
-    ["not", ["exists", ["?max"], ["package_host_ceiling", "?pkg", "?max"]]]
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "missing-package-boundary-config",
-      "?pkg",
-      "missing package_generated_floor fact in policy/invariants/outer-host-boundary.json"
-    ],
-    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
-    ["not", ["exists", ["?min"], ["package_generated_floor", "?pkg", "?min"]]]
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "missing-package-boundary-config",
-      "?pkg",
-      "missing package_host_loc_ceiling fact in policy/invariants/outer-host-boundary.json"
-    ],
-    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
-    ["not", ["exists", ["?max"], ["package_host_loc_ceiling", "?pkg", "?max"]]]
   ]
 ]

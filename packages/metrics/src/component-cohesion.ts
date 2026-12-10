@@ -1,11 +1,19 @@
-// Generated from specs/metrics/component-cohesion.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Component-level public file_exposed surface violation detector, intra-package component Tarjan SCC cycle detector, advisory gravity-well fan-in (>= 3) detector, and deterministic Clauset-Newman-Moore (CNM) greedy modularity split-cluster (Q >= 0.30) diagnostics.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { cnmModularityDelta, GRAVITY_WELL_FAN_IN, isGravityWell, isSetInclusionSubset, isStaleCycleBaselineMember, isSurfaceViolation, isUnbaselinedCycleMember, qualifiesForSplitCluster, SPLIT_MIN_CLUSTER, SPLIT_MIN_FILES } from "./component-boundaries-kernel.ts";
+import {
+  cnmModularityDelta,
+  GRAVITY_WELL_FAN_IN,
+  isGravityWell,
+  isSetInclusionSubset,
+  isStaleCycleBaselineMember,
+  isSurfaceViolation,
+  isUnbaselinedCycleMember,
+  qualifiesForSplitCluster,
+  SPLIT_MIN_CLUSTER,
+  SPLIT_MIN_FILES,
+} from "./component-boundaries-kernel.ts";
 
 export interface SurfaceViolation {
   readonly srcComp: string;
@@ -45,7 +53,7 @@ export interface ComponentCohesionAnalysis {
 }
 
 const unwrapLionQuote = (val: unknown): string => {
-  if (Array.isArray(val) && (val.length === 2) && (val[0] === "quote")) {
+  if (Array.isArray(val) && val.length === 2 && val[0] === "quote") {
     return String(val[1]);
   }
   return String(val);
@@ -55,7 +63,7 @@ const unwrapLionQuote = (val: unknown): string => {
 export const componentOfFile = (relPath: string): string => {
   const norm = relPath.replaceAll("\\", "/");
   const parts = norm.split("/");
-  if ((parts[0] === "packages") && (parts[2] === "src")) {
+  if (parts[0] === "packages" && parts[2] === "src") {
     return parts.length >= 5 ? `${parts[1]}/${parts[3]}` : `${parts[1]}/(root)`;
   }
   if (parts.length >= 2) {
@@ -65,15 +73,21 @@ export const componentOfFile = (relPath: string): string => {
 };
 
 /** Extracts component -> exposed file set mappings from file_exposed(comp, file) facts in a parsed .lion/model.json program. */
-export const extractExposedFilesFromModel = (modelJson: unknown): ReadonlyMap<string, ReadonlySet<string>> => {
+export const extractExposedFilesFromModel = (
+  modelJson: unknown
+): ReadonlyMap<string, ReadonlySet<string>> => {
   const out = new Map<string, Set<string>>();
-  if (!(Array.isArray(modelJson)) || (modelJson[0] !== "begin")) {
+  if (!Array.isArray(modelJson) || modelJson[0] !== "begin") {
     return out;
   }
   for (const form of modelJson.slice(1)) {
-    if (Array.isArray(form) && (form[0] === "fact")) {
+    if (Array.isArray(form) && form[0] === "fact") {
       for (const atom of form.slice(1)) {
-        if (Array.isArray(atom) && (atom[0] === "file_exposed") && (atom.length >= 3)) {
+        if (
+          Array.isArray(atom) &&
+          atom[0] === "file_exposed" &&
+          atom.length >= 3
+        ) {
           const comp = unwrapLionQuote(atom[1]);
           const file = unwrapLionQuote(atom[2]);
           const bucket = out.get(comp) ?? new Set<string>();
@@ -87,15 +101,21 @@ export const extractExposedFilesFromModel = (modelJson: unknown): ReadonlyMap<st
 };
 
 /** Extracts frozen shrink-only component cycle baseline names from comp_cycle_baseline(comp) facts in a parsed .lion/model.json program. */
-export const extractCycleBaselineFromModel = (modelJson: unknown): ReadonlySet<string> => {
+export const extractCycleBaselineFromModel = (
+  modelJson: unknown
+): ReadonlySet<string> => {
   const out = new Set<string>();
-  if (!(Array.isArray(modelJson)) || (modelJson[0] !== "begin")) {
+  if (!Array.isArray(modelJson) || modelJson[0] !== "begin") {
     return out;
   }
   for (const form of modelJson.slice(1)) {
-    if (Array.isArray(form) && (form[0] === "fact")) {
+    if (Array.isArray(form) && form[0] === "fact") {
       for (const atom of form.slice(1)) {
-        if (Array.isArray(atom) && (atom[0] === "comp_cycle_baseline") && (atom.length >= 2)) {
+        if (
+          Array.isArray(atom) &&
+          atom[0] === "comp_cycle_baseline" &&
+          atom.length >= 2
+        ) {
           out.add(unwrapLionQuote(atom[1]));
         }
       }
@@ -105,14 +125,17 @@ export const extractCycleBaselineFromModel = (modelJson: unknown): ReadonlySet<s
 };
 
 /** Runs deterministic Tarjan SCC over cross-component import edges to find all strongly-connected component cycles of size >= 2. */
-export const detectComponentCycles = (files: readonly string[], importEdges: readonly (readonly [string, string])[]): readonly (readonly string[])[] => {
+export const detectComponentCycles = (
+  files: readonly string[],
+  importEdges: readonly (readonly [string, string])[]
+): readonly (readonly string[])[] => {
   const fileSet = new Set<string>(files);
   const adj = new Map<string, Set<string>>();
   const allComps = new Set<string>();
   for (const edge of importEdges) {
     const u = edge[0];
     const v = edge[1];
-    if (!(fileSet.has(u)) || !(fileSet.has(v))) {
+    if (!(fileSet.has(u) && fileSet.has(v))) {
       continue;
     }
     const cu = componentOfFile(u);
@@ -125,111 +148,120 @@ export const detectComponentCycles = (files: readonly string[], importEdges: rea
       adj.set(cu, bucket);
     }
   }
-  let nextIdx: number = 0;
+  let nextIdx = 0;
   const indexMap = new Map<string, number>();
   const lowMap = new Map<string, number>();
   const onStack = new Set<string>();
   const stack = [] as string[];
   const sccs = [] as (readonly string[])[];
   const dfs = (v: string) => {
-  indexMap.set(v, nextIdx);
-  lowMap.set(v, nextIdx);
-  nextIdx += 1;
-  stack.push(v);
-  onStack.add(v);
-  const nb = adj.get(v);
-  if (nb !== undefined) {
-    const sortedNb = (Array.from(nb)).sort();
-    for (const w of sortedNb) {
-      if (!(indexMap.has(w))) {
-        dfs(w);
-        const lv = lowMap.get(v) ?? 0;
-        const lw = lowMap.get(w) ?? 0;
-        if (lw < lv) {
-          lowMap.set(v, lw);
+    indexMap.set(v, nextIdx);
+    lowMap.set(v, nextIdx);
+    nextIdx += 1;
+    stack.push(v);
+    onStack.add(v);
+    const nb = adj.get(v);
+    if (nb !== undefined) {
+      const sortedNb = Array.from(nb).sort();
+      for (const w of sortedNb) {
+        if (!indexMap.has(w)) {
+          dfs(w);
+          const lv = lowMap.get(v) ?? 0;
+          const lw = lowMap.get(w) ?? 0;
+          if (lw < lv) {
+            lowMap.set(v, lw);
+          }
+        } else if (onStack.has(w)) {
+          const lv = lowMap.get(v) ?? 0;
+          const iw = indexMap.get(w) ?? 0;
+          if (iw < lv) {
+            lowMap.set(v, iw);
+          }
         }
-      } else if (onStack.has(w)) {
-        const lv = lowMap.get(v) ?? 0;
-        const iw = indexMap.get(w) ?? 0;
-        if (iw < lv) {
-          lowMap.set(v, iw);
+      }
+    }
+    if (lowMap.get(v) === indexMap.get(v)) {
+      const comp = [] as string[];
+      while (stack.length > 0) {
+        const w = stack.pop();
+        if (w === undefined) {
+          break;
+        }
+        onStack.delete(w);
+        comp.push(w);
+        if (w === v) {
+          break;
         }
       }
-    }
-  }
-  if (lowMap.get(v) === indexMap.get(v)) {
-    const comp = [] as string[];
-    while (stack.length > 0) {
-      const w = stack.pop();
-      if (w === undefined) {
-        break;
-      }
-      onStack.delete(w);
-      comp.push(w);
-      if (w === v) {
-        break;
+      if (comp.length >= 2) {
+        comp.sort();
+        sccs.push(comp);
       }
     }
-    if (comp.length >= 2) {
-      comp.sort();
-      sccs.push(comp);
-    }
-  }
-};
-  const sortedNodes = (Array.from(allComps)).sort();
+  };
+  const sortedNodes = Array.from(allComps).sort();
   for (const node of sortedNodes) {
-    if (!(indexMap.has(node))) {
+    if (!indexMap.has(node)) {
       dfs(node);
     }
   }
-  sccs.sort(((a, b) => (a.join("|")).localeCompare(b.join("|"))));
+  sccs.sort((a, b) => a.join("|").localeCompare(b.join("|")));
   return sccs;
 };
 
 /** Finds every cross-component import targeting an unexposed file inside a component that declares a public file_exposed surface. */
-export const detectSurfaceViolations = (files: readonly string[], importEdges: readonly (readonly [string, string])[], exposedByComp: ReadonlyMap<string, ReadonlySet<string>>): readonly SurfaceViolation[] => {
+export const detectSurfaceViolations = (
+  files: readonly string[],
+  importEdges: readonly (readonly [string, string])[],
+  exposedByComp: ReadonlyMap<string, ReadonlySet<string>>
+): readonly SurfaceViolation[] => {
   const fileSet = new Set<string>(files);
   const seen = new Set<string>();
   const out = [] as SurfaceViolation[];
   for (const edge of importEdges) {
     const srcFile = edge[0];
     const tgtFile = edge[1];
-    if (!(fileSet.has(srcFile)) || !(fileSet.has(tgtFile))) {
+    if (!(fileSet.has(srcFile) && fileSet.has(tgtFile))) {
       continue;
     }
     const srcComp = componentOfFile(srcFile);
     const tgtComp = componentOfFile(tgtFile);
     const exposedSet = exposedByComp.get(tgtComp);
-    const hasExposes = (exposedSet !== undefined) && (exposedSet.size > 0);
-    const isExposed = (exposedSet !== undefined) && exposedSet.has(tgtFile);
-    if (isSurfaceViolation((srcComp === tgtComp), hasExposes, isExposed)) {
+    const hasExposes = exposedSet !== undefined && exposedSet.size > 0;
+    const isExposed = exposedSet !== undefined && exposedSet.has(tgtFile);
+    if (isSurfaceViolation(srcComp === tgtComp, hasExposes, isExposed)) {
       const key = `${srcFile}->${tgtFile}`;
-      if (!(seen.has(key))) {
+      if (!seen.has(key)) {
         seen.add(key);
         out.push({ srcComp, srcFile, tgtComp, tgtFile });
       }
     }
   }
-  out.sort(((a, b) => {
-  if (a.tgtComp !== b.tgtComp) {
-    return a.tgtComp.localeCompare(b.tgtComp);
-  }
-  if (a.tgtFile !== b.tgtFile) {
-    return a.tgtFile.localeCompare(b.tgtFile);
-  }
-  return a.srcFile.localeCompare(b.srcFile);
-}));
+  out.sort((a, b) => {
+    if (a.tgtComp !== b.tgtComp) {
+      return a.tgtComp.localeCompare(b.tgtComp);
+    }
+    if (a.tgtFile !== b.tgtFile) {
+      return a.tgtFile.localeCompare(b.tgtFile);
+    }
+    return a.srcFile.localeCompare(b.srcFile);
+  });
   return out;
 };
 
 /** Advisory cohesion diagnostic finding non-exposed files imported by >= GRAVITY_WELL_FAN_IN (3) distinct external components. */
-export const detectGravityWells = (files: readonly string[], importEdges: readonly (readonly [string, string])[], exposedByComp: ReadonlyMap<string, ReadonlySet<string>>, excludeIndexBarrels = true): readonly GravityWellDiagnostic[] => {
+export const detectGravityWells = (
+  files: readonly string[],
+  importEdges: readonly (readonly [string, string])[],
+  exposedByComp: ReadonlyMap<string, ReadonlySet<string>>,
+  excludeIndexBarrels = true
+): readonly GravityWellDiagnostic[] => {
   const fileSet = new Set<string>(files);
   const extCallers = new Map<string, Set<string>>();
   for (const edge of importEdges) {
     const u = edge[0];
     const v = edge[1];
-    if (!(fileSet.has(u)) || !(fileSet.has(v))) {
+    if (!(fileSet.has(u) && fileSet.has(v))) {
       continue;
     }
     const cu = componentOfFile(u);
@@ -249,18 +281,26 @@ export const detectGravityWells = (files: readonly string[], importEdges: readon
     }
     const comp = componentOfFile(file);
     const exposedSet = exposedByComp.get(comp);
-    const isExp = (exposedSet !== undefined) && exposedSet.has(file);
+    const isExp = exposedSet !== undefined && exposedSet.has(file);
     if (isGravityWell(callerSet.size, isExp, GRAVITY_WELL_FAN_IN)) {
-      const callers = (Array.from(callerSet)).sort();
-      out.push({ "callerCount": callers.length, callers, "component": comp, file });
+      const callers = Array.from(callerSet).sort();
+      out.push({ callerCount: callers.length, callers, component: comp, file });
     }
   }
-  out.sort(((a, b) => a.callerCount !== b.callerCount ? (b.callerCount - a.callerCount) : a.file.localeCompare(b.file)));
+  out.sort((a, b) =>
+    a.callerCount === b.callerCount
+      ? a.file.localeCompare(b.file)
+      : b.callerCount - a.callerCount
+  );
   return out;
 };
 
-const detectSplitClustersForComponent = (component: string, compFiles: readonly string[], importEdges: readonly (readonly [string, string])[]): SplitClusterDiagnostic | undefined => {
-  const sorted = (Array.from(new Set<string>(compFiles))).sort();
+const detectSplitClustersForComponent = (
+  component: string,
+  compFiles: readonly string[],
+  importEdges: readonly (readonly [string, string])[]
+): SplitClusterDiagnostic | undefined => {
+  const sorted = Array.from(new Set<string>(compFiles)).sort();
   if (sorted.length < SPLIT_MIN_FILES) {
     return undefined;
   }
@@ -273,14 +313,14 @@ const detectSplitClustersForComponent = (component: string, compFiles: readonly 
   for (const edge of importEdges) {
     const u = edge[0];
     const v = edge[1];
-    if ((u === v) || !(fset.has(u)) || !(fset.has(v))) {
+    if (u === v || !fset.has(u) || !fset.has(v)) {
       continue;
     }
     const key = u.localeCompare(v) < 0 ? `${u}\u0000${v}` : `${v}\u0000${u}`;
-    if (!(undir.has(key))) {
+    if (!undir.has(key)) {
       undir.add(key);
-      deg.set(u, ((deg.get(u) ?? 0) + 1));
-      deg.set(v, ((deg.get(v) ?? 0) + 1));
+      deg.set(u, (deg.get(u) ?? 0) + 1);
+      deg.set(v, (deg.get(v) ?? 0) + 1);
     }
   }
   const m = undir.size;
@@ -293,7 +333,7 @@ const detectSplitClustersForComponent = (component: string, compFiles: readonly 
   const adj = new Map<string, Map<string, number>>();
   for (const f of sorted) {
     comm.set(f, [f]);
-    aVec.set(f, ((deg.get(f) ?? 0) / twoM));
+    aVec.set(f, (deg.get(f) ?? 0) / twoM);
     adj.set(f, new Map<string, number>());
   }
   for (const key of undir) {
@@ -301,15 +341,15 @@ const detectSplitClustersForComponent = (component: string, compFiles: readonly 
     const u = uv[0] as string;
     const v = uv[1] as string;
     const w = 1 / twoM;
-    ((adj.get(u) as Map<string, number>)).set(v, w);
-    ((adj.get(v) as Map<string, number>)).set(u, w);
+    (adj.get(u) as Map<string, number>).set(v, w);
+    (adj.get(v) as Map<string, number>).set(u, w);
   }
   const eps = 1e-12;
   while (true) {
-    let bestDq: number = 0;
-    let bestI: string = "";
-    let bestJ: string = "";
-    const keys = (Array.from(comm.keys())).sort();
+    let bestDq = 0;
+    let bestI = "";
+    let bestJ = "";
+    const keys = Array.from(comm.keys()).sort();
     for (const i of keys) {
       const nb = adj.get(i);
       if (nb === undefined) {
@@ -324,22 +364,28 @@ const detectSplitClustersForComponent = (component: string, compFiles: readonly 
         }
         const aj = aVec.get(j) ?? 0;
         const dq = cnmModularityDelta(eij, ai, aj);
-        if ((dq > (bestDq + eps)) || ((bestDq > eps) && (Math.abs((dq - bestDq)) <= eps) && ((i.localeCompare(bestI) < 0) || ((i === bestI) && (j.localeCompare(bestJ) < 0))))) {
+        if (
+          dq > bestDq + eps ||
+          (bestDq > eps &&
+            Math.abs(dq - bestDq) <= eps &&
+            (i.localeCompare(bestI) < 0 ||
+              (i === bestI && j.localeCompare(bestJ) < 0)))
+        ) {
           bestDq = dq;
           bestI = i;
           bestJ = j;
         }
       }
     }
-    if ((bestDq <= eps) || (bestI.length === 0)) {
+    if (bestDq <= eps || bestI.length === 0) {
       break;
     }
     const memI = comm.get(bestI) ?? ([] as string[]);
     const memJ = comm.get(bestJ) ?? ([] as string[]);
-    const merged = ([...(memI), ...(memJ)]).sort();
+    const merged = [...memI, ...memJ].sort();
     comm.set(bestI, merged);
     comm.delete(bestJ);
-    aVec.set(bestI, ((aVec.get(bestI) ?? 0) + (aVec.get(bestJ) ?? 0)));
+    aVec.set(bestI, (aVec.get(bestI) ?? 0) + (aVec.get(bestJ) ?? 0));
     aVec.delete(bestJ);
     const nbI = adj.get(bestI) as Map<string, number>;
     const nbJ = adj.get(bestJ) as Map<string, number>;
@@ -369,38 +415,51 @@ const detectSplitClustersForComponent = (component: string, compFiles: readonly 
   const internalEdges = new Map<string, number>();
   for (const key of undir) {
     const uv = key.split("\u0000");
-    const ou = owner.get((uv[0] as string));
-    const ov = owner.get((uv[1] as string));
-    if ((ou !== undefined) && (ou === ov)) {
-      internalEdges.set(ou, ((internalEdges.get(ou) ?? 0) + 1));
+    const ou = owner.get(uv[0] as string);
+    const ov = owner.get(uv[1] as string);
+    if (ou !== undefined && ou === ov) {
+      internalEdges.set(ou, (internalEdges.get(ou) ?? 0) + 1);
     }
   }
-  let exactQ: number = 0;
+  let exactQ = 0;
   const clusters = [] as SplitClusterGroup[];
   for (const entry of comm.entries()) {
     const cid = entry[0];
     const members = entry[1];
-    let dc: number = 0;
+    let dc = 0;
     for (const f of members) {
-      dc += (deg.get(f) ?? 0);
+      dc += deg.get(f) ?? 0;
     }
     const lc = internalEdges.get(cid) ?? 0;
     const ac = dc / twoM;
-    exactQ += ((lc / m) - (ac * ac));
+    exactQ += lc / m - ac * ac;
     if (members.length >= SPLIT_MIN_CLUSTER) {
-      clusters.push({ members, "size": members.length });
+      clusters.push({ members, size: members.length });
     }
   }
-  const roundedQ = Math.round((exactQ * 10_000)) / 10_000;
-  if (!(qualifiesForSplitCluster(sorted.length, exactQ, clusters.length))) {
+  const roundedQ = Math.round(exactQ * 10_000) / 10_000;
+  if (!qualifiesForSplitCluster(sorted.length, exactQ, clusters.length)) {
     return undefined;
   }
-  clusters.sort(((a, b) => a.size !== b.size ? (b.size - a.size) : ((a.members[0] ?? "")).localeCompare((b.members[0] ?? ""))));
-  return { clusters, component, "edges": m, "files": sorted.length, "modularityQ": roundedQ };
+  clusters.sort((a, b) =>
+    a.size === b.size
+      ? (a.members[0] ?? "").localeCompare(b.members[0] ?? "")
+      : b.size - a.size
+  );
+  return {
+    clusters,
+    component,
+    edges: m,
+    files: sorted.length,
+    modularityQ: roundedQ,
+  };
 };
 
 /** Advisory Clauset-Newman-Moore (CNM) greedy modularity diagnostic across all components with >= 12 files, reporting components with Q >= 0.30 and >= 2 clusters of size >= 3. */
-export const detectSplitClusters = (files: readonly string[], importEdges: readonly (readonly [string, string])[]): readonly SplitClusterDiagnostic[] => {
+export const detectSplitClusters = (
+  files: readonly string[],
+  importEdges: readonly (readonly [string, string])[]
+): readonly SplitClusterDiagnostic[] => {
   const filesByComp = new Map<string, string[]>();
   for (const f of files) {
     const c = componentOfFile(f);
@@ -409,7 +468,7 @@ export const detectSplitClusters = (files: readonly string[], importEdges: reado
     filesByComp.set(c, bucket);
   }
   const out = [] as SplitClusterDiagnostic[];
-  const compNames = (Array.from(filesByComp.keys())).sort();
+  const compNames = Array.from(filesByComp.keys()).sort();
   for (const comp of compNames) {
     const cfiles = filesByComp.get(comp) ?? ([] as string[]);
     const diag = detectSplitClustersForComponent(comp, cfiles, importEdges);
@@ -417,12 +476,21 @@ export const detectSplitClusters = (files: readonly string[], importEdges: reado
       out.push(diag);
     }
   }
-  out.sort(((a, b) => a.modularityQ !== b.modularityQ ? (b.modularityQ - a.modularityQ) : a.component.localeCompare(b.component)));
+  out.sort((a, b) =>
+    a.modularityQ === b.modularityQ
+      ? a.component.localeCompare(b.component)
+      : b.modularityQ - a.modularityQ
+  );
   return out;
 };
 
 /** Runs component-level cycle detection, file_exposed surface violation checks, advisory gravity-well detection, and CNM split-cluster diagnostics. */
-export const analyzeComponentCohesion = (files: readonly string[], importEdges: readonly (readonly [string, string])[], exposedByComp: ReadonlyMap<string, ReadonlySet<string>>, cycleBaseline: ReadonlySet<string> = new Set<string>()): ComponentCohesionAnalysis => {
+export const analyzeComponentCohesion = (
+  files: readonly string[],
+  importEdges: readonly (readonly [string, string])[],
+  exposedByComp: ReadonlyMap<string, ReadonlySet<string>>,
+  cycleBaseline: ReadonlySet<string> = new Set<string>()
+): ComponentCohesionAnalysis => {
   const componentCycles = detectComponentCycles(files, importEdges);
   const inCycleSet = new Set<string>();
   const unbaselinedSet = new Set<string>();
@@ -440,11 +508,32 @@ export const analyzeComponentCohesion = (files: readonly string[], importEdges: 
       staleBaselineSet.add(comp);
     }
   }
-  const unbaselinedCycleComponents = (Array.from(unbaselinedSet)).sort();
-  const staleCycleBaselineComponents = (Array.from(staleBaselineSet)).sort();
-  const surfaceViolations = detectSurfaceViolations(files, importEdges, exposedByComp);
-  const gravityWells = detectGravityWells(files, importEdges, exposedByComp, true);
+  const unbaselinedCycleComponents = Array.from(unbaselinedSet).sort();
+  const staleCycleBaselineComponents = Array.from(staleBaselineSet).sort();
+  const surfaceViolations = detectSurfaceViolations(
+    files,
+    importEdges,
+    exposedByComp
+  );
+  const gravityWells = detectGravityWells(
+    files,
+    importEdges,
+    exposedByComp,
+    true
+  );
   const splitClusters = detectSplitClusters(files, importEdges);
-  const cycleBaselinePreserved = isSetInclusionSubset(cycleBaseline.size, (cycleBaseline.size - staleCycleBaselineComponents.length), unbaselinedCycleComponents.length);
-  return { componentCycles, cycleBaselinePreserved, gravityWells, splitClusters, staleCycleBaselineComponents, surfaceViolations, unbaselinedCycleComponents };
+  const cycleBaselinePreserved = isSetInclusionSubset(
+    cycleBaseline.size,
+    cycleBaseline.size - staleCycleBaselineComponents.length,
+    unbaselinedCycleComponents.length
+  );
+  return {
+    componentCycles,
+    cycleBaselinePreserved,
+    gravityWells,
+    splitClusters,
+    staleCycleBaselineComponents,
+    surfaceViolations,
+    unbaselinedCycleComponents,
+  };
 };

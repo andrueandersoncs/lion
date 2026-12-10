@@ -1,8 +1,5 @@
-// Generated from specs/metrics/bongard-induce.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Standalone Bongard / Popper failure-pruned relational separator synthesizer emitting valid, executable Lion `["rule", ...]` JSON ASTs, paired with `proof/prove` OOD divergence witness synthesis. Intentionally lives outside `@lionlang/core` to preserve core minimality, termination, and stratified Datalog semantics.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -47,7 +44,8 @@ export interface RuleDivergenceResult {
 
 export type AttributeScalar = boolean | number | string;
 
-export type SeparatorLiteral = | { readonly op: "="; readonly prop: string; readonly value: AttributeScalar }
+export type SeparatorLiteral =
+  | { readonly op: "="; readonly prop: string; readonly value: AttributeScalar }
   | {
       readonly op: "!=";
       readonly prop: string;
@@ -61,20 +59,35 @@ const matchesLiteral = (row: EntityRow, lit: SeparatorLiteral): boolean => {
   if (v === undefined) {
     return false;
   }
-  return lit.op === "=" ? (v === lit.value) : (lit.op === "!=" ? (v !== lit.value) : (lit.op === "<=" ? (((typeof v) === "number") && (v <= (lit.value as number))) : (lit.op === ">=" ? (((typeof v) === "number") && (v >= (lit.value as number))) : false)));
+  return lit.op === "="
+    ? v === lit.value
+    : lit.op === "!="
+      ? v !== lit.value
+      : lit.op === "<="
+        ? typeof v === "number" && v <= (lit.value as number)
+        : lit.op === ">="
+          ? typeof v === "number" && v >= (lit.value as number)
+          : false;
 };
 
-const matchesAll = (row: EntityRow, literals: readonly SeparatorLiteral[]): boolean =>
-  literals.every(((lit) => matchesLiteral(row, lit)));
+const matchesAll = (
+  row: EntityRow,
+  literals: readonly SeparatorLiteral[]
+): boolean => literals.every((lit) => matchesLiteral(row, lit));
 
 const quoteLit = (value: AttributeScalar): unknown =>
-  (typeof value) === "string" ? ["quote", value] : value;
+  typeof value === "string" ? ["quote", value] : value;
 
-export const buildLionRuleAst = (targetRelation: string, relationName: string, columns: readonly string[], literals: readonly SeparatorLiteral[]): readonly unknown[] => {
-  const usedProps = new Set(literals.map(((l) => l.prop)));
+export const buildLionRuleAst = (
+  targetRelation: string,
+  relationName: string,
+  columns: readonly string[],
+  literals: readonly SeparatorLiteral[]
+): readonly unknown[] => {
+  const usedProps = new Set(literals.map((l) => l.prop));
   const rowPattern = [relationName, "?id"];
   for (const col of columns) {
-    rowPattern.push((usedProps.has(col) ? `?${col}` : "?_"));
+    rowPattern.push(usedProps.has(col) ? `?${col}` : "?_");
   }
   const constraints = [] as unknown[];
   for (const lit of literals) {
@@ -89,38 +102,50 @@ export const buildLionRuleAst = (targetRelation: string, relationName: string, c
       constraints.push(["number/greaterThanOrEqualTo", varName, lit.value]);
     }
   }
-  return ["rule", [targetRelation, "?id"], rowPattern, ...(constraints)];
+  return ["rule", [targetRelation, "?id"], rowPattern, ...constraints];
 };
 
 const medianOf = (nums: readonly number[]): number => {
-  const sorted = ([...(nums)]).sort(((a, b) => a - b));
-  const mid = Math.floor((sorted.length / 2));
-  if ((sorted.length % 2) === 1) {
+  const sorted = [...nums].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) {
     return sorted[mid] ?? 0;
   }
-  return ((sorted[(mid - 1)] ?? 0) + (sorted[mid] ?? 0)) / 2;
+  return ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
 };
 
-const collectNumericRangeLiterals = (columns: readonly string[], positives: readonly EntityRow[], negatives: readonly EntityRow[]): readonly SeparatorLiteral[] => {
+const collectNumericRangeLiterals = (
+  columns: readonly string[],
+  positives: readonly EntityRow[],
+  negatives: readonly EntityRow[]
+): readonly SeparatorLiteral[] => {
   const out = [] as SeparatorLiteral[];
   for (const col of columns) {
-    const posNums = (positives.map(((r) => r.attributes[col]))).filter(((v) => (typeof v) === "number"));
-    const negNums = (negatives.map(((r) => r.attributes[col]))).filter(((v) => (typeof v) === "number"));
-    if ((posNums.length === 0) || (negNums.length === 0)) {
+    const posNums = positives
+      .map((r) => r.attributes[col])
+      .filter((v) => typeof v === "number");
+    const negNums = negatives
+      .map((r) => r.attributes[col])
+      .filter((v) => typeof v === "number");
+    if (posNums.length === 0 || negNums.length === 0) {
       continue;
     }
     const posMed = medianOf(posNums);
     const negMed = medianOf(negNums);
     if (posMed < negMed) {
-      out.push({ "op": "<=", "prop": col, "value": Math.max(...(posNums)) });
+      out.push({ op: "<=", prop: col, value: Math.max(...posNums) });
     } else if (posMed > negMed) {
-      out.push({ "op": ">=", "prop": col, "value": Math.min(...(posNums)) });
+      out.push({ op: ">=", prop: col, value: Math.min(...posNums) });
     }
   }
   return out;
 };
 
-const collectNegatedLiterals = (columns: readonly string[], positives: readonly EntityRow[], negatives: readonly EntityRow[]): readonly SeparatorLiteral[] => {
+const collectNegatedLiterals = (
+  columns: readonly string[],
+  positives: readonly EntityRow[],
+  negatives: readonly EntityRow[]
+): readonly SeparatorLiteral[] => {
   const refNeg = negatives[0];
   if (refNeg === undefined) {
     return [];
@@ -131,26 +156,29 @@ const collectNegatedLiterals = (columns: readonly string[], positives: readonly 
     if (val === undefined) {
       continue;
     }
-    const allNegMatch = negatives.every(((r) => r.attributes[col] === val));
-    const noPosMatch = positives.every(((r) => r.attributes[col] !== val));
+    const allNegMatch = negatives.every((r) => r.attributes[col] === val);
+    const noPosMatch = positives.every((r) => r.attributes[col] !== val);
     if (allNegMatch && noPosMatch) {
-      out.push({ "op": "!=", "prop": col, "value": val });
+      out.push({ op: "!=", prop: col, value: val });
     }
   }
   return out;
 };
 
-const collectViablePairs = (singleEqs: readonly {
+const collectViablePairs = (
+  singleEqs: readonly {
     readonly cand: InducedRuleCandidate;
     readonly lit: SeparatorLiteral;
-  }[], positiveCount: number): {
+  }[],
+  positiveCount: number
+): {
   readonly pairs: readonly (readonly [SeparatorLiteral, SeparatorLiteral])[];
   readonly pruned: number;
 } => {
-  const viable = singleEqs.filter(((__p0) => {
-  const cand = __p0.cand;
-  return (cand.posHits >= positiveCount) && !(cand.exact);
-}));
+  const viable = singleEqs.filter((__p0) => {
+    const cand = __p0.cand;
+    return cand.posHits >= positiveCount && !cand.exact;
+  });
   const totalPossiblePairs = (singleEqs.length * (singleEqs.length - 1)) / 2;
   const viablePairsCount = (viable.length * (viable.length - 1)) / 2;
   const pairs = [] as (readonly [SeparatorLiteral, SeparatorLiteral])[];
@@ -166,10 +194,13 @@ const collectViablePairs = (singleEqs: readonly {
       }
     }
   }
-  return { pairs, "pruned": (totalPossiblePairs - viablePairsCount) };
+  return { pairs, pruned: totalPossiblePairs - viablePairsCount };
 };
 
-const compareCandidates = (a: InducedRuleCandidate, b: InducedRuleCandidate): number => {
+const compareCandidates = (
+  a: InducedRuleCandidate,
+  b: InducedRuleCandidate
+): number => {
   if (a.exact !== b.exact) {
     return a.exact ? -1 : 1;
   }
@@ -179,32 +210,50 @@ const compareCandidates = (a: InducedRuleCandidate, b: InducedRuleCandidate): nu
   if (a.literals.length !== b.literals.length) {
     return a.literals.length - b.literals.length;
   }
-  return (JSON.stringify(a.ruleAst)).localeCompare(JSON.stringify(b.ruleAst));
+  return JSON.stringify(a.ruleAst).localeCompare(JSON.stringify(b.ruleAst));
 };
 
-export const induceBongardRules = (rows: readonly EntityRow[], columns: readonly string[], options: BongardInduceOptions = {  }): BongardInduceResult => {
+export const induceBongardRules = (
+  rows: readonly EntityRow[],
+  columns: readonly string[],
+  options: BongardInduceOptions = {}
+): BongardInduceResult => {
   const keyCost = options.keyCost ?? 0.2;
   const maxCandidates = options.maxCandidates ?? 10;
   const relationName = options.relationName ?? "entity";
   const targetRelation = options.targetRelation ?? "induced_positive";
-  const positives = rows.filter(((r) => r.positive));
-  const negatives = rows.filter(((r) => !(r.positive)));
+  const positives = rows.filter((r) => r.positive);
+  const negatives = rows.filter((r) => !r.positive);
   const refPos = positives[0];
   if (refPos === undefined) {
-    return { "candidates": [], "prunedSpecializations": 0, "testedCandidates": 0 };
+    return { candidates: [], prunedSpecializations: 0, testedCandidates: 0 };
   }
   let testedCandidates = 0;
   const evaluateCandidate = (literals: readonly SeparatorLiteral[]) => {
-  testedCandidates += 1;
-  const posHits = (positives.filter(((r) => matchesAll(r, literals)))).length;
-  const negHits = (negatives.filter(((r) => matchesAll(r, literals)))).length;
-  const totalHits = posHits + negHits;
-  const precision = totalHits > 0 ? (posHits / totalHits) : 0;
-  const recall = posHits / positives.length;
-  const exact = (posHits === positives.length) && (negHits === 0);
-  const score = (posHits - negHits) - (keyCost * literals.length);
-  return { exact, literals, negHits, posHits, precision, recall, "ruleAst": buildLionRuleAst(targetRelation, relationName, columns, literals), score };
-};
+    testedCandidates += 1;
+    const posHits = positives.filter((r) => matchesAll(r, literals)).length;
+    const negHits = negatives.filter((r) => matchesAll(r, literals)).length;
+    const totalHits = posHits + negHits;
+    const precision = totalHits > 0 ? posHits / totalHits : 0;
+    const recall = posHits / positives.length;
+    const exact = posHits === positives.length && negHits === 0;
+    const score = posHits - negHits - keyCost * literals.length;
+    return {
+      exact,
+      literals,
+      negHits,
+      posHits,
+      precision,
+      recall,
+      ruleAst: buildLionRuleAst(
+        targetRelation,
+        relationName,
+        columns,
+        literals
+      ),
+      score,
+    };
+  };
   const results = [evaluateCandidate([])];
   const singleEqs = [] as {
     readonly cand: InducedRuleCandidate;
@@ -215,7 +264,7 @@ export const induceBongardRules = (rows: readonly EntityRow[], columns: readonly
     if (val === undefined) {
       continue;
     }
-    const lit = { "op": "=", "prop": col, "value": val } as SeparatorLiteral;
+    const lit = { op: "=", prop: col, value: val } as SeparatorLiteral;
     const cand = evaluateCandidate([lit]);
     results.push(cand);
     singleEqs.push({ cand, lit });
@@ -227,7 +276,11 @@ export const induceBongardRules = (rows: readonly EntityRow[], columns: readonly
     results.push(evaluateCandidate(pair));
   }
   if (negatives.length > 0) {
-    for (const lit of collectNumericRangeLiterals(columns, positives, negatives)) {
+    for (const lit of collectNumericRangeLiterals(
+      columns,
+      positives,
+      negatives
+    )) {
       results.push(evaluateCandidate([lit]));
     }
     for (const lit of collectNegatedLiterals(columns, positives, negatives)) {
@@ -235,7 +288,11 @@ export const induceBongardRules = (rows: readonly EntityRow[], columns: readonly
     }
   }
   results.sort(compareCandidates);
-  return { "candidates": results.slice(0, maxCandidates), "prunedSpecializations": pruned, testedCandidates };
+  return {
+    candidates: results.slice(0, maxCandidates),
+    prunedSpecializations: pruned,
+    testedCandidates,
+  };
 };
 
 export const findRuleDivergence = (options: {
@@ -244,13 +301,54 @@ export const findRuleDivergence = (options: {
   readonly hypothesisB: readonly unknown[];
   readonly variables: readonly string[];
 }): Effect.Effect<RuleDivergenceResult, unknown> => {
-  const program = ["begin", ["define", "hyp_a", options.hypothesisA], ["define", "hyp_b", options.hypothesisB], ["define", "proof", ["proof/prove", ["not", ["exists", options.variables, ["and", ...(options.domainConstraints), ["not", ["=", ["hyp_a", ...(options.variables)], ["hyp_b", ...(options.variables)]]]]]]]], { "counterexample": ["object/get", "proof", "counterexample", null], "proved": ["object/get", "proof", "proved"], "valid": ["proof/valid?", "proof"] }];
-  return Effect.map(run(program, stdlib), ((raw) => {
-  const rec = raw as {
+  const program = [
+    "begin",
+    ["define", "hyp_a", options.hypothesisA],
+    ["define", "hyp_b", options.hypothesisB],
+    [
+      "define",
+      "proof",
+      [
+        "proof/prove",
+        [
+          "not",
+          [
+            "exists",
+            options.variables,
+            [
+              "and",
+              ...options.domainConstraints,
+              [
+                "not",
+                [
+                  "=",
+                  ["hyp_a", ...options.variables],
+                  ["hyp_b", ...options.variables],
+                ],
+              ],
+            ],
+          ],
+        ],
+      ],
+    ],
+    {
+      counterexample: ["object/get", "proof", "counterexample", null],
+      proved: ["object/get", "proof", "proved"],
+      valid: ["proof/valid?", "proof"],
+    },
+  ];
+  return Effect.map(run(program, stdlib), (raw) => {
+    const rec = raw as {
       readonly counterexample: Readonly<Record<string, unknown>> | null;
       readonly proved: boolean;
       readonly valid: boolean;
     };
-  return { ...((rec.counterexample === null ? {  } : { "distinguishingInput": rec.counterexample })), "equivalent": rec.proved, "proofValid": rec.valid };
-}));
+    return {
+      ...(rec.counterexample === null
+        ? {}
+        : { distinguishingInput: rec.counterexample }),
+      equivalent: rec.proved,
+      proofValid: rec.valid,
+    };
+  });
 };

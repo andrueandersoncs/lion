@@ -4,21 +4,81 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "ed", ["repo/json", "specs/edit-distance-kernel.lion.json"]],
-      ["define", "wt", ["repo/json", "specs/weights-kernel.lion.json"]],
-      ["define", "fts", ["repo/json", "specs/fts-kernel.lion.json"]],
+      [
+        "define",
+        "ed",
+        [
+          "repo/json",
+          "specs/edit-distance-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "wt",
+        [
+          "repo/json",
+          "specs/weights-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "fts",
+        [
+          "repo/json",
+          "specs/fts-kernel.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["value/string?", ["object/get", "ed", ["quote", "module"]]],
-            ["value/string?", ["object/get", "wt", ["quote", "module"]]],
-            ["value/string?", ["object/get", "fts", ["quote", "module"]]]
+            [
+              "value/string?",
+              [
+                "object/get",
+                "ed",
+                [
+                  "quote",
+                  "module"
+                ]
+              ]
+            ],
+            [
+              "value/string?",
+              [
+                "object/get",
+                "wt",
+                [
+                  "quote",
+                  "module"
+                ]
+              ]
+            ],
+            [
+              "value/string?",
+              [
+                "object/get",
+                "fts",
+                [
+                  "quote",
+                  "module"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -27,19 +87,56 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "text", ["repo/read", "packages/metrics/src/message-rules.json"]],
+      [
+        "define",
+        "text",
+        [
+          "repo/read",
+          "packages/metrics/src/message-rules.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["boolean/not", ["string/includes", "text", "\"verify-and-laws-spec\", \"proofs\""]],
-            ["boolean/not", ["string/includes", "text", "db/search expects a relation name or binding"]],
-            ["boolean/not", ["string/includes", "text", "proof/trace expects an options object"]]
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "text",
+                "\"verify-and-laws-spec\", \"proofs\""
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "text",
+                "db/search expects a relation name or binding"
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "text",
+                "proof/trace expects an options object"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -48,23 +145,88 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "fitText", ["repo/read", "specs/fit.lion.json"]],
-      ["define", "pdrText", ["repo/read", "specs/pdr.lion.json"]],
-      ["define", "replPanel", ["repo/read", "specs/repl/live-server-panel.lion.json"]],
-      ["define", "uiLower", ["repo/read", "specs/ui/lower-ui.lion.json"]],
+      [
+        "define",
+        "fitText",
+        [
+          "repo/read",
+          "packages/core/src/logic/fit.ts"
+        ]
+      ],
+      [
+        "define",
+        "pdrText",
+        [
+          "repo/read",
+          "packages/core/src/logic/pdr.ts"
+        ]
+      ],
+      [
+        "define",
+        "replPanel",
+        [
+          "repo/read",
+          "packages/repl/src/editor/live-server-panel.ts"
+        ]
+      ],
+      [
+        "define",
+        "uiLower",
+        [
+          "repo/read",
+          "packages/ui/src/lower-ui.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["boolean/not", ["string/includes", "fitText", "\"name\": \"parseScalarsetArgs\""]],
-            ["boolean/not", ["string/includes", "pdrText", "\"name\": \"toWholeBigInt\""]],
-            ["boolean/not", ["string/includes", "replPanel", "\"name\": \"ui\""]],
-            ["boolean/not", ["string/includes", "uiLower", "\"name\": \"keyOf\""]]
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "fitText",
+                "\"name\": \"parseScalarsetArgs\""
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "pdrText",
+                "\"name\": \"toWholeBigInt\""
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "replPanel",
+                "\"name\": \"ui\""
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "uiLower",
+                "\"name\": \"keyOf\""
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -73,23 +235,85 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "modText", ["repo/read", "packages/metrics/src/policy/policy-modularity.ts"]],
-      ["define", "unisoText", ["repo/read", "packages/metrics/src/policy/unisolated-process-global-test.ts"]],
-      ["define", "replaySkill", ["repo/read", "skills/lion-research/scripts/replay.mjs"]],
-      ["define", "invSpec", ["repo/read", "specs/metrics/quality-inventory.lion.json"]],
+      [
+        "define",
+        "modText",
+        [
+          "repo/read",
+          "packages/metrics/src/policy/policy-modularity.ts"
+        ]
+      ],
+      [
+        "define",
+        "unisoText",
+        [
+          "repo/read",
+          "packages/metrics/src/policy/unisolated-process-global-test.ts"
+        ]
+      ],
+      [
+        "define",
+        "replaySkill",
+        [
+          "repo/read",
+          "skills/lion-research/scripts/replay.mjs"
+        ]
+      ],
+      [
+        "define",
+        "invSpec",
+        [
+          "repo/read",
+          "packages/metrics/src/quality-inventory.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["boolean/not", ["string/includes", "modText", "listPolicyPluginFiles"]],
-            ["boolean/not", ["string/includes", "unisoText", "const walkTestFiles"]],
-            ["boolean/not", ["string/includes", "replaySkill", "const started ="]],
-            ["string/includes", "invSpec", "eval-harness-audit"]
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "modText",
+                "listPolicyPluginFiles"
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "unisoText",
+                "const walkTestFiles"
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "replaySkill",
+                "const started ="
+              ]
+            ],
+            [
+              "string/includes",
+              "invSpec",
+              "eval-harness-audit"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -98,21 +322,72 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "invFiles", ["repo/files", "policy/invariants/quality-ratchet.json"]],
-      ["define", "specFiles", ["repo/files", "specs/metrics/policy-quality-ratchet.lion.json"]],
-      ["define", "tsFiles", ["repo/files", "packages/metrics/src/policy/quality-ratchet.ts"]],
+      [
+        "define",
+        "invFiles",
+        [
+          "repo/files",
+          "policy/invariants/quality-ratchet.json"
+        ]
+      ],
+      [
+        "define",
+        "specFiles",
+        [
+          "repo/files",
+          "packages/metrics/src/policy/quality-ratchet.ts"
+        ]
+      ],
+      [
+        "define",
+        "tsFiles",
+        [
+          "repo/files",
+          "packages/metrics/src/policy/quality-ratchet.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThan", ["array/length", "invFiles"], 0],
-            ["number/greaterThan", ["array/length", "specFiles"], 0],
-            ["number/greaterThan", ["array/length", "tsFiles"], 0]
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "invFiles"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "specFiles"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "tsFiles"
+              ],
+              0
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

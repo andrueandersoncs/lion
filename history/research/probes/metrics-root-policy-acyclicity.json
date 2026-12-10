@@ -4,43 +4,179 @@
     "case": "metrics-root-to-policy-edges-eliminated",
     "program": [
       "begin",
-      ["define", "srcFiles", ["repo/files", "packages/metrics/src"]],
+      [
+        "define",
+        "srcFiles",
+        [
+          "repo/files",
+          "packages/metrics/src"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "srcFiles", ["quote", "packages/metrics/src/policy-extensions.ts"]],
-            ["array/includes?", "srcFiles", ["quote", "packages/metrics/src/lockfile-workspace-versions.ts"]],
-            ["array/includes?", "srcFiles", ["quote", "packages/metrics/src/repo-helpers.ts"]]
+            [
+              "array/includes?",
+              "srcFiles",
+              [
+                "quote",
+                "packages/metrics/src/policy-extensions.ts"
+              ]
+            ],
+            [
+              "array/includes?",
+              "srcFiles",
+              [
+                "quote",
+                "packages/metrics/src/lockfile-workspace-versions.ts"
+              ]
+            ],
+            [
+              "array/includes?",
+              "srcFiles",
+              [
+                "quote",
+                "packages/metrics/src/repo-helpers.ts"
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "policySrc", ["repo/read", "packages/metrics/src/policy.ts"]],
-            ["define", "releaseSrc", ["repo/read", "packages/metrics/src/release.ts"]],
-            ["define", "repoHelperExports", ["repo/exports", "packages/metrics/src/repo-helpers.ts"]],
-            ["define", "lockfileExports", ["repo/exports", "packages/metrics/src/lockfile-workspace-versions.ts"]],
-            ["define", "extHostExports", ["repo/exports", "packages/metrics/src/policy-extensions.ts"]],
+            [
+              "define",
+              "policySrc",
+              [
+                "repo/read",
+                "packages/metrics/src/policy.ts"
+              ]
+            ],
+            [
+              "define",
+              "releaseSrc",
+              [
+                "repo/read",
+                "packages/metrics/src/release.ts"
+              ]
+            ],
+            [
+              "define",
+              "repoHelperExports",
+              [
+                "repo/exports",
+                "packages/metrics/src/repo-helpers.ts"
+              ]
+            ],
+            [
+              "define",
+              "lockfileExports",
+              [
+                "repo/exports",
+                "packages/metrics/src/lockfile-workspace-versions.ts"
+              ]
+            ],
+            [
+              "define",
+              "extHostExports",
+              [
+                "repo/exports",
+                "packages/metrics/src/policy-extensions.ts"
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "and",
-                  ["boolean/not", ["string/includes", "policySrc", ["quote", "./policy/extensions.ts"]]],
-                  ["boolean/not", ["string/includes", "policySrc", ["quote", "./policy/site-catalog-sync.ts"]]],
-                  ["boolean/not", ["string/includes", "releaseSrc", ["quote", "./policy/lockfile-workspace-version-sync.ts"]]],
-                  ["array/includes?", "repoHelperExports", ["quote", "readTextOrEmpty"]],
-                  ["array/includes?", "lockfileExports", ["quote", "auditLockfileWorkspaceVersions"]],
-                  ["array/includes?", "extHostExports", ["quote", "POLICY_EXTENSIONS"]],
-                  ["array/includes?", "extHostExports", ["quote", "discoverPolicyExtensionFiles"]]
+                  [
+                    "boolean/not",
+                    [
+                      "string/includes",
+                      "policySrc",
+                      [
+                        "quote",
+                        "./policy/extensions.ts"
+                      ]
+                    ]
+                  ],
+                  [
+                    "boolean/not",
+                    [
+                      "string/includes",
+                      "policySrc",
+                      [
+                        "quote",
+                        "./policy/site-catalog-sync.ts"
+                      ]
+                    ]
+                  ],
+                  [
+                    "boolean/not",
+                    [
+                      "string/includes",
+                      "releaseSrc",
+                      [
+                        "quote",
+                        "./policy/lockfile-workspace-version-sync.ts"
+                      ]
+                    ]
+                  ],
+                  [
+                    "array/includes?",
+                    "repoHelperExports",
+                    [
+                      "quote",
+                      "readTextOrEmpty"
+                    ]
+                  ],
+                  [
+                    "array/includes?",
+                    "lockfileExports",
+                    [
+                      "quote",
+                      "auditLockfileWorkspaceVersions"
+                    ]
+                  ],
+                  [
+                    "array/includes?",
+                    "extHostExports",
+                    [
+                      "quote",
+                      "POLICY_EXTENSIONS"
+                    ]
+                  ],
+                  [
+                    "array/includes?",
+                    "extHostExports",
+                    [
+                      "quote",
+                      "discoverPolicyExtensionFiles"
+                    ]
+                  ]
                 ],
-                ["quote", "acyclic"]
+                [
+                  "quote",
+                  "acyclic"
+                ]
               ],
-              ["else", ["quote", "cyclic"]]
+              [
+                "else",
+                [
+                  "quote",
+                  "cyclic"
+                ]
+              ]
             ]
           ]
         ],
-        ["else", ["quote", "cyclic"]]
+        [
+          "else",
+          [
+            "quote",
+            "cyclic"
+          ]
+        ]
       ]
     ]
   },
@@ -49,48 +185,210 @@
     "case": "metrics-component-acyclicity-policy-enforced",
     "program": [
       "begin",
-      ["define", "invFiles", ["repo/files", "policy/invariants"]],
-      ["define", "policyFiles", ["repo/files", "packages/metrics/src/policy"]],
-      ["define", "specFiles", ["repo/files", "specs/metrics"]],
-      ["define", "srcFiles", ["repo/files", "packages/metrics/src"]],
-      ["define", "testFiles", ["repo/files", "packages/metrics/src/tests"]],
+      [
+        "define",
+        "invFiles",
+        [
+          "repo/files",
+          "policy/invariants"
+        ]
+      ],
+      [
+        "define",
+        "policyFiles",
+        [
+          "repo/files",
+          "packages/metrics/src/policy"
+        ]
+      ],
+      [
+        "define",
+        "specFiles",
+        [
+          "repo/files",
+          "specs/metrics"
+        ]
+      ],
+      [
+        "define",
+        "srcFiles",
+        [
+          "repo/files",
+          "packages/metrics/src"
+        ]
+      ],
+      [
+        "define",
+        "testFiles",
+        [
+          "repo/files",
+          "packages/metrics/src/tests"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "invFiles", ["quote", "policy/invariants/metrics-component-acyclicity.json"]],
-            ["array/includes?", "policyFiles", ["quote", "packages/metrics/src/policy/metrics-component-acyclicity.ts"]],
-            ["array/includes?", "specFiles", ["quote", "specs/metrics/metrics-component-acyclicity-kernel.lion.json"]],
-            ["array/includes?", "specFiles", ["quote", "specs/metrics/policy-metrics-component-acyclicity.lion.json"]],
-            ["array/includes?", "srcFiles", ["quote", "packages/metrics/src/metrics-component-acyclicity-tla.lion.json"]],
-            ["array/includes?", "testFiles", ["quote", "packages/metrics/src/tests/policy-metrics-component-acyclicity.test.ts"]]
+            [
+              "array/includes?",
+              "invFiles",
+              [
+                "quote",
+                "policy/invariants/metrics-component-acyclicity.json"
+              ]
+            ],
+            [
+              "array/includes?",
+              "policyFiles",
+              [
+                "quote",
+                "packages/metrics/src/policy/metrics-component-acyclicity.ts"
+              ]
+            ],
+            [
+              "array/includes?",
+              "specFiles",
+              [
+                "quote",
+                "specs/metrics/metrics-component-acyclicity-kernel.lion.json"
+              ]
+            ],
+            [
+              "array/includes?",
+              "specFiles",
+              [
+                "quote",
+                "packages/metrics/src/policy/metrics-component-acyclicity.ts"
+              ]
+            ],
+            [
+              "array/includes?",
+              "srcFiles",
+              [
+                "quote",
+                "packages/metrics/src/metrics-component-acyclicity-tla.lion.json"
+              ]
+            ],
+            [
+              "array/includes?",
+              "testFiles",
+              [
+                "quote",
+                "packages/metrics/src/tests/policy-metrics-component-acyclicity.test.ts"
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "invSrc", ["repo/read", "policy/invariants/metrics-component-acyclicity.json"]],
-            ["define", "colExports", ["repo/exports", "packages/metrics/src/policy/metrics-component-acyclicity.ts"]],
-            ["define", "tlaSrc", ["repo/read", "packages/metrics/src/metrics-component-acyclicity-tla.lion.json"]],
+            [
+              "define",
+              "invSrc",
+              [
+                "repo/read",
+                "policy/invariants/metrics-component-acyclicity.json"
+              ]
+            ],
+            [
+              "define",
+              "colExports",
+              [
+                "repo/exports",
+                "packages/metrics/src/policy/metrics-component-acyclicity.ts"
+              ]
+            ],
+            [
+              "define",
+              "tlaSrc",
+              [
+                "repo/read",
+                "packages/metrics/src/metrics-component-acyclicity-tla.lion.json"
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "and",
-                  ["string/includes", "invSrc", ["quote", "metrics-root-imports-policy"]],
-                  ["array/includes?", "colExports", ["quote", "metricsComponentAcyclicityExtension"]],
-                  ["array/includes?", "colExports", ["quote", "auditMetricsComponentAcyclicity"]],
-                  ["string/includes", "tlaSrc", ["quote", "proof/invariant"]],
-                  ["string/includes", "tlaSrc", ["quote", "proof/bmc"]],
-                  ["string/includes", "tlaSrc", ["quote", "proof/liveness"]],
-                  ["string/includes", "tlaSrc", ["quote", "proof/refines"]]
+                  [
+                    "string/includes",
+                    "invSrc",
+                    [
+                      "quote",
+                      "metrics-root-imports-policy"
+                    ]
+                  ],
+                  [
+                    "array/includes?",
+                    "colExports",
+                    [
+                      "quote",
+                      "metricsComponentAcyclicityExtension"
+                    ]
+                  ],
+                  [
+                    "array/includes?",
+                    "colExports",
+                    [
+                      "quote",
+                      "auditMetricsComponentAcyclicity"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "tlaSrc",
+                    [
+                      "quote",
+                      "proof/invariant"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "tlaSrc",
+                    [
+                      "quote",
+                      "proof/bmc"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "tlaSrc",
+                    [
+                      "quote",
+                      "proof/liveness"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "tlaSrc",
+                    [
+                      "quote",
+                      "proof/refines"
+                    ]
+                  ]
                 ],
-                ["quote", "enforced"]
+                [
+                  "quote",
+                  "enforced"
+                ]
               ],
-              ["else", ["quote", "partial"]]
+              [
+                "else",
+                [
+                  "quote",
+                  "partial"
+                ]
+              ]
             ]
           ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -99,34 +397,98 @@
     "case": "metrics-component-acyclicity-documented",
     "program": [
       "begin",
-      ["define", "blogModelFiles", ["repo/files", "docs-model/blog"]],
-      ["define", "blogHtmlFiles", ["repo/files", "docs/blog"]],
+      [
+        "define",
+        "blogModelFiles",
+        [
+          "repo/files",
+          "docs-model/blog"
+        ]
+      ],
+      [
+        "define",
+        "blogHtmlFiles",
+        [
+          "repo/files",
+          "docs/blog"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "blogModelFiles", ["quote", "docs-model/blog/metrics-root-policy-component-acyclicity.json"]],
-            ["array/includes?", "blogHtmlFiles", ["quote", "docs/blog/metrics-root-policy-component-acyclicity.html"]]
+            [
+              "array/includes?",
+              "blogModelFiles",
+              [
+                "quote",
+                "docs-model/blog/metrics-root-policy-component-acyclicity.json"
+              ]
+            ],
+            [
+              "array/includes?",
+              "blogHtmlFiles",
+              [
+                "quote",
+                "docs/blog/metrics-root-policy-component-acyclicity.html"
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "blogSrc", ["repo/read", "docs-model/blog/metrics-root-policy-component-acyclicity.json"]],
+            [
+              "define",
+              "blogSrc",
+              [
+                "repo/read",
+                "docs-model/blog/metrics-root-policy-component-acyclicity.json"
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "and",
-                  ["string/includes", "blogSrc", ["quote", "metrics-root-imports-policy"]],
-                  ["string/includes", "blogSrc", ["quote", "policy-extensions.ts"]]
+                  [
+                    "string/includes",
+                    "blogSrc",
+                    [
+                      "quote",
+                      "metrics-root-imports-policy"
+                    ]
+                  ],
+                  [
+                    "string/includes",
+                    "blogSrc",
+                    [
+                      "quote",
+                      "policy-extensions.ts"
+                    ]
+                  ]
                 ],
-                ["quote", "documented"]
+                [
+                  "quote",
+                  "documented"
+                ]
               ],
-              ["else", ["quote", "incomplete"]]
+              [
+                "else",
+                [
+                  "quote",
+                  "incomplete"
+                ]
+              ]
             ]
           ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

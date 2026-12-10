@@ -1,13 +1,17 @@
-// Generated from specs/metrics/policy-extract-bootstrap-safety.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Modular policy extension ensuring packages/metrics/extract.ts and its static runtime import closure never statically import spec-generated targets or Stage-1 extractor modules, guaranteeing Stage-0 bootstrap recovery always boots.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { createSourceFile, isExportDeclaration, isImportDeclaration, isStringLiteral, ScriptKind, ScriptTarget } from "typescript";
+import {
+  createSourceFile,
+  isExportDeclaration,
+  isImportDeclaration,
+  isStringLiteral,
+  ScriptKind,
+  ScriptTarget,
+} from "typescript";
 import { buildSpecTargetManifest } from "../spec-manifest.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 
@@ -19,43 +23,73 @@ export interface ExtractBootstrapHazard {
 
 export const EXTRACT_CLI_ENTRY: string = "packages/metrics/extract.ts";
 
-const STAGE1_EXTRACTOR_MODULES: ReadonlySet<string> = new Set(["packages/metrics/src/extract-batch.ts", "packages/metrics/src/extract-ts.ts"]);
+const STAGE1_EXTRACTOR_MODULES: ReadonlySet<string> = new Set([
+  "packages/metrics/src/extract-batch.ts",
+  "packages/metrics/src/extract-ts.ts",
+]);
 
 /** Extracts all static value-level import/export module specifiers from a TypeScript source file via ts.createSourceFile (ignoring import type / export type and dynamic import()). */
-export const extractStaticRuntimeImports = (relPath: string, source: string): readonly string[] => {
-  const sf = createSourceFile(relPath, source, ScriptTarget.Latest, false, ScriptKind.TS);
+export const extractStaticRuntimeImports = (
+  relPath: string,
+  source: string
+): readonly string[] => {
+  const sf = createSourceFile(
+    relPath,
+    source,
+    ScriptTarget.Latest,
+    false,
+    ScriptKind.TS
+  );
   const out = [] as string[];
   for (const stmt of sf.statements) {
-    if (isImportDeclaration(stmt) && isStringLiteral(stmt.moduleSpecifier) && ((stmt.importClause ? stmt.importClause.isTypeOnly : false) !== true)) {
+    if (
+      isImportDeclaration(stmt) &&
+      isStringLiteral(stmt.moduleSpecifier) &&
+      (stmt.importClause ? stmt.importClause.isTypeOnly : false) !== true
+    ) {
       out.push(stmt.moduleSpecifier.text);
     }
-    if (isExportDeclaration(stmt) && (stmt.moduleSpecifier !== undefined) && isStringLiteral(stmt.moduleSpecifier) && !(stmt.isTypeOnly)) {
+    if (
+      isExportDeclaration(stmt) &&
+      stmt.moduleSpecifier !== undefined &&
+      isStringLiteral(stmt.moduleSpecifier) &&
+      !stmt.isTypeOnly
+    ) {
       out.push(stmt.moduleSpecifier.text);
     }
   }
   return out;
 };
 
-const resolveRelativeTsPath = (repoRoot: string, fromRel: string, specifier: string): string | undefined => {
-  if (!(specifier.startsWith("."))) {
+const resolveRelativeTsPath = (
+  repoRoot: string,
+  fromRel: string,
+  specifier: string
+): string | undefined => {
+  if (!specifier.startsWith(".")) {
     return undefined;
   }
-  const stripped = specifier.endsWith(".js") ? specifier.slice(0, -3) : specifier;
+  const stripped = specifier.endsWith(".js")
+    ? specifier.slice(0, -3)
+    : specifier;
   const base = resolve(dirname(join(repoRoot, fromRel)), stripped);
   const candidates = [base, `${base}.ts`, join(base, "index.ts")];
   for (const cand of candidates) {
     if (existsSync(cand)) {
-      return (relative(repoRoot, cand)).replaceAll("\\", "/");
+      return relative(repoRoot, cand).replaceAll("\\", "/");
     }
   }
-  const fallbackRel = (relative(repoRoot, base)).replaceAll("\\", "/");
+  const fallbackRel = relative(repoRoot, base).replaceAll("\\", "/");
   return fallbackRel.endsWith(".ts") ? fallbackRel : `${fallbackRel}.ts`;
 };
 
 /** Walks the static runtime import closure of packages/metrics/extract.ts and returns every disallowed static dependency on a spec-generated target or Stage-1 extractor module. */
-export const auditExtractCliBootstrapClosure = (repoRoot: string, specTargets: ReadonlySet<string>): readonly ExtractBootstrapHazard[] => {
+export const auditExtractCliBootstrapClosure = (
+  repoRoot: string,
+  specTargets: ReadonlySet<string>
+): readonly ExtractBootstrapHazard[] => {
   const entryAbs = join(repoRoot, EXTRACT_CLI_ENTRY);
-  if (!(existsSync(entryAbs))) {
+  if (!existsSync(entryAbs)) {
     return [];
   }
   const visited = new Set([EXTRACT_CLI_ENTRY]);
@@ -68,17 +102,24 @@ export const auditExtractCliBootstrapClosure = (repoRoot: string, specTargets: R
       continue;
     }
     const abs = join(repoRoot, cur);
-    if (!(existsSync(abs))) {
+    if (!existsSync(abs)) {
       continue;
     }
     const src = readFileSync(abs, "utf8");
     const specs = extractStaticRuntimeImports(cur, src);
     for (const specifier of specs) {
-      if ((specifier === "@lionlang/core") || specifier.startsWith("@lionlang/core/")) {
+      if (
+        specifier === "@lionlang/core" ||
+        specifier.startsWith("@lionlang/core/")
+      ) {
         const key = `${cur}->${specifier}:core`;
-        if (!(seenHazards.has(key))) {
+        if (!seenHazards.has(key)) {
           seenHazards.add(key);
-          hazards.push({ "fromFile": cur, "importedTarget": specifier, "kind": "core-package" });
+          hazards.push({
+            fromFile: cur,
+            importedTarget: specifier,
+            kind: "core-package",
+          });
         }
         continue;
       }
@@ -88,34 +129,56 @@ export const auditExtractCliBootstrapClosure = (repoRoot: string, specTargets: R
       }
       if (STAGE1_EXTRACTOR_MODULES.has(target)) {
         const key = `${cur}->${target}:stage1`;
-        if (!(seenHazards.has(key))) {
+        if (!seenHazards.has(key)) {
           seenHazards.add(key);
-          hazards.push({ "fromFile": cur, "importedTarget": target, "kind": "stage1-extractor" });
+          hazards.push({
+            fromFile: cur,
+            importedTarget: target,
+            kind: "stage1-extractor",
+          });
         }
         continue;
       }
       if (specTargets.has(target)) {
         const key = `${cur}->${target}:spec`;
-        if (!(seenHazards.has(key))) {
+        if (!seenHazards.has(key)) {
           seenHazards.add(key);
-          hazards.push({ "fromFile": cur, "importedTarget": target, "kind": "spec-target" });
+          hazards.push({
+            fromFile: cur,
+            importedTarget: target,
+            kind: "spec-target",
+          });
         }
         continue;
       }
-      if (!(visited.has(target))) {
+      if (!visited.has(target)) {
         visited.add(target);
         queue.push(target);
       }
     }
   }
-  return hazards.sort(((a, b) => a.fromFile.localeCompare(b.fromFile) || a.importedTarget.localeCompare(b.importedTarget)));
+  return hazards.sort(
+    (a, b) =>
+      a.fromFile.localeCompare(b.fromFile) ||
+      a.importedTarget.localeCompare(b.importedTarget)
+  );
 };
 
-export const collectExtractBootstrapSafetyAtoms = (repoRoot: string): readonly unknown[] => {
+export const collectExtractBootstrapSafetyAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
   const manifest = buildSpecTargetManifest(repoRoot);
   const specTargets = new Set(manifest.targets);
   const hazards = auditExtractCliBootstrapClosure(repoRoot, specTargets);
-  return hazards.map(((h) => ["extract_cli_bootstrap_dep", ["quote", h.fromFile], ["quote", h.importedTarget], ["quote", h.kind]]));
+  return hazards.map((h) => [
+    "extract_cli_bootstrap_dep",
+    ["quote", h.fromFile],
+    ["quote", h.importedTarget],
+    ["quote", h.kind],
+  ]);
 };
 
-export const extractBootstrapSafetyExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectExtractBootstrapSafetyAtoms(repoRoot)), "name": "extract-bootstrap-safety" };
+export const extractBootstrapSafetyExtension: PolicyExtensionSpec = {
+  collectAtoms: (repoRoot) => collectExtractBootstrapSafetyAtoms(repoRoot),
+  name: "extract-bootstrap-safety",
+};

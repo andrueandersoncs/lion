@@ -1,8 +1,5 @@
-// Generated from specs/site-runtime/package-readme.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Pure @lionlang/core npm README generator from root README.md.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 interface Line {
@@ -13,9 +10,19 @@ interface Line {
 
 export const REPOSITORY = "https://github.com/andrueandersoncs/lion";
 
-export const LANGUAGE: readonly string[] = ["Basic Usage", "Custom Environment", "Expression Model", "Special Forms", "Logic", "Schemas", "Standard Library", "Host Interop"];
+export const LANGUAGE: readonly string[] = [
+  "Basic Usage",
+  "Custom Environment",
+  "Expression Model",
+  "Special Forms",
+  "Logic",
+  "Schemas",
+  "Standard Library",
+  "Host Interop",
+];
 
-const NOTE = "<!-- Written from the repository's README.md by `bun run --cwd packages/site-runtime docs`. Edit README.md, not this file. -->";
+const NOTE =
+  "<!-- Written from the repository's README.md by `bun run --cwd packages/site-runtime docs`. Edit README.md, not this file. -->";
 
 const FENCE = "```";
 
@@ -31,22 +38,23 @@ const NOT_IN_ANCHOR = /[^\p{L}\p{N}_\- ]/gu;
 
 const linesOf = (text: string): readonly Line[] => {
   let fenced = false;
-  return (text.split("\n")).map(((line) => {
-  const fence = line.startsWith(FENCE);
-  const code = fenced || fence;
-  fenced = fence ? !(fenced) : fenced;
-  return { code, "text": line };
-}));
+  return text.split("\n").map((line) => {
+    const fence = line.startsWith(FENCE);
+    const code = fenced || fence;
+    fenced = fence ? !fenced : fenced;
+    return { code, text: line };
+  });
 };
 
 export const anchorOf = (heading: string) =>
-  ((heading.toLowerCase()).replace(NOT_IN_ANCHOR, "")).replaceAll(" ", "-");
+  heading.toLowerCase().replace(NOT_IN_ANCHOR, "").replaceAll(" ", "-");
 
 const sectionOf = (line: Line) =>
-  !(line.code) && line.text.startsWith(SECTION) ? line.text.slice(SECTION.length) : undefined;
+  !line.code && line.text.startsWith(SECTION)
+    ? line.text.slice(SECTION.length)
+    : undefined;
 
-const leads = (anchors: ReadonlySet<string>) =>
-  (target: string) => {
+const leads = (anchors: ReadonlySet<string>) => (target: string) => {
   if (ADDRESS.test(target)) {
     return target;
   }
@@ -57,7 +65,14 @@ const leads = (anchors: ReadonlySet<string>) =>
 };
 
 const relinked = (text: string, to: (target: string) => string) =>
-  ((text.split("`")).map(((part, index) => (index % 2) === 0 ? part.replace(LINK, ((_, target: string) => `](${to(target)})`)) : part))).join("`");
+  text
+    .split("`")
+    .map((part, index) =>
+      index % 2 === 0
+        ? part.replace(LINK, (_, target: string) => `](${to(target)})`)
+        : part
+    )
+    .join("`");
 
 export const packageReadme = (readme: string): string => {
   const kept: Line[] = [];
@@ -67,16 +82,27 @@ export const packageReadme = (readme: string): string => {
     const title = sectionOf(line);
     if (title !== undefined) {
       keeping = LANGUAGE.includes(title);
-      left.push(...((keeping ? [] : [title])));
+      left.push(...(keeping ? [] : [title]));
     }
-    kept.push(...((keeping ? [line] : [])));
+    kept.push(...(keeping ? [line] : []));
   }
-  const anchors = new Set(kept.flatMap(((line) => {
-  const heading = line.code ? null : HEADING.exec(line.text);
-  return heading === null ? [] : [anchorOf((heading[1] ?? ""))];
-})));
+  const anchors = new Set(
+    kept.flatMap((line) => {
+      const heading = line.code ? null : HEADING.exec(line.text);
+      return heading === null ? [] : [anchorOf(heading[1] ?? "")];
+    })
+  );
   const to = leads(anchors);
-  const body = ((kept.map(((line) => line.code ? line.text : relinked(line.text, to)))).join("\n")).trimEnd();
-  const more = ["## More", "", `This page is the language part of [the README of Lion's repository](${REPOSITORY}#readme). That README goes on to:`, "", ...(left.map(((title) => `- [${title}](${REPOSITORY}#${anchorOf(title)})`)))];
-  return `${([NOTE, "", body, "", ...(more)]).join("\n")}\n`;
+  const body = kept
+    .map((line) => (line.code ? line.text : relinked(line.text, to)))
+    .join("\n")
+    .trimEnd();
+  const more = [
+    "## More",
+    "",
+    `This page is the language part of [the README of Lion's repository](${REPOSITORY}#readme). That README goes on to:`,
+    "",
+    ...left.map((title) => `- [${title}](${REPOSITORY}#${anchorOf(title)})`),
+  ];
+  return `${([NOTE, "", body, "", ...more]).join("\n")}\n`;
 };

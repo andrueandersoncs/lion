@@ -4,22 +4,65 @@
     "case": "docs-model-blog-schema-and-loader",
     "program": [
       "begin",
-      ["define", "schema", ["repo/read", "docs-model/schema.json"]],
-      ["define", "loader", ["repo/read-closure", "packages/site-runtime/src/docs-model.ts"]],
+      [
+        "define",
+        "schema",
+        [
+          "repo/read",
+          "docs-model/schema.json"
+        ]
+      ],
+      [
+        "define",
+        "loader",
+        [
+          "repo/read-closure",
+          "packages/site-runtime/src/docs-model.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "schema", "blog_post"],
-            ["string/includes", "schema", "blog-post-empty-summary"],
-            ["string/includes", "schema", "blog-post-empty-blocks"],
-            ["string/includes", "loader", "loadBlogPosts"],
-            ["string/includes", "loader", "blogPosts"]
+            [
+              "string/includes",
+              "schema",
+              "blog_post"
+            ],
+            [
+              "string/includes",
+              "schema",
+              "blog-post-empty-summary"
+            ],
+            [
+              "string/includes",
+              "schema",
+              "blog-post-empty-blocks"
+            ],
+            [
+              "string/includes",
+              "loader",
+              "loadBlogPosts"
+            ],
+            [
+              "string/includes",
+              "loader",
+              "blogPosts"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -28,26 +71,94 @@
     "case": "site-runtime-blog-renderer-and-nav",
     "program": [
       "begin",
-      ["define", "specFiles", ["repo/files", "specs/site-runtime/render-blog.lion.json"]],
-      ["define", "exports", ["repo/exports", "packages/site-runtime/src/render-blog.ts"]],
-      ["define", "catalog", ["repo/read", "packages/site-runtime/src/site-catalog.ts"]],
-      ["define", "indexHtml", ["repo/read", "docs/index.html"]],
+      [
+        "define",
+        "specFiles",
+        [
+          "repo/files",
+          "packages/site-runtime/src/render-blog.ts"
+        ]
+      ],
+      [
+        "define",
+        "exports",
+        [
+          "repo/exports",
+          "packages/site-runtime/src/render-blog.ts"
+        ]
+      ],
+      [
+        "define",
+        "catalog",
+        [
+          "repo/read",
+          "packages/site-runtime/src/site-catalog.ts"
+        ]
+      ],
+      [
+        "define",
+        "indexHtml",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["value/equals?", ["array/length", "specFiles"], 1],
-            ["array/includes?", "exports", "loadBlogPosts"],
-            ["array/includes?", "exports", "renderBlogFiles"],
-            ["array/includes?", "exports", "renderBlogIndexHtml"],
-            ["array/includes?", "exports", "renderBlogPostHtml"],
-            ["string/includes", "catalog", "blog.html"],
-            ["string/includes", "indexHtml", "href=\"blog.html\""]
+            [
+              "value/equals?",
+              [
+                "array/length",
+                "specFiles"
+              ],
+              1
+            ],
+            [
+              "array/includes?",
+              "exports",
+              "loadBlogPosts"
+            ],
+            [
+              "array/includes?",
+              "exports",
+              "renderBlogFiles"
+            ],
+            [
+              "array/includes?",
+              "exports",
+              "renderBlogIndexHtml"
+            ],
+            [
+              "array/includes?",
+              "exports",
+              "renderBlogPostHtml"
+            ],
+            [
+              "string/includes",
+              "catalog",
+              "blog.html"
+            ],
+            [
+              "string/includes",
+              "indexHtml",
+              "href=\"blog.html\""
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -56,30 +167,125 @@
     "case": "agents-md-live-blog-workflow",
     "program": [
       "begin",
-      ["define", "agentsJson", ["repo/read", "docs-model/repo/agents.json"]],
-      ["define", "agentsMd", ["repo/read", "AGENTS.md"]],
-      ["define", "claudeMd", ["repo/read", "CLAUDE.md"]],
-      ["define", "docGuide", ["repo/read", "guidelines/documentation.md"]],
-      ["define", "agentsLines", ["array/length", ["string/split", "agentsMd", "\n"]]],
-      ["define", "claudeLines", ["array/length", ["string/split", "claudeMd", "\n"]]],
+      [
+        "define",
+        "agentsJson",
+        [
+          "repo/read",
+          "docs-model/repo/agents.json"
+        ]
+      ],
+      [
+        "define",
+        "agentsMd",
+        [
+          "repo/read",
+          "AGENTS.md"
+        ]
+      ],
+      [
+        "define",
+        "claudeMd",
+        [
+          "repo/read",
+          "CLAUDE.md"
+        ]
+      ],
+      [
+        "define",
+        "docGuide",
+        [
+          "repo/read",
+          "guidelines/documentation.md"
+        ]
+      ],
+      [
+        "define",
+        "agentsLines",
+        [
+          "array/length",
+          [
+            "string/split",
+            "agentsMd",
+            "\n"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "claudeLines",
+        [
+          "array/length",
+          [
+            "string/split",
+            "claudeMd",
+            "\n"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "agentsJson", "docs-model/blog/"],
-            ["string/includes", "agentsMd", "docs-model/blog/"],
-            ["string/includes", "agentsMd", "https://lionlang.dev/blog/"],
-            ["string/includes", "agentsMd", "Twitter/X"],
-            ["string/includes", "agentsMd", "marketing materials"],
-            ["string/includes", "claudeMd", "docs-model/blog/"],
-            ["string/includes", "docGuide", "docs-model/blog/"],
-            ["number/lessThan", "agentsLines", 201],
-            ["number/lessThan", "claudeLines", 201]
+            [
+              "string/includes",
+              "agentsJson",
+              "docs-model/blog/"
+            ],
+            [
+              "string/includes",
+              "agentsMd",
+              "docs-model/blog/"
+            ],
+            [
+              "string/includes",
+              "agentsMd",
+              "https://lionlang.dev/blog/"
+            ],
+            [
+              "string/includes",
+              "agentsMd",
+              "Twitter/X"
+            ],
+            [
+              "string/includes",
+              "agentsMd",
+              "marketing materials"
+            ],
+            [
+              "string/includes",
+              "claudeMd",
+              "docs-model/blog/"
+            ],
+            [
+              "string/includes",
+              "docGuide",
+              "docs-model/blog/"
+            ],
+            [
+              "number/lessThan",
+              "agentsLines",
+              201
+            ],
+            [
+              "number/lessThan",
+              "claudeLines",
+              201
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -88,42 +294,141 @@
     "case": "jaz-session-blog-post-published",
     "program": [
       "begin",
-      ["define", "sourceFiles", ["repo/files", "docs-model/blog/harness-as-a-language-without-fighting-python.json"]],
-      ["define", "indexFiles", ["repo/files", "docs/blog.html"]],
-      ["define", "postFiles", ["repo/files", "docs/blog/harness-as-a-language-without-fighting-python.html"]],
+      [
+        "define",
+        "sourceFiles",
+        [
+          "repo/files",
+          "docs-model/blog/harness-as-a-language-without-fighting-python.json"
+        ]
+      ],
+      [
+        "define",
+        "indexFiles",
+        [
+          "repo/files",
+          "docs/blog.html"
+        ]
+      ],
+      [
+        "define",
+        "postFiles",
+        [
+          "repo/files",
+          "docs/blog/harness-as-a-language-without-fighting-python.html"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["value/equals?", ["array/length", "sourceFiles"], 1],
-            ["value/equals?", ["array/length", "indexFiles"], 1],
-            ["value/equals?", ["array/length", "postFiles"], 1]
+            [
+              "value/equals?",
+              [
+                "array/length",
+                "sourceFiles"
+              ],
+              1
+            ],
+            [
+              "value/equals?",
+              [
+                "array/length",
+                "indexFiles"
+              ],
+              1
+            ],
+            [
+              "value/equals?",
+              [
+                "array/length",
+                "postFiles"
+              ],
+              1
+            ]
           ],
           [
             "begin",
-            ["define", "blogIndex", ["repo/read", "docs/blog.html"]],
-            ["define", "blogPost", ["repo/read", "docs/blog/harness-as-a-language-without-fighting-python.html"]],
+            [
+              "define",
+              "blogIndex",
+              [
+                "repo/read",
+                "docs/blog.html"
+              ]
+            ],
+            [
+              "define",
+              "blogPost",
+              [
+                "repo/read",
+                "docs/blog/harness-as-a-language-without-fighting-python.html"
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "and",
-                  ["string/includes", "blogIndex", "blog/harness-as-a-language-without-fighting-python.html"],
-                  ["string/includes", "blogPost", "https://lionlang.dev/blog/harness-as-a-language-without-fighting-python.html"],
-                  ["string/includes", "blogPost", "og:type\" content=\"article\""],
-                  ["string/includes", "blogPost", "twitter:card\" content=\"summary_large_image\""],
-                  ["string/includes", "blogPost", "0.0279"],
-                  ["string/includes", "blogPost", "calc_billing_net"],
-                  ["string/includes", "blogPost", "x.com/intent/tweet"]
+                  [
+                    "string/includes",
+                    "blogIndex",
+                    "blog/harness-as-a-language-without-fighting-python.html"
+                  ],
+                  [
+                    "string/includes",
+                    "blogPost",
+                    "https://lionlang.dev/blog/harness-as-a-language-without-fighting-python.html"
+                  ],
+                  [
+                    "string/includes",
+                    "blogPost",
+                    "og:type\" content=\"article\""
+                  ],
+                  [
+                    "string/includes",
+                    "blogPost",
+                    "twitter:card\" content=\"summary_large_image\""
+                  ],
+                  [
+                    "string/includes",
+                    "blogPost",
+                    "0.0279"
+                  ],
+                  [
+                    "string/includes",
+                    "blogPost",
+                    "calc_billing_net"
+                  ],
+                  [
+                    "string/includes",
+                    "blogPost",
+                    "x.com/intent/tweet"
+                  ]
                 ],
-                ["quote", "supported"]
+                [
+                  "quote",
+                  "supported"
+                ]
               ],
-              ["else", ["quote", "missing"]]
+              [
+                "else",
+                [
+                  "quote",
+                  "missing"
+                ]
+              ]
             ]
           ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

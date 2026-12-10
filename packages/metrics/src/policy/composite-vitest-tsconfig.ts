@@ -1,8 +1,5 @@
-// Generated from specs/metrics/policy-composite-vitest-tsconfig.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Modular policy extension checking that any workspace package whose `vitest.config.ts` imports `vitest.shared` and whose `tsconfig.json` enables `composite: true` includes `../../vitest.shared.ts` whenever `vitest.config.ts` falls under `tsconfig.json`'s `include` patterns (preventing `TS6307`).
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -31,26 +28,26 @@ const stripJsonCommentsAndTrailingCommas = (text: string): string => {
   while (i < text.length) {
     const ch = text[i] ?? "";
     if (inString) {
-      if ((ch === "\\") && ((i + 1) < text.length)) {
-        out += text.slice(i, (i + 2));
+      if (ch === "\\" && i + 1 < text.length) {
+        out += text.slice(i, i + 2);
         i += 2;
         continue;
       }
-      if (ch === "\"") {
+      if (ch === '"') {
         inString = false;
       }
       out += ch;
       i += 1;
       continue;
     }
-    if (ch === "\"") {
+    if (ch === '"') {
       inString = true;
       out += ch;
       i += 1;
       continue;
     }
-    if ((ch === "/") && (text[(i + 1)] === "/")) {
-      i = lineEndIndex(text, (i + 2));
+    if (ch === "/" && text[i + 1] === "/") {
+      i = lineEndIndex(text, i + 2);
       continue;
     }
     out += ch;
@@ -61,22 +58,29 @@ const stripJsonCommentsAndTrailingCommas = (text: string): string => {
 
 const patternMatchesVitestConfig = (pattern: string): boolean => {
   const normalized = pattern.replace(LEADING_DOT_SLASH_RE, "");
-  return (((normalized === "vitest.config.ts") || (normalized === "*.config.ts")) || (normalized === "*.ts")) || (normalized === "**/*.ts");
+  return (
+    normalized === "vitest.config.ts" ||
+    normalized === "*.config.ts" ||
+    normalized === "*.ts" ||
+    normalized === "**/*.ts"
+  );
 };
 
 export const checkCompositeVitestTsconfig = (pkgDir: string): boolean => {
   const vitestPath = join(pkgDir, "vitest.config.ts");
   const tsconfigPath = join(pkgDir, "tsconfig.json");
-  if (!((existsSync(vitestPath) && existsSync(tsconfigPath)))) {
+  if (!(existsSync(vitestPath) && existsSync(tsconfigPath))) {
     return false;
   }
   const vitestSource = readFileSync(vitestPath, "utf8");
-  if (!(vitestSource.includes("vitest.shared"))) {
+  if (!vitestSource.includes("vitest.shared")) {
     return false;
   }
   let parsed: TsConfigLike;
   try {
-    parsed = JSON.parse(stripJsonCommentsAndTrailingCommas(readFileSync(tsconfigPath, "utf8"))) as TsConfigLike;
+    parsed = JSON.parse(
+      stripJsonCommentsAndTrailingCommas(readFileSync(tsconfigPath, "utf8"))
+    ) as TsConfigLike;
   } catch (_err) {
     return false;
   }
@@ -88,11 +92,24 @@ export const checkCompositeVitestTsconfig = (pkgDir: string): boolean => {
   if (excludes.some(patternMatchesVitestConfig)) {
     return false;
   }
-  const coversVitestConfig = (includes.length === 0) || includes.some(patternMatchesVitestConfig);
-  if (!(coversVitestConfig)) {
+  const coversVitestConfig =
+    includes.length === 0 || includes.some(patternMatchesVitestConfig);
+  if (!coversVitestConfig) {
     return false;
   }
-  return !(includes.some(((entry) => entry.includes("vitest.shared"))));
+  return !includes.some((entry) => entry.includes("vitest.shared"));
 };
 
-export const compositeVitestTsconfigExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string, workspacePkgs: readonly WorkspacePackageLike[]) => workspacePkgs.map(((pkg) => ["workspace_vitest_tsconfig", ["quote", pkg.name], ["quote", pkg.dir], checkCompositeVitestTsconfig(join(repoRoot, pkg.dir))]))), "name": "composite-vitest-tsconfig" };
+export const compositeVitestTsconfigExtension: PolicyExtensionSpec = {
+  collectAtoms: (
+    repoRoot: string,
+    workspacePkgs: readonly WorkspacePackageLike[]
+  ) =>
+    workspacePkgs.map((pkg) => [
+      "workspace_vitest_tsconfig",
+      ["quote", pkg.name],
+      ["quote", pkg.dir],
+      checkCompositeVitestTsconfig(join(repoRoot, pkg.dir)),
+    ]),
+  name: "composite-vitest-tsconfig",
+};

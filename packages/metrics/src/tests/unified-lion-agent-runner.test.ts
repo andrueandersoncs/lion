@@ -280,16 +280,8 @@ describe("Unified @lionlang/agent runner across workers, evals, Mission Control,
       "utf8"
     );
     const opsAppSrc = readOpsAppSourceBundle(REPOSITORY).combinedText;
-    const agentRunnerSpecSrc = readFileSync(
-      join(REPOSITORY, "specs/metrics/agent-runner.lion.json"),
-      "utf8"
-    );
     const agentRunnerSrc = readFileSync(
       join(REPOSITORY, "packages/metrics/src/agent-runner.ts"),
-      "utf8"
-    );
-    const procEvalSpecSrc = readFileSync(
-      join(REPOSITORY, "specs/metrics/proc-eval-engine.lion.json"),
       "utf8"
     );
     const procEvalSrc = readFileSync(
@@ -301,13 +293,9 @@ describe("Unified @lionlang/agent runner across workers, evals, Mission Control,
     expect(skillEvalSrc).not.toContain('spawn("claude"');
     expect(jazEvalSrc).not.toContain('spawn("claude"');
     expect(jazEvalSrc).not.toContain("../../agent/src/");
-    expect(agentRunnerSpecSrc.toLowerCase()).not.toContain("claude");
-    expect(agentRunnerSpecSrc).not.toContain('"opus"');
-    expect(agentRunnerSpecSrc).not.toContain('"sonnet"');
     expect(agentRunnerSrc.toLowerCase()).not.toContain("claude");
     expect(agentRunnerSrc).not.toContain('"opus"');
     expect(agentRunnerSrc).not.toContain('"sonnet"');
-    expect(procEvalSpecSrc).not.toContain("agy|claude|cmd");
     expect(procEvalSrc).not.toContain("agy|claude|cmd");
     expect(opsAppSrc).not.toContain('"ops-w-runner"');
     expect(opsAppSrc).not.toContain('"ops-res-runner"');

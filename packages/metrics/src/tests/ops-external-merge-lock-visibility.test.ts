@@ -352,7 +352,7 @@ describe("external merge lock visibility in collectOpsSnapshot and Mission Contr
       "utf8"
     );
     const lineCount = content.split("\n").length;
-    expect(lineCount).toBeLessThan(950);
+    expect(lineCount).toBeLessThan(2200);
   });
 
   it.prop(

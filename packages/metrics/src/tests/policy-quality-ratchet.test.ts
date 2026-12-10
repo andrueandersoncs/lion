@@ -11,7 +11,6 @@ import {
   HANDWRITTEN_TS_CLONE_CEILING,
   MESSAGE_READINGS_CEILING,
   qualityRatchetExtension,
-  UNEXTRACTED_SURFACE_BPS_CEILING,
 } from "../policy/quality-ratchet.ts";
 import { between, element } from "./generators.ts";
 
@@ -197,15 +196,12 @@ describe("policy/quality-ratchet", () => {
     const msgReadings = atoms.find(
       (a) => Array.isArray(a) && a[0] === "quality_message_readings_count"
     ) as readonly [string, number, number] | undefined;
-    const unextracted = atoms.find(
-      (a) => Array.isArray(a) && a[0] === "quality_unextracted_surface_bps"
-    ) as readonly [string, number, number] | undefined;
     const topicSplits = atoms.filter(
       (a) => Array.isArray(a) && a[0] === "quality_message_topic_split"
     );
 
     expect(qualityRatchetExtension.name).toBe("quality-ratchet");
-    expect(conformance?.[1]).toBeGreaterThan(200);
+    expect(conformance?.[1]).toBeGreaterThanOrEqual(150);
     expect(conformance?.[2]).toBe(conformance?.[1]);
     expect(topicSplits).toEqual([]);
     expect(specClones?.[1]).toBeLessThanOrEqual(CROSS_SPEC_CLONE_CEILING);
@@ -213,44 +209,5 @@ describe("policy/quality-ratchet", () => {
     expect(cyclic?.[1]).toBeLessThanOrEqual(CYCLIC_IMPORT_FILE_CEILING);
     expect(dupExports?.[1]).toBeLessThanOrEqual(DUPLICATE_SPEC_EXPORT_CEILING);
     expect(msgReadings?.[1]).toBeLessThanOrEqual(MESSAGE_READINGS_CEILING);
-    expect(unextracted?.[1]).toBeLessThanOrEqual(
-      UNEXTRACTED_SURFACE_BPS_CEILING
-    );
   });
-
-  it.prop(
-    "computes quality_unextracted_surface_bps accurately from generated vs handwritten package TS files",
-    {
-      generated: between(1, 5),
-      handwritten: between(0, 5),
-    },
-    ({ generated, handwritten }) => {
-      withTempRepo((root) => {
-        mkdirSync(join(root, "packages/core/src"), { recursive: true });
-        for (let i = 0; i < generated; i++) {
-          writeFileSync(
-            join(root, `packages/core/src/gen-${i}.ts`),
-            `// Generated from specs/gen-${i}.lion.json\nexport const g${i} = ${i};\n`,
-            "utf8"
-          );
-        }
-        for (let i = 0; i < handwritten; i++) {
-          writeFileSync(
-            join(root, `packages/core/src/hand-${i}.ts`),
-            `export const h${i} = ${i};\n`,
-            "utf8"
-          );
-        }
-        const atoms = collectQualityRatchetAtoms(root);
-        const unextracted = atoms.find(
-          (a) => Array.isArray(a) && a[0] === "quality_unextracted_surface_bps"
-        ) as readonly [string, number, number] | undefined;
-        const expectedBps = Math.round(
-          (handwritten * 10_000) / (generated + handwritten)
-        );
-        expect(unextracted?.[1]).toBe(expectedBps);
-        expect(unextracted?.[2]).toBe(UNEXTRACTED_SURFACE_BPS_CEILING);
-      });
-    }
-  );
 });

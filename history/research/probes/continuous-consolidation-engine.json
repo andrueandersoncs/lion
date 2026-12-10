@@ -130,7 +130,7 @@
         "mfiles",
         [
           "repo/files",
-          "specs/metrics/consolidator.lion.json"
+          "packages/metrics/src/consolidator.ts"
         ]
       ],
       [
@@ -170,7 +170,7 @@
               "msrc",
               [
                 "repo/read",
-                "specs/metrics/consolidator.lion.json"
+                "packages/metrics/src/consolidator.ts"
               ]
             ],
             [
@@ -302,7 +302,7 @@
         "f4",
         [
           "repo/files",
-          "specs/metrics/policy-continuous-consolidation.lion.json"
+          "packages/metrics/src/policy/continuous-consolidation.ts"
         ]
       ],
       [

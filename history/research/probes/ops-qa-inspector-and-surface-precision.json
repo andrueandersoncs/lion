@@ -22,7 +22,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-alignment.lion.json"
+            "packages/metrics/src/ops-alignment.ts"
           ]
         ]
       ],
@@ -99,7 +99,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-alignment.lion.json"
+            "packages/metrics/src/ops-alignment.ts"
           ]
         ]
       ],
@@ -110,7 +110,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-server-helpers.lion.json"
+            "packages/metrics/src/ops-server-helpers.ts"
           ]
         ]
       ],
@@ -297,7 +297,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/hot-reload.lion.json"
+            "packages/metrics/src/hot-reload.ts"
           ]
         ]
       ],
@@ -308,7 +308,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-alignment.lion.json"
+            "packages/metrics/src/ops-alignment.ts"
           ]
         ]
       ],

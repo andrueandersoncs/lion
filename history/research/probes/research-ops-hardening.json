@@ -4,27 +4,105 @@
     "case": "research-ops-hardening-ready",
     "program": [
       "begin",
-      ["define", "kern", ["repo/read", "specs/metrics/research-quality-kernel.lion.json"]],
-      ["define", "exec", ["repo/read", "specs/metrics/research-execute.lion.json"]],
-      ["define", "pull", ["repo/read", "specs/metrics/research-pull-kernel.lion.json"]],
-      ["define", "charter", ["repo/read", "research/charter.json"]],
-      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      [
+        "define",
+        "kern",
+        [
+          "repo/read",
+          "specs/metrics/research-quality-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "exec",
+        [
+          "repo/read",
+          "packages/metrics/src/research-execute.ts"
+        ]
+      ],
+      [
+        "define",
+        "pull",
+        [
+          "repo/read",
+          "specs/metrics/research-pull-kernel.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "charter",
+        [
+          "repo/read",
+          "research/charter.json"
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "repo/read",
+          "packages/metrics/ops/app.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "kern", "estimateResearchRunCostCents"],
-            ["string/includes", "exec", "estimateResearchRunCostCents"],
-            ["string/includes", "exec", "ultracite"],
-            ["string/includes", "charter", "\"formal_methods\""],
-            ["boolean/not", ["string/includes", "charter", "formal_methods_verification"]],
-            ["boolean/not", ["string/includes", "pull", "formal_methods_verification"]],
-            ["string/includes", "app", "render_md_table"]
+            [
+              "string/includes",
+              "kern",
+              "estimateResearchRunCostCents"
+            ],
+            [
+              "string/includes",
+              "exec",
+              "estimateResearchRunCostCents"
+            ],
+            [
+              "string/includes",
+              "exec",
+              "ultracite"
+            ],
+            [
+              "string/includes",
+              "charter",
+              "\"formal_methods\""
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "charter",
+                "formal_methods_verification"
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "pull",
+                "formal_methods_verification"
+              ]
+            ],
+            [
+              "string/includes",
+              "app",
+              "render_md_table"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

@@ -1,15 +1,36 @@
-// Generated from specs/agent/runtime-helpers.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Pure shell environment scrubbing, memory workspace prefix listing, and uniform head+tail middle truncation with lossless spill callback for @lionlang/agent.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
 import type { JournalStore } from "@lionlang/core/logic/journal";
-import type { AgentContextMessage, AgentL0Entry, AgentMemoryDecision, AgentMemoryNote, AgentMemorySnapshot, AgentToolCall } from "./context-helpers.ts";
+import type {
+  AgentContextMessage,
+  AgentL0Entry,
+  AgentMemoryDecision,
+  AgentMemoryNote,
+  AgentMemorySnapshot,
+  AgentToolCall,
+} from "./context-helpers.ts";
 
-export { AGENT_CONTRACT_REFINEMENT_PROGRAM, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentMemorySnapshot, type AgentToolCall, type ConsolidationCheckpoint, type ContextIndex, filterShellEnv, type FrozenMemoryEpoch, listMemoryEntries, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, truncateMiddleWithSpill } from "./context-helpers.ts";
+export {
+  AGENT_CONTRACT_REFINEMENT_PROGRAM,
+  type AgentContextMessage,
+  type AgentL0Entry,
+  type AgentMemoryDecision,
+  type AgentMemoryNote,
+  type AgentMemorySnapshot,
+  type AgentToolCall,
+  type ConsolidationCheckpoint,
+  type ContextIndex,
+  type FrozenMemoryEpoch,
+  filterShellEnv,
+  listMemoryEntries,
+  type StoredReasoningRow,
+  type StoredToolRequestRow,
+  type StoredToolResultRow,
+  truncateMiddleWithSpill,
+} from "./context-helpers.ts";
 
 export interface ShellEnvironmentPolicy {
   readonly allowEnvKeys?: readonly string[];
@@ -163,16 +184,30 @@ export interface MultiEditOperation {
 
 export type AgentAutoCompactMode = "overflow_only" | "threshold";
 
-export type OsSandboxMode = "auto" | "bwrap" | "none" | "sandbox-exec" | "unshare";
+export type OsSandboxMode =
+  | "auto"
+  | "bwrap"
+  | "none"
+  | "sandbox-exec"
+  | "unshare";
 
-export const DEFAULT_QUERY_LIMITS: ExecutionLimits = {"maxDurationMs":2000,"maxSteps":50000};
+export const DEFAULT_QUERY_LIMITS: ExecutionLimits = {
+  maxDurationMs: 2000,
+  maxSteps: 50_000,
+};
 
-export const IGNORED_SEARCH_DIRS = new Set([".git", ".next", ".turbo", "dist", "node_modules"]);
+export const IGNORED_SEARCH_DIRS = new Set([
+  ".git",
+  ".next",
+  ".turbo",
+  "dist",
+  "node_modules",
+]);
 
 export const MAX_GREP_FILE_BYTES: number = 524_288;
 
 export const normalizeMemoryPrefix = (prefix: string): string => {
-  if ((prefix === ".") || (prefix === "") || (prefix === "/")) {
+  if (prefix === "." || prefix === "" || prefix === "/") {
     return "";
   }
   return prefix.endsWith("/") ? prefix : `${prefix}/`;
@@ -180,19 +215,25 @@ export const normalizeMemoryPrefix = (prefix: string): string => {
 
 /** Type guard detecting whether an argument is a JournalStore rather than AgentHostOptions. */
 export const isJournalStore = (value: unknown): value is JournalStore =>
-  ((typeof value) === "object") && (value !== null) && ("append" in value) && ("readRange" in value);
+  typeof value === "object" &&
+  value !== null &&
+  "append" in value &&
+  "readRange" in value;
 
 /** Converts a workspace glob pattern (*, **, ?) into a confined RegExp matching POSIX relative paths. */
 export const globPatternToRegExp = (pattern: string): RegExp => {
-  const cleaned = ((pattern.trim()).replace(/\\/g, "/")).replace(/^\.\/+/, "");
+  const cleaned = pattern
+    .trim()
+    .replace(/\\/g, "/")
+    .replace(/^\.\/+/, "");
   const effective = cleaned.length === 0 ? "*" : cleaned;
   const hasSlash = effective.includes("/");
-  let re: string = "";
-  let i: number = 0;
+  let re = "";
+  let i = 0;
   while (i < effective.length) {
     const ch = effective[i];
-    if ((ch === "*") && (effective[(i + 1)] === "*")) {
-      if (effective[(i + 2)] === "/") {
+    if (ch === "*" && effective[i + 1] === "*") {
+      if (effective[i + 2] === "/") {
         re = `${re}(?:.+/)?`;
         i += 3;
       } else {
@@ -206,7 +247,7 @@ export const globPatternToRegExp = (pattern: string): RegExp => {
       re = `${re}[^/]`;
       i += 1;
     } else {
-      re = `${re}${((ch ?? "")).replace(/[.+^${}()|[\]\\]/g, "\\$&")}`;
+      re = `${re}${(ch ?? "").replace(/[.+^${}()|[\]\\]/g, "\\$&")}`;
       i += 1;
     }
   }
@@ -224,7 +265,12 @@ export const compileSearchRegExp = (pattern: string): RegExp => {
 };
 
 /** Matches lines in a single text file against a search RegExp and formats `path:line: snippet` hits up to maxRemaining. */
-export const grepTextLines = (relPath: string, content: string, matcher: RegExp, maxRemaining: number): readonly string[] => {
+export const grepTextLines = (
+  relPath: string,
+  content: string,
+  matcher: RegExp,
+  maxRemaining: number
+): readonly string[] => {
   const hits = [] as string[];
   if (maxRemaining <= 0) {
     return hits;
@@ -243,29 +289,45 @@ export const grepTextLines = (relPath: string, content: string, matcher: RegExp,
 };
 
 const normalizeSearchPrefix = (prefix: string): string => {
-  const clean = ((prefix.trim()).replace(/\\/g, "/")).replace(/^\.\/+|\/$/g, "");
-  if ((clean === "") || (clean === ".")) {
+  const clean = prefix
+    .trim()
+    .replace(/\\/g, "/")
+    .replace(/^\.\/+|\/$/g, "");
+  if (clean === "" || clean === ".") {
     return "";
   }
   return clean;
 };
 
 /** Lists in-memory workspace paths under an optional prefix matching a glob pattern. */
-export const globMemoryFiles = (files: ReadonlyMap<string, string>, pattern: string, prefix = ".", maxResults = 100): readonly string[] => {
+export const globMemoryFiles = (
+  files: ReadonlyMap<string, string>,
+  pattern: string,
+  prefix = ".",
+  maxResults = 100
+): readonly string[] => {
   const normPrefix = normalizeSearchPrefix(prefix);
   const re = globPatternToRegExp(pattern);
   const limit = Math.max(1, Math.min(500, Math.floor(maxResults)));
-  const sorted = (Array.from(files.keys())).sort();
+  const sorted = Array.from(files.keys()).sort();
   const out = [] as string[];
   for (const key of sorted) {
     if (out.length >= limit) {
       break;
     }
     const normKey = key.replace(/^\.\/+/, "");
-    if ((normPrefix.length > 0) && !(((normKey === normPrefix) || normKey.startsWith(`${normPrefix}/`)))) {
+    if (
+      normPrefix.length > 0 &&
+      !(normKey === normPrefix || normKey.startsWith(`${normPrefix}/`))
+    ) {
       continue;
     }
-    const rel = normPrefix.length > 0 ? (normKey === normPrefix ? normKey : normKey.slice((normPrefix.length + 1))) : normKey;
+    const rel =
+      normPrefix.length > 0
+        ? normKey === normPrefix
+          ? normKey
+          : normKey.slice(normPrefix.length + 1)
+        : normKey;
     if (re.test(rel)) {
       out.push(normKey);
     }
@@ -274,14 +336,19 @@ export const globMemoryFiles = (files: ReadonlyMap<string, string>, pattern: str
 };
 
 /** Searches in-memory workspace file contents under an optional prefix with a regex or substring pattern. */
-export const grepMemoryFiles = (files: ReadonlyMap<string, string>, pattern: string, prefix = ".", maxMatches = 50): string => {
-  if ((pattern.trim()).length === 0) {
+export const grepMemoryFiles = (
+  files: ReadonlyMap<string, string>,
+  pattern: string,
+  prefix = ".",
+  maxMatches = 50
+): string => {
+  if (pattern.trim().length === 0) {
     return "No matches found.";
   }
   const normPrefix = normalizeSearchPrefix(prefix);
   const matcher = compileSearchRegExp(pattern);
   const limit = Math.max(1, Math.min(250, Math.floor(maxMatches)));
-  const sorted = (Array.from(files.keys())).sort();
+  const sorted = Array.from(files.keys()).sort();
   const allHits = [] as string[];
   for (const key of sorted) {
     const remaining = limit - allHits.length;
@@ -289,7 +356,10 @@ export const grepMemoryFiles = (files: ReadonlyMap<string, string>, pattern: str
       break;
     }
     const normKey = key.replace(/^\.\/+/, "");
-    if ((normPrefix.length > 0) && !(((normKey === normPrefix) || normKey.startsWith(`${normPrefix}/`)))) {
+    if (
+      normPrefix.length > 0 &&
+      !(normKey === normPrefix || normKey.startsWith(`${normPrefix}/`))
+    ) {
       continue;
     }
     const text = files.get(key) ?? "";
@@ -302,7 +372,10 @@ export const grepMemoryFiles = (files: ReadonlyMap<string, string>, pattern: str
 };
 
 /** Atomically applies an ordered list of exact-match replacements to UTF-8 text; validates every edit matches uniquely before returning the updated content so partial edits never occur on error. */
-export const applyMultiEditOperations = (contents: string, edits: readonly MultiEditOperation[]): string => {
+export const applyMultiEditOperations = (
+  contents: string,
+  edits: readonly MultiEditOperation[]
+): string => {
   if (edits.length === 0) {
     throw new Error("multi-edit requires at least one edit operation.");
   }
@@ -318,7 +391,9 @@ export const applyMultiEditOperations = (contents: string, edits: readonly Multi
     }
     const parts = current.split(oldStr);
     if (parts.length !== 2) {
-      throw new Error(`multi-edit[${ei}]: expected exactly 1 match for oldString (found ${parts.length - 1}).`);
+      throw new Error(
+        `multi-edit[${ei}]: expected exactly 1 match for oldString (found ${parts.length - 1}).`
+      );
     }
     current = `${parts[0] ?? ""}${op.newString}${parts[1] ?? ""}`;
   }
@@ -326,19 +401,68 @@ export const applyMultiEditOperations = (contents: string, edits: readonly Multi
 };
 
 /** Builds optional OS-level process sandbox spawn command and args (macOS sandbox-exec Seatbelt, Linux bwrap, or unshare) for NodeShellAdapter. */
-export const resolveOsSandboxSpawnArgs = (mode: OsSandboxMode | undefined, platform: string, shellBin: string, command: string, cwd: string): { readonly args: readonly string[]; readonly command: string; readonly sandbox: string } => {
+export const resolveOsSandboxSpawnArgs = (
+  mode: OsSandboxMode | undefined,
+  platform: string,
+  shellBin: string,
+  command: string,
+  cwd: string
+): {
+  readonly args: readonly string[];
+  readonly command: string;
+  readonly sandbox: string;
+} => {
   const effective = mode ?? "none";
-  const chosen = effective === "auto" ? (platform === "darwin" ? "sandbox-exec" : (platform === "linux" ? "bwrap" : "none")) : effective;
+  const chosen =
+    effective === "auto"
+      ? platform === "darwin"
+        ? "sandbox-exec"
+        : platform === "linux"
+          ? "bwrap"
+          : "none"
+      : effective;
   if (chosen === "sandbox-exec") {
-    const escapedCwd = (cwd.replaceAll("\\", "\\\\")).replaceAll("\"", "\\\"");
+    const escapedCwd = cwd.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
     const profile = `(version 1)(allow default)(deny network*)(deny file-write* (subpath "/"))(allow file-write* (subpath "${escapedCwd}") (subpath "/tmp") (subpath "/private/tmp") (subpath "/var/folders") (subpath "/dev/null"))`;
-    return { "args": ["-p", profile, shellBin, "-lc", command], "command": "/usr/bin/sandbox-exec", "sandbox": "sandbox-exec" };
+    return {
+      args: ["-p", profile, shellBin, "-lc", command],
+      command: "/usr/bin/sandbox-exec",
+      sandbox: "sandbox-exec",
+    };
   }
   if (chosen === "bwrap") {
-    return { "args": ["--unshare-net", "--die-with-parent", "--ro-bind", "/", "/", "--bind", cwd, cwd, "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--chdir", cwd, shellBin, "-lc", command], "command": "bwrap", "sandbox": "bwrap" };
+    return {
+      args: [
+        "--unshare-net",
+        "--die-with-parent",
+        "--ro-bind",
+        "/",
+        "/",
+        "--bind",
+        cwd,
+        cwd,
+        "--dev",
+        "/dev",
+        "--proc",
+        "/proc",
+        "--tmpfs",
+        "/tmp",
+        "--chdir",
+        cwd,
+        shellBin,
+        "-lc",
+        command,
+      ],
+      command: "bwrap",
+      sandbox: "bwrap",
+    };
   }
   if (chosen === "unshare") {
-    return { "args": ["--net", "--map-root-user", shellBin, "-lc", command], "command": "unshare", "sandbox": "unshare" };
+    return {
+      args: ["--net", "--map-root-user", shellBin, "-lc", command],
+      command: "unshare",
+      sandbox: "unshare",
+    };
   }
-  return { "args": ["-lc", command], "command": shellBin, "sandbox": "none" };
+  return { args: ["-lc", command], command: shellBin, sandbox: "none" };
 };

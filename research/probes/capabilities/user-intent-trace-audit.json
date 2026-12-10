@@ -23,7 +23,7 @@
     "program": [
       "begin",
       ["define", "ar", ["repo/read", "packages/metrics/src/agent-runner.ts"]],
-      ["define", "pe", ["repo/read", "specs/metrics/proc-eval-engine.lion.json"]],
+      ["define", "pe", ["repo/read", "packages/metrics/src/proc-eval.ts"]],
       [
         "and",
         ["not", ["string/includes", "ar", ["quote", "\"claude\""]]],

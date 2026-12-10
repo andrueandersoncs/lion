@@ -1,9 +1,5 @@
-// Generated from specs/reasons.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Canonical explanations for why a schema cannot be listed or solved symbolically, shared across listing and the solver.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] prefixSchemaOpen prepends 'schema/open ' to any diagnostic detail (proved: true, proof/valid?: true)
  */
 
 import { expectsSuffix } from "@/errors/evaluation";
@@ -31,14 +27,20 @@ export const listWithoutMost = (schema: unknown, item: unknown): string =>
 
 /** What `schema/open` says of a shape that is not one. */
 export const notRecord = (found: unknown): string =>
-  expectsSuffix("a record or a list of schemas, or a schema that names one", found);
+  expectsSuffix(
+    "a record or a list of schemas, or a schema that names one",
+    found
+  );
 
 /** The shape `schema/open` is given, when it is not one. */
 export const notAShape = (shape: unknown): string =>
   prefixSchemaOpen(notRecord(shape));
 
 /** Canonical [standing] message when a schema is referenced while still being declared. */
-export const schemaBeingDeclaredMsg = (name: string, checking = false): string =>
+export const schemaBeingDeclaredMsg = (
+  name: string,
+  checking = false
+): string =>
   `Schema "${name}" is still being declared${checking ? " yet." : ""}`;
 
 /** Canonical [standing] reason when schema/allOf has no parts. */
@@ -74,5 +76,4 @@ export const schemaNoKindMsg = (name: string): string =>
   `${name} does not say what kind its values are`;
 
 /** Canonical [standing] reason when a shaped schema leaves no number variable open. */
-export const leavesNoNumberOpenMsg = (): string =>
-  "it leaves no number open";
+export const leavesNoNumberOpenMsg = (): string => "it leaves no number open";

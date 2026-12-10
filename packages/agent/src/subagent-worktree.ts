@@ -1,8 +1,5 @@
-// Generated from specs/agent/subagent-worktree.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Git worktree lifecycle manager for model-selectable subagent-invoke workspaceMode (inherit vs worktree) with sanitized git env and WIP-safe dirty checkpoint cleanup.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { spawnSync } from "node:child_process";
@@ -25,53 +22,92 @@ export interface SubagentWorktreeCleanupResult {
 }
 
 /** Returns a copy of env (defaulting to process.env) with all 15 canonical git hook override variables stripped so git worktree commands never mutate a parent hook repository. */
-export const sanitizedGitEnv = (env?: Readonly<Record<string, string | undefined>>): NodeJS.ProcessEnv =>
-  cleanGitEnv(env);
+export const sanitizedGitEnv = (
+  env?: Readonly<Record<string, string | undefined>>
+): NodeJS.ProcessEnv => cleanGitEnv(env);
 
 /** Normalizes a subagent run ID into a safe git branch token. */
 export const sanitizeWorktreeBranchToken = (raw: string): string => {
-  const clean = (raw.replace(/[^a-zA-Z0-9_-]+/g, "-")).replace(/^-+|-+$/g, "");
+  const clean = raw.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
   return clean.length > 0 ? clean.slice(0, 48) : "run";
 };
 
 /** Provisions an isolated git worktree on branch subagent/<token> from HEAD of repoRoot using sanitized git env. */
-export const createSubagentWorktree = (repoRoot: string, runId: string): SubagentWorktreeHandle => {
+export const createSubagentWorktree = (
+  repoRoot: string,
+  runId: string
+): SubagentWorktreeHandle => {
   const env = sanitizedGitEnv();
-  const topRes = spawnSync("git", ["rev-parse", "--show-toplevel"], { "cwd": repoRoot, "encoding": "utf8", env });
+  const topRes = spawnSync("git", ["rev-parse", "--show-toplevel"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env,
+  });
   if (topRes.status !== 0) {
-    throw new Error(`Cannot create subagent worktree: not a git repository (${repoRoot}): ${((topRes.stderr ?? "")).trim()}`);
+    throw new Error(
+      `Cannot create subagent worktree: not a git repository (${repoRoot}): ${(topRes.stderr ?? "").trim()}`
+    );
   }
-  const topLevel = ((topRes.stdout ?? repoRoot)).trim();
-  const shaRes = spawnSync("git", ["rev-parse", "HEAD"], { "cwd": topLevel, "encoding": "utf8", env });
+  const topLevel = (topRes.stdout ?? repoRoot).trim();
+  const shaRes = spawnSync("git", ["rev-parse", "HEAD"], {
+    cwd: topLevel,
+    encoding: "utf8",
+    env,
+  });
   if (shaRes.status !== 0) {
-    throw new Error("Cannot create subagent worktree: repository has no HEAD commit.");
+    throw new Error(
+      "Cannot create subagent worktree: repository has no HEAD commit."
+    );
   }
-  const headSha = ((shaRes.stdout ?? "")).trim();
+  const headSha = (shaRes.stdout ?? "").trim();
   const token = sanitizeWorktreeBranchToken(runId);
   const branch = `subagent/${token}-${Date.now()}`;
   const worktreeDir = mkdtempSync(join(tmpdir(), "lion-subagent-wt-"));
-  const addRes = spawnSync("git", ["worktree", "add", "-b", branch, worktreeDir, headSha], { "cwd": topLevel, "encoding": "utf8", env });
+  const addRes = spawnSync(
+    "git",
+    ["worktree", "add", "-b", branch, worktreeDir, headSha],
+    { cwd: topLevel, encoding: "utf8", env }
+  );
   if (addRes.status !== 0) {
     try {
-      rmSync(worktreeDir, { "force": true, "recursive": true });
+      rmSync(worktreeDir, { force: true, recursive: true });
     } catch (_rmErr) {
       undefined;
     }
-    throw new Error(`git worktree add failed: ${((addRes.stderr ?? "")).trim()}`);
+    throw new Error(`git worktree add failed: ${(addRes.stderr ?? "").trim()}`);
   }
-  return { branch, headSha, "repoRoot": topLevel, worktreeDir };
+  return { branch, headSha, repoRoot: topLevel, worktreeDir };
 };
 
 /** Checkpoints dirty changes as a WIP commit on the subagent branch when saveWipOnDirty is true, then removes and prunes the temporary worktree directory without leaking. */
-export const cleanupSubagentWorktree = (handle: SubagentWorktreeHandle, options: { readonly reason?: string; readonly saveWipOnDirty?: boolean } = {  }): SubagentWorktreeCleanupResult => {
+export const cleanupSubagentWorktree = (
+  handle: SubagentWorktreeHandle,
+  options: { readonly reason?: string; readonly saveWipOnDirty?: boolean } = {}
+): SubagentWorktreeCleanupResult => {
   const env = sanitizedGitEnv();
   let wipSaved = false;
   try {
     if (options.saveWipOnDirty !== false) {
-      const stRes = spawnSync("git", ["status", "--porcelain", "-uall"], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
-      if ((stRes.status === 0) && ((((stRes.stdout ?? "")).trim()).length > 0)) {
-        spawnSync("git", ["add", "-A"], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
-        const commitRes = spawnSync("git", ["commit", "-m", `wip(subagent): ${handle.branch} (${options.reason ?? "checkpoint"})`], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
+      const stRes = spawnSync("git", ["status", "--porcelain", "-uall"], {
+        cwd: handle.worktreeDir,
+        encoding: "utf8",
+        env,
+      });
+      if (stRes.status === 0 && (stRes.stdout ?? "").trim().length > 0) {
+        spawnSync("git", ["add", "-A"], {
+          cwd: handle.worktreeDir,
+          encoding: "utf8",
+          env,
+        });
+        const commitRes = spawnSync(
+          "git",
+          [
+            "commit",
+            "-m",
+            `wip(subagent): ${handle.branch} (${options.reason ?? "checkpoint"})`,
+          ],
+          { cwd: handle.worktreeDir, encoding: "utf8", env }
+        );
         if (commitRes.status === 0) {
           wipSaved = true;
         }
@@ -81,19 +117,27 @@ export const cleanupSubagentWorktree = (handle: SubagentWorktreeHandle, options:
     undefined;
   }
   try {
-    spawnSync("git", ["worktree", "remove", "--force", handle.worktreeDir], { "cwd": handle.repoRoot, "encoding": "utf8", env });
+    spawnSync("git", ["worktree", "remove", "--force", handle.worktreeDir], {
+      cwd: handle.repoRoot,
+      encoding: "utf8",
+      env,
+    });
   } catch (_remErr) {
     undefined;
   }
   try {
-    rmSync(handle.worktreeDir, { "force": true, "recursive": true });
+    rmSync(handle.worktreeDir, { force: true, recursive: true });
   } catch (_fsErr) {
     undefined;
   }
   try {
-    spawnSync("git", ["worktree", "prune"], { "cwd": handle.repoRoot, "encoding": "utf8", env });
+    spawnSync("git", ["worktree", "prune"], {
+      cwd: handle.repoRoot,
+      encoding: "utf8",
+      env,
+    });
   } catch (_prErr) {
     undefined;
   }
-  return { "branch": handle.branch, "cleaned": true, wipSaved };
+  return { branch: handle.branch, cleaned: true, wipSaved };
 };

@@ -1,8 +1,5 @@
-// Generated from specs/metrics/codelet-credit.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Exact paired counterfactual credit assignment for Global Workspace codelets.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { isCodeletOverfit, recommendCodelet } from "./codelet-credit-kernel.ts";
@@ -38,10 +35,21 @@ export interface CodeletCreditReport {
   readonly train: SplitCreditSummary;
 }
 
-const summarizeSplit = (samples: readonly CodeletRunSample[]): SplitCreditSummary => {
+const summarizeSplit = (
+  samples: readonly CodeletRunSample[]
+): SplitCreditSummary => {
   const taskCount = samples.length;
   if (taskCount === 0) {
-    return { "accuracyLift": 0, "flipsToFail": 0, "flipsToPass": 0, "offPassRate": 0, "onPassRate": 0, "taskCount": 0, "tokenReductionRate": 0, "tokensSaved": 0 };
+    return {
+      accuracyLift: 0,
+      flipsToFail: 0,
+      flipsToPass: 0,
+      offPassRate: 0,
+      onPassRate: 0,
+      taskCount: 0,
+      tokenReductionRate: 0,
+      tokensSaved: 0,
+    };
   }
   let onPasses = 0;
   let offPasses = 0;
@@ -56,9 +64,9 @@ const summarizeSplit = (samples: readonly CodeletRunSample[]): SplitCreditSummar
     if (s.offPassed) {
       offPasses += 1;
     }
-    if (s.onPassed && !(s.offPassed)) {
+    if (s.onPassed && !s.offPassed) {
       flipsToPass += 1;
-    } else if (!(s.onPassed) && s.offPassed) {
+    } else if (!s.onPassed && s.offPassed) {
       flipsToFail += 1;
     }
     onTokens += s.onTokens;
@@ -67,11 +75,22 @@ const summarizeSplit = (samples: readonly CodeletRunSample[]): SplitCreditSummar
   const onPassRate = onPasses / taskCount;
   const offPassRate = offPasses / taskCount;
   const tokensSaved = offTokens - onTokens;
-  const tokenReductionRate = offTokens > 0 ? (tokensSaved / offTokens) : 0;
-  return { "accuracyLift": (onPassRate - offPassRate), flipsToFail, flipsToPass, offPassRate, onPassRate, taskCount, tokenReductionRate, tokensSaved };
+  const tokenReductionRate = offTokens > 0 ? tokensSaved / offTokens : 0;
+  return {
+    accuracyLift: onPassRate - offPassRate,
+    flipsToFail,
+    flipsToPass,
+    offPassRate,
+    onPassRate,
+    taskCount,
+    tokenReductionRate,
+    tokensSaved,
+  };
 };
 
-export const evaluateCodeletCredit = (samples: readonly CodeletRunSample[]): readonly CodeletCreditReport[] => {
+export const evaluateCodeletCredit = (
+  samples: readonly CodeletRunSample[]
+): readonly CodeletCreditReport[] => {
   const byCodelet = new Map<string, CodeletRunSample[]>();
   for (const sample of samples) {
     const list = byCodelet.get(sample.codelet) ?? [];
@@ -79,15 +98,31 @@ export const evaluateCodeletCredit = (samples: readonly CodeletRunSample[]): rea
     byCodelet.set(sample.codelet, list);
   }
   const reports: CodeletCreditReport[] = [];
-  for (const codelet of ([...(byCodelet.keys())]).sort()) {
+  for (const codelet of [...byCodelet.keys()].sort()) {
     const all = byCodelet.get(codelet) ?? [];
-    const train = summarizeSplit(all.filter(((s) => s.split === "train")));
-    const heldOut = summarizeSplit(all.filter(((s) => s.split === "held-out")));
+    const train = summarizeSplit(all.filter((s) => s.split === "train"));
+    const heldOut = summarizeSplit(all.filter((s) => s.split === "held-out"));
     const overall = summarizeSplit(all);
     const heldOutLift = heldOut.accuracyLift;
-    const overfitWarning = isCodeletOverfit(heldOut.taskCount, train.accuracyLift, heldOutLift);
-    const recommendation = recommendCodelet(heldOut.taskCount, heldOutLift, heldOut.tokensSaved);
-    reports.push({ codelet, heldOut, heldOutLift, overfitWarning, overall, recommendation, train });
+    const overfitWarning = isCodeletOverfit(
+      heldOut.taskCount,
+      train.accuracyLift,
+      heldOutLift
+    );
+    const recommendation = recommendCodelet(
+      heldOut.taskCount,
+      heldOutLift,
+      heldOut.tokensSaved
+    );
+    reports.push({
+      codelet,
+      heldOut,
+      heldOutLift,
+      overfitWarning,
+      overall,
+      recommendation,
+      train,
+    });
   }
   return reports;
 };

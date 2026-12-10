@@ -1,8 +1,5 @@
-// Generated from specs/cli/client-helpers.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Pure URL routing, query-string assembly, HTTP header construction, error payload extraction, and SSE frame buffering/parsing extracted from packages/cli/src/client.ts.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 export interface ParsedSseRawBlock {
@@ -27,16 +24,24 @@ export const stripTrailingSlashes = (baseUrl: string): string =>
   baseUrl.replace(TRAILING_SLASHES, "");
 
 /** Builds a global or tenant-scoped request URL for LionClient. */
-export const buildClientRouteUrl = (baseUrl: string, path: string, tenantId: string | undefined, globalRoute: boolean): string => {
-  if (globalRoute || (tenantId === undefined)) {
+export const buildClientRouteUrl = (
+  baseUrl: string,
+  path: string,
+  tenantId: string | undefined,
+  globalRoute: boolean
+): string => {
+  if (globalRoute || tenantId === undefined) {
     return `${baseUrl}${path}`;
   }
   return `${baseUrl}/v1/tenants/${encodeURIComponent(tenantId)}${path}`;
 };
 
 /** Builds JSON content-type and optional Bearer authorization headers for LionClient. */
-export const buildClientHeaders = (authToken: string | undefined, withJson: boolean): Record<string, string> => {
-  const headers = {  } as Record<string, string>;
+export const buildClientHeaders = (
+  authToken: string | undefined,
+  withJson: boolean
+): Record<string, string> => {
+  const headers = {} as Record<string, string>;
   if (withJson) {
     headers["content-type"] = "application/json; charset=utf-8";
   }
@@ -47,11 +52,14 @@ export const buildClientHeaders = (authToken: string | undefined, withJson: bool
 };
 
 /** Appends non-undefined key/value query parameters onto a base route path. */
-export const appendOptionalQuery = (path: string, entries: readonly (readonly [string, string | undefined])[]): string => {
+export const appendOptionalQuery = (
+  path: string,
+  entries: readonly (readonly [string, string | undefined])[]
+): string => {
   const params = new URLSearchParams();
   for (const entry of entries) {
     if (entry[1] !== undefined) {
-      params.set(entry[0], (entry[1] as string));
+      params.set(entry[0], entry[1] as string);
     }
   }
   const qs = params.toString();
@@ -62,13 +70,22 @@ export const appendOptionalQuery = (path: string, entries: readonly (readonly [s
 };
 
 /** Converts an optional boolean flag to its string query-parameter value or undefined. */
-export const optionalBoolParam = (flag: boolean | undefined): string | undefined =>
-  flag === undefined ? undefined : String(flag);
+export const optionalBoolParam = (
+  flag: boolean | undefined
+): string | undefined => (flag === undefined ? undefined : String(flag));
 
 /** Extracts normalized error message and tag from a parsed HTTP error body. */
-export const extractClientErrorPayload = (parsed: Readonly<Record<string, unknown>>, status: number, statusText: string): ClientErrorPayload => {
-  const message = (typeof parsed.error) === "string" ? (parsed.error as string) : `HTTP ${status} ${statusText}`;
-  const tag = (typeof parsed.tag) === "string" ? (parsed.tag as string) : "HttpError";
+export const extractClientErrorPayload = (
+  parsed: Readonly<Record<string, unknown>>,
+  status: number,
+  statusText: string
+): ClientErrorPayload => {
+  const message =
+    typeof parsed.error === "string"
+      ? (parsed.error as string)
+      : `HTTP ${status} ${statusText}`;
+  const tag =
+    typeof parsed.tag === "string" ? (parsed.tag as string) : "HttpError";
   return { message, tag };
 };
 
@@ -78,10 +95,10 @@ export const splitSseBuffer = (input: string): SseBufferSplit => {
   let rest = input;
   let boundary = rest.indexOf("\n\n");
   while (boundary >= 0) {
-    const block = (rest.slice(0, boundary)).trim();
-    rest = rest.slice((boundary + 2));
+    const block = rest.slice(0, boundary).trim();
+    rest = rest.slice(boundary + 2);
     if (block !== "") {
-      (blocks).push(block);
+      blocks.push(block);
     }
     boundary = rest.indexOf("\n\n");
   }
@@ -89,18 +106,20 @@ export const splitSseBuffer = (input: string): SseBufferSplit => {
 };
 
 /** Parses a raw SSE frame block into its event name and concatenated JSON data string, or undefined if no data lines exist. */
-export const parseRawSseBlock = (block: string): ParsedSseRawBlock | undefined => {
+export const parseRawSseBlock = (
+  block: string
+): ParsedSseRawBlock | undefined => {
   let eventName = "message";
   const dataLines = [] as string[];
   for (const line of block.split("\n")) {
     if (line.startsWith("event:")) {
-      eventName = (line.slice(6)).trim();
+      eventName = line.slice(6).trim();
     } else if (line.startsWith("data:")) {
-      (dataLines).push((line.slice(5)).trim());
+      dataLines.push(line.slice(5).trim());
     }
   }
   if (dataLines.length === 0) {
     return undefined;
   }
-  return { "dataJson": dataLines.join("\n"), eventName };
+  return { dataJson: dataLines.join("\n"), eventName };
 };

@@ -12,8 +12,7 @@ import { Schema } from "effect";
 import { collectSchemaFormReconcileAtoms } from "../policy/schema-form-reconcile.ts";
 import { REPOSITORY } from "../sources.ts";
 
-const WIRED =
-  "yield* reconcileSchemaRuleForms(session, buildSchemaForms(repoRoot, options))";
+const WIRED = "reconcileSchemaRuleForms(";
 
 describe("policy/schema-form-reconcile modular invariant", () => {
   it("reports zero violations on the live repository", () => {
@@ -32,22 +31,13 @@ describe("policy/schema-form-reconcile modular invariant", () => {
       const dir = mkdtempSync(join(tmpdir(), "lion-pol-sfr-"));
       try {
         mkdirSync(join(dir, "packages/metrics/src/tests"), { recursive: true });
-        mkdirSync(join(dir, "specs/metrics"), { recursive: true });
         const live = readFileSync(
           join(REPOSITORY, "packages/metrics/src/mcp-repo.ts"),
           "utf8"
         );
         writeFileSync(
           join(dir, "packages/metrics/src/mcp-repo.ts"),
-          `${live.replaceAll(WIRED, "")}\n// ${filler.replaceAll("yield*", "")}\n`,
-          "utf8"
-        );
-        writeFileSync(
-          join(dir, "specs/metrics/mcp-repo.lion.json"),
-          readFileSync(
-            join(REPOSITORY, "specs/metrics/mcp-repo.lion.json"),
-            "utf8"
-          ),
+          `${live.replaceAll(WIRED, "noop(")}\n// ${filler.replaceAll("yield*", "")}\n`,
           "utf8"
         );
         const raw = JSON.stringify(collectSchemaFormReconcileAtoms(dir));

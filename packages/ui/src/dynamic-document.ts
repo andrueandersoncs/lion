@@ -1,12 +1,25 @@
-// Generated from specs/ui/dynamic-document.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Potluck-inspired gradual-enrichment dynamic document engine and DOM-free @lionlang/ui renderer: live pattern searches over freeform notes, editable structured fact suggestions with mux-c-text-parsing-ambiguity gating, live formula computations, inline line annotations, and exact deterministic Lion JSON emission.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { normalizeChildren, type UiKind, type UiNode, type UiProps } from "./types.ts";
-import { type AnnotationPlacement, canCommitSuggestion, classifySuggestionAmbiguity, classifySuggestionTone, computeFormulaMetric, enrichmentProgressPct, type EnrichmentStatus, type EnrichmentTone, type FormulaOp, spansOverlap } from "./dynamic-document-kernel.ts";
+import {
+  type AnnotationPlacement,
+  canCommitSuggestion,
+  classifySuggestionAmbiguity,
+  classifySuggestionTone,
+  computeFormulaMetric,
+  type EnrichmentStatus,
+  type EnrichmentTone,
+  enrichmentProgressPct,
+  type FormulaOp,
+  spansOverlap,
+} from "./dynamic-document-kernel.ts";
+import {
+  normalizeChildren,
+  type UiKind,
+  type UiNode,
+  type UiProps,
+} from "./types.ts";
 
 export interface DynamicPatternSearch {
   readonly columns: readonly string[];
@@ -124,38 +137,138 @@ export type DynamicFieldValue = string | number | boolean;
 
 export type DynamicFormulaMode = "committed-only" | "preview-all";
 
-export const BUILTIN_PATTERN_SEARCHES: readonly DynamicPatternSearch[] = [{ "columns": ["name", "value", "unit"], "description": "Extracts labeled numeric measurements such as latency: 18 ms or budget = $1200", "enabled": true, "id": "metric-kv", "keyColumn": "name", "label": "Metrics (key: value unit)", "numericColumn": "value", "pattern": "([A-Za-z][A-Za-z0-9_-]{1,32})\\s*[:=]\\s*\\$?(-?\\d+(?:\\.\\d+)?)\\s*([A-Za-z%$]{1,10})?", "relation": "metric" }, { "columns": ["title", "done", "owner"], "description": "Extracts Markdown checklist items (- [x] / - [ ]) with optional @owner tags", "enabled": true, "id": "checklist-task", "keyColumn": "title", "label": "Tasks (- [ ] / - [x])", "pattern": "^\\s*-\\s*\\[([ xX])\\]\\s+([^@\\n]+?)(?:\\s+@([A-Za-z0-9_-]+))?\\s*$", "relation": "task" }, { "columns": ["from", "to", "label"], "description": "Extracts directed arrows (source -> target : label) into relation edges", "enabled": true, "id": "edge-link", "keyColumn": "from", "label": "Edges (a -> b : label)", "pattern": "([A-Za-z][A-Za-z0-9_-]{1,32})\\s*->\\s*([A-Za-z][A-Za-z0-9_-]{1,32})(?:\\s*:\\s*([A-Za-z0-9 _-]{1,40}))?", "relation": "edge" }, { "columns": ["date", "title"], "description": "Extracts ISO-dated milestones (YYYY-MM-DD: summary) for timeline inspection", "enabled": true, "id": "dated-milestone", "keyColumn": "date", "label": "Milestones (YYYY-MM-DD:)", "pattern": "(\\d{4}-\\d{2}-\\d{2})\\s*:\\s*([^\\n]+)$", "relation": "milestone" }, { "columns": ["tag", "note"], "description": "Extracts inline #tag annotations and their trailing prose notes", "enabled": true, "id": "tagged-note", "keyColumn": "tag", "label": "Tagged Notes (#tag note)", "pattern": "#([A-Za-z][A-Za-z0-9_-]{1,24})\\s+([^#\\n]+)", "relation": "tag_note" }];
+export const BUILTIN_PATTERN_SEARCHES: readonly DynamicPatternSearch[] = [
+  {
+    columns: ["name", "value", "unit"],
+    description:
+      "Extracts labeled numeric measurements such as latency: 18 ms or budget = $1200",
+    enabled: true,
+    id: "metric-kv",
+    keyColumn: "name",
+    label: "Metrics (key: value unit)",
+    numericColumn: "value",
+    pattern:
+      "([A-Za-z][A-Za-z0-9_-]{1,32})\\s*[:=]\\s*\\$?(-?\\d+(?:\\.\\d+)?)\\s*([A-Za-z%$]{1,10})?",
+    relation: "metric",
+  },
+  {
+    columns: ["title", "done", "owner"],
+    description:
+      "Extracts Markdown checklist items (- [x] / - [ ]) with optional @owner tags",
+    enabled: true,
+    id: "checklist-task",
+    keyColumn: "title",
+    label: "Tasks (- [ ] / - [x])",
+    pattern:
+      "^\\s*-\\s*\\[([ xX])\\]\\s+([^@\\n]+?)(?:\\s+@([A-Za-z0-9_-]+))?\\s*$",
+    relation: "task",
+  },
+  {
+    columns: ["from", "to", "label"],
+    description:
+      "Extracts directed arrows (source -> target : label) into relation edges",
+    enabled: true,
+    id: "edge-link",
+    keyColumn: "from",
+    label: "Edges (a -> b : label)",
+    pattern:
+      "([A-Za-z][A-Za-z0-9_-]{1,32})\\s*->\\s*([A-Za-z][A-Za-z0-9_-]{1,32})(?:\\s*:\\s*([A-Za-z0-9 _-]{1,40}))?",
+    relation: "edge",
+  },
+  {
+    columns: ["date", "title"],
+    description:
+      "Extracts ISO-dated milestones (YYYY-MM-DD: summary) for timeline inspection",
+    enabled: true,
+    id: "dated-milestone",
+    keyColumn: "date",
+    label: "Milestones (YYYY-MM-DD:)",
+    pattern: "(\\d{4}-\\d{2}-\\d{2})\\s*:\\s*([^\\n]+)$",
+    relation: "milestone",
+  },
+  {
+    columns: ["tag", "note"],
+    description:
+      "Extracts inline #tag annotations and their trailing prose notes",
+    enabled: true,
+    id: "tagged-note",
+    keyColumn: "tag",
+    label: "Tagged Notes (#tag note)",
+    pattern: "#([A-Za-z][A-Za-z0-9_-]{1,24})\\s+([^#\\n]+)",
+    relation: "tag_note",
+  },
+];
 
-export const BUILTIN_DYNAMIC_FORMULAS: readonly DynamicFormula[] = [{ "id": "metric-total", "label": "Metric sum", "op": "sum", "relation": "metric", "valueField": "value" }, { "id": "metric-avg", "label": "Metric avg", "op": "avg", "relation": "metric", "valueField": "value" }, { "id": "task-total", "label": "Tasks", "op": "count", "relation": "task" }, { "id": "task-done", "label": "Tasks done", "op": "count", "relation": "task", "filterField": "done", "filterValue": true }, { "id": "edge-count", "label": "Edges", "op": "count", "relation": "edge" }, { "id": "milestone-count", "label": "Milestones", "op": "count", "relation": "milestone" }];
+export const BUILTIN_DYNAMIC_FORMULAS: readonly DynamicFormula[] = [
+  {
+    id: "metric-total",
+    label: "Metric sum",
+    op: "sum",
+    relation: "metric",
+    valueField: "value",
+  },
+  {
+    id: "metric-avg",
+    label: "Metric avg",
+    op: "avg",
+    relation: "metric",
+    valueField: "value",
+  },
+  { id: "task-total", label: "Tasks", op: "count", relation: "task" },
+  {
+    id: "task-done",
+    label: "Tasks done",
+    op: "count",
+    relation: "task",
+    filterField: "done",
+    filterValue: true,
+  },
+  { id: "edge-count", label: "Edges", op: "count", relation: "edge" },
+  {
+    id: "milestone-count",
+    label: "Milestones",
+    op: "count",
+    relation: "milestone",
+  },
+];
 
 /** Builds a DOM-free @lionlang/ui node with normalized children. */
-const uiNode = (kind: UiKind, props: UiProps, ...children: unknown[]): UiNode =>
-  ({ "$ui": kind, "children": normalizeChildren(children), props });
+const uiNode = (
+  kind: UiKind,
+  props: UiProps,
+  ...children: unknown[]
+): UiNode => ({ $ui: kind, children: normalizeChildren(children), props });
 
 /** Rounds a finite number cleanly to 2 decimal places. */
-const round2 = (n: number): number =>
-  Math.round((n * 100)) / 100;
+const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 /** Formats a structured fact field value concisely for badges and summaries. */
 const formatFieldValue = (value: DynamicFieldValue | undefined): string => {
   if (value === undefined) {
     return "";
   }
-  if ((typeof value) === "boolean") {
+  if (typeof value === "boolean") {
     return value ? "true" : "false";
   }
   return String(value);
 };
 
 /** Coerces an edited suggestion input string into a boolean, finite number, or trimmed string preserving field typing. */
-export const parseFieldInput = (raw: string, previous: DynamicFieldValue | undefined): DynamicFieldValue => {
+export const parseFieldInput = (
+  raw: string,
+  previous: DynamicFieldValue | undefined
+): DynamicFieldValue => {
   const trimmed = raw.trim();
-  if ((typeof previous) === "boolean") {
-    return (trimmed.toLowerCase() === "true") || (trimmed === "1") || (trimmed.toLowerCase() === "yes");
+  if (typeof previous === "boolean") {
+    return (
+      trimmed.toLowerCase() === "true" ||
+      trimmed === "1" ||
+      trimmed.toLowerCase() === "yes"
+    );
   }
-  if ((typeof previous) === "number") {
+  if (typeof previous === "number") {
     const parsed = Number(trimmed);
-    if ((trimmed !== "") && Number.isFinite(parsed)) {
+    if (trimmed !== "" && Number.isFinite(parsed)) {
       return parsed;
     }
     return previous;
@@ -164,27 +277,33 @@ export const parseFieldInput = (raw: string, previous: DynamicFieldValue | undef
 };
 
 /** Maps regex capture groups from a pattern search onto typed relation columns. */
-const buildFieldsForSearch = (search: DynamicPatternSearch, groups: readonly (string | undefined)[]): { readonly fields: Readonly<Record<string, DynamicFieldValue>>; readonly parseWarnings: number } => {
-  const fields = {  } as Record<string, DynamicFieldValue>;
+const buildFieldsForSearch = (
+  search: DynamicPatternSearch,
+  groups: readonly (string | undefined)[]
+): {
+  readonly fields: Readonly<Record<string, DynamicFieldValue>>;
+  readonly parseWarnings: number;
+} => {
+  const fields = {} as Record<string, DynamicFieldValue>;
   let warnings = 0;
   if (search.id === "checklist-task") {
-    const mark = ((groups[1] ?? "")).trim();
-    const title = ((groups[2] ?? "")).trim();
-    const owner = ((groups[3] ?? "unassigned")).trim();
+    const mark = (groups[1] ?? "").trim();
+    const title = (groups[2] ?? "").trim();
+    const owner = (groups[3] ?? "unassigned").trim();
     fields["title"] = title;
-    fields["done"] = (mark === "x") || (mark === "X");
+    fields["done"] = mark === "x" || mark === "X";
     fields["owner"] = owner;
-    return { fields, "parseWarnings": warnings };
+    return { fields, parseWarnings: warnings };
   }
   for (let ci = 0; ci < search.columns.length; ci += 1) {
     const col = search.columns[ci];
     if (col === undefined) {
       continue;
     }
-    const rawGroup = ((groups[(ci + 1)] ?? "")).trim();
+    const rawGroup = (groups[ci + 1] ?? "").trim();
     if (search.numericColumn === col) {
       const num = Number(rawGroup);
-      if ((rawGroup !== "") && Number.isFinite(num)) {
+      if (rawGroup !== "" && Number.isFinite(num)) {
         fields[col] = num;
       } else {
         fields[col] = 0;
@@ -194,20 +313,24 @@ const buildFieldsForSearch = (search: DynamicPatternSearch, groups: readonly (st
       fields[col] = rawGroup;
     }
   }
-  return { fields, "parseWarnings": warnings };
+  return { fields, parseWarnings: warnings };
 };
 
 /** Scans freeform text lines with enabled live pattern searches, detects span overlaps and duplicate relation keys via verified kernel predicates, and preserves user overrides. */
-export const extractDynamicSuggestions = (text: string, searches: readonly DynamicPatternSearch[] = BUILTIN_PATTERN_SEARCHES, overrides: Readonly<Record<string, SuggestionOverride>> = {  }): readonly DynamicFactSuggestion[] => {
-  const lines = text.split(new RegExp("\\r?\\n"));
+export const extractDynamicSuggestions = (
+  text: string,
+  searches: readonly DynamicPatternSearch[] = BUILTIN_PATTERN_SEARCHES,
+  overrides: Readonly<Record<string, SuggestionOverride>> = {}
+): readonly DynamicFactSuggestion[] => {
+  const lines = text.split(/\r?\n/);
   const rawHits = [] as RawExtractedHit[];
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx += 1) {
     const lineText = lines[lineIdx];
-    if ((lineText === undefined) || (lineText.trim() === "")) {
+    if (lineText === undefined || lineText.trim() === "") {
       continue;
     }
     for (const search of searches) {
-      if (!(search.enabled)) {
+      if (!search.enabled) {
         continue;
       }
       let re = null as RegExp | null;
@@ -235,7 +358,19 @@ export const extractDynamicSuggestions = (text: string, searches: readonly Dynam
         const endCol = startCol + fullText.length;
         const mapped = buildFieldsForSearch(search, match);
         const hitId = `${search.relation}:${lineIdx}:${startCol}:${endCol}`;
-        (rawHits).push({ "columns": search.columns, endCol, "fields": mapped.fields, "id": hitId, "keyColumn": search.keyColumn, "lineIndex": lineIdx, "parseWarnings": mapped.parseWarnings, "rawText": fullText, "relation": search.relation, "searchId": search.id, startCol });
+        rawHits.push({
+          columns: search.columns,
+          endCol,
+          fields: mapped.fields,
+          id: hitId,
+          keyColumn: search.keyColumn,
+          lineIndex: lineIdx,
+          parseWarnings: mapped.parseWarnings,
+          rawText: fullText,
+          relation: search.relation,
+          searchId: search.id,
+          startCol,
+        });
       }
     }
   }
@@ -244,7 +379,7 @@ export const extractDynamicSuggestions = (text: string, searches: readonly Dynam
     const keyVal = formatFieldValue(hit.fields[hit.keyColumn]);
     const composite = `${hit.relation}::${keyVal.toLowerCase()}`;
     const prev = keyCounts.get(composite) ?? 0;
-    keyCounts.set(composite, (prev + 1));
+    keyCounts.set(composite, prev + 1);
   }
   const suggestions = [] as DynamicFactSuggestion[];
   for (let hi = 0; hi < rawHits.length; hi += 1) {
@@ -261,64 +396,92 @@ export const extractDynamicSuggestions = (text: string, searches: readonly Dynam
       if (other === undefined) {
         continue;
       }
-      if ((other.lineIndex === hit.lineIndex) && spansOverlap(hit.startCol, hit.endCol, other.startCol, other.endCol)) {
+      if (
+        other.lineIndex === hit.lineIndex &&
+        spansOverlap(hit.startCol, hit.endCol, other.startCol, other.endCol)
+      ) {
         overlapCount += 1;
       }
     }
     const keyVal = formatFieldValue(hit.fields[hit.keyColumn]);
     const composite = `${hit.relation}::${keyVal.toLowerCase()}`;
     const totalForKey = keyCounts.get(composite) ?? 0;
-    const duplicateCount = totalForKey > 1 ? (totalForKey - 1) : 0;
-    const ambiguous = classifySuggestionAmbiguity(overlapCount, duplicateCount, hit.parseWarnings);
+    const duplicateCount = totalForKey > 1 ? totalForKey - 1 : 0;
+    const ambiguous = classifySuggestionAmbiguity(
+      overlapCount,
+      duplicateCount,
+      hit.parseWarnings
+    );
     const reasons = [] as string[];
     if (overlapCount > 0) {
-      (reasons).push("overlapping pattern span on same line");
+      reasons.push("overlapping pattern span on same line");
     }
     if (duplicateCount > 0) {
-      (reasons).push(`duplicate ${hit.relation} key "${keyVal}"`);
+      reasons.push(`duplicate ${hit.relation} key "${keyVal}"`);
     }
     if (hit.parseWarnings > 0) {
-      (reasons).push("non-numeric capture value");
+      reasons.push("non-numeric capture value");
     }
     const override = overrides[hit.id];
-    const status = override !== undefined ? override.status : "suggested";
-    const fields = (override !== undefined) && (override.fields !== undefined) ? override.fields : hit.fields;
+    const status = override === undefined ? "suggested" : override.status;
+    const fields =
+      override !== undefined && override.fields !== undefined
+        ? override.fields
+        : hit.fields;
     const tone = classifySuggestionTone(status, ambiguous);
-    (suggestions).push({ "ambiguityReason": (reasons.length > 0 ? reasons.join("; ") : undefined), ambiguous, "columns": hit.columns, "endCol": hit.endCol, fields, "id": hit.id, "lineIndex": hit.lineIndex, "rawText": hit.rawText, "relation": hit.relation, "searchId": hit.searchId, "startCol": hit.startCol, status, tone });
+    suggestions.push({
+      ambiguityReason: reasons.length > 0 ? reasons.join("; ") : undefined,
+      ambiguous,
+      columns: hit.columns,
+      endCol: hit.endCol,
+      fields,
+      id: hit.id,
+      lineIndex: hit.lineIndex,
+      rawText: hit.rawText,
+      relation: hit.relation,
+      searchId: hit.searchId,
+      startCol: hit.startCol,
+      status,
+      tone,
+    });
   }
   return suggestions;
 };
 
 /** Compiles only kernel-approved committed suggestions (canCommitSuggestion === true) into an exact, deterministic, runnable Lion JSON program. */
-export const compileEnrichedLionProgram = (suggestions: readonly DynamicFactSuggestion[]): readonly unknown[] => {
-  const committed = suggestions.filter(((s: DynamicFactSuggestion) => canCommitSuggestion(s.status, s.ambiguous)));
+export const compileEnrichedLionProgram = (
+  suggestions: readonly DynamicFactSuggestion[]
+): readonly unknown[] => {
+  const committed = suggestions.filter((s: DynamicFactSuggestion) =>
+    canCommitSuggestion(s.status, s.ambiguous)
+  );
   if (committed.length === 0) {
     return ["begin", ["quote", []]];
   }
   const relSchemas = new Map<string, readonly string[]>();
   const relOrder = [] as string[];
   for (const s of committed) {
-    if (!(relSchemas.has(s.relation))) {
+    if (!relSchemas.has(s.relation)) {
       relSchemas.set(s.relation, s.columns);
-      (relOrder).push(s.relation);
+      relOrder.push(s.relation);
     }
   }
   const forms = ["begin"] as unknown[];
   for (const rel of relOrder) {
     const cols = relSchemas.get(rel) ?? [];
-    (forms).push(["relation", rel, [...(cols)]]);
+    forms.push(["relation", rel, [...cols]]);
   }
   for (const s of committed) {
     const tuple = [s.relation] as unknown[];
     for (const col of s.columns) {
       const val = s.fields[col];
-      (tuple).push((val === undefined ? "" : val));
+      tuple.push(val === undefined ? "" : val);
     }
-    (forms).push(["fact", tuple]);
+    forms.push(["fact", tuple]);
   }
   const primaryRel = relOrder[0] ?? "";
   const primaryCols = relSchemas.get(primaryRel) ?? [];
-  const projection = {  } as Record<string, string>;
+  const projection = {} as Record<string, string>;
   const queryAtom = [primaryRel] as string[];
   for (let ci = 0; ci < primaryCols.length; ci += 1) {
     const col = primaryCols[ci];
@@ -327,14 +490,17 @@ export const compileEnrichedLionProgram = (suggestions: readonly DynamicFactSugg
     }
     const varName = `?c${ci}`;
     projection[col] = varName;
-    (queryAtom).push(varName);
+    queryAtom.push(varName);
   }
-  (forms).push(["find", projection, queryAtom]);
+  forms.push(["find", projection, queryAtom]);
   return forms;
 };
 
 /** Evaluates live Potluck formulas over active fact suggestions using the verified computeFormulaMetric kernel. */
-const evaluateFormulas = (formulas: readonly DynamicFormula[], activeFacts: readonly DynamicFactSuggestion[]): readonly FormulaResult[] => {
+const evaluateFormulas = (
+  formulas: readonly DynamicFormula[],
+  activeFacts: readonly DynamicFactSuggestion[]
+): readonly FormulaResult[] => {
   const out = [] as FormulaResult[];
   for (const formula of formulas) {
     let sum = 0;
@@ -345,14 +511,17 @@ const evaluateFormulas = (formulas: readonly DynamicFormula[], activeFacts: read
       if (fact.relation !== formula.relation) {
         continue;
       }
-      if ((formula.filterField !== undefined) && (fact.fields[formula.filterField] !== formula.filterValue)) {
+      if (
+        formula.filterField !== undefined &&
+        fact.fields[formula.filterField] !== formula.filterValue
+      ) {
         continue;
       }
       const vField = formula.valueField;
       let num = 1;
       if (vField !== undefined) {
         const rawV = fact.fields[vField];
-        if (((typeof rawV) !== "number") || !(Number.isFinite(rawV))) {
+        if (typeof rawV !== "number" || !Number.isFinite(rawV)) {
           continue;
         }
         num = rawV;
@@ -371,21 +540,44 @@ const evaluateFormulas = (formulas: readonly DynamicFormula[], activeFacts: read
       sum += num;
       count += 1;
     }
-    const val = round2(computeFormulaMetric(formula.op, sum, count, minVal, maxVal, (formula.denominator ?? 0)));
-    const display = (formula.unit !== undefined) && (formula.unit !== "") ? `${val} ${formula.unit}` : String(val);
-    (out).push({ display, "id": formula.id, "label": formula.label, "matchedCount": count, "op": formula.op, "relation": formula.relation, "value": val });
+    const val = round2(
+      computeFormulaMetric(
+        formula.op,
+        sum,
+        count,
+        minVal,
+        maxVal,
+        formula.denominator ?? 0
+      )
+    );
+    const display =
+      formula.unit !== undefined && formula.unit !== ""
+        ? `${val} ${formula.unit}`
+        : String(val);
+    out.push({
+      display,
+      id: formula.id,
+      label: formula.label,
+      matchedCount: count,
+      op: formula.op,
+      relation: formula.relation,
+      value: val,
+    });
   }
   return out;
 };
 
 /** Computes live Potluck inline annotations anchored to document lines from extracted suggestions and active metric totals. */
-const buildInlineAnnotations = (suggestions: readonly DynamicFactSuggestion[], activeFacts: readonly DynamicFactSuggestion[]): readonly InlineAnnotation[] => {
+const buildInlineAnnotations = (
+  suggestions: readonly DynamicFactSuggestion[],
+  activeFacts: readonly DynamicFactSuggestion[]
+): readonly InlineAnnotation[] => {
   let metricSum = 0;
   let metricCount = 0;
   for (const fact of activeFacts) {
     if (fact.relation === "metric") {
       const v = fact.fields["value"];
-      if (((typeof v) === "number") && Number.isFinite(v)) {
+      if (typeof v === "number" && Number.isFinite(v)) {
         metricSum += v;
         metricCount += 1;
       }
@@ -399,64 +591,164 @@ const buildInlineAnnotations = (suggestions: readonly DynamicFactSuggestion[], a
       continue;
     }
     const committable = canCommitSuggestion(s.status, s.ambiguous);
-    if (s.ambiguous && !(committable)) {
-      (annotations).push({ "id": `ann-amb-${idx}`, "label": "Needs review", "lineIndex": s.lineIndex, "placement": "line_end", "suggestionId": s.id, "tone": "warn", "value": (s.ambiguityReason ?? "ambiguous parse") });
+    if (s.ambiguous && !committable) {
+      annotations.push({
+        id: `ann-amb-${idx}`,
+        label: "Needs review",
+        lineIndex: s.lineIndex,
+        placement: "line_end",
+        suggestionId: s.id,
+        tone: "warn",
+        value: s.ambiguityReason ?? "ambiguous parse",
+      });
       continue;
     }
     if (s.relation === "metric") {
       const rawV = s.fields["value"];
-      const numV = (typeof rawV) === "number" ? rawV : 0;
-      const share = metricSum > 0 ? round2(((numV / metricSum) * 100)) : 0;
-      (annotations).push({ "id": `ann-metric-${idx}`, "label": formatFieldValue(s.fields["name"]), "lineIndex": s.lineIndex, "placement": "inline_after", "suggestionId": s.id, "tone": s.tone, "value": (metricCount > 1 ? `${numV} (${share}% of total)` : `${numV} ${formatFieldValue(s.fields["unit"])}`) });
+      const numV = typeof rawV === "number" ? rawV : 0;
+      const share = metricSum > 0 ? round2((numV / metricSum) * 100) : 0;
+      annotations.push({
+        id: `ann-metric-${idx}`,
+        label: formatFieldValue(s.fields["name"]),
+        lineIndex: s.lineIndex,
+        placement: "inline_after",
+        suggestionId: s.id,
+        tone: s.tone,
+        value:
+          metricCount > 1
+            ? `${numV} (${share}% of total)`
+            : `${numV} ${formatFieldValue(s.fields["unit"])}`,
+      });
       continue;
     }
     if (s.relation === "task") {
       const isDone = s.fields["done"] === true;
-      (annotations).push({ "id": `ann-task-${idx}`, "label": "Task", "lineIndex": s.lineIndex, "placement": "line_end", "suggestionId": s.id, "tone": (isDone ? "ok" : s.tone), "value": `${isDone ? "done" : "open"} · @${formatFieldValue(s.fields["owner"])}` });
+      annotations.push({
+        id: `ann-task-${idx}`,
+        label: "Task",
+        lineIndex: s.lineIndex,
+        placement: "line_end",
+        suggestionId: s.id,
+        tone: isDone ? "ok" : s.tone,
+        value: `${isDone ? "done" : "open"} · @${formatFieldValue(s.fields["owner"])}`,
+      });
       continue;
     }
-    const argParts = s.columns.map(((c: string) => formatFieldValue(s.fields[c])));
-    (annotations).push({ "id": `ann-fact-${idx}`, "label": s.relation, "lineIndex": s.lineIndex, "placement": "line_end", "suggestionId": s.id, "tone": s.tone, "value": `${s.relation}(${argParts.join(", ")})` });
+    const argParts = s.columns.map((c: string) =>
+      formatFieldValue(s.fields[c])
+    );
+    annotations.push({
+      id: `ann-fact-${idx}`,
+      label: s.relation,
+      lineIndex: s.lineIndex,
+      placement: "line_end",
+      suggestionId: s.id,
+      tone: s.tone,
+      value: `${s.relation}(${argParts.join(", ")})`,
+    });
   }
   return annotations;
 };
 
 /** Runs the full gradual-enrichment pipeline: live pattern extraction, ambiguity classification, formula computation, inline line annotations, and deterministic Lion JSON compilation. */
-export const evaluateDynamicDocument = (input: DynamicDocumentInput): DynamicDocumentSnapshot => {
+export const evaluateDynamicDocument = (
+  input: DynamicDocumentInput
+): DynamicDocumentSnapshot => {
   const searches = input.searches ?? BUILTIN_PATTERN_SEARCHES;
   const formulas = input.formulas ?? BUILTIN_DYNAMIC_FORMULAS;
-  const overrides = input.overrides ?? {  };
+  const overrides = input.overrides ?? {};
   const formulaMode = input.formulaMode ?? "preview-all";
   const title = input.title ?? "Dynamic Document Notes";
-  const lines = input.text.split(new RegExp("\\r?\\n"));
-  const suggestions = extractDynamicSuggestions(input.text, searches, overrides);
-  const committedSuggestions = suggestions.filter(((s: DynamicFactSuggestion) => canCommitSuggestion(s.status, s.ambiguous)));
-  const ambiguousCount = (suggestions.filter(((s: DynamicFactSuggestion) => s.ambiguous && !(canCommitSuggestion(s.status, s.ambiguous))))).length;
-  const activeFacts = formulaMode === "committed-only" ? committedSuggestions : suggestions.filter(((s: DynamicFactSuggestion) => s.status !== "rejected"));
+  const lines = input.text.split(/\r?\n/);
+  const suggestions = extractDynamicSuggestions(
+    input.text,
+    searches,
+    overrides
+  );
+  const committedSuggestions = suggestions.filter((s: DynamicFactSuggestion) =>
+    canCommitSuggestion(s.status, s.ambiguous)
+  );
+  const ambiguousCount = suggestions.filter(
+    (s: DynamicFactSuggestion) =>
+      s.ambiguous && !canCommitSuggestion(s.status, s.ambiguous)
+  ).length;
+  const activeFacts =
+    formulaMode === "committed-only"
+      ? committedSuggestions
+      : suggestions.filter(
+          (s: DynamicFactSuggestion) => s.status !== "rejected"
+        );
   const formulaResults = evaluateFormulas(formulas, activeFacts);
   const annotations = buildInlineAnnotations(suggestions, activeFacts);
   const lionProgram = compileEnrichedLionProgram(suggestions);
   const lionSource = JSON.stringify(lionProgram, null, 2);
-  const rejectedCount = (suggestions.filter(((s: DynamicFactSuggestion) => s.status === "rejected"))).length;
-  const progressPct = enrichmentProgressPct(committedSuggestions.length, suggestions.length, rejectedCount);
-  return { ambiguousCount, annotations, "committedCount": committedSuggestions.length, committedSuggestions, formulaMode, formulaResults, formulas, lines, lionProgram, lionSource, progressPct, searches, suggestions, "text": input.text, title };
+  const rejectedCount = suggestions.filter(
+    (s: DynamicFactSuggestion) => s.status === "rejected"
+  ).length;
+  const progressPct = enrichmentProgressPct(
+    committedSuggestions.length,
+    suggestions.length,
+    rejectedCount
+  );
+  return {
+    ambiguousCount,
+    annotations,
+    committedCount: committedSuggestions.length,
+    committedSuggestions,
+    formulaMode,
+    formulaResults,
+    formulas,
+    lines,
+    lionProgram,
+    lionSource,
+    progressPct,
+    searches,
+    suggestions,
+    text: input.text,
+    title,
+  };
 };
 
 /** Renders a complete, formally verifiable DOM-free @lionlang/ui tree for gradual enrichment: freeform note editor, inline annotated document lines, editable structured suggestions with ambiguity gates, live formulas, and deterministic Lion JSON output. */
-export const buildDynamicDocumentUi = (snapshot: DynamicDocumentSnapshot, options: DynamicDocumentUiOptions = {  }): UiNode => {
+export const buildDynamicDocumentUi = (
+  snapshot: DynamicDocumentSnapshot,
+  options: DynamicDocumentUiOptions = {}
+): UiNode => {
   const showControls = options.showControls !== false;
   const editingId = options.editingId;
-  const editDraft = options.editDraft ?? {  };
-  const safeUncommitted = (snapshot.suggestions.filter(((s: DynamicFactSuggestion) => (s.status === "suggested") && !(s.ambiguous)))).length;
+  const editDraft = options.editDraft ?? {};
+  const safeUncommitted = snapshot.suggestions.filter(
+    (s: DynamicFactSuggestion) => s.status === "suggested" && !s.ambiguous
+  ).length;
   const annotatedRows = [] as UiNode[];
   for (let li = 0; li < snapshot.lines.length; li += 1) {
     const lineText = snapshot.lines[li] ?? "";
-    const lineAnns = snapshot.annotations.filter(((a: InlineAnnotation) => a.lineIndex === li));
-    if ((lineText.trim() === "") && (lineAnns.length === 0)) {
+    const lineAnns = snapshot.annotations.filter(
+      (a: InlineAnnotation) => a.lineIndex === li
+    );
+    if (lineText.trim() === "" && lineAnns.length === 0) {
       continue;
     }
-    const annBadges = lineAnns.map(((ann: InlineAnnotation) => uiNode("badge", { "id": `dyndoc-ann-${ann.id}`, "tone": ann.tone }, `${ann.label}: ${ann.value}`)));
-    (annotatedRows).push(uiNode("row", { "gap": "sm", "id": `dyndoc-line-${li}` }, uiNode("badge", { "id": `dyndoc-lnum-${li}`, "tone": "muted" }, `L${li + 1}`), uiNode("text", { "id": `dyndoc-ltxt-${li}` }, lineText), ...(annBadges)));
+    const annBadges = lineAnns.map((ann: InlineAnnotation) =>
+      uiNode(
+        "badge",
+        { id: `dyndoc-ann-${ann.id}`, tone: ann.tone },
+        `${ann.label}: ${ann.value}`
+      )
+    );
+    annotatedRows.push(
+      uiNode(
+        "row",
+        { gap: "sm", id: `dyndoc-line-${li}` },
+        uiNode(
+          "badge",
+          { id: `dyndoc-lnum-${li}`, tone: "muted" },
+          `L${li + 1}`
+        ),
+        uiNode("text", { id: `dyndoc-ltxt-${li}` }, lineText),
+        ...annBadges
+      )
+    );
   }
   const suggestionCards = [] as UiNode[];
   let sIdx = 0;
@@ -464,12 +756,333 @@ export const buildDynamicDocumentUi = (snapshot: DynamicDocumentSnapshot, option
     sIdx += 1;
     const isEditing = editingId === s.id;
     const committable = canCommitSuggestion(s.status, s.ambiguous);
-    const kvItems = s.columns.map(((col: string) => ({ "label": col, "mono": true, "value": formatFieldValue(s.fields[col]) })));
-    const editInputs = isEditing ? s.columns.map(((col: string) => uiNode("input", { "id": `dyndoc-edit-${sIdx}-${col}`, "label": col, "onChange": { "field": col, "suggestionId": s.id, "type": "dynamic-doc-edit-field" }, "value": (editDraft[col] !== undefined ? editDraft[col] : formatFieldValue(s.fields[col])) }))) : [];
-    const cardActions = !(showControls) ? null : (isEditing ? uiNode("row", { "gap": "sm", "id": `dyndoc-edit-actions-${sIdx}` }, uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-save-edit" }, "id": `dyndoc-save-${sIdx}`, "label": "Confirm edit", "variant": "secondary" }), uiNode("button", { "action": { "type": "dynamic-doc-cancel-edit" }, "id": `dyndoc-cancel-${sIdx}`, "label": "Cancel", "variant": "ghost" })) : uiNode("row", { "gap": "sm", "id": `dyndoc-actions-${sIdx}` }, (!(committable) && !(s.ambiguous) ? uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-accept" }, "id": `dyndoc-accept-${sIdx}`, "label": "Accept", "variant": "secondary" }) : null), uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-start-edit" }, "id": `dyndoc-editbtn-${sIdx}`, "label": (s.ambiguous ? "Edit to disambiguate" : "Edit"), "variant": (s.ambiguous ? "secondary" : "ghost") }), (s.status !== "rejected" ? uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-reject" }, "id": `dyndoc-reject-${sIdx}`, "label": "Reject", "variant": "ghost" }) : uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-reset" }, "id": `dyndoc-reset-${sIdx}`, "label": "Restore", "variant": "ghost" }))));
-    (suggestionCards).push(uiNode("card", { "id": `dyndoc-sug-card-${sIdx}`, "title": `${s.relation} · L${s.lineIndex + 1}`, "tone": s.tone }, uiNode("row", { "gap": "sm", "id": `dyndoc-sug-meta-${sIdx}` }, uiNode("badge", { "id": `dyndoc-sug-status-${sIdx}`, "tone": s.tone }, s.status), uiNode("badge", { "id": `dyndoc-sug-span-${sIdx}`, "tone": "muted" }, `cols ${s.startCol}-${s.endCol}`), (s.ambiguous ? uiNode("badge", { "id": `dyndoc-sug-amb-${sIdx}`, "tone": (committable ? "ok" : "warn") }, (committable ? "disambiguated" : "ambiguous")) : null)), uiNode("text", { "id": `dyndoc-sug-raw-${sIdx}`, "tone": "muted" }, `Match: "${s.rawText}"`), (s.ambiguous && (s.ambiguityReason !== undefined) ? uiNode("text", { "id": `dyndoc-sug-reason-${sIdx}`, "tone": "warn" }, `Ambiguity gate: ${s.ambiguityReason}`) : null), (isEditing ? uiNode("stack", { "gap": "sm", "id": `dyndoc-sug-editbox-${sIdx}` }, ...(editInputs)) : uiNode("kv", { "columns": 2, "id": `dyndoc-sug-kv-${sIdx}`, "items": kvItems })), cardActions));
+    const kvItems = s.columns.map((col: string) => ({
+      label: col,
+      mono: true,
+      value: formatFieldValue(s.fields[col]),
+    }));
+    const editInputs = isEditing
+      ? s.columns.map((col: string) =>
+          uiNode("input", {
+            id: `dyndoc-edit-${sIdx}-${col}`,
+            label: col,
+            onChange: {
+              field: col,
+              suggestionId: s.id,
+              type: "dynamic-doc-edit-field",
+            },
+            value:
+              editDraft[col] === undefined
+                ? formatFieldValue(s.fields[col])
+                : editDraft[col],
+          })
+        )
+      : [];
+    const cardActions = showControls
+      ? isEditing
+        ? uiNode(
+            "row",
+            { gap: "sm", id: `dyndoc-edit-actions-${sIdx}` },
+            uiNode("button", {
+              action: { suggestionId: s.id, type: "dynamic-doc-save-edit" },
+              id: `dyndoc-save-${sIdx}`,
+              label: "Confirm edit",
+              variant: "secondary",
+            }),
+            uiNode("button", {
+              action: { type: "dynamic-doc-cancel-edit" },
+              id: `dyndoc-cancel-${sIdx}`,
+              label: "Cancel",
+              variant: "ghost",
+            })
+          )
+        : uiNode(
+            "row",
+            { gap: "sm", id: `dyndoc-actions-${sIdx}` },
+            committable || s.ambiguous
+              ? null
+              : uiNode("button", {
+                  action: { suggestionId: s.id, type: "dynamic-doc-accept" },
+                  id: `dyndoc-accept-${sIdx}`,
+                  label: "Accept",
+                  variant: "secondary",
+                }),
+            uiNode("button", {
+              action: { suggestionId: s.id, type: "dynamic-doc-start-edit" },
+              id: `dyndoc-editbtn-${sIdx}`,
+              label: s.ambiguous ? "Edit to disambiguate" : "Edit",
+              variant: s.ambiguous ? "secondary" : "ghost",
+            }),
+            s.status === "rejected"
+              ? uiNode("button", {
+                  action: { suggestionId: s.id, type: "dynamic-doc-reset" },
+                  id: `dyndoc-reset-${sIdx}`,
+                  label: "Restore",
+                  variant: "ghost",
+                })
+              : uiNode("button", {
+                  action: { suggestionId: s.id, type: "dynamic-doc-reject" },
+                  id: `dyndoc-reject-${sIdx}`,
+                  label: "Reject",
+                  variant: "ghost",
+                })
+          )
+      : null;
+    suggestionCards.push(
+      uiNode(
+        "card",
+        {
+          id: `dyndoc-sug-card-${sIdx}`,
+          title: `${s.relation} · L${s.lineIndex + 1}`,
+          tone: s.tone,
+        },
+        uiNode(
+          "row",
+          { gap: "sm", id: `dyndoc-sug-meta-${sIdx}` },
+          uiNode(
+            "badge",
+            { id: `dyndoc-sug-status-${sIdx}`, tone: s.tone },
+            s.status
+          ),
+          uiNode(
+            "badge",
+            { id: `dyndoc-sug-span-${sIdx}`, tone: "muted" },
+            `cols ${s.startCol}-${s.endCol}`
+          ),
+          s.ambiguous
+            ? uiNode(
+                "badge",
+                {
+                  id: `dyndoc-sug-amb-${sIdx}`,
+                  tone: committable ? "ok" : "warn",
+                },
+                committable ? "disambiguated" : "ambiguous"
+              )
+            : null
+        ),
+        uiNode(
+          "text",
+          { id: `dyndoc-sug-raw-${sIdx}`, tone: "muted" },
+          `Match: "${s.rawText}"`
+        ),
+        s.ambiguous && s.ambiguityReason !== undefined
+          ? uiNode(
+              "text",
+              { id: `dyndoc-sug-reason-${sIdx}`, tone: "warn" },
+              `Ambiguity gate: ${s.ambiguityReason}`
+            )
+          : null,
+        isEditing
+          ? uiNode(
+              "stack",
+              { gap: "sm", id: `dyndoc-sug-editbox-${sIdx}` },
+              ...editInputs
+            )
+          : uiNode("kv", {
+              columns: 2,
+              id: `dyndoc-sug-kv-${sIdx}`,
+              items: kvItems,
+            }),
+        cardActions
+      )
+    );
   }
-  const formulaMetrics = (snapshot.formulaResults.filter(((fr: FormulaResult) => fr.matchedCount > 0))).map(((fr: FormulaResult) => uiNode("metric", { "id": `dyndoc-formula-${fr.id}`, "label": fr.label, "tone": "accent", "value": fr.display })));
-  const searchButtons = snapshot.searches.map(((srch: DynamicPatternSearch) => uiNode("button", { "action": { "searchId": srch.id, "type": "dynamic-doc-toggle-search" }, "id": `dyndoc-search-${srch.id}`, "label": `${srch.enabled ? "On: " : "Off: "}${srch.label}`, "variant": (srch.enabled ? "secondary" : "ghost") })));
-  return uiNode("stack", { "gap": "sm", "id": "dyndoc-root" }, uiNode("row", { "gap": "sm", "id": "dyndoc-header" }, uiNode("badge", { "id": "dyndoc-mode-badge", "tone": "accent" }, "Gradual Enrichment"), uiNode("badge", { "id": "dyndoc-title-badge", "tone": "muted" }, snapshot.title), uiNode("badge", { "id": "dyndoc-fmode-badge", "tone": "muted" }, `Formulas: ${snapshot.formulaMode}`)), uiNode("progress", { "display": `${snapshot.committedCount} / ${snapshot.suggestions.length} committed (${snapshot.progressPct}%)`, "id": "dyndoc-progress", "label": "Enrichment commitment progress", "max": 100, "value": snapshot.progressPct }), uiNode("grid", { "columns": 4, "gap": "sm", "id": "dyndoc-kpis" }, uiNode("metric", { "id": "dyndoc-kpi-extracted", "label": "Extracted", "tone": "accent", "value": String(snapshot.suggestions.length) }), uiNode("metric", { "id": "dyndoc-kpi-ambiguous", "label": "Ambiguous", "tone": (snapshot.ambiguousCount > 0 ? "warn" : "muted"), "value": String(snapshot.ambiguousCount) }), uiNode("metric", { "id": "dyndoc-kpi-committed", "label": "Committed", "tone": "ok", "value": String(snapshot.committedCount) }), uiNode("metric", { "id": "dyndoc-kpi-annotations", "label": "Annotations", "tone": "muted", "value": String(snapshot.annotations.length) })), (snapshot.ambiguousCount > 0 ? uiNode("alert", { "id": "dyndoc-ambiguity-alert", "title": "Ambiguous prose parses require review", "tone": "warn" }, "Freeform text parsing can be ambiguous. Overlapping spans or duplicate keys stay blocked from committed Lion JSON until you click Edit to disambiguate.") : null), (showControls ? uiNode("textarea", { "id": "dyndoc-notes-input", "label": "Freeform notes (live pattern extraction)", "onChange": { "type": "dynamic-doc-text" }, "rows": 6, "value": snapshot.text }) : null), (showControls ? uiNode("row", { "gap": "sm", "id": "dyndoc-toolbar" }, (safeUncommitted > 0 ? uiNode("button", { "action": { "type": "dynamic-doc-accept-safe" }, "id": "dyndoc-accept-safe-btn", "label": `Accept ${safeUncommitted} safe`, "variant": "secondary" }) : null), uiNode("button", { "action": { "mode": (snapshot.formulaMode === "preview-all" ? "committed-only" : "preview-all"), "type": "dynamic-doc-formula-mode" }, "id": "dyndoc-fmode-btn", "label": (snapshot.formulaMode === "preview-all" ? "Formulas: Preview all" : "Formulas: Committed only"), "variant": "ghost" }), uiNode("button", { "action": { "type": "dynamic-doc-commit" }, "id": "dyndoc-commit-btn", "label": `Load ${snapshot.committedCount} facts into Lion & Run`, "variant": "primary" })) : null), (annotatedRows.length > 0 ? uiNode("section", { "id": "dyndoc-annotated-section", "title": "Inline Annotated Document" }, uiNode("stack", { "gap": "sm", "id": "dyndoc-annotated-lines" }, ...(annotatedRows))) : null), (formulaMetrics.length > 0 ? uiNode("section", { "id": "dyndoc-formulas-section", "title": "Live Computed Formulas" }, uiNode("grid", { "columns": 3, "gap": "sm", "id": "dyndoc-formulas-grid" }, ...(formulaMetrics))) : null), (showControls ? uiNode("section", { "id": "dyndoc-searches-section", "title": "Live Pattern Searches" }, uiNode("row", { "gap": "sm", "id": "dyndoc-searches-row" }, ...(searchButtons))) : null), uiNode("section", { "id": "dyndoc-suggestions-section", "title": "Editable Structured Fact Suggestions" }, (suggestionCards.length > 0 ? uiNode("stack", { "gap": "sm", "id": "dyndoc-suggestions-list" }, ...(suggestionCards)) : uiNode("text", { "id": "dyndoc-suggestions-empty", "tone": "muted" }, "Type metrics (latency: 18 ms), tasks (- [ ] item @owner), edges (a -> b : rel), or milestones (2026-12-06: title) to extract live structured suggestions."))), uiNode("accordion", { "id": "dyndoc-lion-json-acc", "open": false, "title": "Deterministic Lion JSON Program" }, uiNode("code", { "className": "result-code", "id": "dyndoc-lion-json-code" }, snapshot.lionSource)));
+  const formulaMetrics = snapshot.formulaResults
+    .filter((fr: FormulaResult) => fr.matchedCount > 0)
+    .map((fr: FormulaResult) =>
+      uiNode("metric", {
+        id: `dyndoc-formula-${fr.id}`,
+        label: fr.label,
+        tone: "accent",
+        value: fr.display,
+      })
+    );
+  const searchButtons = snapshot.searches.map((srch: DynamicPatternSearch) =>
+    uiNode("button", {
+      action: { searchId: srch.id, type: "dynamic-doc-toggle-search" },
+      id: `dyndoc-search-${srch.id}`,
+      label: `${srch.enabled ? "On: " : "Off: "}${srch.label}`,
+      variant: srch.enabled ? "secondary" : "ghost",
+    })
+  );
+  return uiNode(
+    "stack",
+    { gap: "sm", id: "dyndoc-root" },
+    uiNode(
+      "row",
+      { gap: "sm", id: "dyndoc-header" },
+      uiNode(
+        "badge",
+        { id: "dyndoc-mode-badge", tone: "accent" },
+        "Gradual Enrichment"
+      ),
+      uiNode(
+        "badge",
+        { id: "dyndoc-title-badge", tone: "muted" },
+        snapshot.title
+      ),
+      uiNode(
+        "badge",
+        { id: "dyndoc-fmode-badge", tone: "muted" },
+        `Formulas: ${snapshot.formulaMode}`
+      )
+    ),
+    uiNode("progress", {
+      display: `${snapshot.committedCount} / ${snapshot.suggestions.length} committed (${snapshot.progressPct}%)`,
+      id: "dyndoc-progress",
+      label: "Enrichment commitment progress",
+      max: 100,
+      value: snapshot.progressPct,
+    }),
+    uiNode(
+      "grid",
+      { columns: 4, gap: "sm", id: "dyndoc-kpis" },
+      uiNode("metric", {
+        id: "dyndoc-kpi-extracted",
+        label: "Extracted",
+        tone: "accent",
+        value: String(snapshot.suggestions.length),
+      }),
+      uiNode("metric", {
+        id: "dyndoc-kpi-ambiguous",
+        label: "Ambiguous",
+        tone: snapshot.ambiguousCount > 0 ? "warn" : "muted",
+        value: String(snapshot.ambiguousCount),
+      }),
+      uiNode("metric", {
+        id: "dyndoc-kpi-committed",
+        label: "Committed",
+        tone: "ok",
+        value: String(snapshot.committedCount),
+      }),
+      uiNode("metric", {
+        id: "dyndoc-kpi-annotations",
+        label: "Annotations",
+        tone: "muted",
+        value: String(snapshot.annotations.length),
+      })
+    ),
+    snapshot.ambiguousCount > 0
+      ? uiNode(
+          "alert",
+          {
+            id: "dyndoc-ambiguity-alert",
+            title: "Ambiguous prose parses require review",
+            tone: "warn",
+          },
+          "Freeform text parsing can be ambiguous. Overlapping spans or duplicate keys stay blocked from committed Lion JSON until you click Edit to disambiguate."
+        )
+      : null,
+    showControls
+      ? uiNode("textarea", {
+          id: "dyndoc-notes-input",
+          label: "Freeform notes (live pattern extraction)",
+          onChange: { type: "dynamic-doc-text" },
+          rows: 6,
+          value: snapshot.text,
+        })
+      : null,
+    showControls
+      ? uiNode(
+          "row",
+          { gap: "sm", id: "dyndoc-toolbar" },
+          safeUncommitted > 0
+            ? uiNode("button", {
+                action: { type: "dynamic-doc-accept-safe" },
+                id: "dyndoc-accept-safe-btn",
+                label: `Accept ${safeUncommitted} safe`,
+                variant: "secondary",
+              })
+            : null,
+          uiNode("button", {
+            action: {
+              mode:
+                snapshot.formulaMode === "preview-all"
+                  ? "committed-only"
+                  : "preview-all",
+              type: "dynamic-doc-formula-mode",
+            },
+            id: "dyndoc-fmode-btn",
+            label:
+              snapshot.formulaMode === "preview-all"
+                ? "Formulas: Preview all"
+                : "Formulas: Committed only",
+            variant: "ghost",
+          }),
+          uiNode("button", {
+            action: { type: "dynamic-doc-commit" },
+            id: "dyndoc-commit-btn",
+            label: `Load ${snapshot.committedCount} facts into Lion & Run`,
+            variant: "primary",
+          })
+        )
+      : null,
+    annotatedRows.length > 0
+      ? uiNode(
+          "section",
+          {
+            id: "dyndoc-annotated-section",
+            title: "Inline Annotated Document",
+          },
+          uiNode(
+            "stack",
+            { gap: "sm", id: "dyndoc-annotated-lines" },
+            ...annotatedRows
+          )
+        )
+      : null,
+    formulaMetrics.length > 0
+      ? uiNode(
+          "section",
+          { id: "dyndoc-formulas-section", title: "Live Computed Formulas" },
+          uiNode(
+            "grid",
+            { columns: 3, gap: "sm", id: "dyndoc-formulas-grid" },
+            ...formulaMetrics
+          )
+        )
+      : null,
+    showControls
+      ? uiNode(
+          "section",
+          { id: "dyndoc-searches-section", title: "Live Pattern Searches" },
+          uiNode(
+            "row",
+            { gap: "sm", id: "dyndoc-searches-row" },
+            ...searchButtons
+          )
+        )
+      : null,
+    uiNode(
+      "section",
+      {
+        id: "dyndoc-suggestions-section",
+        title: "Editable Structured Fact Suggestions",
+      },
+      suggestionCards.length > 0
+        ? uiNode(
+            "stack",
+            { gap: "sm", id: "dyndoc-suggestions-list" },
+            ...suggestionCards
+          )
+        : uiNode(
+            "text",
+            { id: "dyndoc-suggestions-empty", tone: "muted" },
+            "Type metrics (latency: 18 ms), tasks (- [ ] item @owner), edges (a -> b : rel), or milestones (2026-12-06: title) to extract live structured suggestions."
+          )
+    ),
+    uiNode(
+      "accordion",
+      {
+        id: "dyndoc-lion-json-acc",
+        open: false,
+        title: "Deterministic Lion JSON Program",
+      },
+      uiNode(
+        "code",
+        { className: "result-code", id: "dyndoc-lion-json-code" },
+        snapshot.lionSource
+      )
+    )
+  );
 };

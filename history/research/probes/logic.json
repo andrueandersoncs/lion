@@ -27505,7 +27505,7 @@
         "src",
         [
           "repo/read",
-          "specs/analysis-lint.lion.json"
+          "packages/core/src/analysis/lint.ts"
         ]
       ],
       [
@@ -27546,7 +27546,7 @@
         "prim",
         [
           "repo/read",
-          "specs/bf-primitive.lion.json"
+          "packages/core/src/evaluation/base-forms/primitive.ts"
         ]
       ],
       [
@@ -27603,7 +27603,7 @@
         "src",
         [
           "repo/read",
-          "specs/temporal.lion.json"
+          "packages/core/src/logic/temporal.ts"
         ]
       ],
       [
@@ -28361,17 +28361,115 @@
             [],
             [
               "begin",
-              ["define", "capMax", ["lambda", ["a", "b"], ["cond", [["number/greaterThan", "a", "b"], "a"], ["else", "b"]]]],
-              ["relation", "best_cap", ["k", "v"], { "key": "k", "merge": { "v": "capMax" } }],
-              ["fact", ["best_cap", "a", 3], ["best_cap", "a", 9], ["best_cap", "a", 5]],
-              ["define", "ans", ["find", "?v", ["best_cap", "a", "?v"]]],
-              ["=", "ans", ["quote", [9]]]
+              [
+                "define",
+                "capMax",
+                [
+                  "lambda",
+                  [
+                    "a",
+                    "b"
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        "a",
+                        "b"
+                      ],
+                      "a"
+                    ],
+                    [
+                      "else",
+                      "b"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "relation",
+                "best_cap",
+                [
+                  "k",
+                  "v"
+                ],
+                {
+                  "key": "k",
+                  "merge": {
+                    "v": "capMax"
+                  }
+                }
+              ],
+              [
+                "fact",
+                [
+                  "best_cap",
+                  "a",
+                  3
+                ],
+                [
+                  "best_cap",
+                  "a",
+                  9
+                ],
+                [
+                  "best_cap",
+                  "a",
+                  5
+                ]
+              ],
+              [
+                "define",
+                "ans",
+                [
+                  "find",
+                  "?v",
+                  [
+                    "best_cap",
+                    "a",
+                    "?v"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                "ans",
+                [
+                  "quote",
+                  [
+                    9
+                  ]
+                ]
+              ]
             ]
           ],
-          ["lambda", ["_"], false]
+          [
+            "lambda",
+            [
+              "_"
+            ],
+            false
+          ]
         ]
       ],
-      ["cond", ["ok", ["quote", "supported"]], ["else", ["quote", "missing"]]]
+      [
+        "cond",
+        [
+          "ok",
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
+      ]
     ]
   },
   {
@@ -28389,15 +28487,100 @@
             [],
             [
               "begin",
-              ["define", "joinMax", ["lambda", ["a", "b"], ["cond", [["number/greaterThan", "a", "b"], "a"], ["else", "b"]]]],
-              ["define", "res", ["proof/laws", { "op": "joinMax", "domain": "value/integer?", "laws": ["quote", ["associative", "commutative", "idempotent"]] }]],
-              ["and", ["=", ["object/get", "res", "proved"], true], ["=", ["object/get", "res", "valid"], true]]
+              [
+                "define",
+                "joinMax",
+                [
+                  "lambda",
+                  [
+                    "a",
+                    "b"
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        "a",
+                        "b"
+                      ],
+                      "a"
+                    ],
+                    [
+                      "else",
+                      "b"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "res",
+                [
+                  "proof/laws",
+                  {
+                    "op": "joinMax",
+                    "domain": "value/integer?",
+                    "laws": [
+                      "quote",
+                      [
+                        "associative",
+                        "commutative",
+                        "idempotent"
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "res",
+                    "proved"
+                  ],
+                  true
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "res",
+                    "valid"
+                  ],
+                  true
+                ]
+              ]
             ]
           ],
-          ["lambda", ["_"], false]
+          [
+            "lambda",
+            [
+              "_"
+            ],
+            false
+          ]
         ]
       ],
-      ["cond", ["ok", ["quote", "supported"]], ["else", ["quote", "missing"]]]
+      [
+        "cond",
+        [
+          "ok",
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
+      ]
     ]
   },
   {
@@ -28405,15 +28588,94 @@
     "area": "logic",
     "program": [
       "begin",
-      ["schema", "Positive", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThan", "n", 0]]]],
-      ["define", "res", ["proof/prove", ["not", ["exists", ["?x"], ["and", ["schema/fits?", "?x", "Positive"], ["not", ["number/greaterThanOrEqualTo", "?x", 1]]]]]]],
+      [
+        "schema",
+        "Positive",
+        [
+          "schema/allOf",
+          "value/integer?",
+          [
+            "lambda",
+            [
+              "n"
+            ],
+            [
+              "number/greaterThan",
+              "n",
+              0
+            ]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "res",
+        [
+          "proof/prove",
+          [
+            "not",
+            [
+              "exists",
+              [
+                "?x"
+              ],
+              [
+                "and",
+                [
+                  "schema/fits?",
+                  "?x",
+                  "Positive"
+                ],
+                [
+                  "not",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?x",
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
         [
-          ["and", ["=", ["object/get", "res", "proved"], true], ["=", ["object/get", "res", "trivial", false], true]],
-          ["quote", "supported"]
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "res",
+                "proved"
+              ],
+              true
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "res",
+                "trivial",
+                false
+              ],
+              true
+            ]
+          ],
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -28425,13 +28687,43 @@
       [
         [
           "and",
-          ["string/includes", ["repo/read", "specs/analysis-lint.lion.json"], "prose_claim"],
-          ["string/includes", ["repo/read", "specs/analysis-lint.lion.json"], "unclosed_resource"],
-          ["string/includes", ["repo/read", "specs/analysis-lint.lion.json"], "shared_toctou_race"]
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/core/src/analysis/lint.ts"
+            ],
+            "prose_claim"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/core/src/analysis/lint.ts"
+            ],
+            "unclosed_resource"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/core/src/analysis/lint.ts"
+            ],
+            "shared_toctou_race"
+          ]
         ],
-        ["quote", "supported"]
+        [
+          "quote",
+          "supported"
+        ]
       ],
-      ["else", ["quote", "missing"]]
+      [
+        "else",
+        [
+          "quote",
+          "missing"
+        ]
+      ]
     ]
   },
   {
@@ -28449,15 +28741,88 @@
             [],
             [
               "begin",
-              ["define", "hasArena", ["=", ["array/length", ["repo/files", "specs/smt-arena-kernel.lion.json"]], 1]],
-              ["define", "res", ["proof/smt", { "formula": ["quote", ["and", ["=", "x", 1], ["=", "x", 2]]], "rlimit": 1000 }]],
-              ["and", "hasArena", ["value/object?", "res"], ["object/has?", "res", "rlimitUsed"]]
+              [
+                "define",
+                "hasArena",
+                [
+                  "=",
+                  [
+                    "array/length",
+                    [
+                      "repo/files",
+                      "specs/smt-arena-kernel.lion.json"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "define",
+                "res",
+                [
+                  "proof/smt",
+                  {
+                    "formula": [
+                      "quote",
+                      [
+                        "and",
+                        [
+                          "=",
+                          "x",
+                          1
+                        ],
+                        [
+                          "=",
+                          "x",
+                          2
+                        ]
+                      ]
+                    ],
+                    "rlimit": 1000
+                  }
+                ]
+              ],
+              [
+                "and",
+                "hasArena",
+                [
+                  "value/object?",
+                  "res"
+                ],
+                [
+                  "object/has?",
+                  "res",
+                  "rlimitUsed"
+                ]
+              ]
             ]
           ],
-          ["lambda", ["_"], false]
+          [
+            "lambda",
+            [
+              "_"
+            ],
+            false
+          ]
         ]
       ],
-      ["cond", ["ok", ["quote", "supported"]], ["else", ["quote", "missing"]]]
+      [
+        "cond",
+        [
+          "ok",
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
+      ]
     ]
   },
   {
@@ -28475,7 +28840,33 @@
             [],
             [
               "begin",
-              ["define", "cubic", ["lambda", ["x"], ["number/add", ["number/multiply", "x", ["number/multiply", "x", "x"]], ["number/multiply", 2, "x"]]]],
+              [
+                "define",
+                "cubic",
+                [
+                  "lambda",
+                  [
+                    "x"
+                  ],
+                  [
+                    "number/add",
+                    [
+                      "number/multiply",
+                      "x",
+                      [
+                        "number/multiply",
+                        "x",
+                        "x"
+                      ]
+                    ],
+                    [
+                      "number/multiply",
+                      2,
+                      "x"
+                    ]
+                  ]
+                ]
+              ],
               [
                 "define",
                 "res",
@@ -28484,19 +28875,68 @@
                   {
                     "name": "brokenCubic",
                     "fn": "cubic",
-                    "domain": ["quote", ["value/integer?"]],
-                    "ensures": ["lambda", ["x", "out"], ["not", ["=", "out", 12]]],
+                    "domain": [
+                      "quote",
+                      [
+                        "value/integer?"
+                      ]
+                    ],
+                    "ensures": [
+                      "lambda",
+                      [
+                        "x",
+                        "out"
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "out",
+                          12
+                        ]
+                      ]
+                    ],
                     "fuzzCases": 25
                   }
                 ]
               ],
-              ["=", ["object/get", "res", "verdict"], "failed"]
+              [
+                "=",
+                [
+                  "object/get",
+                  "res",
+                  "verdict"
+                ],
+                "failed"
+              ]
             ]
           ],
-          ["lambda", ["_"], false]
+          [
+            "lambda",
+            [
+              "_"
+            ],
+            false
+          ]
         ]
       ],
-      ["cond", ["ok", ["quote", "supported"]], ["else", ["quote", "missing"]]]
+      [
+        "cond",
+        [
+          "ok",
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
+      ]
     ]
   }
 ]

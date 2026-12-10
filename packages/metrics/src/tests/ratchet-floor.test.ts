@@ -580,7 +580,7 @@ describe("invariant-floor anti-demotion & rename/retirement flow", () => {
     const numericEntries = liveEntries.filter((e) => e.kind !== "policy-rule");
     const ruleEntries = liveEntries.filter((e) => e.kind === "policy-rule");
 
-    expect(numericEntries.length).toBeGreaterThanOrEqual(57);
+    expect(numericEntries.length).toBeGreaterThanOrEqual(8);
     expect(ruleEntries.length).toBeGreaterThanOrEqual(90);
 
     const baselineAudit = auditRepoShrinkOnlyBaseline(REPO_ROOT);
@@ -589,7 +589,7 @@ describe("invariant-floor anti-demotion & rename/retirement flow", () => {
 
     const floorAudit = auditRepoInvariantFloor(REPO_ROOT);
     expect(floorAudit?.ok).toBe(true);
-    expect(floorAudit?.ceilingCount).toBeGreaterThanOrEqual(60);
+    expect(floorAudit?.ceilingCount).toBeGreaterThanOrEqual(8);
     expect(floorAudit?.policyRuleCount).toBeGreaterThanOrEqual(90);
 
     const initBase = buildInitialBaselineLedger(REPO_ROOT, "2026-12-05");

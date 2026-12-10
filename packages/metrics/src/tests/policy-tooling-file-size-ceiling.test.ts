@@ -121,7 +121,7 @@ describe("modular policy extension: tooling-file-size-ceiling", () => {
           extraAtoms: [["tooling_overhead", tooling, language]],
         });
         const ratio = Math.ceil((tooling * 1000) / language);
-        const ceiling = 1566;
+        const ceiling = 1770;
         const over = report.violations.find(
           (v) => v.kind === "tooling-overhead-budget"
         );

@@ -1,11 +1,12 @@
-// Generated from specs/repl/editor-types.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Pure editor AST, diagnostic, and state types for @lionlang/repl.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { SemanticKind, StringMeaning, StructuralPath } from "@lionlang/core/analysis/analyze";
+import type {
+  SemanticKind,
+  StringMeaning,
+  StructuralPath,
+} from "@lionlang/core/analysis/analyze";
 import type { SpecialFormName } from "@lionlang/core/schemas/evaluation";
 
 export interface SourceRange {
@@ -74,13 +75,15 @@ export interface DocumentSnapshot {
 
 export type ParseStatus = "valid" | "invalid-json" | "invalid-lion";
 
-export type DiagnosticCategory = | "json-syntax"
+export type DiagnosticCategory =
+  | "json-syntax"
   | "lion-schema"
   | "lion-structure";
 
 export type EditOrigin = "source" | "graph" | "format";
 
-export type EditIntent = | {
+export type EditIntent =
+  | {
       readonly type: "replace";
       readonly path: StructuralPath;
       readonly value: unknown;
@@ -110,7 +113,8 @@ export type EditIntent = | {
       readonly key?: string;
     };
 
-export type WorkerRequest = | {
+export type WorkerRequest =
+  | {
       readonly extraBindings?: readonly string[];
       readonly type: "analyze";
       readonly requestId: number;
@@ -124,7 +128,8 @@ export type WorkerRequest = | {
       readonly nodes: readonly GraphLayoutNode[];
     };
 
-export type WorkerResponse = | {
+export type WorkerResponse =
+  | {
       readonly type: "analysis";
       readonly requestId: number;
       readonly projection: DocumentProjection;

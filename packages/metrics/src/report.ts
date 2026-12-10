@@ -1,11 +1,13 @@
-// Generated from specs/metrics/report.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * CLI argument parser and tabular report formatters for @lionlang/metrics.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { classifyLongOptionToken, extractInlineOptionValue, extractOptionName, isKnownFlagName } from "./cli-args-kernel.ts";
+import {
+  classifyLongOptionToken,
+  extractInlineOptionValue,
+  extractOptionName,
+  isKnownFlagName,
+} from "./cli-args-kernel.ts";
 
 export interface Arguments {
   /** True when `--name` is given. */
@@ -31,8 +33,11 @@ export interface MetricsCliSpec {
 export const count = (value: number | undefined): string =>
   value === undefined ? "n/a" : value.toLocaleString("en-US");
 
-export const change = (before: number | undefined, after: number | undefined): string => {
-  if ((before === undefined) || (after === undefined)) {
+export const change = (
+  before: number | undefined,
+  after: number | undefined
+): string => {
+  if (before === undefined || after === undefined) {
     return "";
   }
   const difference = after - before;
@@ -44,7 +49,7 @@ export const change = (before: number | undefined, after: number | undefined): s
   if (before === 0) {
     return amount;
   }
-  const percent = (((Math.abs(difference) / before) * 100)).toFixed(1);
+  const percent = ((Math.abs(difference) / before) * 100).toFixed(1);
   return `${amount} (${sign}${percent}%)`;
 };
 
@@ -52,13 +57,27 @@ export const table = (rows: readonly (readonly string[])[]): string => {
   const widths: number[] = [];
   for (const row of rows) {
     for (const [column, cell] of row.entries()) {
-      widths[column] = Math.max((widths[column] ?? 0), cell.length);
+      widths[column] = Math.max(widths[column] ?? 0, cell.length);
     }
   }
-  return (rows.map(((row) => ((row.map(((cell, column) => column === 0 ? cell.padEnd((widths[column] ?? 0)) : cell.padStart((widths[column] ?? 0))))).join("  ")).trimEnd()))).join("\n");
+  return rows
+    .map((row) =>
+      row
+        .map((cell, column) =>
+          column === 0
+            ? cell.padEnd(widths[column] ?? 0)
+            : cell.padStart(widths[column] ?? 0)
+        )
+        .join("  ")
+        .trimEnd()
+    )
+    .join("\n");
 };
 
-export const readArguments = (words: readonly string[], options: readonly string[]): Arguments => {
+export const readArguments = (
+  words: readonly string[],
+  options: readonly string[]
+): Arguments => {
   const rest: string[] = [];
   const flags = new Set<string>();
   const values = new Map<string, string>();
@@ -90,7 +109,7 @@ export const readArguments = (words: readonly string[], options: readonly string
     }
     if (kind === "option-next") {
       const key = extractOptionName(word);
-      const val = words[(at + 1)] ?? "";
+      const val = words[at + 1] ?? "";
       values.set(key, val);
       const list = allValues.get(key) ?? ([] as string[]);
       list.push(val);
@@ -100,24 +119,43 @@ export const readArguments = (words: readonly string[], options: readonly string
     }
     flags.add(word.slice(2));
   }
-  const sortedFlags = ([...(flags)]).sort();
-  return { "flag": ((name) => flags.has(name)), "flags": sortedFlags, "option": ((name) => values.get(name)), "optionAll": ((name) => allValues.get(name) ?? ([] as readonly string[])), rest, "unknownFlags": ((knownFlags) => sortedFlags.filter(((name) => !(isKnownFlagName(name, knownFlags))))) };
+  const sortedFlags = [...flags].sort();
+  return {
+    flag: (name) => flags.has(name),
+    flags: sortedFlags,
+    option: (name) => values.get(name),
+    optionAll: (name) => allValues.get(name) ?? ([] as readonly string[]),
+    rest,
+    unknownFlags: (knownFlags) =>
+      sortedFlags.filter((name) => !isKnownFlagName(name, knownFlags)),
+  };
 };
 
 /** Fails fast with an actionable error message if any parsed CLI flag is not listed in knownFlags. */
-export const assertKnownFlags = (cliName: string, args: Arguments, knownFlags: readonly string[]): void => {
+export const assertKnownFlags = (
+  cliName: string,
+  args: Arguments,
+  knownFlags: readonly string[]
+): void => {
   const unknown = args.unknownFlags(knownFlags);
   if (unknown.length > 0) {
-    const formatted = (unknown.map(((flag) => `--${flag}`))).join(", ");
+    const formatted = unknown.map((flag) => `--${flag}`).join(", ");
     throw new Error(`Unknown flag(s) for ${cliName}: ${formatted}`);
   }
 };
 
 /** Filters named items by CLI substring words (returning all items when words is empty). */
-export const selectByNameWords = <T extends { readonly name: string }>(items: readonly T[], words: readonly string[]): readonly T[] =>
-  words.length === 0 ? items : items.filter(((item) => words.some(((word) => item.name.includes(word)))));
+export const selectByNameWords = <T extends { readonly name: string }>(
+  items: readonly T[],
+  words: readonly string[]
+): readonly T[] =>
+  words.length === 0
+    ? items
+    : items.filter((item) => words.some((word) => item.name.includes(word)));
 
-export const parseOptionalNum = (raw: string | undefined): number | undefined => {
+export const parseOptionalNum = (
+  raw: string | undefined
+): number | undefined => {
   if (raw === undefined) {
     return undefined;
   }
@@ -126,8 +164,11 @@ export const parseOptionalNum = (raw: string | undefined): number | undefined =>
 };
 
 /** Parses CLI words via readArguments and validates unknown flags via assertKnownFlags in one canonical helper. */
-export const runMetricsCli = (spec: MetricsCliSpec, argv: readonly string[]): Arguments => {
-  const args = readArguments(argv, (spec.options ?? ([] as readonly string[])));
+export const runMetricsCli = (
+  spec: MetricsCliSpec,
+  argv: readonly string[]
+): Arguments => {
+  const args = readArguments(argv, spec.options ?? ([] as readonly string[]));
   assertKnownFlags(spec.name, args, spec.knownFlags);
   return args;
 };

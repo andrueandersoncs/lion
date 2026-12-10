@@ -11,7 +11,7 @@
             "string/includes",
             [
               "repo/read",
-              "specs/history/time-travel.lion.json"
+              "packages/history/src/time-travel.ts"
             ],
             [
               "quote",
@@ -22,7 +22,7 @@
             "string/includes",
             [
               "repo/read",
-              "specs/history/time-travel.lion.json"
+              "packages/history/src/time-travel.ts"
             ],
             [
               "quote",
@@ -33,7 +33,7 @@
             "string/includes",
             [
               "repo/read",
-              "specs/history/history-cli.lion.json"
+              "packages/history/history.ts"
             ],
             [
               "quote",

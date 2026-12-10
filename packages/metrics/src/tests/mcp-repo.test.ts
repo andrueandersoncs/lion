@@ -204,30 +204,17 @@ describe("Lion workspace MCP brain (mcp:repo)", () => {
     expect(typeof SqliteObjectStore).toBe("function");
 
     const repoRoot = resolve(import.meta.dirname, "../../../..");
-    const specRaw = readFileSync(
-      resolve(repoRoot, "specs/metrics/mcp-repo-cli.lion.json"),
+    const cliRaw = readFileSync(
+      resolve(repoRoot, "packages/metrics/mcp-repo.ts"),
       "utf8"
     );
-    const spec = JSON.parse(specRaw) as {
-      readonly imports: readonly {
-        readonly from: string;
-        readonly names: readonly string[];
-      }[];
-    };
-    expect(spec.imports.some((imp) => imp.from.includes("../cli/src/"))).toBe(
-      false
+    expect(cliRaw).not.toContain("../cli/src/");
+    expect(cliRaw).toContain(
+      'import { serveMcpStdio, startLionServer } from "@lionlang/cli/runtime";'
     );
-    const runtimeImport = spec.imports.find(
-      (imp) => imp.from === "@lionlang/cli/runtime"
+    expect(cliRaw).toContain(
+      'import { openStoreFromSpec, SqliteObjectStore } from "@lionlang/cli/storage";'
     );
-    expect(runtimeImport?.names).toEqual(["serveMcpStdio", "startLionServer"]);
-    const storageImport = spec.imports.find(
-      (imp) => imp.from === "@lionlang/cli/storage"
-    );
-    expect(storageImport?.names).toEqual([
-      "openStoreFromSpec",
-      "SqliteObjectStore",
-    ]);
 
     const generated = readFileSync(
       resolve(repoRoot, "packages/metrics/mcp-repo.ts"),

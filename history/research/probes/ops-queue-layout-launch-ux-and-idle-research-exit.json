@@ -67,7 +67,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-ui.lion.json"
+            "packages/metrics/src/ops-ui.ts"
           ]
         ]
       ],
@@ -139,7 +139,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-ui.lion.json"
+            "packages/metrics/src/ops-ui.ts"
           ]
         ]
       ],
@@ -150,7 +150,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-server-helpers.lion.json"
+            "packages/metrics/src/ops-server-helpers.ts"
           ]
         ]
       ],
@@ -220,7 +220,7 @@
           "repo/read",
           [
             "quote",
-            "specs/ui/live-shell.lion.json"
+            "packages/ui/src/live-shell.ts"
           ]
         ]
       ],
@@ -289,7 +289,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-ui.lion.json"
+            "packages/metrics/src/ops-ui.ts"
           ]
         ]
       ],
@@ -525,7 +525,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-ui.lion.json"
+            "packages/metrics/src/ops-ui.ts"
           ]
         ]
       ],
@@ -596,7 +596,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/research-runner.lion.json"
+            "packages/metrics/src/research-runner.ts"
           ]
         ]
       ],

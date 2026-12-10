@@ -62,13 +62,13 @@ describe("Unified Lion Project Database", () => {
         ).toBeGreaterThan(150);
         expect(
           session.database.facts.get("code/spec_target")?.size ?? 0
-        ).toBeGreaterThan(200);
+        ).toBeGreaterThan(150);
         expect(
           session.database.facts.get("imp/note")?.size ?? 0
         ).toBeGreaterThan(40);
 
         const findings = yield* queryWorkPreflight(session, [
-          "packages/core/src/logic/journal.ts",
+          "packages/core/src/logic/journal-kernel.ts",
           "packages/metrics/src/queue-cli.ts",
         ]);
         const kinds = new Set(findings.map((f) => f.kind));

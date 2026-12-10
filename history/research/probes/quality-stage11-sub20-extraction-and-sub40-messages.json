@@ -4,13 +4,74 @@
     "case": "stage11-sub40-message-wording",
     "program": [
       "begin",
-      ["define", "qrSpec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
-      ["define", "consts", ["object/get", "qrSpec", "constants"]],
-      ["define", "msgOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "MESSAGE_READINGS_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 360]]]]],
+      [
+        "define",
+        "qrSpec",
+        [
+          "repo/json",
+          "packages/metrics/src/policy/quality-ratchet.ts"
+        ]
+      ],
+      [
+        "define",
+        "consts",
+        [
+          "object/get",
+          "qrSpec",
+          "constants"
+        ]
+      ],
+      [
+        "define",
+        "msgOk",
+        [
+          "array/some?",
+          "consts",
+          [
+            "lambda",
+            [
+              "c"
+            ],
+            [
+              "and",
+              [
+                "value/equals?",
+                [
+                  "object/get",
+                  "c",
+                  "name"
+                ],
+                "MESSAGE_READINGS_CEILING"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                [
+                  "object/get",
+                  "c",
+                  "value"
+                ],
+                360
+              ]
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
-        ["msgOk", ["quote", "enforced"]],
-        ["else", ["quote", "missing"]]
+        [
+          "msgOk",
+          [
+            "quote",
+            "enforced"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -19,13 +80,74 @@
     "case": "stage11-sub20-extraction-wave",
     "program": [
       "begin",
-      ["define", "qrSpec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
-      ["define", "consts", ["object/get", "qrSpec", "constants"]],
-      ["define", "bpsOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "UNEXTRACTED_SURFACE_BPS_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 2000]]]]],
+      [
+        "define",
+        "qrSpec",
+        [
+          "repo/json",
+          "packages/metrics/src/policy/quality-ratchet.ts"
+        ]
+      ],
+      [
+        "define",
+        "consts",
+        [
+          "object/get",
+          "qrSpec",
+          "constants"
+        ]
+      ],
+      [
+        "define",
+        "bpsOk",
+        [
+          "array/some?",
+          "consts",
+          [
+            "lambda",
+            [
+              "c"
+            ],
+            [
+              "and",
+              [
+                "value/equals?",
+                [
+                  "object/get",
+                  "c",
+                  "name"
+                ],
+                "UNEXTRACTED_SURFACE_BPS_CEILING"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                [
+                  "object/get",
+                  "c",
+                  "value"
+                ],
+                2000
+              ]
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
-        ["bpsOk", ["quote", "enforced"]],
-        ["else", ["quote", "missing"]]
+        [
+          "bpsOk",
+          [
+            "quote",
+            "enforced"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -34,19 +156,50 @@
     "case": "stage11-structured-fence-predicate",
     "program": [
       "begin",
-      ["define", "coreSrc", ["repo/read", "packages/core/src/logic/object-store.ts"]],
-      ["define", "mcpSrc", ["repo/read", "packages/metrics/src/mcp-repo.ts"]],
+      [
+        "define",
+        "coreSrc",
+        [
+          "repo/read",
+          "packages/core/src/logic/object-store.ts"
+        ]
+      ],
+      [
+        "define",
+        "mcpSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/mcp-repo.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "coreSrc", "export const isObjectStoreFenceError"],
-            ["string/includes", "mcpSrc", "isObjectStoreFenceError"]
+            [
+              "string/includes",
+              "coreSrc",
+              "export const isObjectStoreFenceError"
+            ],
+            [
+              "string/includes",
+              "mcpSrc",
+              "isObjectStoreFenceError"
+            ]
           ],
-          ["quote", "enforced"]
+          [
+            "quote",
+            "enforced"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

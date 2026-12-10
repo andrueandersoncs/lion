@@ -1,13 +1,13 @@
-// Generated from specs/metrics/policy-bundled-asset-paths.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Modular policy extension ensuring tsdown-bundled workspace packages do not reference unbundled relative files via new URL(..., import.meta.url) instead of static JSON imports or explicit tsdown copy targets.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { isBundledAssetUrlSafe, isRelativeAssetUrl } from "../bundled-asset-path-kernel.ts";
+import {
+  isBundledAssetUrlSafe,
+  isRelativeAssetUrl,
+} from "../bundled-asset-path-kernel.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface BundledAssetSourceFile {
@@ -22,7 +22,8 @@ export interface BundledAssetUrlAudit {
   readonly urlSpec: string;
 }
 
-const NEW_URL_IMPORT_META_RE = /\bnew\s+URL\(\s*["']([^"']+)["']\s*,\s*import\.meta\.url\s*\)/g;
+const NEW_URL_IMPORT_META_RE =
+  /\bnew\s+URL\(\s*["']([^"']+)["']\s*,\s*import\.meta\.url\s*\)/g;
 
 const COPY_BLOCK_RE = /\bcopy\s*:\s*\[([\s\S]*?)\]/g;
 
@@ -43,7 +44,9 @@ const basenameFromSlashPath = (raw: string): string => {
 };
 
 /** Extracts dist-relative target names declared in tsdown.config.ts copy entries. */
-export const extractCopiedTargetsFromTsdown = (tsdownConfigRaw: string): readonly string[] => {
+export const extractCopiedTargetsFromTsdown = (
+  tsdownConfigRaw: string
+): readonly string[] => {
   const targets = new Set<string>();
   for (const blockMatch of tsdownConfigRaw.matchAll(COPY_BLOCK_RE)) {
     const body = blockMatch[1] ?? "";
@@ -52,61 +55,78 @@ export const extractCopiedTargetsFromTsdown = (tsdownConfigRaw: string): readonl
       matchedObj = true;
       const objText = objMatch[1] ?? "";
       const renameMatch = RENAME_PROP_RE.exec(objText);
-      if ((renameMatch !== null) && ((typeof renameMatch[1]) === "string")) {
+      if (renameMatch !== null && typeof renameMatch[1] === "string") {
         targets.add(basenameFromSlashPath(renameMatch[1]));
         continue;
       }
       const fromMatch = FROM_PROP_RE.exec(objText);
-      if ((fromMatch !== null) && ((typeof fromMatch[1]) === "string")) {
+      if (fromMatch !== null && typeof fromMatch[1] === "string") {
         targets.add(basenameFromSlashPath(fromMatch[1]));
       }
     }
-    if (!(matchedObj)) {
+    if (!matchedObj) {
       for (const strMatch of body.matchAll(STRING_ENTRY_RE)) {
         const rawTarget = strMatch[1];
-        if ((typeof rawTarget) === "string") {
+        if (typeof rawTarget === "string") {
           targets.add(basenameFromSlashPath(rawTarget));
         }
       }
     }
   }
-  return (Array.from(targets)).sort();
+  return Array.from(targets).sort();
 };
 
 const isTestSourcePath = (relPath: string): boolean =>
-  relPath.endsWith(".test.ts") || relPath.endsWith(".test.tsx") || relPath.includes("/tests/") || relPath.includes("/e2e/");
+  relPath.endsWith(".test.ts") ||
+  relPath.endsWith(".test.tsx") ||
+  relPath.includes("/tests/") ||
+  relPath.includes("/e2e/");
 
-const walkNonTestSourceFiles = (repoRoot: string, dir: string, out: BundledAssetSourceFile[]): void => {
-  if (!(existsSync(dir))) {
+const walkNonTestSourceFiles = (
+  repoRoot: string,
+  dir: string,
+  out: BundledAssetSourceFile[]
+): void => {
+  if (!existsSync(dir)) {
     return;
   }
-  for (const entry of (readdirSync(dir, { "withFileTypes": true })).sort(((a, b) => a.name.localeCompare(b.name)))) {
+  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  )) {
     const name = entry.name;
-    if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
+    if (name === "node_modules" || name === "dist" || name.startsWith(".")) {
       continue;
     }
     const full = join(dir, name);
     if (entry.isDirectory()) {
       walkNonTestSourceFiles(repoRoot, full, out);
-    } else if (entry.isFile() && (name.endsWith(".ts") || name.endsWith(".tsx")) && !(name.endsWith(".d.ts"))) {
-      const relPath = (relative(repoRoot, full)).replaceAll("\\", "/");
+    } else if (
+      entry.isFile() &&
+      (name.endsWith(".ts") || name.endsWith(".tsx")) &&
+      !name.endsWith(".d.ts")
+    ) {
+      const relPath = relative(repoRoot, full).replaceAll("\\", "/");
       if (isTestSourcePath(relPath)) {
         continue;
       }
-      out.push({ "path": relPath, "source": readFileSync(full, "utf8") });
+      out.push({ path: relPath, source: readFileSync(full, "utf8") });
     }
   }
 };
 
 /** Audits every relative new URL(..., import.meta.url) reference in a tsdown-bundled package's non-test sources against its tsdown copy configuration. */
-export const auditPackageBundledAssetUrls = (pkg: string, files: readonly BundledAssetSourceFile[], tsdownConfigRaw: string): readonly BundledAssetUrlAudit[] => {
+export const auditPackageBundledAssetUrls = (
+  pkg: string,
+  files: readonly BundledAssetSourceFile[],
+  tsdownConfigRaw: string
+): readonly BundledAssetUrlAudit[] => {
   const copiedTargets = extractCopiedTargetsFromTsdown(tsdownConfigRaw);
   const audits = [] as BundledAssetUrlAudit[];
   const seen = new Set<string>();
   for (const file of files) {
     for (const m of file.source.matchAll(NEW_URL_IMPORT_META_RE)) {
       const urlSpec = m[1];
-      if (((typeof urlSpec) !== "string") || !(isRelativeAssetUrl(urlSpec))) {
+      if (typeof urlSpec !== "string" || !isRelativeAssetUrl(urlSpec)) {
         continue;
       }
       const dedupeKey = `${file.path}\u0000${urlSpec}`;
@@ -114,25 +134,34 @@ export const auditPackageBundledAssetUrls = (pkg: string, files: readonly Bundle
         continue;
       }
       seen.add(dedupeKey);
-      audits.push({ "file": file.path, pkg, "safe": isBundledAssetUrlSafe(urlSpec, copiedTargets), urlSpec });
+      audits.push({
+        file: file.path,
+        pkg,
+        safe: isBundledAssetUrlSafe(urlSpec, copiedTargets),
+        urlSpec,
+      });
     }
   }
   return audits;
 };
 
-export const collectBundledAssetPathsAtoms = (repoRoot: string): readonly unknown[] => {
+export const collectBundledAssetPathsAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
   const atoms = [] as unknown[];
   const packagesDir = join(repoRoot, "packages");
-  if (!(existsSync(packagesDir))) {
+  if (!existsSync(packagesDir)) {
     return atoms;
   }
-  for (const entry of (readdirSync(packagesDir, { "withFileTypes": true })).sort(((a, b) => a.name.localeCompare(b.name)))) {
-    if (!(entry.isDirectory())) {
+  for (const entry of readdirSync(packagesDir, { withFileTypes: true }).sort(
+    (a, b) => a.name.localeCompare(b.name)
+  )) {
+    if (!entry.isDirectory()) {
       continue;
     }
     const pkg = entry.name;
     const tsdownPath = join(packagesDir, pkg, "tsdown.config.ts");
-    if (!(existsSync(tsdownPath))) {
+    if (!existsSync(tsdownPath)) {
       continue;
     }
     const files = [] as BundledAssetSourceFile[];
@@ -140,10 +169,19 @@ export const collectBundledAssetPathsAtoms = (repoRoot: string): readonly unknow
     const tsdownRaw = readFileSync(tsdownPath, "utf8");
     const audits = auditPackageBundledAssetUrls(pkg, files, tsdownRaw);
     for (const a of audits) {
-      atoms.push(["bundled_asset_url", ["quote", a.pkg], ["quote", a.file], ["quote", a.urlSpec], a.safe]);
+      atoms.push([
+        "bundled_asset_url",
+        ["quote", a.pkg],
+        ["quote", a.file],
+        ["quote", a.urlSpec],
+        a.safe,
+      ]);
     }
   }
   return atoms;
 };
 
-export const bundledAssetPathsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectBundledAssetPathsAtoms(repoRoot)), "name": "bundled-asset-paths" };
+export const bundledAssetPathsExtension: PolicyExtensionSpec = {
+  collectAtoms: (repoRoot) => collectBundledAssetPathsAtoms(repoRoot),
+  name: "bundled-asset-paths",
+};

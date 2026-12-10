@@ -4,25 +4,104 @@
     "case": "agent-typed-workflow-compiler-and-dispatcher",
     "program": [
       "begin",
-      ["define", "agentSpecs", ["repo/files", "specs/agent"]],
-      ["define", "agentSrc", ["repo/files", "packages/agent/src"]],
-      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
-      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      [
+        "define",
+        "agentSpecs",
+        [
+          "repo/files",
+          "specs/agent"
+        ]
+      ],
+      [
+        "define",
+        "agentSrc",
+        [
+          "repo/files",
+          "packages/agent/src"
+        ]
+      ],
+      [
+        "define",
+        "h",
+        [
+          "repo/read",
+          "packages/agent/src/harness.json"
+        ]
+      ],
+      [
+        "define",
+        "rt",
+        [
+          "repo/read",
+          "packages/agent/src/runtime.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "agentSpecs", ["quote", "specs/agent/workflow-compiler-kernel.lion.json"]],
-            ["array/includes?", "agentSpecs", ["quote", "specs/agent/workflow-compiler.lion.json"]],
-            ["array/includes?", "agentSrc", ["quote", "packages/agent/src/workflow-compiler-kernel.ts"]],
-            ["array/includes?", "agentSrc", ["quote", "packages/agent/src/workflow-compiler.ts"]],
-            ["string/includes", "h", ["quote", "compiled_workflow"]],
-            ["string/includes", "rt", ["quote", "dispatchCompiledWorkflow"]]
+            [
+              "array/includes?",
+              "agentSpecs",
+              [
+                "quote",
+                "specs/agent/workflow-compiler-kernel.lion.json"
+              ]
+            ],
+            [
+              "array/includes?",
+              "agentSpecs",
+              [
+                "quote",
+                "packages/agent/src/workflow-compiler.ts"
+              ]
+            ],
+            [
+              "array/includes?",
+              "agentSrc",
+              [
+                "quote",
+                "packages/agent/src/workflow-compiler-kernel.ts"
+              ]
+            ],
+            [
+              "array/includes?",
+              "agentSrc",
+              [
+                "quote",
+                "packages/agent/src/workflow-compiler.ts"
+              ]
+            ],
+            [
+              "string/includes",
+              "h",
+              [
+                "quote",
+                "compiled_workflow"
+              ]
+            ],
+            [
+              "string/includes",
+              "rt",
+              [
+                "quote",
+                "dispatchCompiledWorkflow"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -31,19 +110,56 @@
     "case": "agent-stage1-followups-extractor-hitl-poem",
     "program": [
       "begin",
-      ["define", "tm", ["repo/read", "packages/agent/src/trace-memory.ts"]],
+      [
+        "define",
+        "tm",
+        [
+          "repo/read",
+          "packages/agent/src/trace-memory.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "tm", ["quote", "createModelTraceExtractor"]],
-            ["string/includes", "tm", ["quote", "approveMemoryProposal"]],
-            ["string/includes", "tm", ["quote", "initialRows"]]
+            [
+              "string/includes",
+              "tm",
+              [
+                "quote",
+                "createModelTraceExtractor"
+              ]
+            ],
+            [
+              "string/includes",
+              "tm",
+              [
+                "quote",
+                "approveMemoryProposal"
+              ]
+            ],
+            [
+              "string/includes",
+              "tm",
+              [
+                "quote",
+                "initialRows"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -52,23 +168,88 @@
     "case": "cli-memory-subcommands",
     "program": [
       "begin",
-      ["define", "cliSpecs", ["repo/files", "specs/cli"]],
-      ["define", "cliSrc", ["repo/files", "packages/cli/src"]],
-      ["define", "idx", ["repo/read", "packages/cli/src/index.ts"]],
-      ["define", "docsCli", ["repo/read", "docs-model/pages/reference/cli.json"]],
+      [
+        "define",
+        "cliSpecs",
+        [
+          "repo/files",
+          "specs/cli"
+        ]
+      ],
+      [
+        "define",
+        "cliSrc",
+        [
+          "repo/files",
+          "packages/cli/src"
+        ]
+      ],
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "packages/cli/src/index.ts"
+        ]
+      ],
+      [
+        "define",
+        "docsCli",
+        [
+          "repo/read",
+          "docs-model/pages/reference/cli.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "cliSpecs", ["quote", "specs/cli/memory-commands.lion.json"]],
-            ["array/includes?", "cliSrc", ["quote", "packages/cli/src/memory-commands.ts"]],
-            ["string/includes", "idx", ["quote", "memoryCommand"]],
-            ["string/includes", "docsCli", ["quote", "lion memory"]]
+            [
+              "array/includes?",
+              "cliSpecs",
+              [
+                "quote",
+                "packages/cli/src/memory-commands.ts"
+              ]
+            ],
+            [
+              "array/includes?",
+              "cliSrc",
+              [
+                "quote",
+                "packages/cli/src/memory-commands.ts"
+              ]
+            ],
+            [
+              "string/includes",
+              "idx",
+              [
+                "quote",
+                "memoryCommand"
+              ]
+            ],
+            [
+              "string/includes",
+              "docsCli",
+              [
+                "quote",
+                "lion memory"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -77,25 +258,104 @@
     "case": "cli-mcp-trace-memory-tools",
     "program": [
       "begin",
-      ["define", "cliSpecs", ["repo/files", "specs/cli"]],
-      ["define", "tools", ["repo/read", "packages/cli/src/mcp-protocol.ts"]],
-      ["define", "mcp", ["repo/read", "packages/cli/src/mcp.ts"]],
+      [
+        "define",
+        "cliSpecs",
+        [
+          "repo/files",
+          "specs/cli"
+        ]
+      ],
+      [
+        "define",
+        "tools",
+        [
+          "repo/read",
+          "packages/cli/src/mcp-protocol.ts"
+        ]
+      ],
+      [
+        "define",
+        "mcp",
+        [
+          "repo/read",
+          "packages/cli/src/mcp.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "cliSpecs", ["quote", "specs/cli/mcp-memory-tools.lion.json"]],
-            ["string/includes", "tools", ["quote", "lion_trace_ingest"]],
-            ["string/includes", "tools", ["quote", "lion_memory_distill"]],
-            ["string/includes", "tools", ["quote", "lion_memory_query"]],
-            ["string/includes", "tools", ["quote", "lion_memory_audit"]],
-            ["string/includes", "tools", ["quote", "lion_workflow_compile"]],
-            ["string/includes", "mcp", ["quote", "dispatchMemoryMcpTool"]]
+            [
+              "array/includes?",
+              "cliSpecs",
+              [
+                "quote",
+                "packages/cli/src/mcp-memory-tools.ts"
+              ]
+            ],
+            [
+              "string/includes",
+              "tools",
+              [
+                "quote",
+                "lion_trace_ingest"
+              ]
+            ],
+            [
+              "string/includes",
+              "tools",
+              [
+                "quote",
+                "lion_memory_distill"
+              ]
+            ],
+            [
+              "string/includes",
+              "tools",
+              [
+                "quote",
+                "lion_memory_query"
+              ]
+            ],
+            [
+              "string/includes",
+              "tools",
+              [
+                "quote",
+                "lion_memory_audit"
+              ]
+            ],
+            [
+              "string/includes",
+              "tools",
+              [
+                "quote",
+                "lion_workflow_compile"
+              ]
+            ],
+            [
+              "string/includes",
+              "mcp",
+              [
+                "quote",
+                "dispatchMemoryMcpTool"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -104,21 +364,72 @@
     "case": "metrics-trace-memory-mutations",
     "program": [
       "begin",
-      ["define", "mut", ["repo/read", "specs/metrics/mutations.lion.json"]],
+      [
+        "define",
+        "mut",
+        [
+          "repo/read",
+          "packages/metrics/src/mutations.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "mut", ["quote", "packages/agent/src/trace-memory-kernel.ts"]],
-            ["string/includes", "mut", ["quote", "packages/agent/src/workflow-compiler-kernel.ts"]],
-            ["string/includes", "mut", ["quote", "packages/agent/src/trace-memory.ts"]],
-            ["string/includes", "mut", ["quote", "packages/agent/src/workflow-compiler.ts"]],
-            ["string/includes", "mut", ["quote", "packages/cli/src/trace-ingest.ts"]]
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "packages/agent/src/trace-memory-kernel.ts"
+              ]
+            ],
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "packages/agent/src/workflow-compiler-kernel.ts"
+              ]
+            ],
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "packages/agent/src/trace-memory.ts"
+              ]
+            ],
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "packages/agent/src/workflow-compiler.ts"
+              ]
+            ],
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "packages/cli/src/trace-ingest.ts"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

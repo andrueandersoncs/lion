@@ -34,34 +34,20 @@ const SCHEMA_PROGRAM = JSON.parse(
 const RENDER_REPO_PROGRAM = JSON.parse(
   readFileSync(join(REPOSITORY, "docs-model/render-repo.json"), "utf8")
 ) as unknown;
-const BUILD_DOCS_SPEC = JSON.parse(
-  readFileSync(
-    join(REPOSITORY, "specs/site-runtime/build-docs.lion.json"),
-    "utf8"
-  )
-) as {
-  readonly constants?: readonly { readonly name: string }[];
-  readonly functions?: readonly {
-    readonly body: unknown;
-    readonly name: string;
-  }[];
-};
-const RENDER_BLOG_SPEC = JSON.parse(
-  readFileSync(
-    join(REPOSITORY, "specs/site-runtime/render-blog.lion.json"),
-    "utf8"
-  )
-) as {
-  readonly constants?: readonly {
-    readonly name: string;
-    readonly value?: unknown;
-  }[];
-  readonly functions?: readonly {
-    readonly body: unknown;
-    readonly name: string;
-  }[];
-  readonly types?: Readonly<Record<string, string>>;
-};
+const BUILD_DOCS_TS = readFileSync(
+  join(REPOSITORY, "packages/site-runtime/build-docs.ts"),
+  "utf8"
+);
+const RENDER_BLOG_TS = readFileSync(
+  join(REPOSITORY, "packages/site-runtime/src/render-blog.ts"),
+  "utf8"
+);
+const RENDER_BLOG_TYPE_MATCH =
+  /export type BlogBlock\s*=([\s\S]*?)\nexport (?:type|interface|const) /m.exec(
+    RENDER_BLOG_TS
+  );
+const RENDER_BLOG_TYPE_TEXT = RENDER_BLOG_TYPE_MATCH?.[1] ?? "";
+const BLOG_CSS_MATCH = /const BLOG_CSS\s*=\s*"([^"]*)";/.exec(RENDER_BLOG_TS);
 const BLOG_BLOCK_KIND_RE = /\bkind:\s*"([^"]+)"/g;
 const BLOG_CALLOUT_TONE_LINE_RE = /\btone\?:\s*([^;]+);/;
 const QUOTED_STRING_LITERAL_RE = /"([^"]+)"/g;
@@ -115,7 +101,7 @@ const extractSchemaBlogBlockBranchKeys = (kind: string): readonly string[] => {
 };
 
 const extractRenderBlogTypeCalloutTones = (): readonly string[] => {
-  const def = RENDER_BLOG_SPEC.types?.BlogBlock ?? "";
+  const def = RENDER_BLOG_TYPE_TEXT;
   const match = BLOG_CALLOUT_TONE_LINE_RE.exec(def);
   if (!match?.[1]) {
     return [];
@@ -125,17 +111,8 @@ const extractRenderBlogTypeCalloutTones = (): readonly string[] => {
   );
 };
 
-const extractRenderBlogCssText = (): string => {
-  const entry = RENDER_BLOG_SPEC.constants?.find((c) => c.name === "BLOG_CSS");
-  if (
-    Array.isArray(entry?.value) &&
-    entry.value[0] === "quote" &&
-    typeof entry.value[1] === "string"
-  ) {
-    return entry.value[1];
-  }
-  return "";
-};
+const extractRenderBlogCssText = (): string =>
+  BLOG_CSS_MATCH?.[1] ? JSON.parse(`"${BLOG_CSS_MATCH[1]}"`) : "";
 
 const extractSchemaBlogBlockUnionKinds = (): readonly string[] => {
   if (!Array.isArray(SCHEMA_PROGRAM)) {
@@ -186,74 +163,31 @@ const buildValidBlogBlock = (
   }
 };
 
-const extractRenderBlogTypeBlockKinds = (): readonly string[] => {
-  const def = RENDER_BLOG_SPEC.types?.BlogBlock ?? "";
-  return [...def.matchAll(BLOG_BLOCK_KIND_RE)].map((m) => m[1] as string);
-};
+const extractRenderBlogTypeBlockKinds = (): readonly string[] =>
+  [...RENDER_BLOG_TYPE_TEXT.matchAll(BLOG_BLOCK_KIND_RE)].map(
+    (m) => m[1] as string
+  );
 
 const extractRenderBlogHandledKinds = (): readonly string[] => {
-  const fn = RENDER_BLOG_SPEC.functions?.find(
-    (entry) => entry.name === "renderBlogBlockHtml"
+  const fnMatch = /export const renderBlogBlockHtml[\s\S]*?\n\};\n/m.exec(
+    RENDER_BLOG_TS
   );
-  if (!(fn && Array.isArray(fn.body))) {
+  if (!fnMatch) {
     return [];
   }
-  const kinds: string[] = [];
-  for (const stmt of fn.body) {
-    if (!Array.isArray(stmt) || stmt[0] !== "if") {
-      continue;
-    }
-    const cond = stmt[1];
-    if (
-      Array.isArray(cond) &&
-      cond[0] === "=" &&
-      Array.isArray(cond[1]) &&
-      cond[1][0] === "." &&
-      cond[1][1] === "block" &&
-      cond[1][2] === "kind" &&
-      Array.isArray(cond[2]) &&
-      cond[2][0] === "quote" &&
-      typeof cond[2][1] === "string"
-    ) {
-      kinds.push(cond[2][1]);
-    }
-  }
-  return kinds;
+  return [...fnMatch[0].matchAll(/block\.kind === "([^"]+)"/g)].map(
+    (m) => m[1] as string
+  );
 };
 
 const extractExpandSingleBlockCases = (): readonly string[] => {
-  const fn = BUILD_DOCS_SPEC.functions?.find(
-    (entry) => entry.name === "expandSingleBlock"
-  );
-  if (!(fn && Array.isArray(fn.body))) {
+  const fnMatch = /const expandSingleBlock[\s\S]*?\n\};\n/m.exec(BUILD_DOCS_TS);
+  if (!fnMatch) {
     return [];
   }
-  const switchStmt = fn.body.find(
-    (stmt): stmt is unknown[] => Array.isArray(stmt) && stmt[0] === "switch"
+  return [...fnMatch[0].matchAll(/case "([^"]+)":/g)].map(
+    (m) => m[1] as string
   );
-  if (!switchStmt) {
-    return [];
-  }
-  const cases: string[] = [];
-  for (const clause of switchStmt.slice(2)) {
-    if (!Array.isArray(clause) || clause[0] !== "case") {
-      continue;
-    }
-    const labels = clause[1];
-    if (!Array.isArray(labels)) {
-      continue;
-    }
-    for (const label of labels) {
-      if (
-        Array.isArray(label) &&
-        label[0] === "quote" &&
-        typeof label[1] === "string"
-      ) {
-        cases.push(label[1]);
-      }
-    }
-  }
-  return cases;
 };
 
 const OPTIONS = { arbitrary: { runs: 100 } };
@@ -660,12 +594,8 @@ describe("docs-model Datalog invariants", () => {
         expect(cases).not.toContain("html");
         expect(cases).not.toContain("heading");
         expect(cases).not.toContain("prose");
-        expect(
-          BUILD_DOCS_SPEC.functions?.some((f) => f.name === "wrapPlainTables")
-        ).toBe(false);
-        expect(
-          BUILD_DOCS_SPEC.constants?.some((c) => c.name === "RAW_TABLE")
-        ).toBe(false);
+        expect(BUILD_DOCS_TS.includes("wrapPlainTables")).toBe(false);
+        expect(BUILD_DOCS_TS.includes("RAW_TABLE")).toBe(false);
 
         const caseKind = cases[seq % cases.length] as string;
         const database = yield* newSchemaDb();

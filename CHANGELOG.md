@@ -628,6 +628,7 @@
 - Have a separate agent, one that never saw the proof, build the scope universe, and only count the proof if it still holds against that universe. (`adversarial-proof-universes-design`: `independent-universe-file` over `self-defined-universe-only`, `second-agent-reviews-proof`)
 - formatPolicyHint returned the invariant's policy_hint whenever one existed, and every kind any formatHint handled had one (`pay-tooling-budget-by-deleting-dead-hints`: `policy-hint-single-source` over `raise-tooling-overhead-ceiling`, `delete-a-research-tool`)
 - Every derived value Lion's UI shows can be opened to its derivation tree, which comes from why on the fact that produced it. (`why-as-ui-design`: `one-why-renderer-on-every-surface` over `renderer-per-surface`, `provenance-in-evaluation`)
+- Delete all 603 compiled-module specs, promote their 603 emitted TypeScript files to normal Biome-formatted TypeScript, keep all 182 verified-kernel specs intact, retire tcb-safe-boundary, narrow outer-host-boundary to bootstrap/manifest hygiene, remove quality-unextracted-surface-ceiling, and re-baseline tooling/clone ceilings for formatted TypeScript. (`remove-compiled-module-specs-decision`: `remove-compiled-module-specs` over `keep-compiled-module-specs`)
 
 ### Rules
 

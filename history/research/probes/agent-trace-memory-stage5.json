@@ -401,7 +401,7 @@
         "mut",
         [
           "repo/read",
-          "specs/metrics/mutations.lion.json"
+          "packages/metrics/src/mutations.ts"
         ]
       ],
       [

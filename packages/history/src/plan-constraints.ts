@@ -1,8 +1,5 @@
-// Generated from specs/history/plan-constraints.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Pre-edit standing constraint discovery for `bun run history plan <topic>`. Keeps standing-rule indexing and `[CONSTRAINT]` formatting in a focused leaf module (zero dependency on `plan.ts`) so `packages/history/src/plan.ts` stays well under its tooling file-size ceiling.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -54,10 +51,15 @@ export interface PlanReportPrefixes {
   readonly schema?: string;
 }
 
-export const collectTargetPathsFromProbes = (wantedKeys: ReadonlySet<string>, probes: readonly Probe[], keyOf: (probe: Probe) => string, pathsOf: (program: unknown) => readonly string[]): readonly string[] => {
+export const collectTargetPathsFromProbes = (
+  wantedKeys: ReadonlySet<string>,
+  probes: readonly Probe[],
+  keyOf: (probe: Probe) => string,
+  pathsOf: (program: unknown) => readonly string[]
+): readonly string[] => {
   const paths = new Set<string>();
   for (const probe of probes) {
-    if (!(wantedKeys.has(keyOf(probe)))) {
+    if (!wantedKeys.has(keyOf(probe))) {
       continue;
     }
     for (const p of pathsOf(probe.program)) {
@@ -66,28 +68,40 @@ export const collectTargetPathsFromProbes = (wantedKeys: ReadonlySet<string>, pr
       }
     }
   }
-  return ([...(paths)]).sort();
+  return [...paths].sort();
 };
 
-export const formatPlanReportText = (topic: string, report: PlanReportLike, prefixes: PlanReportPrefixes = {  }): string => {
+export const formatPlanReportText = (
+  topic: string,
+  report: PlanReportLike,
+  prefixes: PlanReportPrefixes = {}
+): string => {
   const schemaPrefix = prefixes.schema ?? "[SCHEMA]";
   const atRiskPrefix = prefixes.atRisk ?? "[AT-RISK]";
   const constraintPrefix = prefixes.constraint ?? "[CONSTRAINT]";
   const lines = [] as string[];
   for (const item of report.satisfied) {
-    lines.push(`[PASS] ${item.kind} ${item.subject} = ${String(item.expected)}`);
+    lines.push(
+      `[PASS] ${item.kind} ${item.subject} = ${String(item.expected)}`
+    );
   }
   for (const item of report.pending) {
-    lines.push(`[TODO] ${item.kind} ${item.subject}: expected ${String(item.expected)}, got ${item.actual}`);
+    lines.push(
+      `[TODO] ${item.kind} ${item.subject}: expected ${String(item.expected)}, got ${item.actual}`
+    );
     if (item.hint !== undefined) {
       lines.push(`  hint: ${item.hint}`);
     }
   }
   for (const item of report.unprobed) {
-    lines.push(`[UNPROBED] ${item.kind} ${item.subject}: add a probe to history/research/probes/<area>.json`);
+    lines.push(
+      `[UNPROBED] ${item.kind} ${item.subject}: add a probe to history/research/probes/<area>.json`
+    );
   }
   for (const quote of report.quoteErrors) {
-    lines.push(`[QUOTE] claim quote not found in note prose: ${(String((quote ?? "<missing quote>"))).slice(0, 80)}`);
+    lines.push(
+      `[QUOTE] claim quote not found in note prose: ${(String(quote ?? "<missing quote>")).slice(0, 80)}`
+    );
   }
   for (const err of report.schemaErrors) {
     lines.push(`${schemaPrefix} ${err}`);
@@ -96,73 +110,112 @@ export const formatPlanReportText = (topic: string, report: PlanReportLike, pref
   for (const err of atRiskErrors) {
     lines.push(`${atRiskPrefix} ${err}`);
   }
-  lines.push(...(formatStandingConstraintLines(report.standingConstraints, report.complete, constraintPrefix)));
-  const total = (report.satisfied.length + report.pending.length) + report.unprobed.length;
+  lines.push(
+    ...formatStandingConstraintLines(
+      report.standingConstraints,
+      report.complete,
+      constraintPrefix
+    )
+  );
+  const total =
+    report.satisfied.length + report.pending.length + report.unprobed.length;
   const status = planStatusLabel(report.complete);
-  const atRiskSummary = atRiskErrors.length > 0 ? `, ${atRiskErrors.length} at-risk regressions` : "";
-  lines.push(`Plan ${topic}: ${status} (${report.satisfied.length}/${total} satisfied, ${report.pending.length} pending, ${report.unprobed.length} unprobed, ${report.quoteErrors.length} quote errors, ${report.schemaErrors.length} schema errors${atRiskSummary})`);
+  const atRiskSummary =
+    atRiskErrors.length > 0
+      ? `, ${atRiskErrors.length} at-risk regressions`
+      : "";
+  lines.push(
+    `Plan ${topic}: ${status} (${report.satisfied.length}/${total} satisfied, ${report.pending.length} pending, ${report.unprobed.length} unprobed, ${report.quoteErrors.length} quote errors, ${report.schemaErrors.length} schema errors${atRiskSummary})`
+  );
   return lines.join("\n");
 };
 
 const predictionProbeKey = (pred: unknown): string | undefined => {
-  if (((typeof pred) !== "object") || (pred === null)) {
+  if (typeof pred !== "object" || pred === null) {
     return undefined;
   }
   const p = pred as Record<string, unknown>;
-  if ((typeof p.behavior) === "string") {
+  if (typeof p.behavior === "string") {
     return `behavior:${p.behavior}`;
   }
-  if ((typeof p.feature) === "string") {
+  if (typeof p.feature === "string") {
     return `feature:${p.feature}`;
   }
   return undefined;
 };
 
-const indexStandingRulesFromNote = (notes: Notes, byKey: Map<string, StandingRuleMeta>): void => {
+const indexStandingRulesFromNote = (
+  notes: Notes,
+  byKey: Map<string, StandingRuleMeta>
+): void => {
   for (const claim of notes.claims ?? []) {
-    if (((typeof claim.says) !== "object") || (claim.says === null)) {
+    if (typeof claim.says !== "object" || claim.says === null) {
       continue;
     }
     const record = claim.says as Record<string, unknown>;
-    if ((((typeof record.rule) !== "string") || (record.holds !== true)) || !(Array.isArray(record.predicts))) {
+    if (
+      typeof record.rule !== "string" ||
+      record.holds !== true ||
+      !Array.isArray(record.predicts)
+    ) {
       continue;
     }
-    const statement = (typeof record.statement) === "string" ? record.statement : undefined;
+    const statement =
+      typeof record.statement === "string" ? record.statement : undefined;
     for (const pred of record.predicts) {
       const key = predictionProbeKey(pred);
       if (key !== undefined) {
-        byKey.set(key, { "rule": record.rule, ...((statement === undefined ? {  } : { statement })) });
+        byKey.set(key, {
+          rule: record.rule,
+          ...(statement === undefined ? {} : { statement }),
+        });
       }
     }
   }
 };
 
-export const collectStandingConstraintsByProbeKey = (repository: string): ReadonlyMap<string, StandingRuleMeta> => {
+export const collectStandingConstraintsByProbeKey = (
+  repository: string
+): ReadonlyMap<string, StandingRuleMeta> => {
   const notesDir = join(repository, "history", "notes");
   const byKey = new Map<string, StandingRuleMeta>();
-  if (!(existsSync(notesDir))) {
+  if (!existsSync(notesDir)) {
     return byKey;
   }
-  for (const name of ((readdirSync(notesDir)).filter(((f) => f.endsWith(".json")))).sort()) {
-    const notes = JSON.parse(readFileSync(join(notesDir, name), "utf8")) as Notes;
+  for (const name of readdirSync(notesDir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()) {
+    const notes = JSON.parse(
+      readFileSync(join(notesDir, name), "utf8")
+    ) as Notes;
     indexStandingRulesFromNote(notes, byKey);
   }
   return byKey;
 };
 
-export const formatStandingConstraintLines = (constraints: readonly StandingConstraint[] | undefined, complete: boolean, prefix: unknown = "[CONSTRAINT]"): readonly string[] => {
+export const formatStandingConstraintLines = (
+  constraints: readonly StandingConstraint[] | undefined,
+  complete: boolean,
+  prefix: unknown = "[CONSTRAINT]"
+): readonly string[] => {
   const list = constraints ?? [];
   if (list.length === 0) {
     return [];
   }
   if (complete) {
-    return [`${prefix} ${list.length} standing rule(s) protect this plan's target files (0 regressions).`];
+    return [
+      `${prefix} ${list.length} standing rule(s) protect this plan's target files (0 regressions).`,
+    ];
   }
-  return list.map(((item) => {
-  const label = item.rule === undefined ? item.probeKey : `${item.rule} (${item.probeKey})`;
-  const detail = item.statement === undefined ? "" : `: ${item.statement.slice(0, 140)}`;
-  return `${prefix} ${label}${detail} [${item.targetPaths.join(", ")}]`;
-}));
+  return list.map((item) => {
+    const label =
+      item.rule === undefined
+        ? item.probeKey
+        : `${item.rule} (${item.probeKey})`;
+    const detail =
+      item.statement === undefined ? "" : `: ${item.statement.slice(0, 140)}`;
+    return `${prefix} ${label}${detail} [${item.targetPaths.join(", ")}]`;
+  });
 };
 
 export const buildStandingConstraints = (options: {
@@ -180,29 +233,63 @@ export const buildStandingConstraints = (options: {
   }
   const targetSet = new Set(options.targets);
   const rulesByKey = collectStandingConstraintsByProbeKey(options.repository);
-  return options.directProbes.map(((__p0) => {
-  const file = __p0.file;
-  const probe = __p0.probe;
-  const key = options.keyOf(probe);
-  const meta = rulesByKey.get(key);
-  return { file, "probeKey": key, ...((meta === undefined ? {  } : { "rule": meta.rule })), ...((meta?.statement === undefined ? {  } : { "statement": meta.statement })), "targetPaths": (options.pathsOf(probe.program)).filter(((p) => targetSet.has(p))) };
-}));
+  return options.directProbes.map((__p0) => {
+    const file = __p0.file;
+    const probe = __p0.probe;
+    const key = options.keyOf(probe);
+    const meta = rulesByKey.get(key);
+    return {
+      file,
+      probeKey: key,
+      ...(meta === undefined ? {} : { rule: meta.rule }),
+      ...(meta?.statement === undefined ? {} : { statement: meta.statement }),
+      targetPaths: options
+        .pathsOf(probe.program)
+        .filter((p) => targetSet.has(p)),
+    };
+  });
 };
 
-export const finalizePlanReport = <T extends {
+export const finalizePlanReport = <
+  T extends {
     readonly complete: boolean;
     readonly pending: readonly unknown[];
     readonly quoteErrors: readonly string[];
     readonly satisfied: readonly unknown[];
     readonly schemaErrors: readonly string[];
     readonly unprobed: readonly unknown[];
-  }>(rawReport: T, frictionErrors: readonly string[], atRiskErrors: readonly string[], standingConstraints: readonly StandingConstraint[]): T & {
+  },
+>(
+  rawReport: T,
+  frictionErrors: readonly string[],
+  atRiskErrors: readonly string[],
+  standingConstraints: readonly StandingConstraint[]
+): T & {
   readonly atRiskErrors?: readonly string[] | undefined;
   readonly standingConstraints?: readonly StandingConstraint[] | undefined;
 } => {
-  if (((frictionErrors.length === 0) && (atRiskErrors.length === 0)) && (standingConstraints.length === 0)) {
+  if (
+    frictionErrors.length === 0 &&
+    atRiskErrors.length === 0 &&
+    standingConstraints.length === 0
+  ) {
     return rawReport;
   }
-  const schemaErrors = [...(rawReport.schemaErrors), ...(frictionErrors)];
-  return { ...(rawReport), ...((atRiskErrors.length > 0 ? { atRiskErrors } : {  })), ...((standingConstraints.length > 0 ? { standingConstraints } : {  })), "complete": rawReport.complete && isPlanReportComplete(rawReport.satisfied.length, rawReport.pending.length, rawReport.unprobed.length, rawReport.quoteErrors.length, schemaErrors.length, atRiskErrors.length), schemaErrors };
+  const schemaErrors = [...rawReport.schemaErrors, ...frictionErrors];
+  return {
+    ...rawReport,
+    ...(atRiskErrors.length > 0 ? { atRiskErrors } : {}),
+    ...(standingConstraints.length > 0 ? { standingConstraints } : {}),
+    complete:
+      rawReport.complete &&
+      isPlanReportComplete(
+        rawReport.satisfied.length,
+        rawReport.pending.length,
+        rawReport.unprobed.length,
+        rawReport.quoteErrors.length,
+        schemaErrors.length,
+        atRiskErrors.length
+      ),
+    schemaErrors,
+  };
 };

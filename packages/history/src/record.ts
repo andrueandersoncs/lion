@@ -1,8 +1,5 @@
-// Generated from specs/history/record.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * The record of Lion's development as Lion facts: what people write, in `history/notes/` and `history/releases/`, and what git gives. A notes file holds claims, each a source's words and what they say; a claim that names no source is said by its own file. A notes file with a title records a decision: its prose is the file's text, and its claims quote it.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { readFileSync } from "node:fs";
@@ -13,7 +10,12 @@ import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { quoteFactRows as facts } from "../../metrics/src/repo-helpers.ts";
 import { walkDirectory } from "../../metrics/src/sources.ts";
-import { historyQueryFingerprint, isHistoryCacheDisabled, readQueryCache, writeQueryCache } from "./cache.ts";
+import {
+  historyQueryFingerprint,
+  isHistoryCacheDisabled,
+  readQueryCache,
+  writeQueryCache,
+} from "./cache.ts";
 import { type History, publishedOf, readHistory, WORKING_TREE } from "./git.ts";
 
 export interface Entry {
@@ -69,75 +71,107 @@ export interface UnindexedNegatedSchemaScan {
   readonly rule: string;
 }
 
-export type Reference = | string
+export type Reference =
+  | string
   | { readonly commit: string; readonly quote: string };
 
 export const REPOSITORY = join(import.meta.dirname, "../../..");
 
 export const FOLDER = "history";
 
-export const KINDS = { "notes": "notes", "releases": "release" } as const;
+export const KINDS = { notes: "notes", releases: "release" } as const;
 
 export const PUBLISHER = "Lion repository";
 
-const FALLBACK_GUIDELINES = ["designing-features", "documentation", "recording-changes", "measuring", "testing", "code-style", "patterns", "improving", "researching", "specs-and-extraction", "operating-procedure"] as const;
+const FALLBACK_GUIDELINES = [
+  "designing-features",
+  "documentation",
+  "recording-changes",
+  "measuring",
+  "testing",
+  "code-style",
+  "patterns",
+  "improving",
+  "researching",
+  "specs-and-extraction",
+  "operating-procedure",
+] as const;
 
 export const REPOSITORY_URL = "https://github.com/andrueandersoncs/lion";
 
-export const SHIPPED_CLAIMS_QUERY = ["find", ["array/make", "?c", "?r"], ["and", ["shipped_in", "?c", "?r"], ["names", "?c", "?_"]]] as const;
+export const SHIPPED_CLAIMS_QUERY = [
+  "find",
+  ["array/make", "?c", "?r"],
+  ["and", ["shipped_in", "?c", "?r"], ["names", "?c", "?_"]],
+] as const;
 
 const loadGuidelineSlugs = (): readonly string[] => {
   try {
-    const raw = JSON.parse(readFileSync(join(REPOSITORY, "docs-model/repo/guidelines.json"), "utf8")) as unknown;
+    const raw = JSON.parse(
+      readFileSync(join(REPOSITORY, "docs-model/repo/guidelines.json"), "utf8")
+    ) as unknown;
     const slugs = [] as string[];
     const walk = (node: unknown) => {
-  if (!(Array.isArray(node))) {
-    return;
-  }
-  if (node[0] === "fact") {
-    for (const atom of node.slice(1)) {
-      if ((Array.isArray(atom) && (atom[0] === "guideline")) && ((typeof atom[1]) === "string")) {
-        slugs.push(atom[1]);
+      if (!Array.isArray(node)) {
+        return;
       }
-    }
-    return;
-  }
-  for (const child of node) {
-    walk(child);
-  }
-};
+      if (node[0] === "fact") {
+        for (const atom of node.slice(1)) {
+          if (
+            Array.isArray(atom) &&
+            atom[0] === "guideline" &&
+            typeof atom[1] === "string"
+          ) {
+            slugs.push(atom[1]);
+          }
+        }
+        return;
+      }
+      for (const child of node) {
+        walk(child);
+      }
+    };
     walk(raw);
     if (slugs.length > 0) {
       return slugs;
     }
-  } catch (_err) {
-
-  }
+  } catch (_err) {}
   return FALLBACK_GUIDELINES;
 };
 
-export const normalizeCommitReferences = (refs: readonly Reference[] | undefined): readonly NormalizedCommitReference[] => {
+export const normalizeCommitReferences = (
+  refs: readonly Reference[] | undefined
+): readonly NormalizedCommitReference[] => {
   const out = [] as NormalizedCommitReference[];
   for (const ref of refs ?? []) {
-    if ((typeof ref) === "string") {
+    if (typeof ref === "string") {
       if (ref.length > 0) {
-        out.push({ "prefix": ref });
+        out.push({ prefix: ref });
       }
-    } else if (((((typeof ref) === "object") && (ref !== null)) && ((typeof ref.commit) === "string")) && (ref.commit.length > 0)) {
-      out.push({ "prefix": ref.commit, "quote": ref.quote });
+    } else if (
+      typeof ref === "object" &&
+      ref !== null &&
+      typeof ref.commit === "string" &&
+      ref.commit.length > 0
+    ) {
+      out.push({ prefix: ref.commit, quote: ref.quote });
     }
   }
   return out;
 };
 
-export const noteCommitPrefixes = (notes: Partial<Notes>): readonly string[] => {
+export const noteCommitPrefixes = (
+  notes: Partial<Notes>
+): readonly string[] => {
   const prefixes = new Set<string>();
   for (const claim of notes.claims ?? []) {
-    for (const ref of normalizeCommitReferences((claim.commits ?? notes.commits))) {
+    for (const ref of normalizeCommitReferences(
+      claim.commits ?? notes.commits
+    )) {
       prefixes.add(ref.prefix);
     }
   }
-  return [...(prefixes)];
+  return [...prefixes];
 };
 
 const walk = (directory: string): string[] => {
@@ -156,89 +190,261 @@ const readJson = (file: string): unknown => {
   }
 };
 
-export const readEntries = (repository: string, folder: string = FOLDER): Entry[] =>
-  ((((Object.keys(KINDS)).flatMap(((kind) => walk(join(repository, folder, kind))))).filter(((file) => file.endsWith(".json")))).map(((file) => ({ "data": readJson(file), "path": ((relative(repository, file)).split(sep)).join("/") })))).sort(((a, b) => a.path < b.path ? -1 : 1));
+export const readEntries = (
+  repository: string,
+  folder: string = FOLDER
+): Entry[] =>
+  Object.keys(KINDS)
+    .flatMap((kind) => walk(join(repository, folder, kind)))
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => ({
+      data: readJson(file),
+      path: relative(repository, file).split(sep).join("/"),
+    }))
+    .sort((a, b) => (a.path < b.path ? -1 : 1));
 
 export const formsOf = (program: unknown): unknown[] =>
-  Array.isArray(program) && (program[0] === "begin") ? program.slice(1) : [program];
+  Array.isArray(program) && program[0] === "begin"
+    ? program.slice(1)
+    : [program];
 
-export const readSources = (repository: string = REPOSITORY, folder: string = FOLDER, now: Date = new Date(), keep?: Sources["keep"]): Sources =>
-  ({ "entries": readEntries(repository, folder), "history": readHistory(repository, folder, now), ...((keep === undefined ? {  } : { keep })), "rules": formsOf(readJson(join(repository, folder, "core.json"))) });
+export const readSources = (
+  repository: string = REPOSITORY,
+  folder: string = FOLDER,
+  now: Date = new Date(),
+  keep?: Sources["keep"]
+): Sources => ({
+  entries: readEntries(repository, folder),
+  history: readHistory(repository, folder, now),
+  ...(keep === undefined ? {} : { keep }),
+  rules: formsOf(readJson(join(repository, folder, "core.json"))),
+});
 
 export const stemOf = (path: string) =>
-  path.slice((path.lastIndexOf("/") + 1), (0 - (".json").length));
+  path.slice(path.lastIndexOf("/") + 1, 0 - ".json".length);
 
-export const claimSource = (id: string) =>
-  `notes/${id}`;
+export const claimSource = (id: string) => `notes/${id}`;
 
 export const notesText = (notes: Notes) => {
-  const prose = ([notes.title, (notes.context === undefined ? undefined : `Context: ${notes.context}`), (notes.decision === undefined ? undefined : `Decision: ${notes.decision}`), (notes.consequences === undefined ? undefined : `Consequences: ${notes.consequences}`), ...(((notes.alternatives ?? [])).map(((a) => `Alternative: ${a.option} Rejected: ${a.rejected}`)))]).filter(((part) => part !== undefined));
-  return ((prose.length > 0 ? prose : notes.claims.map(((claim) => claim.quote)))).join("\n\n");
+  const prose = [
+    notes.title,
+    notes.context === undefined ? undefined : `Context: ${notes.context}`,
+    notes.decision === undefined ? undefined : `Decision: ${notes.decision}`,
+    notes.consequences === undefined
+      ? undefined
+      : `Consequences: ${notes.consequences}`,
+    ...(notes.alternatives ?? []).map(
+      (a) => `Alternative: ${a.option} Rejected: ${a.rejected}`
+    ),
+  ].filter((part) => part !== undefined);
+  return (
+    prose.length > 0 ? prose : notes.claims.map((claim) => claim.quote)
+  ).join("\n\n");
 };
 
 export const claimsOf = (path: string, notes: Notes) =>
-  notes.claims.map(((claim, at) => {
-  const id = claim.id ?? `${stemOf(path)}-${at + 1}`;
-  return { ...(claim), "commits": claim.commits ?? notes.commits, id, "source": claim.source ?? claimSource(id) };
-}));
+  notes.claims.map((claim, at) => {
+    const id = claim.id ?? `${stemOf(path)}-${at + 1}`;
+    return {
+      ...claim,
+      commits: claim.commits ?? notes.commits,
+      id,
+      source: claim.source ?? claimSource(id),
+    };
+  });
 
 const kindOf = (path: string, folder: string) => {
-  const found = (Object.entries(KINDS)).find(((__p0) => {
-  const kind = __p0[0];
-  return path.startsWith(`${folder}/${kind}/`);
-}));
+  const found = Object.entries(KINDS).find((__p0) => {
+    const kind = __p0[0];
+    return path.startsWith(`${folder}/${kind}/`);
+  });
   return found === undefined ? undefined : found[1];
 };
 
-export const programOf = (sources: Sources, expression: unknown, folder: string = FOLDER): unknown => {
+export const programOf = (
+  sources: Sources,
+  expression: unknown,
+  folder: string = FOLDER
+): unknown => {
   const __d0 = sources.history;
   const added = __d0.added;
   const commits = __d0.commits;
   const tags = __d0.tags;
-  const byHash = new Map(commits.map(((commit) => [commit.hash, commit])));
-  const __d1 = (commits.filter(((commit) => commit.hash !== WORKING_TREE))).sort(((a, b) => b.time - a.time));
+  const byHash = new Map(commits.map((commit) => [commit.hash, commit]));
+  const __d1 = commits
+    .filter((commit) => commit.hash !== WORKING_TREE)
+    .sort((a, b) => b.time - a.time);
   const head = __d1[0];
-  const files = (relation: string) => sources.entries.filter(((entry) => kindOf(entry.path, folder) === relation));
-  const notes = (files("notes")).map(((entry) => ({ "claims": (claimsOf(entry.path, (entry.data as Notes))).filter(((claim) => sources.keep !== undefined ? sources.keep(claim) : true)), "data": (entry.data as Notes), "path": entry.path })));
+  const files = (relation: string) =>
+    sources.entries.filter((entry) => kindOf(entry.path, folder) === relation);
+  const notes = files("notes").map((entry) => ({
+    claims: claimsOf(entry.path, entry.data as Notes).filter((claim) =>
+      sources.keep === undefined ? true : sources.keep(claim)
+    ),
+    data: entry.data as Notes,
+    path: entry.path,
+  }));
   const published = (path: string, refs: readonly Reference[] | undefined) => {
-  const named = (normalizeCommitReferences(refs)).flatMap(((__p0) => {
-  const prefix = __p0.prefix;
-  return commits.filter(((c) => (c.hash !== WORKING_TREE) && c.hash.startsWith(prefix)));
-}));
-  const made = named.length > 0 ? named : [byHash.get((added.get(path) ?? WORKING_TREE))];
-  return Math.max(...(made.map(((commit) => (commit === undefined) || (commit.hash === WORKING_TREE) ? ((head === undefined ? 0 : publishedOf(head)) + 1) : publishedOf(commit)))));
-};
-  const allFacts = ([...(facts("commit", commits.map(((commit) => [commit.hash, commit.time, commit.date, commit.message])))), ...(facts("parent", commits.flatMap(((commit) => commit.parents.map(((parent) => [commit.hash, parent])))))), ...(facts("tag", tags.map(((tag) => [tag.name, tag.commit])))), ...(facts("source", DOCS.map(((doc) => [doc.id, `${REPOSITORY_URL}/blob/main/${doc.path}`, `${doc.path}, as it is at HEAD`, PUBLISHER, "primary", (head === undefined ? 0 : publishedOf(head))])))), ...(facts("source", (commits.filter(((commit) => commit.hash !== WORKING_TREE))).map(((commit) => [commit.hash.slice(0, 7), `${REPOSITORY_URL}/commit/${commit.hash}`, ((commit.message.split("\n"))[0] ?? ""), PUBLISHER, "primary", publishedOf(commit)])))), ...(facts("added", sources.entries.map(((entry) => [entry.path, (added.get(entry.path) ?? WORKING_TREE)])))), ...(facts("release", (files("release")).map(((entry) => [entry.path, entry.data])))), ...(facts("notes", notes.map(((__p0) => {
-  const data = __p0.data;
-  const path = __p0.path;
-  return [path, data];
-})))), ...(facts("source", notes.flatMap(((__p0) => {
-  const claims = __p0.claims;
-  const data = __p0.data;
-  const path = __p0.path;
-  return (claims.filter(((claim) => claim.source === claimSource(claim.id)))).map(((claim) => [claim.source, `${REPOSITORY_URL}/blob/main/${path}`, (data.title ?? path), PUBLISHER, "primary", published(path, claim.commits)]));
-})))), ...(facts("claim", notes.flatMap(((__p0) => {
-  const claims = __p0.claims;
-  return claims.map(((claim) => [claim.id, claim.source, claim.quote, claim.says]));
-})))), ...(facts("written_in", notes.flatMap(((__p0) => {
-  const claims = __p0.claims;
-  const path = __p0.path;
-  return claims.map(((claim) => [claim.id, path]));
-})))), ...(facts("names", notes.flatMap(((__p0) => {
-  const claims = __p0.claims;
-  return claims.flatMap(((claim) => (normalizeCommitReferences(claim.commits)).map(((ref) => [claim.id, ref.prefix]))));
-})))), ...(facts("quotes", notes.flatMap(((__p0) => {
-  const claims = __p0.claims;
-  return claims.flatMap(((claim) => (normalizeCommitReferences(claim.commits)).flatMap(((ref) => ref.quote === undefined ? [] : [[claim.id, ref.prefix, ref.quote]]))));
-})))), ...(facts("follows", notes.flatMap(((__p0) => {
-  const claims = __p0.claims;
-  return claims.flatMap(((claim) => ((claim.decisions ?? [])).map(((decision) => [claim.id, decision]))));
-}))))]).flatMap(((form) => form.slice(1)));
-  return ["begin", ...(sources.rules), ...((allFacts.length === 0 ? [] : [["fact", ...(allFacts)]])), expression];
+    const named = normalizeCommitReferences(refs).flatMap((__p0) => {
+      const prefix = __p0.prefix;
+      return commits.filter(
+        (c) => c.hash !== WORKING_TREE && c.hash.startsWith(prefix)
+      );
+    });
+    const made =
+      named.length > 0 ? named : [byHash.get(added.get(path) ?? WORKING_TREE)];
+    return Math.max(
+      ...made.map((commit) =>
+        commit === undefined || commit.hash === WORKING_TREE
+          ? (head === undefined ? 0 : publishedOf(head)) + 1
+          : publishedOf(commit)
+      )
+    );
+  };
+  const allFacts = [
+    ...facts(
+      "commit",
+      commits.map((commit) => [
+        commit.hash,
+        commit.time,
+        commit.date,
+        commit.message,
+      ])
+    ),
+    ...facts(
+      "parent",
+      commits.flatMap((commit) =>
+        commit.parents.map((parent) => [commit.hash, parent])
+      )
+    ),
+    ...facts(
+      "tag",
+      tags.map((tag) => [tag.name, tag.commit])
+    ),
+    ...facts(
+      "source",
+      DOCS.map((doc) => [
+        doc.id,
+        `${REPOSITORY_URL}/blob/main/${doc.path}`,
+        `${doc.path}, as it is at HEAD`,
+        PUBLISHER,
+        "primary",
+        head === undefined ? 0 : publishedOf(head),
+      ])
+    ),
+    ...facts(
+      "source",
+      commits
+        .filter((commit) => commit.hash !== WORKING_TREE)
+        .map((commit) => [
+          commit.hash.slice(0, 7),
+          `${REPOSITORY_URL}/commit/${commit.hash}`,
+          commit.message.split("\n")[0] ?? "",
+          PUBLISHER,
+          "primary",
+          publishedOf(commit),
+        ])
+    ),
+    ...facts(
+      "added",
+      sources.entries.map((entry) => [
+        entry.path,
+        added.get(entry.path) ?? WORKING_TREE,
+      ])
+    ),
+    ...facts(
+      "release",
+      files("release").map((entry) => [entry.path, entry.data])
+    ),
+    ...facts(
+      "notes",
+      notes.map((__p0) => {
+        const data = __p0.data;
+        const path = __p0.path;
+        return [path, data];
+      })
+    ),
+    ...facts(
+      "source",
+      notes.flatMap((__p0) => {
+        const claims = __p0.claims;
+        const data = __p0.data;
+        const path = __p0.path;
+        return claims
+          .filter((claim) => claim.source === claimSource(claim.id))
+          .map((claim) => [
+            claim.source,
+            `${REPOSITORY_URL}/blob/main/${path}`,
+            data.title ?? path,
+            PUBLISHER,
+            "primary",
+            published(path, claim.commits),
+          ]);
+      })
+    ),
+    ...facts(
+      "claim",
+      notes.flatMap((__p0) => {
+        const claims = __p0.claims;
+        return claims.map((claim) => [
+          claim.id,
+          claim.source,
+          claim.quote,
+          claim.says,
+        ]);
+      })
+    ),
+    ...facts(
+      "written_in",
+      notes.flatMap((__p0) => {
+        const claims = __p0.claims;
+        const path = __p0.path;
+        return claims.map((claim) => [claim.id, path]);
+      })
+    ),
+    ...facts(
+      "names",
+      notes.flatMap((__p0) => {
+        const claims = __p0.claims;
+        return claims.flatMap((claim) =>
+          normalizeCommitReferences(claim.commits).map((ref) => [
+            claim.id,
+            ref.prefix,
+          ])
+        );
+      })
+    ),
+    ...facts(
+      "quotes",
+      notes.flatMap((__p0) => {
+        const claims = __p0.claims;
+        return claims.flatMap((claim) =>
+          normalizeCommitReferences(claim.commits).flatMap((ref) =>
+            ref.quote === undefined ? [] : [[claim.id, ref.prefix, ref.quote]]
+          )
+        );
+      })
+    ),
+    ...facts(
+      "follows",
+      notes.flatMap((__p0) => {
+        const claims = __p0.claims;
+        return claims.flatMap((claim) =>
+          (claim.decisions ?? []).map((decision) => [claim.id, decision])
+        );
+      })
+    ),
+  ].flatMap((form) => form.slice(1));
+  return [
+    "begin",
+    ...sources.rules,
+    ...(allFacts.length === 0 ? [] : [["fact", ...allFacts]]),
+    expression,
+  ];
 };
 
 const isLogicVar = (value: unknown): value is string =>
-  (((typeof value) === "string") && value.startsWith("?")) && (value !== "?_");
+  typeof value === "string" && value.startsWith("?") && value !== "?_";
 
 const collectVars = (form: unknown, out: Set<string>): void => {
   if (isLogicVar(form)) {
@@ -246,7 +452,7 @@ const collectVars = (form: unknown, out: Set<string>): void => {
     return;
   }
   if (Array.isArray(form)) {
-    if ((form[0] === "not") || (form[0] === "quote")) {
+    if (form[0] === "not" || form[0] === "quote") {
       return;
     }
     for (const item of form) {
@@ -254,7 +460,7 @@ const collectVars = (form: unknown, out: Set<string>): void => {
     }
     return;
   }
-  if (((typeof form) === "object") && (form !== null)) {
+  if (typeof form === "object" && form !== null) {
     for (const value of Object.values(form)) {
       collectVars(value, out);
     }
@@ -263,19 +469,25 @@ const collectVars = (form: unknown, out: Set<string>): void => {
 
 const containsSchemaOpen = (form: unknown): boolean => {
   if (Array.isArray(form)) {
-    return (form[0] === "schema/open") || form.some(containsSchemaOpen);
+    return form[0] === "schema/open" || form.some(containsSchemaOpen);
   }
-  if (((typeof form) === "object") && (form !== null)) {
-    return (Object.values(form)).some(containsSchemaOpen);
+  if (typeof form === "object" && form !== null) {
+    return Object.values(form).some(containsSchemaOpen);
   }
   return false;
 };
 
-const scanNegatedAtom = (node: unknown, ruleName: string, boundOuter: ReadonlySet<string>, boundInner: Set<string>, hits: UnindexedNegatedSchemaScan[]): void => {
-  if (!(Array.isArray(node)) || (node.length === 0)) {
+const scanNegatedAtom = (
+  node: unknown,
+  ruleName: string,
+  boundOuter: ReadonlySet<string>,
+  boundInner: Set<string>,
+  hits: UnindexedNegatedSchemaScan[]
+): void => {
+  if (!Array.isArray(node) || node.length === 0) {
     return;
   }
-  if ((node[0] === "and") || (node[0] === "or")) {
+  if (node[0] === "and" || node[0] === "or") {
     for (const child of node.slice(1)) {
       scanNegatedAtom(child, ruleName, boundOuter, boundInner, hits);
     }
@@ -283,30 +495,48 @@ const scanNegatedAtom = (node: unknown, ruleName: string, boundOuter: ReadonlySe
   }
   if (node[0] === "not") {
     for (const child of node.slice(1)) {
-      scanNegatedAtom(child, ruleName, new Set([...(boundOuter), ...(boundInner)]), new Set(), hits);
+      scanNegatedAtom(
+        child,
+        ruleName,
+        new Set([...boundOuter, ...boundInner]),
+        new Set(),
+        hits
+      );
     }
     return;
   }
-  const rel = (typeof node[0]) === "string" ? node[0] : undefined;
+  const rel = typeof node[0] === "string" ? node[0] : undefined;
   const keyArg = node[1];
-  if (((rel !== undefined) && containsSchemaOpen(node.slice(1))) && ((keyArg === "?_") || ((isLogicVar(keyArg) && !(boundOuter.has(keyArg))) && !(boundInner.has(keyArg))))) {
-    hits.push({ "relation": rel, "rule": ruleName });
+  if (
+    rel !== undefined &&
+    containsSchemaOpen(node.slice(1)) &&
+    (keyArg === "?_" ||
+      (isLogicVar(keyArg) &&
+        !boundOuter.has(keyArg) &&
+        !boundInner.has(keyArg)))
+  ) {
+    hits.push({ relation: rel, rule: ruleName });
   }
   collectVars(node, boundInner);
 };
 
-export const findUnindexedNegatedSchemaScans = (program: unknown): UnindexedNegatedSchemaScan[] => {
+export const findUnindexedNegatedSchemaScans = (
+  program: unknown
+): UnindexedNegatedSchemaScan[] => {
   const forms = formsOf(program);
   const hits = [] as UnindexedNegatedSchemaScan[];
   for (const form of forms) {
-    if ((!(Array.isArray(form)) || (form[0] !== "rule")) || (form.length < 3)) {
+    if (!Array.isArray(form) || form[0] !== "rule" || form.length < 3) {
       continue;
     }
     const head = form[1];
-    const ruleName = Array.isArray(head) && ((typeof head[0]) === "string") ? head[0] : String(head);
+    const ruleName =
+      Array.isArray(head) && typeof head[0] === "string"
+        ? head[0]
+        : String(head);
     const bound = new Set<string>();
     for (const literal of form.slice(2)) {
-      if (Array.isArray(literal) && (literal[0] === "not")) {
+      if (Array.isArray(literal) && literal[0] === "not") {
         for (const inner of literal.slice(1)) {
           scanNegatedAtom(inner, ruleName, bound, new Set(), hits);
         }
@@ -318,32 +548,67 @@ export const findUnindexedNegatedSchemaScans = (program: unknown): UnindexedNega
   return hits;
 };
 
-export const preludeOf = (repository: string = REPOSITORY) =>
-  [...(formsOf(readJson(join(repository, "skills/lion-research/assets/core.json")))), ...(formsOf(readJson(join(repository, FOLDER, "research/steps/01-frame.src.json"))))];
+export const preludeOf = (repository: string = REPOSITORY) => [
+  ...formsOf(
+    readJson(join(repository, "skills/lion-research/assets/core.json"))
+  ),
+  ...formsOf(
+    readJson(join(repository, FOLDER, "research/steps/01-frame.src.json"))
+  ),
+];
 
 export const ask = (sources: Sources, expression: unknown, folder?: string) =>
-  Effect.suspend((() => run(["begin", ...(preludeOf()), ...(formsOf(programOf(sources, expression, folder)))], stdlib, { "database": new LogicDatabase() })));
+  Effect.suspend(() =>
+    run(
+      [
+        "begin",
+        ...preludeOf(),
+        ...formsOf(programOf(sources, expression, folder)),
+      ],
+      stdlib,
+      { database: new LogicDatabase() }
+    )
+  );
 
-export const askCached = (repository: string, sources: Sources, expression: unknown, folder?: string) =>
+export const askCached = (
+  repository: string,
+  sources: Sources,
+  expression: unknown,
+  folder?: string
+) =>
   Effect.gen(function* () {
-  const canCache = (!(isHistoryCacheDisabled()) && (sources.keep === undefined)) && (folder === undefined);
-  const fingerprint = canCache ? historyQueryFingerprint(repository, expression) : undefined;
-  const key = fingerprint === undefined ? undefined : JSON.stringify(expression);
-  if ((fingerprint !== undefined) && (key !== undefined)) {
-    const cached = (readQueryCache(repository))[key];
-    if ((cached !== undefined) && (cached.fingerprint === fingerprint)) {
-      return cached.value;
+    const canCache =
+      !isHistoryCacheDisabled() &&
+      sources.keep === undefined &&
+      folder === undefined;
+    const fingerprint = canCache
+      ? historyQueryFingerprint(repository, expression)
+      : undefined;
+    const key =
+      fingerprint === undefined ? undefined : JSON.stringify(expression);
+    if (fingerprint !== undefined && key !== undefined) {
+      const cached = readQueryCache(repository)[key];
+      if (cached !== undefined && cached.fingerprint === fingerprint) {
+        return cached.value;
+      }
     }
-  }
-  const value = yield* ask(sources, expression, folder);
-  if ((fingerprint !== undefined) && (key !== undefined)) {
-    const entries = readQueryCache(repository);
-    entries[key] = { fingerprint, value };
-    writeQueryCache(repository, entries);
-  }
-  return value;
-});
+    const value = yield* ask(sources, expression, folder);
+    if (fingerprint !== undefined && key !== undefined) {
+      const entries = readQueryCache(repository);
+      entries[key] = { fingerprint, value };
+      writeQueryCache(repository, entries);
+    }
+    return value;
+  });
 
 const GUIDELINES: readonly string[] = loadGuidelineSlugs();
 
-export const DOCS = [{ "id": "doc-readme", "path": "README.md" }, { "id": "doc-agents", "path": "AGENTS.md" }, { "id": "doc-claude", "path": "CLAUDE.md" }, ...(GUIDELINES.map(((name) => ({ "id": `doc-${name}`, "path": `guidelines/${name}.md` }))))];
+export const DOCS = [
+  { id: "doc-readme", path: "README.md" },
+  { id: "doc-agents", path: "AGENTS.md" },
+  { id: "doc-claude", path: "CLAUDE.md" },
+  ...GUIDELINES.map((name) => ({
+    id: `doc-${name}`,
+    path: `guidelines/${name}.md`,
+  })),
+];

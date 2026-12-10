@@ -1,30 +1,351 @@
-// Generated from specs/rex/barrel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Declaratively synthesized static ESM barrel for @lionlang/rex.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
-export { executeRexMcpTool, type RexBridgeHandle, type RexBridgeOptions, type RexCliActionOptions, runRexCliAction, startRexBridge } from "./bridge.ts";
-export { buildBridgePtyWsProtocols, buildBridgePtyWsUrl, createRexCanvasController, decodeBridgePtyBinaryFrame, formatVtModeBadge, normalizeBridgeBaseUrl, REX_XTERM_DARK_THEME, type RexCanvasAttentionEntry, type RexCanvasController, type RexCanvasControllerSnapshot, type RexCanvasFederatedAttentionEntry } from "./canvas-controller.ts";
-export { LION_REX_CANVAS_TAG, LionRexCanvasElement, registerLionRexCanvasElement, type RexCanvasElementState } from "./canvas-element.ts";
-export { REX_CANVAS_STYLES, REX_OFFLINE_DEMO_EDGES, REX_OFFLINE_DEMO_HOSTS, REX_OFFLINE_DEMO_TILES, type RexCanvasEdgeView, type RexCanvasTileView, rexStatusDotClass } from "./canvas-kernel.ts";
-export { auditLiveHelpAllMethods, auditLiveSubcommandHelpFlags, isDeclaredRexApiMethod, isDeclaredRexCliSubcommand, isDeclaredRexTerminalFormat, normalizeCliFlagToken, REX_API_METHOD_CONTRACTS, REX_CLI_GLOBAL_FLAGS, REX_CLI_SUBCOMMAND_CONTRACTS, REX_TERMINAL_CAPTURE_FORMATS, type RexApiMethodContract, type RexCliSubcommandContract, type RexLiveMethodSchema, validateRexApiParams, validateRexCliFlags } from "./cli-contract-kernel.ts";
-export { createRexClient, defaultRexSocketPath, findRexBinary, openInRexBrowser, removeRexLuaConfig, resolveRexConfigPath, type RexClient, type RexClientOptions, type RexCommandResult, type RexCommandRunner, type RexHelpCatalog, type RexHelpMethod, type RexLiveContractReport, type RexLuaSetupOptions, type RexLuaSetupResult, setupRexLuaConfig, verifyRexLiveContracts, verifyRexSocketOwnership } from "./client.ts";
-export { REX_CONDUCTOR_PROGRAM, type RexAttentionItem, type RexBlockFact, type RexCanvasEdgeFact, type RexCanvasTileFact, type RexFederatedAttentionItem, type RexHostFact, type RexSessionFact, type RexWindowFact, RexWorkspaceConductor, type RexWorkspaceSnapshot, type RexWriteDecision } from "./conductor.ts";
-export { type RexEventRecord, RexEventRing, type RexEventRingOptions, type RexEventSubscription, streamRexEvents, type StreamRexEventsOptions } from "./events.ts";
-export { canRegisterFederatedHost, computeHostClusterBoxes, filterTilesByHost, formatServerCliFlag, hostClusterOriginX, hostClusterOriginY, isValidRexServerTarget, makeFederatedId, normalizeRexHostId, parseServerFlagList, pickHostAccentColor, resolveTileHostId, REX_HOST_CLUSTER_GAP_X, REX_HOST_CLUSTER_HEADER_HEIGHT, REX_HOST_CLUSTER_PADDING, REX_HOST_CLUSTER_STRIDE_X, REX_HOST_ID_DELIMITER, REX_HOST_TILE_GAP, REX_HOST_TILE_HEIGHT, REX_HOST_TILE_WIDTH, REX_LOCAL_HOST_ID, REX_MAX_FEDERATED_HOSTS, REX_MAX_SERVER_TARGET_LEN, type RexClusterAttentionInput, type RexClusterTileInput, type RexFederatedHostView, type RexFederatedIdParts, type RexHostClusterBox, splitFederatedId } from "./federation-kernel.ts";
-export { createRexFederationRegistry, type RexFederationRegistry, type RexFederationRegistryOptions, type RexFederationSyncSummary, type RexHostRecord, type RexHostSwitchResult, type RexResolvedBlockTarget, seedFederatedDemoWorkspace } from "./federation-registry.ts";
-export { applyLoopbackHttpTimeouts, createSseHub, isLoopbackHost, listenHttpServer, readBodyBounded, type SseHub, timingSafeTokenEqual } from "./host-http.ts";
-export { containsCredentialSecretPattern, containsSecretAssignmentArg, CORE_SUBPROCESS_ENV_KEYS, filterSafeSubprocessEnv, isSensitiveEnvName, redactCredentialSecrets, type SafeSubprocessEnvOptions, SECRET_ASSIGNMENT_ARG_RE, SENSITIVE_ENV_NAME_RE } from "./host-security.ts";
-export { classifyLoopbackHttpAdmission, HOST_HTTP_SSE_TLA_MODEL, isAllowedCorsOrigin, isBodyLengthWithinLimit, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isHostHttpLoopbackNormalized, isSameLoopbackOrigin, isSseClientWritable, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_BODY_BYTES, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, loopbackAdmissionStatusCode, type LoopbackAdmissionVerdict, parseCookieValue } from "./loopback-http-kernel.ts";
-export { hasLionRexBlock, LION_REX_BEGIN_MARKER, LION_REX_END_MARKER, patchRexInitLua, removeLionFromRexInitLua, renderLionRexInitSnippet, renderLionRexLuaPlugin } from "./lua-kernel.ts";
-export { buildRexCallbackFact, buildRexCallbackProgram, isRexMcpToolName, REX_MCP_TOOLS } from "./mcp-kernel.ts";
-export { agentPhaseToOsc7501Kind, agentPhaseToOsc7501State, canEmitOsc7501, canEmitOsc7577, clampOsc7501Progress, isOsc7501WithinByteLimits, isOsc7577TimeFresh, isSafeOsc7577Command, isValidOsc7501IdDepth, isValidOsc7501Kind, isValidOsc7501State, osc7501SubagentRecordCap } from "./osc-kernel.ts";
-export { computeOsc7577Mac, createOsc7501Reporter, createOsc7577Reporter, formatOsc7501Sequence, formatOsc7577Sequence, hasPotentialSecretArg, isValidOsc7501Id, type Osc7501Kind, type Osc7501Report, type Osc7501Reporter, type Osc7501ReporterOptions, type Osc7501State, type Osc7577Reporter, type Osc7577ReporterOptions, type Osc7577ResumeReport, type OscStreamWriter, type VerifiedOsc7577Report, verifyOsc7577Sequence } from "./osc.ts";
-export { canAllocateSubagentPane, chooseRexAttachmentTier, clampCanvasZoom, isControlFrameWithinCeiling, isDataFrameWithinCeiling, isHighChurnRexEvent, isSafeRexWriteTarget, rectsIntersect, REX_CONTROL_MAX_BYTES, REX_DATA_MAX_BYTES, REX_EVENT_RING_MAX_BYTES, REX_EVENT_RING_MAX_COUNT, REX_MAX_SUBAGENT_PANES, REX_MIRROR_PER_PANE_BYTES, REX_MIRROR_TOTAL_BYTES, REX_SUPPORTED_MAX_API_REV, REX_SUPPORTED_MIN_API_REV, screenToWorldCoord, shouldAcceptEventIntoRing, worldToScreenCoord } from "./protocol-kernel.ts";
-export { canIssueControlDataConnect, classifyDataRejectReason, classifyPtyTransportState, computeDataResumeDelayMs, extractWsAuthTokenFromSubprotocol, hasControlV1Subprotocol, hasTerminalV1Subprotocol, isGhosttySnapshotPrefix, isPtyChunkWithin64KiB, isSub50MsFlushWindow, isValidControlHelloBytes, isValidControlWelcome, isValidDataTicketByteLen, isValidRejectFrame, isValidWelcomeFrameLen, REX_BRIDGE_PTY_FRAME_DELTA, REX_BRIDGE_PTY_FRAME_MODE, REX_BRIDGE_PTY_FRAME_SNAPSHOT, REX_CONTROL_HELLO_MAX_BYTES, REX_CONTROL_MIN_MAX_MESSAGE_BYTES, REX_CONTROL_SUBPROTOCOL, REX_DATA_HELLO_BYTES, REX_DATA_HELLO_OPCODE, REX_DATA_REJECT_BYTES, REX_DATA_RESUME_BASE_DELAY_MS, REX_DATA_RESUME_BYTES, REX_DATA_RESUME_MAX_ATTEMPTS, REX_DATA_RESUME_MAX_DELAY_MS, REX_DATA_RESUME_OPCODE, REX_DATA_SUBPROTOCOL, REX_DATA_TICKET_BYTES, REX_DATA_WELCOME_BYTES, REX_GHOSTTY_SNAPSHOT_MAGIC, REX_PTY_CHUNK_MAX_BYTES, REX_PTY_FLUSH_INTERVAL_MS, REX_PTY_TARGET_LATENCY_MS, REX_WS_AUTH_SUBPROTOCOL_PREFIX, type RexPtyTransportState, shouldAttemptDataResume, shouldCoalescePtyFlush } from "./pty-stream-kernel.ts";
-export { buildRexControlHelloPayload, buildRexDataHelloFrame, buildRexDataResumeFrame, computeWsAcceptKey, createRexControlSessionManager, createWsFrameDecoder, decodeNextWsFrame, decodeRexDataTicket, encodeBridgePtyFrame, encodeWsFrame, openRexControlConnection, openRexDataStream, parseRexDataHandshakeReply, type RexControlConnection, type RexControlConnectionOptions, type RexControlDataTicket, type RexControlSessionManager, type RexControlWelcome, type RexDataEndpoint, type RexDataHandshakeReply, type RexDataStreamChunkMeta, type RexDataStreamHandle, type RexDataStreamOptions, type RexDataStreamResumeInfo, sanitizePtyDeltaChunk, type WsDecodeStep, type WsFrameDecoder, type WsFrameHeader } from "./pty-stream-transport.ts";
-export { buildSafeRexRunArgs, createRexShellAdapter, filterRexSafeEnv, type RexShellAdapter, type RexShellAdapterOptions, type RexShellExecResult, type RexSubagentPaneHandle } from "./shell-adapter.ts";
-export { clampRexShellTimeoutS, computeRexCommandTimeoutMs, computeSupervisionProgress, isRexRuntimeEnvActive, matchesRexEnvAllowlistEntry, REX_DEFAULT_MAX_TIMEOUT_S, REX_MIN_TIMEOUT_S, shouldEnableRexSupervision } from "./supervision-kernel.ts";
-export { capVtChunk, chooseVtStreamMode, hasUnsafeOsc52, isVtPayloadWithinCap, REX_VT_BUFFER_MAX_BYTES, shouldForwardVtKeystroke, stripRexNonceControlSequences, stripUnsafeOsc52 } from "./vt-kernel.ts";
+export {
+  executeRexMcpTool,
+  type RexBridgeHandle,
+  type RexBridgeOptions,
+  type RexCliActionOptions,
+  runRexCliAction,
+  startRexBridge,
+} from "./bridge.ts";
+export {
+  buildBridgePtyWsProtocols,
+  buildBridgePtyWsUrl,
+  createRexCanvasController,
+  decodeBridgePtyBinaryFrame,
+  formatVtModeBadge,
+  normalizeBridgeBaseUrl,
+  REX_XTERM_DARK_THEME,
+  type RexCanvasAttentionEntry,
+  type RexCanvasController,
+  type RexCanvasControllerSnapshot,
+  type RexCanvasFederatedAttentionEntry,
+} from "./canvas-controller.ts";
+export {
+  LION_REX_CANVAS_TAG,
+  LionRexCanvasElement,
+  type RexCanvasElementState,
+  registerLionRexCanvasElement,
+} from "./canvas-element.ts";
+export {
+  REX_CANVAS_STYLES,
+  REX_OFFLINE_DEMO_EDGES,
+  REX_OFFLINE_DEMO_HOSTS,
+  REX_OFFLINE_DEMO_TILES,
+  type RexCanvasEdgeView,
+  type RexCanvasTileView,
+  rexStatusDotClass,
+} from "./canvas-kernel.ts";
+export {
+  auditLiveHelpAllMethods,
+  auditLiveSubcommandHelpFlags,
+  isDeclaredRexApiMethod,
+  isDeclaredRexCliSubcommand,
+  isDeclaredRexTerminalFormat,
+  normalizeCliFlagToken,
+  REX_API_METHOD_CONTRACTS,
+  REX_CLI_GLOBAL_FLAGS,
+  REX_CLI_SUBCOMMAND_CONTRACTS,
+  REX_TERMINAL_CAPTURE_FORMATS,
+  type RexApiMethodContract,
+  type RexCliSubcommandContract,
+  type RexLiveMethodSchema,
+  validateRexApiParams,
+  validateRexCliFlags,
+} from "./cli-contract-kernel.ts";
+export {
+  createRexClient,
+  defaultRexSocketPath,
+  findRexBinary,
+  openInRexBrowser,
+  type RexClient,
+  type RexClientOptions,
+  type RexCommandResult,
+  type RexCommandRunner,
+  type RexHelpCatalog,
+  type RexHelpMethod,
+  type RexLiveContractReport,
+  type RexLuaSetupOptions,
+  type RexLuaSetupResult,
+  removeRexLuaConfig,
+  resolveRexConfigPath,
+  setupRexLuaConfig,
+  verifyRexLiveContracts,
+  verifyRexSocketOwnership,
+} from "./client.ts";
+export {
+  REX_CONDUCTOR_PROGRAM,
+  type RexAttentionItem,
+  type RexBlockFact,
+  type RexCanvasEdgeFact,
+  type RexCanvasTileFact,
+  type RexFederatedAttentionItem,
+  type RexHostFact,
+  type RexSessionFact,
+  type RexWindowFact,
+  RexWorkspaceConductor,
+  type RexWorkspaceSnapshot,
+  type RexWriteDecision,
+} from "./conductor.ts";
+export {
+  type RexEventRecord,
+  RexEventRing,
+  type RexEventRingOptions,
+  type RexEventSubscription,
+  type StreamRexEventsOptions,
+  streamRexEvents,
+} from "./events.ts";
+export {
+  canRegisterFederatedHost,
+  computeHostClusterBoxes,
+  filterTilesByHost,
+  formatServerCliFlag,
+  hostClusterOriginX,
+  hostClusterOriginY,
+  isValidRexServerTarget,
+  makeFederatedId,
+  normalizeRexHostId,
+  parseServerFlagList,
+  pickHostAccentColor,
+  REX_HOST_CLUSTER_GAP_X,
+  REX_HOST_CLUSTER_HEADER_HEIGHT,
+  REX_HOST_CLUSTER_PADDING,
+  REX_HOST_CLUSTER_STRIDE_X,
+  REX_HOST_ID_DELIMITER,
+  REX_HOST_TILE_GAP,
+  REX_HOST_TILE_HEIGHT,
+  REX_HOST_TILE_WIDTH,
+  REX_LOCAL_HOST_ID,
+  REX_MAX_FEDERATED_HOSTS,
+  REX_MAX_SERVER_TARGET_LEN,
+  type RexClusterAttentionInput,
+  type RexClusterTileInput,
+  type RexFederatedHostView,
+  type RexFederatedIdParts,
+  type RexHostClusterBox,
+  resolveTileHostId,
+  splitFederatedId,
+} from "./federation-kernel.ts";
+export {
+  createRexFederationRegistry,
+  type RexFederationRegistry,
+  type RexFederationRegistryOptions,
+  type RexFederationSyncSummary,
+  type RexHostRecord,
+  type RexHostSwitchResult,
+  type RexResolvedBlockTarget,
+  seedFederatedDemoWorkspace,
+} from "./federation-registry.ts";
+export {
+  applyLoopbackHttpTimeouts,
+  createSseHub,
+  isLoopbackHost,
+  listenHttpServer,
+  readBodyBounded,
+  type SseHub,
+  timingSafeTokenEqual,
+} from "./host-http.ts";
+export {
+  CORE_SUBPROCESS_ENV_KEYS,
+  containsCredentialSecretPattern,
+  containsSecretAssignmentArg,
+  filterSafeSubprocessEnv,
+  isSensitiveEnvName,
+  redactCredentialSecrets,
+  type SafeSubprocessEnvOptions,
+  SECRET_ASSIGNMENT_ARG_RE,
+  SENSITIVE_ENV_NAME_RE,
+} from "./host-security.ts";
+export {
+  classifyLoopbackHttpAdmission,
+  HOST_HTTP_SSE_TLA_MODEL,
+  isAllowedCorsOrigin,
+  isBodyLengthWithinLimit,
+  isCrossSiteFetchMetadata,
+  isExactLoopbackHostHeader,
+  isHostHttpLoopbackNormalized,
+  isSameLoopbackOrigin,
+  isSseClientWritable,
+  LOOPBACK_HTTP_HEADERS_TIMEOUT_MS,
+  LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS,
+  LOOPBACK_HTTP_MAX_BODY_BYTES,
+  LOOPBACK_HTTP_MAX_CONNECTIONS,
+  LOOPBACK_HTTP_REQUEST_TIMEOUT_MS,
+  type LoopbackAdmissionVerdict,
+  loopbackAdmissionStatusCode,
+  parseCookieValue,
+} from "./loopback-http-kernel.ts";
+export {
+  hasLionRexBlock,
+  LION_REX_BEGIN_MARKER,
+  LION_REX_END_MARKER,
+  patchRexInitLua,
+  removeLionFromRexInitLua,
+  renderLionRexInitSnippet,
+  renderLionRexLuaPlugin,
+} from "./lua-kernel.ts";
+export {
+  buildRexCallbackFact,
+  buildRexCallbackProgram,
+  isRexMcpToolName,
+  REX_MCP_TOOLS,
+} from "./mcp-kernel.ts";
+export {
+  computeOsc7577Mac,
+  createOsc7501Reporter,
+  createOsc7577Reporter,
+  formatOsc7501Sequence,
+  formatOsc7577Sequence,
+  hasPotentialSecretArg,
+  isValidOsc7501Id,
+  type Osc7501Kind,
+  type Osc7501Report,
+  type Osc7501Reporter,
+  type Osc7501ReporterOptions,
+  type Osc7501State,
+  type Osc7577Reporter,
+  type Osc7577ReporterOptions,
+  type Osc7577ResumeReport,
+  type OscStreamWriter,
+  type VerifiedOsc7577Report,
+  verifyOsc7577Sequence,
+} from "./osc.ts";
+export {
+  agentPhaseToOsc7501Kind,
+  agentPhaseToOsc7501State,
+  canEmitOsc7501,
+  canEmitOsc7577,
+  clampOsc7501Progress,
+  isOsc7501WithinByteLimits,
+  isOsc7577TimeFresh,
+  isSafeOsc7577Command,
+  isValidOsc7501IdDepth,
+  isValidOsc7501Kind,
+  isValidOsc7501State,
+  osc7501SubagentRecordCap,
+} from "./osc-kernel.ts";
+export {
+  canAllocateSubagentPane,
+  chooseRexAttachmentTier,
+  clampCanvasZoom,
+  isControlFrameWithinCeiling,
+  isDataFrameWithinCeiling,
+  isHighChurnRexEvent,
+  isSafeRexWriteTarget,
+  REX_CONTROL_MAX_BYTES,
+  REX_DATA_MAX_BYTES,
+  REX_EVENT_RING_MAX_BYTES,
+  REX_EVENT_RING_MAX_COUNT,
+  REX_MAX_SUBAGENT_PANES,
+  REX_MIRROR_PER_PANE_BYTES,
+  REX_MIRROR_TOTAL_BYTES,
+  REX_SUPPORTED_MAX_API_REV,
+  REX_SUPPORTED_MIN_API_REV,
+  rectsIntersect,
+  screenToWorldCoord,
+  shouldAcceptEventIntoRing,
+  worldToScreenCoord,
+} from "./protocol-kernel.ts";
+export {
+  canIssueControlDataConnect,
+  classifyDataRejectReason,
+  classifyPtyTransportState,
+  computeDataResumeDelayMs,
+  extractWsAuthTokenFromSubprotocol,
+  hasControlV1Subprotocol,
+  hasTerminalV1Subprotocol,
+  isGhosttySnapshotPrefix,
+  isPtyChunkWithin64KiB,
+  isSub50MsFlushWindow,
+  isValidControlHelloBytes,
+  isValidControlWelcome,
+  isValidDataTicketByteLen,
+  isValidRejectFrame,
+  isValidWelcomeFrameLen,
+  REX_BRIDGE_PTY_FRAME_DELTA,
+  REX_BRIDGE_PTY_FRAME_MODE,
+  REX_BRIDGE_PTY_FRAME_SNAPSHOT,
+  REX_CONTROL_HELLO_MAX_BYTES,
+  REX_CONTROL_MIN_MAX_MESSAGE_BYTES,
+  REX_CONTROL_SUBPROTOCOL,
+  REX_DATA_HELLO_BYTES,
+  REX_DATA_HELLO_OPCODE,
+  REX_DATA_REJECT_BYTES,
+  REX_DATA_RESUME_BASE_DELAY_MS,
+  REX_DATA_RESUME_BYTES,
+  REX_DATA_RESUME_MAX_ATTEMPTS,
+  REX_DATA_RESUME_MAX_DELAY_MS,
+  REX_DATA_RESUME_OPCODE,
+  REX_DATA_SUBPROTOCOL,
+  REX_DATA_TICKET_BYTES,
+  REX_DATA_WELCOME_BYTES,
+  REX_GHOSTTY_SNAPSHOT_MAGIC,
+  REX_PTY_CHUNK_MAX_BYTES,
+  REX_PTY_FLUSH_INTERVAL_MS,
+  REX_PTY_TARGET_LATENCY_MS,
+  REX_WS_AUTH_SUBPROTOCOL_PREFIX,
+  type RexPtyTransportState,
+  shouldAttemptDataResume,
+  shouldCoalescePtyFlush,
+} from "./pty-stream-kernel.ts";
+export {
+  buildRexControlHelloPayload,
+  buildRexDataHelloFrame,
+  buildRexDataResumeFrame,
+  computeWsAcceptKey,
+  createRexControlSessionManager,
+  createWsFrameDecoder,
+  decodeNextWsFrame,
+  decodeRexDataTicket,
+  encodeBridgePtyFrame,
+  encodeWsFrame,
+  openRexControlConnection,
+  openRexDataStream,
+  parseRexDataHandshakeReply,
+  type RexControlConnection,
+  type RexControlConnectionOptions,
+  type RexControlDataTicket,
+  type RexControlSessionManager,
+  type RexControlWelcome,
+  type RexDataEndpoint,
+  type RexDataHandshakeReply,
+  type RexDataStreamChunkMeta,
+  type RexDataStreamHandle,
+  type RexDataStreamOptions,
+  type RexDataStreamResumeInfo,
+  sanitizePtyDeltaChunk,
+  type WsDecodeStep,
+  type WsFrameDecoder,
+  type WsFrameHeader,
+} from "./pty-stream-transport.ts";
+export {
+  buildSafeRexRunArgs,
+  createRexShellAdapter,
+  filterRexSafeEnv,
+  type RexShellAdapter,
+  type RexShellAdapterOptions,
+  type RexShellExecResult,
+  type RexSubagentPaneHandle,
+} from "./shell-adapter.ts";
+export {
+  clampRexShellTimeoutS,
+  computeRexCommandTimeoutMs,
+  computeSupervisionProgress,
+  isRexRuntimeEnvActive,
+  matchesRexEnvAllowlistEntry,
+  REX_DEFAULT_MAX_TIMEOUT_S,
+  REX_MIN_TIMEOUT_S,
+  shouldEnableRexSupervision,
+} from "./supervision-kernel.ts";
+export {
+  capVtChunk,
+  chooseVtStreamMode,
+  hasUnsafeOsc52,
+  isVtPayloadWithinCap,
+  REX_VT_BUFFER_MAX_BYTES,
+  shouldForwardVtKeystroke,
+  stripRexNonceControlSequences,
+  stripUnsafeOsc52,
+} from "./vt-kernel.ts";

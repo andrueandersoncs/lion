@@ -9,7 +9,7 @@
           "repo/includes-tokens?",
           [
             "repo/read",
-            "specs/metrics/policy-research-comprehensiveness-proof.lion.json"
+            "packages/metrics/src/policy/research-comprehensiveness-proof.ts"
           ],
           [
             "quote",

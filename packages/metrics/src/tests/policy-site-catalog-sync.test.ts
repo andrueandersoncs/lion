@@ -42,7 +42,9 @@ describe("modular policy extension: site-catalog-sync", () => {
       Effect.gen(function* () {
         const root = mkdtempSync(join(tmpdir(), "lion-site-sync-"));
         try {
-          mkdirSync(join(root, "specs/site-runtime"), { recursive: true });
+          mkdirSync(join(root, "packages/site-runtime/src"), {
+            recursive: true,
+          });
           mkdirSync(join(root, "packages/examples"), { recursive: true });
           mkdirSync(join(root, "docs/artifacts"), { recursive: true });
 
@@ -50,23 +52,8 @@ describe("modular policy extension: site-catalog-sync", () => {
           const htmlSlug = `${id}.html`;
           const exampleFile = `${id}.json`;
           writeFileSync(
-            join(root, "specs/site-runtime/site-catalog.lion.json"),
-            JSON.stringify({
-              constants: [
-                {
-                  name: "ARTIFACT_SPECS",
-                  value: [
-                    "array/make",
-                    {
-                      exampleFile: ["quote", exampleFile],
-                      group: ["quote", "flagship"],
-                      id: ["quote", id],
-                      slug: ["quote", htmlSlug],
-                    },
-                  ],
-                },
-              ],
-            })
+            join(root, "packages/site-runtime/src/site-catalog.ts"),
+            `export const ARTIFACT_SPECS = [${JSON.stringify({ exampleFile, group: "flagship", id, slug: htmlSlug })}];\n`
           );
 
           if (hasExample) {

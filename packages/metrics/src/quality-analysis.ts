@@ -1,22 +1,63 @@
-// Generated from specs/metrics/quality-analysis.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * AST, spec, dependency-graph, modularity, functional-LCOM4, and symbolic conceptual-cohesion collectors for the @lionlang/metrics quality suite.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isExportDeclaration, isImportDeclaration, isNamedImports, isNamespaceImport, isStringLiteral } from "typescript";
+import {
+  isExportDeclaration,
+  isImportDeclaration,
+  isNamedImports,
+  isNamespaceImport,
+  isStringLiteral,
+} from "typescript";
+import {
+  detectGravityWells,
+  detectSplitClusters,
+  extractExposedFilesFromModel,
+  type GravityWellDiagnostic,
+  type SplitClusterDiagnostic,
+} from "./component-cohesion.ts";
+import {
+  collectIdentifiers,
+  connectedComponentsCount,
+  countJsonNodes,
+  normalizeSpecExpr,
+  resolveTsImport,
+  sha16,
+  singularStem,
+} from "./quality-analysis-helpers.ts";
+import {
+  clampedModularity,
+  componentCohesion,
+  localityScore,
+} from "./quality-metrics-kernel.ts";
 import { getDefaultRepoScanContext } from "./repo-scan-context.ts";
 import { collectFunctionClonesFromSourceFile } from "./ts-module-graph.ts";
-import { clampedModularity, componentCohesion, localityScore } from "./quality-metrics-kernel.ts";
-import { detectGravityWells, detectSplitClusters, extractExposedFilesFromModel, type GravityWellDiagnostic, type SplitClusterDiagnostic } from "./component-cohesion.ts";
-import { collectIdentifiers, connectedComponentsCount, countJsonNodes, normalizeSpecExpr, resolveTsImport, sha16, singularStem } from "./quality-analysis-helpers.ts";
 
-export { analyzeMirrorsRestatements, type HandListRestatement, handListSurprisalBits, type MirrorsRestatementReport, surprisalOfValue, tokenSurprisalBits } from "./mirrors-restatements.ts";
-export { computeLcaFolder, type MigrationArrow, migrationArrowLabel, mineGitMigrationArrows } from "./mirrors-migrations.ts";
-export { connectedComponentsCount, countJsonNodes, countTsNodes, normalizeSpecExpr, normalizeTsNode, sha16, walkRepoFiles } from "./quality-analysis-helpers.ts";
+export {
+  computeLcaFolder,
+  type MigrationArrow,
+  migrationArrowLabel,
+  mineGitMigrationArrows,
+} from "./mirrors-migrations.ts";
+export {
+  analyzeMirrorsRestatements,
+  type HandListRestatement,
+  handListSurprisalBits,
+  type MirrorsRestatementReport,
+  surprisalOfValue,
+  tokenSurprisalBits,
+} from "./mirrors-restatements.ts";
+export {
+  connectedComponentsCount,
+  countJsonNodes,
+  countTsNodes,
+  normalizeSpecExpr,
+  normalizeTsNode,
+  sha16,
+  walkRepoFiles,
+} from "./quality-analysis-helpers.ts";
 
 export interface CloneItem {
   readonly location: string;
@@ -70,7 +111,10 @@ export interface TypeScriptCorpusAnalysis {
   readonly gravityWells: readonly GravityWellDiagnostic[];
   readonly handwrittenFiles: number;
   readonly importEdges: readonly (readonly [string, string])[];
-  readonly importedSymbolsByTarget: ReadonlyMap<string, readonly (readonly string[])[]>;
+  readonly importedSymbolsByTarget: ReadonlyMap<
+    string,
+    readonly (readonly string[])[]
+  >;
   readonly internalEdgeRatio: number;
   readonly modularityQ: number;
   readonly modularityScore: number;
@@ -118,7 +162,8 @@ export interface ConceptualCorpusAnalysis {
   readonly unqPredicates: readonly string[];
 }
 
-const BOOL_PREDICATE_RE = /^(is[A-Z]|has[A-Z]|startsWith|endsWith|includes|contains|matches|equals|greaterThan|lessThan|between|empty|finite|nan|valid)$/;
+const BOOL_PREDICATE_RE =
+  /^(is[A-Z]|has[A-Z]|startsWith|endsWith|includes|contains|matches|equals|greaterThan|lessThan|between|empty|finite|nan|valid)$/;
 
 const KEBAB_MODULE_RE = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -127,47 +172,78 @@ const BLOCK_COMMENT_RE = /\/\*[\s\S]*?\*\//g;
 const LINE_COMMENT_RE = /(^|[^:\\])\/\/[^\n]*/gm;
 
 /** Analyzes all Lion spec files for AST clones, duplicate exports, schema conformance, and functional-LCOM4 cohesion. */
-export const analyzeSpecCorpus = (repoRoot: string, specRelPaths: readonly string[], importedSymbolsByTarget: ReadonlyMap<string, readonly (readonly string[])[]>): SpecCorpusAnalysis => {
+export const analyzeSpecCorpus = (
+  repoRoot: string,
+  specRelPaths: readonly string[],
+  importedSymbolsByTarget: ReadonlyMap<string, readonly (readonly string[])[]>
+): SpecCorpusAnalysis => {
   const cloneMap = new Map<string, CloneItem[]>();
   const exportOwners = new Map<string, string[]>();
   const cohesionRows: SpecCohesionEntry[] = [];
-  let totalFunctions: number = 0;
-  let nonTrivialFunctions: number = 0;
-  let totalExportedFunctions: number = 0;
-  let conformingSpecs: number = 0;
+  let totalFunctions = 0;
+  let nonTrivialFunctions = 0;
+  let totalExportedFunctions = 0;
+  let conformingSpecs = 0;
   for (const specRel of specRelPaths) {
-    const spec = JSON.parse(readFileSync(join(repoRoot, specRel), "utf8")) as Record<string, unknown>;
-    const modName = (typeof spec["module"]) === "string" ? (spec["module"] as string) : "";
-    const tier = (typeof spec["tier"]) === "string" ? (spec["tier"] as string) : "";
-    const target = (typeof spec["target"]) === "string" ? (spec["target"] as string) : "";
-    const desc = (typeof spec["description"]) === "string" ? (spec["description"] as string) : "";
-    const fns = Array.isArray(spec["functions"]) ? (spec["functions"] as readonly Record<string, unknown>[]) : ([] as readonly Record<string, unknown>[]);
-    const consts = Array.isArray(spec["constants"]) ? (spec["constants"] as readonly Record<string, unknown>[]) : ([] as readonly Record<string, unknown>[]);
-    const classes = Array.isArray(spec["classes"]) ? (spec["classes"] as readonly Record<string, unknown>[]) : ([] as readonly Record<string, unknown>[]);
-    const theorems = Array.isArray(spec["theorems"]) ? (spec["theorems"] as readonly Record<string, unknown>[]) : ([] as readonly Record<string, unknown>[]);
+    const spec = JSON.parse(
+      readFileSync(join(repoRoot, specRel), "utf8")
+    ) as Record<string, unknown>;
+    const modName =
+      typeof spec["module"] === "string" ? (spec["module"] as string) : "";
+    const tier =
+      typeof spec["tier"] === "string" ? (spec["tier"] as string) : "";
+    const target =
+      typeof spec["target"] === "string" ? (spec["target"] as string) : "";
+    const desc =
+      typeof spec["description"] === "string"
+        ? (spec["description"] as string)
+        : "";
+    const fns = Array.isArray(spec["functions"])
+      ? (spec["functions"] as readonly Record<string, unknown>[])
+      : ([] as readonly Record<string, unknown>[]);
+    const consts = Array.isArray(spec["constants"])
+      ? (spec["constants"] as readonly Record<string, unknown>[])
+      : ([] as readonly Record<string, unknown>[]);
+    const classes = Array.isArray(spec["classes"])
+      ? (spec["classes"] as readonly Record<string, unknown>[])
+      : ([] as readonly Record<string, unknown>[]);
+    const theorems = Array.isArray(spec["theorems"])
+      ? (spec["theorems"] as readonly Record<string, unknown>[])
+      : ([] as readonly Record<string, unknown>[]);
     const isBarrel = spec["barrel"] !== undefined;
     const targetPath = join(repoRoot, target);
-    const headerOk = (target.length > 0) && existsSync(targetPath) && (readFileSync(targetPath, "utf8")).startsWith("// Generated from specs/");
-    const kernelOk = (tier !== "verified-kernel") || ((theorems.length > 0) && fns.every(((f) => f["runtimeOnly"] !== true)));
-    if (KEBAB_MODULE_RE.test(modName) && ((tier === "verified-kernel") || (tier === "compiled-module")) && (desc.length > 0) && headerOk && kernelOk) {
+    const headerOk =
+      target.length > 0 &&
+      existsSync(targetPath) &&
+      readFileSync(targetPath, "utf8").startsWith("// Generated from specs/");
+    const kernelOk =
+      tier !== "verified-kernel" ||
+      (theorems.length > 0 && fns.every((f) => f["runtimeOnly"] !== true));
+    if (
+      KEBAB_MODULE_RE.test(modName) &&
+      (tier === "verified-kernel" || tier === "compiled-module") &&
+      desc.length > 0 &&
+      headerOk &&
+      kernelOk
+    ) {
       conformingSpecs += 1;
     }
     const fnNames: string[] = [];
     const constNames = new Set<string>();
     const classNames = new Set<string>();
     for (const cl of classes) {
-      if ((typeof cl["name"]) === "string") {
-        classNames.add((cl["name"] as string));
+      if (typeof cl["name"] === "string") {
+        classNames.add(cl["name"] as string);
       }
     }
     for (const c of consts) {
-      if ((typeof c["name"]) === "string") {
-        constNames.add((c["name"] as string));
+      if (typeof c["name"] === "string") {
+        constNames.add(c["name"] as string);
       }
     }
     for (const f of fns) {
-      if ((typeof f["name"]) === "string") {
-        fnNames.push((f["name"] as string));
+      if (typeof f["name"] === "string") {
+        fnNames.push(f["name"] as string);
       }
     }
     const fnSet = new Set<string>(fnNames);
@@ -177,8 +253,8 @@ export const analyzeSpecCorpus = (repoRoot: string, specRelPaths: readonly strin
     const classUsers = new Map<string, string[]>();
     for (const f of fns) {
       totalFunctions += 1;
-      const fname = (typeof f["name"]) === "string" ? (f["name"] as string) : "";
-      if ((f["export"] !== false) && (fname.length > 0)) {
+      const fname = typeof f["name"] === "string" ? (f["name"] as string) : "";
+      if (f["export"] !== false && fname.length > 0) {
         totalExportedFunctions += 1;
         const owners = exportOwners.get(fname) ?? [];
         owners.push(specRel);
@@ -189,24 +265,26 @@ export const analyzeSpecCorpus = (repoRoot: string, specRelPaths: readonly strin
       if (nodes >= 15) {
         nonTrivialFunctions += 1;
         const pmap = new Map<string, string>();
-        const params = Array.isArray(f["params"]) ? (f["params"] as readonly unknown[]) : ([] as readonly unknown[]);
-        let pidx: number = 0;
+        const params = Array.isArray(f["params"])
+          ? (f["params"] as readonly unknown[])
+          : ([] as readonly unknown[]);
+        let pidx = 0;
         for (const p of params) {
           const pn = Array.isArray(p) ? p[0] : p;
-          if ((typeof pn) === "string") {
+          if (typeof pn === "string") {
             pmap.set(pn, `$p${pidx}`);
           }
           pidx += 1;
         }
         const h = sha16(JSON.stringify(normalizeSpecExpr(body, pmap)));
         const bucket = cloneMap.get(h) ?? [];
-        bucket.push({ "location": specRel, "name": fname, nodes });
+        bucket.push({ location: specRel, name: fname, nodes });
         cloneMap.set(h, bucket);
       }
       const refs = new Set<string>();
       collectIdentifiers(body, refs);
       for (const r of refs) {
-        if (fnSet.has(r) && (r !== fname)) {
+        if (fnSet.has(r) && r !== fname) {
           naiveEdges.push([fname, r]);
           funcEdges.push([fname, r]);
         }
@@ -233,110 +311,149 @@ export const analyzeSpecCorpus = (repoRoot: string, specRelPaths: readonly strin
       }
     }
     for (const c of consts) {
-      const cname = (typeof c["name"]) === "string" ? (c["name"] as string) : "";
+      const cname = typeof c["name"] === "string" ? (c["name"] as string) : "";
       const crefs = new Set<string>();
       collectIdentifiers(c["value"], crefs);
-      const touching = new Set<string>((constUsers.get(cname) ?? []));
+      const touching = new Set<string>(constUsers.get(cname) ?? []);
       for (const r of crefs) {
         if (fnSet.has(r)) {
           touching.add(r);
         }
       }
-      const matched = [...(touching)];
+      const matched = [...touching];
       for (let i = 0; i < matched.length; i += 1) {
         for (let j = i + 1; j < matched.length; j += 1) {
-          funcEdges.push([(matched[i] as string), (matched[j] as string)]);
+          funcEdges.push([matched[i] as string, matched[j] as string]);
         }
       }
     }
     for (const cl of classes) {
-      const clname = (typeof cl["name"]) === "string" ? (cl["name"] as string) : "";
+      const clname =
+        typeof cl["name"] === "string" ? (cl["name"] as string) : "";
       const clrefs = new Set<string>();
       collectIdentifiers(cl["fields"], clrefs);
       collectIdentifiers(cl["methods"], clrefs);
-      const touching = new Set<string>((classUsers.get(clname) ?? []));
+      const touching = new Set<string>(classUsers.get(clname) ?? []);
       for (const r of clrefs) {
         if (fnSet.has(r)) {
           touching.add(r);
         }
       }
-      const matched = [...(touching)];
+      const matched = [...touching];
       for (let i = 0; i < matched.length; i += 1) {
         for (let j = i + 1; j < matched.length; j += 1) {
-          funcEdges.push([(matched[i] as string), (matched[j] as string)]);
+          funcEdges.push([matched[i] as string, matched[j] as string]);
         }
       }
     }
     for (const th of theorems) {
       const trefs = new Set<string>();
       collectIdentifiers(th["goal"], trefs);
-      const matched = ([...(trefs)]).filter(((r) => fnSet.has(r)));
+      const matched = [...trefs].filter((r) => fnSet.has(r));
       for (let i = 0; i < matched.length; i += 1) {
         for (let j = i + 1; j < matched.length; j += 1) {
-          funcEdges.push([(matched[i] as string), (matched[j] as string)]);
+          funcEdges.push([matched[i] as string, matched[j] as string]);
         }
       }
     }
     for (const consumerSyms of importedSymbolsByTarget.get(target) ?? []) {
-      const matched = consumerSyms.filter(((s) => fnSet.has(s)));
+      const matched = consumerSyms.filter((s) => fnSet.has(s));
       for (let i = 0; i < matched.length; i += 1) {
         for (let j = i + 1; j < matched.length; j += 1) {
-          funcEdges.push([(matched[i] as string), (matched[j] as string)]);
+          funcEdges.push([matched[i] as string, matched[j] as string]);
         }
       }
     }
-    if (!(isBarrel) && (fnNames.length > 0)) {
+    if (!isBarrel && fnNames.length > 0) {
       const naiveComp = connectedComponentsCount(fnNames, naiveEdges);
       const funcComp = connectedComponentsCount(fnNames, funcEdges);
-      cohesionRows.push({ "components": funcComp, "functionalCohesion": componentCohesion(fnNames.length, funcComp), "functions": fnNames.length, "naiveCohesion": componentCohesion(fnNames.length, naiveComp), "naiveComponents": naiveComp, "spec": specRel, target });
+      cohesionRows.push({
+        components: funcComp,
+        functionalCohesion: componentCohesion(fnNames.length, funcComp),
+        functions: fnNames.length,
+        naiveCohesion: componentCohesion(fnNames.length, naiveComp),
+        naiveComponents: naiveComp,
+        spec: specRel,
+        target,
+      });
     }
   }
   const cloneGroups: CloneGroup[] = [];
-  let redundantFunctions: number = 0;
+  let redundantFunctions = 0;
   for (const entry of cloneMap.entries()) {
     const h = entry[0];
     const items = entry[1];
-    const distinct = (new Set<string>(items.map(((x) => x.location)))).size;
+    const distinct = new Set<string>(items.map((x) => x.location)).size;
     if (distinct >= 2) {
-      redundantFunctions += (items.length - 1);
-      cloneGroups.push({ "count": items.length, "distinctFiles": distinct, "hash": h, items, "nodes": ((items[0] as CloneItem)).nodes });
+      redundantFunctions += items.length - 1;
+      cloneGroups.push({
+        count: items.length,
+        distinctFiles: distinct,
+        hash: h,
+        items,
+        nodes: (items[0] as CloneItem).nodes,
+      });
     }
   }
-  cloneGroups.sort(((a, b) => (b.count * b.nodes) - (a.count * a.nodes)));
+  cloneGroups.sort((a, b) => b.count * b.nodes - a.count * a.nodes);
   const duplicateExports: DuplicateExportGroup[] = [];
-  let redundantExportOwners: number = 0;
+  let redundantExportOwners = 0;
   for (const entry of exportOwners.entries()) {
-    let name = entry[0];
-    const owners = [...(new Set<string>(entry[1]))];
+    const name = entry[0];
+    const owners = [...new Set<string>(entry[1])];
     if (owners.length >= 2) {
-      redundantExportOwners += (owners.length - 1);
-      duplicateExports.push({ "count": owners.length, name, owners });
+      redundantExportOwners += owners.length - 1;
+      duplicateExports.push({ count: owners.length, name, owners });
     }
   }
-  duplicateExports.sort(((a, b) => b.count - a.count));
-  let sumFuncCoh: number = 0;
-  let sumNaiveCoh: number = 0;
+  duplicateExports.sort((a, b) => b.count - a.count);
+  let sumFuncCoh = 0;
+  let sumNaiveCoh = 0;
   for (const row of cohesionRows) {
     sumFuncCoh += row.functionalCohesion;
     sumNaiveCoh += row.naiveCohesion;
   }
   const nonBarrelSpecs = cohesionRows.length;
-  const worstCohesion = (([...(cohesionRows)]).sort(((a, b) => a.functionalCohesion !== b.functionalCohesion ? (a.functionalCohesion - b.functionalCohesion) : (b.components - a.components)))).slice(0, 15);
-  return { cloneGroups, conformingSpecs, duplicateExports, "meanFunctionalCohesion": (nonBarrelSpecs === 0 ? 1 : (sumFuncCoh / nonBarrelSpecs)), "meanNaiveCohesion": (nonBarrelSpecs === 0 ? 1 : (sumNaiveCoh / nonBarrelSpecs)), nonBarrelSpecs, nonTrivialFunctions, redundantExportOwners, redundantFunctions, totalExportedFunctions, totalFunctions, "totalSpecs": specRelPaths.length, worstCohesion };
+  const worstCohesion = [...cohesionRows]
+    .sort((a, b) =>
+      a.functionalCohesion === b.functionalCohesion
+        ? b.components - a.components
+        : a.functionalCohesion - b.functionalCohesion
+    )
+    .slice(0, 15);
+  return {
+    cloneGroups,
+    conformingSpecs,
+    duplicateExports,
+    meanFunctionalCohesion:
+      nonBarrelSpecs === 0 ? 1 : sumFuncCoh / nonBarrelSpecs,
+    meanNaiveCohesion: nonBarrelSpecs === 0 ? 1 : sumNaiveCoh / nonBarrelSpecs,
+    nonBarrelSpecs,
+    nonTrivialFunctions,
+    redundantExportOwners,
+    redundantFunctions,
+    totalExportedFunctions,
+    totalFunctions,
+    totalSpecs: specRelPaths.length,
+    worstCohesion,
+  };
 };
 
 /** Analyzes all non-test TS/TSX files across all packages for handwritten AST clones, runtime import edges, co-imported symbols, and Newman-Girvan modularity Q. */
-export const analyzeTypeScriptCorpus = (repoRoot: string, nonTestRelPaths: readonly string[]): TypeScriptCorpusAnalysis => {
+export const analyzeTypeScriptCorpus = (
+  repoRoot: string,
+  nonTestRelPaths: readonly string[]
+): TypeScriptCorpusAnalysis => {
   const fileSet = new Set<string>(nonTestRelPaths);
   const pkgSet = new Set<string>();
   const importEdges: (readonly [string, string])[] = [];
   const importedSymbolsByTarget = new Map<string, (readonly string[])[]>();
   const cloneMap = new Map<string, CloneItem[]>();
-  let generatedFiles: number = 0;
-  let handwrittenFiles: number = 0;
-  let nonTrivialFunctions: number = 0;
+  let generatedFiles = 0;
+  let handwrittenFiles = 0;
+  let nonTrivialFunctions = 0;
   for (const relPath of nonTestRelPaths) {
-    const seg = (relPath.split("/"))[1];
+    const seg = relPath.split("/")[1];
     if (seg !== undefined) {
       pkgSet.add(seg);
     }
@@ -347,12 +464,15 @@ export const analyzeTypeScriptCorpus = (repoRoot: string, nonTestRelPaths: reado
     } else {
       handwrittenFiles += 1;
     }
-    const sf = (getDefaultRepoScanContext(repoRoot)).parseSourceFile(relPath);
+    const sf = getDefaultRepoScanContext(repoRoot).parseSourceFile(relPath);
     for (const stmt of sf.statements) {
-      if (isImportDeclaration(stmt) && ((stmt.importClause === undefined) || !(stmt.importClause.isTypeOnly))) {
+      if (
+        isImportDeclaration(stmt) &&
+        (stmt.importClause === undefined || !stmt.importClause.isTypeOnly)
+      ) {
         const clause = stmt.importClause;
         const specNode = stmt.moduleSpecifier;
-        if (!(isStringLiteral(specNode))) {
+        if (!isStringLiteral(specNode)) {
           continue;
         }
         const syms: string[] = [];
@@ -362,11 +482,11 @@ export const analyzeTypeScriptCorpus = (repoRoot: string, nonTestRelPaths: reado
             hasValue = true;
           }
           const nb = clause.namedBindings;
-          if ((nb !== undefined) && isNamespaceImport(nb)) {
+          if (nb !== undefined && isNamespaceImport(nb)) {
             hasValue = true;
-          } else if ((nb !== undefined) && isNamedImports(nb)) {
+          } else if (nb !== undefined && isNamedImports(nb)) {
             for (const el of nb.elements) {
-              if (!(el.isTypeOnly)) {
+              if (!el.isTypeOnly) {
                 hasValue = true;
                 const orig = el.propertyName ?? el.name;
                 syms.push(orig.text);
@@ -374,11 +494,16 @@ export const analyzeTypeScriptCorpus = (repoRoot: string, nonTestRelPaths: reado
             }
           }
         }
-        if (!(hasValue)) {
+        if (!hasValue) {
           continue;
         }
-        const target = resolveTsImport(repoRoot, relPath, specNode.text, fileSet);
-        if ((target !== undefined) && (target !== relPath)) {
+        const target = resolveTsImport(
+          repoRoot,
+          relPath,
+          specNode.text,
+          fileSet
+        );
+        if (target !== undefined && target !== relPath) {
           importEdges.push([relPath, target]);
           if (syms.length > 0) {
             const prev = importedSymbolsByTarget.get(target) ?? [];
@@ -387,29 +512,49 @@ export const analyzeTypeScriptCorpus = (repoRoot: string, nonTestRelPaths: reado
           }
         }
       }
-      if (isExportDeclaration(stmt) && !(stmt.isTypeOnly) && (stmt.moduleSpecifier !== undefined) && isStringLiteral(stmt.moduleSpecifier)) {
-        const target = resolveTsImport(repoRoot, relPath, ((stmt.moduleSpecifier as any)).text, fileSet);
-        if ((target !== undefined) && (target !== relPath)) {
+      if (
+        isExportDeclaration(stmt) &&
+        !stmt.isTypeOnly &&
+        stmt.moduleSpecifier !== undefined &&
+        isStringLiteral(stmt.moduleSpecifier)
+      ) {
+        const target = resolveTsImport(
+          repoRoot,
+          relPath,
+          (stmt.moduleSpecifier as any).text,
+          fileSet
+        );
+        if (target !== undefined && target !== relPath) {
           importEdges.push([relPath, target]);
         }
       }
     }
-    if (!(isGen)) {
-      nonTrivialFunctions += collectFunctionClonesFromSourceFile(sf, relPath, cloneMap);
+    if (!isGen) {
+      nonTrivialFunctions += collectFunctionClonesFromSourceFile(
+        sf,
+        relPath,
+        cloneMap
+      );
     }
   }
   const cloneGroups: CloneGroup[] = [];
-  let redundantFunctions: number = 0;
+  let redundantFunctions = 0;
   for (const entry of cloneMap.entries()) {
     const h = entry[0];
     const items = entry[1];
     if (items.length >= 2) {
-      const distinct = (new Set<string>(items.map(((x) => x.location)))).size;
-      redundantFunctions += (items.length - 1);
-      cloneGroups.push({ "count": items.length, "distinctFiles": distinct, "hash": h, items, "nodes": ((items[0] as CloneItem)).nodes });
+      const distinct = new Set<string>(items.map((x) => x.location)).size;
+      redundantFunctions += items.length - 1;
+      cloneGroups.push({
+        count: items.length,
+        distinctFiles: distinct,
+        hash: h,
+        items,
+        nodes: (items[0] as CloneItem).nodes,
+      });
     }
   }
-  cloneGroups.sort(((a, b) => (b.count * b.nodes) - (a.count * a.nodes)));
+  cloneGroups.sort((a, b) => b.count * b.nodes - a.count * a.nodes);
   const undirected = new Set<string>();
   for (const edge of importEdges) {
     const u = edge[0];
@@ -420,51 +565,82 @@ export const analyzeTypeScriptCorpus = (repoRoot: string, nonTestRelPaths: reado
   const m = undirected.size;
   const degByPkg = new Map<string, number>();
   const intByPkg = new Map<string, number>();
-  let intTotal: number = 0;
+  let intTotal = 0;
   for (const key of undirected) {
     const uv = key.split("\u0000");
-    const pu = (((uv[0] as string)).split("/"))[1] ?? "other";
-    const pv = (((uv[1] as string)).split("/"))[1] ?? "other";
-    degByPkg.set(pu, ((degByPkg.get(pu) ?? 0) + 1));
-    degByPkg.set(pv, ((degByPkg.get(pv) ?? 0) + 1));
+    const pu = (uv[0] as string).split("/")[1] ?? "other";
+    const pv = (uv[1] as string).split("/")[1] ?? "other";
+    degByPkg.set(pu, (degByPkg.get(pu) ?? 0) + 1);
+    degByPkg.set(pv, (degByPkg.get(pv) ?? 0) + 1);
     if (pu === pv) {
       intTotal += 1;
-      intByPkg.set(pu, ((intByPkg.get(pu) ?? 0) + 1));
+      intByPkg.set(pu, (intByPkg.get(pu) ?? 0) + 1);
     }
   }
-  let q: number = 0;
+  let q = 0;
   if (m > 0) {
     for (const pkg of degByPkg.keys()) {
       const ecc = (intByPkg.get(pkg) ?? 0) / m;
       const ac = (degByPkg.get(pkg) ?? 0) / (2 * m);
-      q += (ecc - (ac * ac));
+      q += ecc - ac * ac;
     }
   }
-  const internalRatio = m === 0 ? 1 : (intTotal / m);
+  const internalRatio = m === 0 ? 1 : intTotal / m;
   const modScore = (clampedModularity(q) + internalRatio) / 2;
-  let exposedByComp: ReadonlyMap<string, ReadonlySet<string>> = new Map<string, ReadonlySet<string>>();
+  let exposedByComp: ReadonlyMap<string, ReadonlySet<string>> = new Map<
+    string,
+    ReadonlySet<string>
+  >();
   const modelPath = join(repoRoot, ".lion/model.json");
   if (existsSync(modelPath)) {
     try {
-      exposedByComp = extractExposedFilesFromModel(JSON.parse(readFileSync(modelPath, "utf8")));
-    } catch (_err) {
-
-    }
+      exposedByComp = extractExposedFilesFromModel(
+        JSON.parse(readFileSync(modelPath, "utf8"))
+      );
+    } catch (_err) {}
   }
-  const gravityWells = detectGravityWells(nonTestRelPaths, importEdges, exposedByComp, true);
+  const gravityWells = detectGravityWells(
+    nonTestRelPaths,
+    importEdges,
+    exposedByComp,
+    true
+  );
   const splitClusters = detectSplitClusters(nonTestRelPaths, importEdges);
-  return { cloneGroups, generatedFiles, gravityWells, handwrittenFiles, importEdges, importedSymbolsByTarget, "internalEdgeRatio": internalRatio, "modularityQ": q, "modularityScore": modScore, "nonTestFiles": nonTestRelPaths.length, nonTrivialFunctions, "packages": ([...(pkgSet)]).sort(), redundantFunctions, splitClusters, "undirectedEdges": m };
+  return {
+    cloneGroups,
+    generatedFiles,
+    gravityWells,
+    handwrittenFiles,
+    importEdges,
+    importedSymbolsByTarget,
+    internalEdgeRatio: internalRatio,
+    modularityQ: q,
+    modularityScore: modScore,
+    nonTestFiles: nonTestRelPaths.length,
+    nonTrivialFunctions,
+    packages: [...pkgSet].sort(),
+    redundantFunctions,
+    splitClusters,
+    undirectedEdges: m,
+  };
 };
 
 /** Analyzes stdlib predicate naming symmetry, morphological topic splits, topic-to-file locality, file conceptual purity, and namespace-to-spec unity. */
-export const analyzeConceptualCorpus = (repoRoot: string, coreSources: readonly { readonly path: string; readonly text: string }[], stdlib: Readonly<Record<string, unknown>>, specRelPaths: readonly string[]): ConceptualCorpusAnalysis => {
-  const fnNames = ((Object.entries(stdlib)).filter(((e) => (typeof e[1]) === "function"))).map(((e) => e[0] as string));
+export const analyzeConceptualCorpus = (
+  repoRoot: string,
+  coreSources: readonly { readonly path: string; readonly text: string }[],
+  stdlib: Readonly<Record<string, unknown>>,
+  specRelPaths: readonly string[]
+): ConceptualCorpusAnalysis => {
+  const fnNames = Object.entries(stdlib)
+    .filter((e) => typeof e[1] === "function")
+    .map((e) => e[0] as string);
   fnNames.sort();
   const verbStems = new Map<string, Set<boolean>>();
   const namespaces = new Set<string>();
   const unqPredicates: string[] = [];
   for (const full of fnNames) {
-    if (!(full.includes("/"))) {
+    if (!full.includes("/")) {
       continue;
     }
     const parts = full.split("/");
@@ -476,7 +652,7 @@ export const analyzeConceptualCorpus = (repoRoot: string, coreSources: readonly 
     const seen = verbStems.get(stem) ?? new Set<boolean>();
     seen.add(hasQ);
     verbStems.set(stem, seen);
-    if (!(hasQ) && BOOL_PREDICATE_RE.test(fn)) {
+    if (!hasQ && BOOL_PREDICATE_RE.test(fn)) {
       unqPredicates.push(full);
     }
   }
@@ -487,20 +663,25 @@ export const analyzeConceptualCorpus = (repoRoot: string, coreSources: readonly 
     }
   }
   asymmetricVerbStems.sort();
-  const inconsistencies: string[] = [...(unqPredicates)];
+  const inconsistencies: string[] = [...unqPredicates];
   for (const stem of asymmetricVerbStems) {
     inconsistencies.push(`asymmetric-stem:${stem}`);
   }
-  const msgRaw = JSON.parse(readFileSync(join(repoRoot, "packages/metrics/src/message-rules.json"), "utf8")) as readonly unknown[];
+  const msgRaw = JSON.parse(
+    readFileSync(
+      join(repoRoot, "packages/metrics/src/message-rules.json"),
+      "utf8"
+    )
+  ) as readonly unknown[];
   const ruleTopic = new Map<string, string>();
   const topicsSet = new Set<string>();
   const readings: (readonly [string, string])[] = [];
   for (const form of msgRaw) {
-    if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+    if (!Array.isArray(form) || form[0] !== "fact") {
       continue;
     }
     for (const atom of form.slice(1)) {
-      if (!(Array.isArray(atom))) {
+      if (!Array.isArray(atom)) {
         continue;
       }
       if (atom[0] === "stated") {
@@ -511,7 +692,10 @@ export const analyzeConceptualCorpus = (repoRoot: string, coreSources: readonly 
       }
       if (atom[0] === "reads") {
         const rawText = atom[1];
-        const text = Array.isArray(rawText) && (rawText[0] === "quote") ? String(rawText[1]) : String(rawText);
+        const text =
+          Array.isArray(rawText) && rawText[0] === "quote"
+            ? String(rawText[1])
+            : String(rawText);
         readings.push([text, String(atom[2])]);
       }
     }
@@ -526,10 +710,13 @@ export const analyzeConceptualCorpus = (repoRoot: string, coreSources: readonly 
   const topicSplits: TopicSplit[] = [];
   for (const entry of stemBuckets.entries()) {
     if (entry[1].length >= 2) {
-      topicSplits.push({ "canonical": entry[0], "topics": entry[1].sort() });
+      topicSplits.push({ canonical: entry[0], topics: entry[1].sort() });
     }
   }
-  const codeSources = coreSources.map(((src) => ({ "path": src.path, "text": (src.text.replace(BLOCK_COMMENT_RE, "")).replace(LINE_COMMENT_RE, "$1") })));
+  const codeSources = coreSources.map((src) => ({
+    path: src.path,
+    text: src.text.replace(BLOCK_COMMENT_RE, "").replace(LINE_COMMENT_RE, "$1"),
+  }));
   const topicToFiles = new Map<string, Set<string>>();
   const fileToTopics = new Map<string, Set<string>>();
   for (const pair of readings) {
@@ -538,7 +725,7 @@ export const analyzeConceptualCorpus = (repoRoot: string, coreSources: readonly 
     if (topic === undefined) {
       continue;
     }
-    const parts = (text.split("…")).sort(((a, b) => b.length - a.length));
+    const parts = text.split("…").sort((a, b) => b.length - a.length);
     const anchor = parts[0] ?? "";
     if (anchor.length < 8) {
       continue;
@@ -555,37 +742,66 @@ export const analyzeConceptualCorpus = (repoRoot: string, coreSources: readonly 
     }
   }
   const topicScattering: TopicScattering[] = [];
-  let locSum: number = 0;
+  let locSum = 0;
   for (const entry of topicToFiles.entries()) {
     const fc = entry[1].size;
     const loc = localityScore(fc);
     locSum += loc;
-    topicScattering.push({ "fileCount": fc, "locality": loc, "topic": entry[0] });
+    topicScattering.push({ fileCount: fc, locality: loc, topic: entry[0] });
   }
-  topicScattering.sort(((a, b) => b.fileCount - a.fileCount));
+  topicScattering.sort((a, b) => b.fileCount - a.fileCount);
   const fileTopicMixing: FileTopicMixing[] = [];
-  let purSum: number = 0;
+  let purSum = 0;
   for (const entry of fileToTopics.entries()) {
-    const ts = ([...(entry[1])]).sort();
+    const ts = [...entry[1]].sort();
     const pur = localityScore(ts.length);
     purSum += pur;
-    fileTopicMixing.push({ "file": entry[0], "purity": pur, "topicCount": ts.length, "topics": ts });
+    fileTopicMixing.push({
+      file: entry[0],
+      purity: pur,
+      topicCount: ts.length,
+      topics: ts,
+    });
   }
-  fileTopicMixing.sort(((a, b) => b.topicCount - a.topicCount));
-  let nsUnitySum: number = 0;
-  let nsCount: number = 0;
+  fileTopicMixing.sort((a, b) => b.topicCount - a.topicCount);
+  let nsUnitySum = 0;
+  let nsCount = 0;
   for (const ns of namespaces) {
-    const matching = specRelPaths.filter(((sp) => (sp === `specs/mod-${ns}.lion.json`) || sp.startsWith(`specs/mod-${ns}-`)));
+    const matching = specRelPaths.filter(
+      (sp) =>
+        sp === `specs/mod-${ns}.lion.json` || sp.startsWith(`specs/mod-${ns}-`)
+    );
     const cnt = matching.length > 0 ? matching.length : 1;
     nsUnitySum += localityScore(cnt);
     nsCount += 1;
   }
   const quadrants = ["tutorials", "how-to", "reference", "explanation"];
-  let quadCovered: number = 0;
+  let quadCovered = 0;
   for (const qname of quadrants) {
-    if (existsSync(join(repoRoot, "docs-model", qname)) || existsSync(join(repoRoot, "docs-model/pages", qname))) {
+    if (
+      existsSync(join(repoRoot, "docs-model", qname)) ||
+      existsSync(join(repoRoot, "docs-model/pages", qname))
+    ) {
       quadCovered += 1;
     }
   }
-  return { asymmetricVerbStems, "docsQuadrantsCovered": quadCovered, "docsQuadrantsTotal": quadrants.length, fileTopicMixing, "meanFilePurity": (fileTopicMixing.length === 0 ? 1 : (purSum / fileTopicMixing.length)), "meanNamespaceUnity": (nsCount === 0 ? 1 : (nsUnitySum / nsCount)), "meanTopicLocality": (topicScattering.length === 0 ? 1 : (locSum / topicScattering.length)), "messageReadingsTotal": readings.length, "messageRulesStated": ruleTopic.size, "messageTopicsTotal": topicsSet.size, "stdlibFunctionsTotal": fnNames.length, "stdlibInconsistencies": inconsistencies, topicScattering, topicSplits, unqPredicates };
+  return {
+    asymmetricVerbStems,
+    docsQuadrantsCovered: quadCovered,
+    docsQuadrantsTotal: quadrants.length,
+    fileTopicMixing,
+    meanFilePurity:
+      fileTopicMixing.length === 0 ? 1 : purSum / fileTopicMixing.length,
+    meanNamespaceUnity: nsCount === 0 ? 1 : nsUnitySum / nsCount,
+    meanTopicLocality:
+      topicScattering.length === 0 ? 1 : locSum / topicScattering.length,
+    messageReadingsTotal: readings.length,
+    messageRulesStated: ruleTopic.size,
+    messageTopicsTotal: topicsSet.size,
+    stdlibFunctionsTotal: fnNames.length,
+    stdlibInconsistencies: inconsistencies,
+    topicScattering,
+    topicSplits,
+    unqPredicates,
+  };
 };

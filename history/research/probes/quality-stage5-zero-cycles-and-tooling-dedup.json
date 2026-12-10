@@ -4,19 +4,53 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "modelSpec", ["repo/read", "specs/model.lion.json"]],
-      ["define", "weightsSpec", ["repo/read", "specs/weights.lion.json"]],
+      [
+        "define",
+        "modelSpec",
+        [
+          "repo/read",
+          "packages/core/src/logic/model.ts"
+        ]
+      ],
+      [
+        "define",
+        "weightsSpec",
+        [
+          "repo/read",
+          "packages/core/src/logic/weights.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "modelSpec", "\"name\": \"registerRowDeriver\""],
-            ["boolean/not", ["string/includes", "weightsSpec", "\"from\": \"@/logic/maintain\""]]
+            [
+              "string/includes",
+              "modelSpec",
+              "\"name\": \"registerRowDeriver\""
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "weightsSpec",
+                "\"from\": \"@/logic/maintain\""
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -25,21 +59,69 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "termsSpec", ["repo/read", "specs/terms.lion.json"]],
-      ["define", "affected", ["repo/read", "packages/metrics/src/affected.ts"]],
-      ["define", "docProbes", ["repo/read", "packages/site-runtime/src/doc-probes.ts"]],
+      [
+        "define",
+        "termsSpec",
+        [
+          "repo/read",
+          "packages/core/src/logic/terms.ts"
+        ]
+      ],
+      [
+        "define",
+        "affected",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.ts"
+        ]
+      ],
+      [
+        "define",
+        "docProbes",
+        [
+          "repo/read",
+          "packages/site-runtime/src/doc-probes.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "termsSpec", "\"name\": \"unquotedString\""],
-            ["boolean/not", ["string/includes", "affected", "const unquoteString ="]],
-            ["boolean/not", ["string/includes", "docProbes", "const unwrapStringLiteral ="]]
+            [
+              "string/includes",
+              "termsSpec",
+              "\"name\": \"unquotedString\""
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "affected",
+                "const unquoteString ="
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "docProbes",
+                "const unwrapStringLiteral ="
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -48,21 +130,86 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "spec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
-      ["define", "consts", ["object/get", "spec", ["quote", "constants"]]],
-      ["define", "tsCeil", ["object/get", ["array/at", "consts", 1], ["quote", "value"]]],
-      ["define", "cycCeil", ["object/get", ["array/at", "consts", 2], ["quote", "value"]]],
+      [
+        "define",
+        "spec",
+        [
+          "repo/json",
+          "packages/metrics/src/policy/quality-ratchet.ts"
+        ]
+      ],
+      [
+        "define",
+        "consts",
+        [
+          "object/get",
+          "spec",
+          [
+            "quote",
+            "constants"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "tsCeil",
+        [
+          "object/get",
+          [
+            "array/at",
+            "consts",
+            1
+          ],
+          [
+            "quote",
+            "value"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "cycCeil",
+        [
+          "object/get",
+          [
+            "array/at",
+            "consts",
+            2
+          ],
+          [
+            "quote",
+            "value"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/lessThanOrEqualTo", "tsCeil", 8],
-            ["=", "cycCeil", 0]
+            [
+              "number/lessThanOrEqualTo",
+              "tsCeil",
+              8
+            ],
+            [
+              "=",
+              "cycCeil",
+              0
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

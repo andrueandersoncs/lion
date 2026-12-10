@@ -44,7 +44,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/merge-queue-cli.lion.json"
+            "packages/metrics/src/merge-queue-cli.ts"
           ]
         ]
       ],
@@ -55,7 +55,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/worker-cli.lion.json"
+            "packages/metrics/src/worker-cli.ts"
           ]
         ]
       ],

@@ -4,29 +4,92 @@
     "case": "probe-brittle-patterns-guarded",
     "program": [
       "begin",
-      ["define", "invariants", ["repo/files", "policy/invariants"]],
-      ["define", "specs", ["repo/files", "specs/metrics"]],
-      ["define", "tests", ["repo/files", "packages/metrics/src/tests"]],
-      ["define", "buildProbes", ["repo/read", "history/research/probes/build.json"]],
+      [
+        "define",
+        "invariants",
+        [
+          "repo/files",
+          "policy/invariants"
+        ]
+      ],
+      [
+        "define",
+        "specs",
+        [
+          "repo/files",
+          "specs/metrics"
+        ]
+      ],
+      [
+        "define",
+        "tests",
+        [
+          "repo/files",
+          "packages/metrics/src/tests"
+        ]
+      ],
+      [
+        "define",
+        "buildProbes",
+        [
+          "repo/read",
+          "history/research/probes/build.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "invariants", "policy/invariants/probe-brittle-patterns.json"],
-            ["array/includes?", "specs", "specs/metrics/policy-probe-brittle-patterns.lion.json"],
-            ["array/includes?", "tests", "packages/metrics/src/tests/policy-probe-brittle-patterns.test.ts"],
-            ["string/includes", "buildProbes", ["quote", "string/matches?"]],
-            ["string/includes", "buildProbes", "runs:\\\\s*3\\\\b"],
+            [
+              "array/includes?",
+              "invariants",
+              "policy/invariants/probe-brittle-patterns.json"
+            ],
+            [
+              "array/includes?",
+              "specs",
+              "packages/metrics/src/policy/probe-brittle-patterns.ts"
+            ],
+            [
+              "array/includes?",
+              "tests",
+              "packages/metrics/src/tests/policy-probe-brittle-patterns.test.ts"
+            ],
             [
               "string/includes",
-              ["repo/read", "policy/invariants/probe-brittle-patterns.json"],
+              "buildProbes",
+              [
+                "quote",
+                "string/matches?"
+              ]
+            ],
+            [
+              "string/includes",
+              "buildProbes",
+              "runs:\\\\s*3\\\\b"
+            ],
+            [
+              "string/includes",
+              [
+                "repo/read",
+                "policy/invariants/probe-brittle-patterns.json"
+              ],
               "probe-brittle-substring"
             ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -35,33 +98,118 @@
     "case": "extract-cli-stage0-bootstrap-safe",
     "program": [
       "begin",
-      ["define", "invariants", ["repo/files", "policy/invariants"]],
-      ["define", "specs", ["repo/files", "specs/metrics"]],
-      ["define", "tests", ["repo/files", "packages/metrics/src/tests"]],
-      ["define", "cliSrc", ["repo/read", "packages/metrics/extract.ts"]],
+      [
+        "define",
+        "invariants",
+        [
+          "repo/files",
+          "policy/invariants"
+        ]
+      ],
+      [
+        "define",
+        "specs",
+        [
+          "repo/files",
+          "specs/metrics"
+        ]
+      ],
+      [
+        "define",
+        "tests",
+        [
+          "repo/files",
+          "packages/metrics/src/tests"
+        ]
+      ],
+      [
+        "define",
+        "cliSrc",
+        [
+          "repo/read",
+          "packages/metrics/extract.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "invariants", "policy/invariants/extract-bootstrap-safety.json"],
-            ["array/includes?", "specs", "specs/metrics/policy-extract-bootstrap-safety.lion.json"],
-            ["array/includes?", "tests", "packages/metrics/src/tests/policy-extract-bootstrap-safety.test.ts"],
-            ["string/includes", "cliSrc", "--stage0"],
-            ["string/includes", "cliSrc", "runStage0Emit"],
-            ["string/includes", "cliSrc", "isRecoverableBootstrapImportError"],
-            ["not", ["string/includes", "cliSrc", "from \"./src/extract-batch.ts\""]],
-            ["not", ["string/includes", "cliSrc", "from \"./src/mutations.ts\""]],
-            ["not", ["string/includes", "cliSrc", "from \"./src/spec-dsl-hints.ts\""]],
+            [
+              "array/includes?",
+              "invariants",
+              "policy/invariants/extract-bootstrap-safety.json"
+            ],
+            [
+              "array/includes?",
+              "specs",
+              "packages/metrics/src/policy/extract-bootstrap-safety.ts"
+            ],
+            [
+              "array/includes?",
+              "tests",
+              "packages/metrics/src/tests/policy-extract-bootstrap-safety.test.ts"
+            ],
             [
               "string/includes",
-              ["repo/read", "policy/invariants/extract-bootstrap-safety.json"],
+              "cliSrc",
+              "--stage0"
+            ],
+            [
+              "string/includes",
+              "cliSrc",
+              "runStage0Emit"
+            ],
+            [
+              "string/includes",
+              "cliSrc",
+              "isRecoverableBootstrapImportError"
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "cliSrc",
+                "from \"./src/extract-batch.ts\""
+              ]
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "cliSrc",
+                "from \"./src/mutations.ts\""
+              ]
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "cliSrc",
+                "from \"./src/spec-dsl-hints.ts\""
+              ]
+            ],
+            [
+              "string/includes",
+              [
+                "repo/read",
+                "policy/invariants/extract-bootstrap-safety.json"
+              ],
               "extract-cli-bootstrap-hazard"
             ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

@@ -1,17 +1,25 @@
-// Generated from specs/cli/projections-selectors.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Types, selector evaluation, and deterministic entity fact materialization helpers for watermark-gated durable reactive projections in `@lionlang/cli`.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { encodeWire } from "@lionlang/core/evaluation/wire";
-import { ensureSpinesHydrated, type LogicDatabase, type TxDatom } from "@lionlang/core/logic/database";
+import {
+  ensureSpinesHydrated,
+  type LogicDatabase,
+  type TxDatom,
+} from "@lionlang/core/logic/database";
 import type { JournalStore } from "@lionlang/core/logic/journal";
-import type { ObjectStore, ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
+import type {
+  ObjectStore,
+  ObjectStoreJournalStore,
+} from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
-import type { ProjectionBackfillStatus, ProjectionDeliveryReason, ProjectionStatus } from "./projections-kernel.ts";
+import type {
+  ProjectionBackfillStatus,
+  ProjectionDeliveryReason,
+  ProjectionStatus,
+} from "./projections-kernel.ts";
 
 export interface ProjectionSelector {
   /** Column index holding the entity ID in relation tuples (default 0). */
@@ -197,7 +205,8 @@ export type ProjectionSinkHandler = (
   batch: ProjectionDelivery
 ) => Promise<void> | void;
 
-export type ProjectionSinkConfig = | { readonly handler: ProjectionSinkHandler; readonly kind: "callback" }
+export type ProjectionSinkConfig =
+  | { readonly handler: ProjectionSinkHandler; readonly kind: "callback" }
   | {
       readonly fetchFn?: typeof fetch;
       readonly headers?: Readonly<Record<string, string>>;
@@ -221,47 +230,69 @@ export const DEFAULT_ENTITY_PREFIX = "entities/";
 export const DEFAULT_STATE_PREFIX = "projections/";
 
 export const normalizePrefix = (prefix: string): string =>
-  (prefix === "") || prefix.endsWith("/") ? prefix : `${prefix}/`;
+  prefix === "" || prefix.endsWith("/") ? prefix : `${prefix}/`;
 
 export const parseSeqFromWalPath = (path: string): number => {
-  const file = path.slice((path.lastIndexOf("/") + 1));
+  const file = path.slice(path.lastIndexOf("/") + 1);
   const dot = file.indexOf(".");
-  const parsed = Number.parseInt((dot >= 0 ? file.slice(0, dot) : file), 10);
+  const parsed = Number.parseInt(dot >= 0 ? file.slice(0, dot) : file, 10);
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
 export const safeSegment = (value: string): string =>
-  (value === ".") || (value === "..") ? encodeURIComponent(`_${value}`) : encodeURIComponent(value);
+  value === "." || value === ".."
+    ? encodeURIComponent(`_${value}`)
+    : encodeURIComponent(value);
 
-export const materializedEntityPath = (prefix: string, graph: string, entityId: string): string =>
+export const materializedEntityPath = (
+  prefix: string,
+  graph: string,
+  entityId: string
+): string =>
   `${normalizePrefix(prefix)}${safeSegment(graph)}/${safeSegment(entityId)}.json`;
 
-export const chunkEntities = (entities: readonly string[], maxEntities: number): readonly (readonly string[])[] => {
+export const chunkEntities = (
+  entities: readonly string[],
+  maxEntities: number
+): readonly (readonly string[])[] => {
   const chunks: (readonly string[])[] = [] as (readonly string[])[];
   for (let i = 0; i < entities.length; i += maxEntities) {
-    chunks.push(entities.slice(i, (i + maxEntities)));
+    chunks.push(entities.slice(i, i + maxEntities));
   }
   return chunks;
 };
 
 const scalarToId = (val: unknown): string | undefined => {
-  if ((typeof val) === "string") {
+  if (typeof val === "string") {
     return val;
   }
-  if ((((typeof val) === "number") || ((typeof val) === "bigint")) || ((typeof val) === "boolean")) {
+  if (
+    typeof val === "number" ||
+    typeof val === "bigint" ||
+    typeof val === "boolean"
+  ) {
     return String(val);
   }
   return undefined;
 };
 
-const entityIdFromTuple = (tuple: readonly unknown[], entityColumn: number): string | undefined =>
-  (entityColumn >= 0) && (entityColumn < tuple.length) ? scalarToId(tuple[entityColumn]) : undefined;
+const entityIdFromTuple = (
+  tuple: readonly unknown[],
+  entityColumn: number
+): string | undefined =>
+  entityColumn >= 0 && entityColumn < tuple.length
+    ? scalarToId(tuple[entityColumn])
+    : undefined;
 
-const normalizeKinds = (kind: string | readonly string[] | undefined): ReadonlySet<string> | undefined =>
-  kind === undefined ? undefined : new Set(((typeof kind) === "string" ? [kind] : kind));
+const normalizeKinds = (
+  kind: string | readonly string[] | undefined
+): ReadonlySet<string> | undefined =>
+  kind === undefined
+    ? undefined
+    : new Set(typeof kind === "string" ? [kind] : kind);
 
 const collectAstStrings = (node: unknown, out: Set<string>): void => {
-  if ((typeof node) === "string") {
+  if (typeof node === "string") {
     out.add(node);
     return;
   }
@@ -271,52 +302,78 @@ const collectAstStrings = (node: unknown, out: Set<string>): void => {
     }
     return;
   }
-  if (((typeof node) === "object") && (node !== null)) {
+  if (typeof node === "object" && node !== null) {
     for (const value of Object.values(node)) {
       collectAstStrings(value, out);
     }
   }
 };
 
-const extractTypeMatchFromDatom = (datom: TxDatom, typeRelation: string, typeField: string, entityColumn: number, kinds: ReadonlySet<string>): string | undefined => {
+const extractTypeMatchFromDatom = (
+  datom: TxDatom,
+  typeRelation: string,
+  typeField: string,
+  entityColumn: number,
+  kinds: ReadonlySet<string>
+): string | undefined => {
   const __d0 = datom;
   const relation = __d0.relation;
   const tuple = __d0.tuple;
-  if ((relation === typeRelation) && (tuple.length >= 2)) {
+  if (relation === typeRelation && tuple.length >= 2) {
     const eid = entityIdFromTuple(tuple, entityColumn);
-    const kindVal = scalarToId(tuple[(entityColumn === 0 ? 1 : 0)]);
-    if (((eid !== undefined) && (kindVal !== undefined)) && kinds.has(kindVal)) {
+    const kindVal = scalarToId(tuple[entityColumn === 0 ? 1 : 0]);
+    if (eid !== undefined && kindVal !== undefined && kinds.has(kindVal)) {
       return eid;
     }
   }
   if (tuple.length === 3) {
-    const __d1 = [scalarToId(tuple[0]), scalarToId(tuple[1]), scalarToId(tuple[2])];
+    const __d1 = [
+      scalarToId(tuple[0]),
+      scalarToId(tuple[1]),
+      scalarToId(tuple[2]),
+    ];
     const e = __d1[0];
     const f = __d1[1];
     const v = __d1[2];
-    if ((((e !== undefined) && (f === typeField)) && (v !== undefined)) && kinds.has(v)) {
+    if (e !== undefined && f === typeField && v !== undefined && kinds.has(v)) {
       return e;
     }
   }
   if (tuple.length === 4) {
-    const __d2 = [scalarToId(tuple[1]), scalarToId(tuple[2]), scalarToId(tuple[3])];
+    const __d2 = [
+      scalarToId(tuple[1]),
+      scalarToId(tuple[2]),
+      scalarToId(tuple[3]),
+    ];
     const e = __d2[0];
     const f = __d2[1];
     const v = __d2[2];
-    if ((((e !== undefined) && (f === typeField)) && (v !== undefined)) && kinds.has(v)) {
+    if (e !== undefined && f === typeField && v !== undefined && kinds.has(v)) {
       return e;
     }
   }
   return undefined;
 };
 
-const activeEntitiesOfKind = (db: LogicDatabase, typeRelation: string, typeField: string, entityColumn: number, kinds: ReadonlySet<string>): Set<string> => {
+const activeEntitiesOfKind = (
+  db: LogicDatabase,
+  typeRelation: string,
+  typeField: string,
+  entityColumn: number,
+  kinds: ReadonlySet<string>
+): Set<string> => {
   const matched = new Set<string>();
   for (const __item3 of db.facts) {
     const relation = __item3[0];
     const rows = __item3[1];
     for (const tuple of rows.values()) {
-      const eid = extractTypeMatchFromDatom({ "added": true, relation, tuple, "tx": 0 }, typeRelation, typeField, entityColumn, kinds);
+      const eid = extractTypeMatchFromDatom(
+        { added: true, relation, tuple, tx: 0 },
+        typeRelation,
+        typeField,
+        entityColumn,
+        kinds
+      );
       if (eid !== undefined) {
         matched.add(eid);
       }
@@ -325,35 +382,48 @@ const activeEntitiesOfKind = (db: LogicDatabase, typeRelation: string, typeField
   return matched;
 };
 
-const datomMatchesFields = (datom: TxDatom, fields: ReadonlySet<string>): boolean => {
+const datomMatchesFields = (
+  datom: TxDatom,
+  fields: ReadonlySet<string>
+): boolean => {
   if (fields.has(datom.relation)) {
     return true;
   }
   if (datom.tuple.length === 3) {
     const f = scalarToId(datom.tuple[1]);
-    if ((f !== undefined) && fields.has(f)) {
+    if (f !== undefined && fields.has(f)) {
       return true;
     }
   }
   if (datom.tuple.length === 4) {
     const f = scalarToId(datom.tuple[2]);
-    if ((f !== undefined) && fields.has(f)) {
+    if (f !== undefined && fields.has(f)) {
       return true;
     }
   }
   return false;
 };
 
-const evaluateWhereEntities = async (whereExpr: unknown, db: LogicDatabase, environment: Record<string, unknown>): Promise<Set<string>> => {
-  const result = await Effect.runPromise(run(whereExpr, environment, { "database": db, "permissions": { "readOnly": true } }));
+const evaluateWhereEntities = async (
+  whereExpr: unknown,
+  db: LogicDatabase,
+  environment: Record<string, unknown>
+): Promise<Set<string>> => {
+  const result = await Effect.runPromise(
+    run(whereExpr, environment, {
+      database: db,
+      permissions: { readOnly: true },
+    })
+  );
   const matched = new Set<string>();
-  if (!(Array.isArray(result))) {
+  if (!Array.isArray(result)) {
     return matched;
   }
   for (const row of result) {
-    if ((((typeof row) === "object") && (row !== null)) && !(Array.isArray(row))) {
+    if (typeof row === "object" && row !== null && !Array.isArray(row)) {
       const rec = row as Record<string, unknown>;
-      const preferred = (((rec.e ?? rec.E) ?? rec.entity) ?? rec.id) ?? (Object.values(rec))[0];
+      const preferred =
+        rec.e ?? rec.E ?? rec.entity ?? rec.id ?? Object.values(rec)[0];
       const eid = scalarToId(preferred);
       if (eid !== undefined) {
         matched.add(eid);
@@ -368,34 +438,45 @@ const evaluateWhereEntities = async (whereExpr: unknown, db: LogicDatabase, envi
   return matched;
 };
 
-export const collectActiveEntityFacts = async (db: LogicDatabase, entityId: string, entityColumn: number): Promise<readonly MaterializedEntityFact[]> => {
+export const collectActiveEntityFacts = async (
+  db: LogicDatabase,
+  entityId: string,
+  entityColumn: number
+): Promise<readonly MaterializedEntityFact[]> => {
   await Effect.runPromise(ensureSpinesHydrated(db));
   const out: MaterializedEntityFact[] = [] as MaterializedEntityFact[];
-  for (const relation of ([...(db.facts.keys())]).sort()) {
+  for (const relation of [...db.facts.keys()].sort()) {
     const rows = db.facts.get(relation);
     if (rows === undefined) {
       continue;
     }
-    const matching: { readonly key: string; readonly tuple: unknown[] }[] = [] as { readonly key: string; readonly tuple: unknown[] }[];
+    const matching: { readonly key: string; readonly tuple: unknown[] }[] =
+      [] as { readonly key: string; readonly tuple: unknown[] }[];
     for (const tuple of rows.values()) {
       if (entityIdFromTuple(tuple, entityColumn) === entityId) {
         const encoded = encodeWire(tuple) as unknown[];
-        matching.push({ "key": JSON.stringify(encoded), "tuple": encoded });
+        matching.push({ key: JSON.stringify(encoded), tuple: encoded });
       }
     }
-    matching.sort(((a, b) => a.key.localeCompare(b.key)));
+    matching.sort((a, b) => a.key.localeCompare(b.key));
     for (const item of matching) {
-      out.push({ relation, "tuple": item.tuple });
+      out.push({ relation, tuple: item.tuple });
     }
   }
   return out;
 };
 
-export const collectAllActiveEntities = async (db: LogicDatabase, selector: ProjectionSelector | undefined, environment: Record<string, unknown>): Promise<readonly string[]> => {
+export const collectAllActiveEntities = async (
+  db: LogicDatabase,
+  selector: ProjectionSelector | undefined,
+  environment: Record<string, unknown>
+): Promise<readonly string[]> => {
   await Effect.runPromise(ensureSpinesHydrated(db));
   const entityCol = selector?.entityColumn ?? 0;
-  const relFilter = selector?.relations === undefined ? undefined : new Set(selector.relations);
-  const fieldFilter = selector?.fields === undefined ? undefined : new Set(selector.fields);
+  const relFilter =
+    selector?.relations === undefined ? undefined : new Set(selector.relations);
+  const fieldFilter =
+    selector?.fields === undefined ? undefined : new Set(selector.fields);
   const kinds = normalizeKinds(selector?.entityKind);
   const typeRel = selector?.typeRelation ?? DEFAULT_TYPE_RELATION;
   const typeField = selector?.typeField ?? DEFAULT_TYPE_FIELD;
@@ -403,11 +484,17 @@ export const collectAllActiveEntities = async (db: LogicDatabase, selector: Proj
   for (const __item4 of db.facts) {
     const relation = __item4[0];
     const rows = __item4[1];
-    if ((relFilter !== undefined) && !(relFilter.has(relation))) {
+    if (relFilter !== undefined && !relFilter.has(relation)) {
       continue;
     }
     for (const tuple of rows.values()) {
-      if ((fieldFilter !== undefined) && !(datomMatchesFields({ "added": true, relation, tuple, "tx": 0 }, fieldFilter))) {
+      if (
+        fieldFilter !== undefined &&
+        !datomMatchesFields(
+          { added: true, relation, tuple, tx: 0 },
+          fieldFilter
+        )
+      ) {
         continue;
       }
       const eid = entityIdFromTuple(tuple, entityCol);
@@ -417,17 +504,35 @@ export const collectAllActiveEntities = async (db: LogicDatabase, selector: Proj
     }
   }
   if (kinds !== undefined) {
-    const ofKind = activeEntitiesOfKind(db, typeRel, typeField, entityCol, kinds);
-    candidates = new Set(([...(candidates)]).filter(((id) => ofKind.has(id))));
+    const ofKind = activeEntitiesOfKind(
+      db,
+      typeRel,
+      typeField,
+      entityCol,
+      kinds
+    );
+    candidates = new Set([...candidates].filter((id) => ofKind.has(id)));
   }
   if (selector?.where !== undefined) {
-    const whereMatches = await evaluateWhereEntities(selector.where, db, environment);
-    candidates = new Set(([...(candidates)]).filter(((id) => whereMatches.has(id))));
+    const whereMatches = await evaluateWhereEntities(
+      selector.where,
+      db,
+      environment
+    );
+    candidates = new Set([...candidates].filter((id) => whereMatches.has(id)));
   }
-  return ([...(candidates)]).sort();
+  return [...candidates].sort();
 };
 
-const scanChangedDatoms = (changedDatoms: readonly TxDatom[], entityCol: number, relFilter: ReadonlySet<string> | undefined, fieldFilter: ReadonlySet<string> | undefined, kinds: ReadonlySet<string> | undefined, typeRel: string, typeField: string): DatomScanSets => {
+const scanChangedDatoms = (
+  changedDatoms: readonly TxDatom[],
+  entityCol: number,
+  relFilter: ReadonlySet<string> | undefined,
+  fieldFilter: ReadonlySet<string> | undefined,
+  kinds: ReadonlySet<string> | undefined,
+  typeRel: string,
+  typeField: string
+): DatomScanSets => {
   const touchedAll = new Set<string>();
   const touchedByRelOrField = new Set<string>();
   const touchedKindChange = new Set<string>();
@@ -436,19 +541,26 @@ const scanChangedDatoms = (changedDatoms: readonly TxDatom[], entityCol: number,
     const eid = entityIdFromTuple(datom.tuple, entityCol);
     if (eid !== undefined) {
       touchedAll.add(eid);
-      const relOk = (relFilter === undefined) || relFilter.has(datom.relation);
-      const fieldOk = (fieldFilter === undefined) || datomMatchesFields(datom, fieldFilter);
+      const relOk = relFilter === undefined || relFilter.has(datom.relation);
+      const fieldOk =
+        fieldFilter === undefined || datomMatchesFields(datom, fieldFilter);
       if (relOk && fieldOk) {
         touchedByRelOrField.add(eid);
       }
-      if (!(datom.added)) {
+      if (!datom.added) {
         const rels = retractedRels.get(eid) ?? new Set<string>();
         rels.add(datom.relation);
         retractedRels.set(eid, rels);
       }
     }
     if (kinds !== undefined) {
-      const kEid = extractTypeMatchFromDatom(datom, typeRel, typeField, entityCol, kinds);
+      const kEid = extractTypeMatchFromDatom(
+        datom,
+        typeRel,
+        typeField,
+        entityCol,
+        kinds
+      );
       if (kEid !== undefined) {
         touchedKindChange.add(kEid);
       }
@@ -457,42 +569,90 @@ const scanChangedDatoms = (changedDatoms: readonly TxDatom[], entityCol: number,
   return { retractedRels, touchedAll, touchedByRelOrField, touchedKindChange };
 };
 
-const filterByWhereSelector = async (selected: ReadonlySet<string>, selector: ProjectionSelector, retractedRels: ReadonlyMap<string, ReadonlySet<string>>, dbAtWatermark: LogicDatabase, environment: Record<string, unknown>): Promise<Set<string>> => {
-  const activeWhere = await evaluateWhereEntities(selector.where, dbAtWatermark, environment);
-  const whereTokens = new Set<string>((selector.whereRelations ?? []));
+const filterByWhereSelector = async (
+  selected: ReadonlySet<string>,
+  selector: ProjectionSelector,
+  retractedRels: ReadonlyMap<string, ReadonlySet<string>>,
+  dbAtWatermark: LogicDatabase,
+  environment: Record<string, unknown>
+): Promise<Set<string>> => {
+  const activeWhere = await evaluateWhereEntities(
+    selector.where,
+    dbAtWatermark,
+    environment
+  );
+  const whereTokens = new Set<string>(selector.whereRelations ?? []);
   if (selector.whereRelations === undefined) {
     collectAstStrings(selector.where, whereTokens);
   }
-  return new Set(([...(selected)]).filter(((id) => {
-  if (activeWhere.has(id)) {
-    return true;
-  }
-  const retracted = retractedRels.get(id);
-  return (retracted !== undefined) && ([...(retracted)]).some(((rel) => whereTokens.has(rel)));
-})));
+  return new Set(
+    [...selected].filter((id) => {
+      if (activeWhere.has(id)) {
+        return true;
+      }
+      const retracted = retractedRels.get(id);
+      return (
+        retracted !== undefined &&
+        [...retracted].some((rel) => whereTokens.has(rel))
+      );
+    })
+  );
 };
 
-export const selectChangedEntities = async (selector: ProjectionSelector | undefined, changedDatoms: readonly TxDatom[], dbAtWatermark: LogicDatabase, environment: Record<string, unknown>): Promise<readonly string[]> => {
+export const selectChangedEntities = async (
+  selector: ProjectionSelector | undefined,
+  changedDatoms: readonly TxDatom[],
+  dbAtWatermark: LogicDatabase,
+  environment: Record<string, unknown>
+): Promise<readonly string[]> => {
   const entityCol = selector?.entityColumn ?? 0;
-  const relFilter = selector?.relations === undefined ? undefined : new Set(selector.relations);
-  const fieldFilter = selector?.fields === undefined ? undefined : new Set(selector.fields);
+  const relFilter =
+    selector?.relations === undefined ? undefined : new Set(selector.relations);
+  const fieldFilter =
+    selector?.fields === undefined ? undefined : new Set(selector.fields);
   const kinds = normalizeKinds(selector?.entityKind);
   const typeRel = selector?.typeRelation ?? DEFAULT_TYPE_RELATION;
   const typeField = selector?.typeField ?? DEFAULT_TYPE_FIELD;
-  const __d5 = scanChangedDatoms(changedDatoms, entityCol, relFilter, fieldFilter, kinds, typeRel, typeField);
+  const __d5 = scanChangedDatoms(
+    changedDatoms,
+    entityCol,
+    relFilter,
+    fieldFilter,
+    kinds,
+    typeRel,
+    typeField
+  );
   const retractedRels = __d5.retractedRels;
   const touchedAll = __d5.touchedAll;
   const touchedByRelOrField = __d5.touchedByRelOrField;
   const touchedKindChange = __d5.touchedKindChange;
-  let selected = (relFilter !== undefined) || (fieldFilter !== undefined) ? new Set(touchedByRelOrField) : new Set(touchedAll);
+  let selected =
+    relFilter !== undefined || fieldFilter !== undefined
+      ? new Set(touchedByRelOrField)
+      : new Set(touchedAll);
   if (kinds !== undefined) {
     await Effect.runPromise(ensureSpinesHydrated(dbAtWatermark));
-    const activeKinds = activeEntitiesOfKind(dbAtWatermark, typeRel, typeField, entityCol, kinds);
-    const kindEligible = new Set<string>([...(touchedKindChange), ...(([...(touchedAll)]).filter(((id) => activeKinds.has(id))))]);
-    selected = new Set(([...(selected)]).filter(((id) => kindEligible.has(id))));
+    const activeKinds = activeEntitiesOfKind(
+      dbAtWatermark,
+      typeRel,
+      typeField,
+      entityCol,
+      kinds
+    );
+    const kindEligible = new Set<string>([
+      ...touchedKindChange,
+      ...[...touchedAll].filter((id) => activeKinds.has(id)),
+    ]);
+    selected = new Set([...selected].filter((id) => kindEligible.has(id)));
   }
   if (selector?.where !== undefined) {
-    selected = await filterByWhereSelector(selected, selector, retractedRels, dbAtWatermark, environment);
+    selected = await filterByWhereSelector(
+      selected,
+      selector,
+      retractedRels,
+      dbAtWatermark,
+      environment
+    );
   }
-  return ([...(selected)]).sort();
+  return [...selected].sort();
 };

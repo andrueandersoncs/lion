@@ -11,7 +11,7 @@
             "repo/includes-tokens?",
             [
               "repo/read",
-              "specs/ui/lower-proof.lion.json"
+              "packages/ui/src/lower-proof.ts"
             ],
             [
               "quote",
@@ -51,7 +51,7 @@
             "repo/includes-tokens?",
             [
               "repo/read",
-              "specs/ui/lower-proof.lion.json"
+              "packages/ui/src/lower-proof.ts"
             ],
             [
               "quote",
@@ -88,7 +88,7 @@
             "repo/includes-tokens?",
             [
               "repo/read",
-              "specs/ui/why-answers.lion.json"
+              "packages/ui/src/why-answers.ts"
             ],
             [
               "quote",
@@ -126,7 +126,7 @@
             "repo/includes-tokens?",
             [
               "repo/read",
-              "specs/repl/repl-ui.lion.json"
+              "packages/repl/src/editor/repl-ui.ts"
             ],
             [
               "quote",
@@ -176,7 +176,7 @@
             "repo/includes-tokens?",
             [
               "repo/read",
-              "specs/site-runtime/evaluate.lion.json"
+              "packages/site-runtime/src/evaluate.ts"
             ],
             [
               "quote",

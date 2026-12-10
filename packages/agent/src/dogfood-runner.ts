@@ -1,25 +1,53 @@
-// Generated from specs/agent/dogfood-runner.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * First-class autonomous worktree execution harness for dogfooding @lionlang/agent (bun run worker --runner lion & Mission Control) with confined Node workspace + shell, preloaded Lion trace-memory/L0 journal seeding, live tool-call log streaming, BudgetPool enforcement, and lossless ATIF-v1.6 trajectory export.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] clampDogfoodMaxTurns always stays inside [1, 100] and is idempotent (proved: true, proof/valid?: true)
- * - [prove] clampDogfoodBudgetCents always stays inside [5, 5000] cents and is idempotent (proved: true, proof/valid?: true)
- * - [prove] computeDogfoodReconcileMaxSteps always stays in [16, 400] and covers >= 4x maxTurns for all valid turns (proved: true, proof/valid?: true)
- * - [prove] computeDogfoodMaxToolSteps always stays in [64, 800] and covers >= 8x maxTurns and >= 2x reconcile steps for all valid turns (proved: true, proof/valid?: true)
- * - [prove] shouldWarnDogfoodToolStepBudget never fires for non-positive maxSteps or below 75% and always fires at >= 75% (proved: true, proof/valid?: true)
  */
 
 import { existsSync } from "node:fs";
 import { Effect } from "effect";
 import type { AgentBoardAdapter } from "./board.ts";
-import { createSqliteSharedBoard, resolveDefaultBoardDbPath } from "./board-sqlite.ts";
-import { type AgentHook, type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool, type HookContext } from "./governance.ts";
-import { computeBlockedToolsForFork } from "./meta-optimize.ts";
-import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, CLAUDE_CODE_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createLmStudioModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, LMSTUDIO_PRICING_PER_MILLION, SUBQ_DEFAULT_COMPACT_THRESHOLD, SUBQ_DEFAULT_CONTEXT_LIMIT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
-import { type AgentAutoCompactMode, type AgentModelPricing, type AgentPhaseLatency, createAgentHost, createEmptyPhaseLatency, createNodeShellAdapter, createNodeWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
+import {
+  createSqliteSharedBoard,
+  resolveDefaultBoardDbPath,
+} from "./board-sqlite.ts";
 import { resolveAgentProviderChoice } from "./claude-code.ts";
-import { computeLmStudioCompactThreshold, fetchLmStudioLoadedContextWindow } from "./lmstudio.ts";
+import {
+  type AgentHook,
+  type AtifTrajectoryExport,
+  type BudgetPoolSnapshot,
+  createBudgetPool,
+  type HookContext,
+} from "./governance.ts";
+import {
+  computeLmStudioCompactThreshold,
+  fetchLmStudioLoadedContextWindow,
+} from "./lmstudio.ts";
+import { computeBlockedToolsForFork } from "./meta-optimize.ts";
+import {
+  AGY_DEFAULT_MODEL_ID,
+  AGY_NEON_PRICING_PER_MILLION,
+  CLAUDE_CODE_PRICING_PER_MILLION,
+  createAgyModelAdapter,
+  createFireworksModelAdapter,
+  createLmStudioModelAdapter,
+  createSubqModelAdapter,
+  DEFAULT_AGENT_SYSTEM_PROMPT,
+  LMSTUDIO_PRICING_PER_MILLION,
+  SUBQ_DEFAULT_COMPACT_THRESHOLD,
+  SUBQ_DEFAULT_CONTEXT_LIMIT,
+  SUBQ_SAVANT_PRICING_PER_MILLION,
+} from "./models.ts";
+import {
+  type AgentAutoCompactMode,
+  type AgentModelPricing,
+  type AgentPhaseLatency,
+  createAgentHost,
+  createEmptyPhaseLatency,
+  createNodeShellAdapter,
+  createNodeWorkspace,
+  type ModelAdapter,
+  type ShellAdapter,
+  type WorkspaceAdapter,
+} from "./runtime.ts";
 
 export interface LionAgentWorktreeTaskOptions {
   readonly agentId?: string | undefined;
@@ -39,10 +67,18 @@ export interface LionAgentWorktreeTaskOptions {
   readonly maxTurns?: number | undefined;
   readonly modelAdapter?: ModelAdapter | undefined;
   readonly modelId?: string | undefined;
-  readonly onLogChunk?: ((stream: "stderr" | "stdout", chunk: string) => void) | undefined;
+  readonly onLogChunk?:
+    | ((stream: "stderr" | "stdout", chunk: string) => void)
+    | undefined;
   readonly pricingPerMillionTokens?: AgentModelPricing | undefined;
   readonly prompt: string;
-  readonly provider?: "agy" | "claude" | "fireworks" | "lmstudio" | "subq" | undefined;
+  readonly provider?:
+    | "agy"
+    | "claude"
+    | "fireworks"
+    | "lmstudio"
+    | "subq"
+    | undefined;
   readonly quarantined?: boolean | undefined;
   readonly seedMemoryForms?: readonly unknown[] | undefined;
   readonly shell?: ShellAdapter | undefined;
@@ -93,87 +129,259 @@ export const computeDogfoodMaxToolSteps = (maxTurns: number): number => {
 };
 
 /** Returns true once individual tool-call usage reaches 75% of maxSteps (4*usedSteps >= 3*maxSteps) so the agent receives a proactive harness warning before hitting max_tool_steps. */
-export const shouldWarnDogfoodToolStepBudget = (usedSteps: number, maxSteps: number): boolean =>
-  (maxSteps > 0) && (usedSteps > 0) && ((usedSteps * 4) >= (maxSteps * 3));
+export const shouldWarnDogfoodToolStepBudget = (
+  usedSteps: number,
+  maxSteps: number
+): boolean => maxSteps > 0 && usedSteps > 0 && usedSteps * 4 >= maxSteps * 3;
 
 /** Resolves the worker's model adapter together with the context budgets that fit it: LM Studio reports the window the model is actually loaded with, and the compaction threshold and output budget are derived from it; hosted providers keep their large-window defaults. */
-const resolveDogfoodModelAdapter = async (options: LionAgentWorktreeTaskOptions): Promise<{ readonly compactThreshold: number; readonly contextLimit: number; readonly contextWindow: number; readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined }> => {
+const resolveDogfoodModelAdapter = async (
+  options: LionAgentWorktreeTaskOptions
+): Promise<{
+  readonly compactThreshold: number;
+  readonly contextLimit: number;
+  readonly contextWindow: number;
+  readonly model: ModelAdapter;
+  readonly pricing: AgentModelPricing | undefined;
+}> => {
   if (options.modelAdapter !== undefined) {
-    return { "model": options.modelAdapter, "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION), "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": 1_000_000 };
+    return {
+      model: options.modelAdapter,
+      pricing: options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION,
+      compactThreshold: SUBQ_DEFAULT_COMPACT_THRESHOLD,
+      contextLimit: SUBQ_DEFAULT_CONTEXT_LIMIT,
+      contextWindow: 1_000_000,
+    };
   }
   const env = process.env;
-  const prov = resolveAgentProviderChoice(options.provider, options.modelId, Boolean(env.SUBQ_API_KEY), Boolean(env.FIREWORKS_API_KEY));
+  const prov = resolveAgentProviderChoice(
+    options.provider,
+    options.modelId,
+    Boolean(env.SUBQ_API_KEY),
+    Boolean(env.FIREWORKS_API_KEY)
+  );
   if (prov === "subq") {
-    return { "model": createSubqModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })) }), "pricing": (options.pricingPerMillionTokens ?? SUBQ_SAVANT_PRICING_PER_MILLION), "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": 1_000_000 };
+    return {
+      model: createSubqModelAdapter({
+        enableShellExec: options.enableShellExec !== false,
+        ...(options.modelId === undefined ? {} : { modelId: options.modelId }),
+        ...(options.systemPrompt === undefined
+          ? {}
+          : { systemPrompt: options.systemPrompt }),
+      }),
+      pricing:
+        options.pricingPerMillionTokens ?? SUBQ_SAVANT_PRICING_PER_MILLION,
+      compactThreshold: SUBQ_DEFAULT_COMPACT_THRESHOLD,
+      contextLimit: SUBQ_DEFAULT_CONTEXT_LIMIT,
+      contextWindow: 1_000_000,
+    };
   }
   if (prov === "fireworks") {
-    return { "model": createFireworksModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })) }), "pricing": options.pricingPerMillionTokens, "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": 1_000_000 };
+    return {
+      model: createFireworksModelAdapter({
+        enableShellExec: options.enableShellExec !== false,
+        ...(options.modelId === undefined ? {} : { modelId: options.modelId }),
+        ...(options.systemPrompt === undefined
+          ? {}
+          : { systemPrompt: options.systemPrompt }),
+      }),
+      pricing: options.pricingPerMillionTokens,
+      compactThreshold: SUBQ_DEFAULT_COMPACT_THRESHOLD,
+      contextLimit: SUBQ_DEFAULT_CONTEXT_LIMIT,
+      contextWindow: 1_000_000,
+    };
   }
   if (prov === "lmstudio") {
-    const lmWindow = await fetchLmStudioLoadedContextWindow({ ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })) });
-    return { "model": createLmStudioModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })), "contextWindow": lmWindow }), "pricing": options.pricingPerMillionTokens ?? LMSTUDIO_PRICING_PER_MILLION, "compactThreshold": computeLmStudioCompactThreshold(lmWindow), "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": lmWindow };
+    const lmWindow = await fetchLmStudioLoadedContextWindow({
+      ...(options.modelId === undefined ? {} : { modelId: options.modelId }),
+    });
+    return {
+      model: createLmStudioModelAdapter({
+        enableShellExec: options.enableShellExec !== false,
+        ...(options.modelId === undefined ? {} : { modelId: options.modelId }),
+        ...(options.systemPrompt === undefined
+          ? {}
+          : { systemPrompt: options.systemPrompt }),
+        contextWindow: lmWindow,
+      }),
+      pricing: options.pricingPerMillionTokens ?? LMSTUDIO_PRICING_PER_MILLION,
+      compactThreshold: computeLmStudioCompactThreshold(lmWindow),
+      contextLimit: SUBQ_DEFAULT_CONTEXT_LIMIT,
+      contextWindow: lmWindow,
+    };
   }
   const isClaude = prov === "claude";
-  return { "model": createAgyModelAdapter({ ...((options.agyBin !== undefined ? { "agyBin": options.agyBin } : {  })), ...((isClaude ? { "backend": "claude" } : {  })), "cwd": options.cwd, ...((options.effort !== undefined ? { "effort": options.effort } : {  })), "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, ...((options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })), "timeoutMs": options.timeoutMs ?? 0 }), "pricing": (options.pricingPerMillionTokens ?? (isClaude ? CLAUDE_CODE_PRICING_PER_MILLION : AGY_NEON_PRICING_PER_MILLION)), "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": 1_000_000 };
+  return {
+    model: createAgyModelAdapter({
+      ...(options.agyBin === undefined ? {} : { agyBin: options.agyBin }),
+      ...(isClaude ? { backend: "claude" } : {}),
+      cwd: options.cwd,
+      ...(options.effort === undefined ? {} : { effort: options.effort }),
+      enableShellExec: options.enableShellExec !== false,
+      modelId: options.modelId ?? AGY_DEFAULT_MODEL_ID,
+      ...(options.onLogChunk === undefined
+        ? {}
+        : { onLogChunk: options.onLogChunk }),
+      ...(options.systemPrompt === undefined
+        ? {}
+        : { systemPrompt: options.systemPrompt }),
+      timeoutMs: options.timeoutMs ?? 0,
+    }),
+    pricing:
+      options.pricingPerMillionTokens ??
+      (isClaude
+        ? CLAUDE_CODE_PRICING_PER_MILLION
+        : AGY_NEON_PRICING_PER_MILLION),
+    compactThreshold: SUBQ_DEFAULT_COMPACT_THRESHOLD,
+    contextLimit: SUBQ_DEFAULT_CONTEXT_LIMIT,
+    contextWindow: 1_000_000,
+  };
 };
 
 /** Executes an autonomous coding task using Lion's own @lionlang/agent inside an isolated git worktree, seeding preloaded Lion trace memories before turn 1, streaming live tool progress, and exporting a lossless ATIF-v1.6 trajectory. */
-export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOptions): Promise<LionAgentWorktreeTaskResult> => {
-  const maxTurns = clampDogfoodMaxTurns(Math.floor((options.maxTurns ?? 30)));
+export const runLionAgentWorktreeTask = async (
+  options: LionAgentWorktreeTaskOptions
+): Promise<LionAgentWorktreeTaskResult> => {
+  const maxTurns = clampDogfoodMaxTurns(Math.floor(options.maxTurns ?? 30));
   const rawBudgetUsd = options.maxBudgetUsd;
-  const maxBudgetUsd = (rawBudgetUsd !== undefined) && Number.isFinite(rawBudgetUsd) && (rawBudgetUsd > 0) ? (clampDogfoodBudgetCents(Math.round((rawBudgetUsd * 100))) / 100) : undefined;
+  const maxBudgetUsd =
+    rawBudgetUsd !== undefined &&
+    Number.isFinite(rawBudgetUsd) &&
+    rawBudgetUsd > 0
+      ? clampDogfoodBudgetCents(Math.round(rawBudgetUsd * 100)) / 100
+      : undefined;
   const reconcileMaxSteps = computeDogfoodReconcileMaxSteps(maxTurns);
   const maxToolSteps = computeDogfoodMaxToolSteps(maxTurns);
-  const budgetPool = createBudgetPool({ "maxCalls": Math.max((maxTurns * 2), (maxTurns + 16)), ...(maxBudgetUsd !== undefined ? { "maxCostUsd": maxBudgetUsd } : {}) });
+  const budgetPool = createBudgetPool({
+    maxCalls: Math.max(maxTurns * 2, maxTurns + 16),
+    ...(maxBudgetUsd === undefined ? {} : { maxCostUsd: maxBudgetUsd }),
+  });
   const resolved = await resolveDogfoodModelAdapter(options);
   const toolCalls = [] as string[];
   const emitLog = options.onLogChunk;
-  const hooks = [{ "name": "dogfood-tool-telemetry", "onEvent": ((ctx: HookContext) => {
-  if ((ctx.stage === "ToolExecComplete") && (ctx.toolName !== undefined)) {
-    toolCalls.push(ctx.toolName);
-    if (emitLog !== undefined) {
-      emitLog("stdout", `{"type":"tool_use","name":${JSON.stringify(ctx.toolName)},"ok":${ctx.error === undefined ? "true" : "false"}}\n`);
-    }
-  }
-  if ((ctx.stage === "LLMQueryEnter") && shouldWarnDogfoodToolStepBudget(toolCalls.length, maxToolSteps)) {
-    return { "content": `[harness warning] Tool step budget: ${toolCalls.length}/${maxToolSteps} tool calls used (${Math.max(0, (maxToolSteps - toolCalls.length))} remaining). Stop broad exploration and immediately apply the required spec/code edits and run verification now.`, "kind": "add-tail-message" };
-  }
-  return undefined;
-}) }] as readonly AgentHook[];
+  const hooks = [
+    {
+      name: "dogfood-tool-telemetry",
+      onEvent: (ctx: HookContext) => {
+        if (ctx.stage === "ToolExecComplete" && ctx.toolName !== undefined) {
+          toolCalls.push(ctx.toolName);
+          if (emitLog !== undefined) {
+            emitLog(
+              "stdout",
+              `{"type":"tool_use","name":${JSON.stringify(ctx.toolName)},"ok":${ctx.error === undefined ? "true" : "false"}}\n`
+            );
+          }
+        }
+        if (
+          ctx.stage === "LLMQueryEnter" &&
+          shouldWarnDogfoodToolStepBudget(toolCalls.length, maxToolSteps)
+        ) {
+          return {
+            content: `[harness warning] Tool step budget: ${toolCalls.length}/${maxToolSteps} tool calls used (${Math.max(0, maxToolSteps - toolCalls.length)} remaining). Stop broad exploration and immediately apply the required spec/code edits and run verification now.`,
+            kind: "add-tail-message",
+          };
+        }
+        return undefined;
+      },
+    },
+  ] as readonly AgentHook[];
   const workspace = options.workspace ?? createNodeWorkspace(options.cwd);
-  const shell = options.quarantined === true ? undefined : (options.shell !== undefined ? options.shell : (options.enableShellExec === false ? undefined : createNodeShellAdapter({ "cwd": options.cwd })));
+  const shell =
+    options.quarantined === true
+      ? undefined
+      : options.shell === undefined
+        ? options.enableShellExec === false
+          ? undefined
+          : createNodeShellAdapter({ cwd: options.cwd })
+        : options.shell;
   const sysPrompt = options.systemPrompt ?? DEFAULT_AGENT_SYSTEM_PROMPT;
-  const resolvedBoard = options.board !== undefined ? options.board : (options.boardStorePath !== undefined ? createSqliteSharedBoard({ "storePath": options.boardStorePath }) : ((options.workspace === undefined) && (options.quarantined !== true) && (process.env.LION_BOARD_EPHEMERAL !== "1") && existsSync(resolveDefaultBoardDbPath(options.cwd)) ? createSqliteSharedBoard({ "storePath": resolveDefaultBoardDbPath(options.cwd) }) : undefined));
-  const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), "autoCompactMode": options.autoCompactMode ?? "overflow_only", ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, "compactThreshold": options.compactThreshold ?? resolved.compactThreshold, "contextLimit": options.contextLimit ?? resolved.contextLimit, "contextWindow": options.contextWindow ?? resolved.contextWindow, hooks, "maxToolOutputChars": 24_000, maxToolSteps, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
+  const resolvedBoard =
+    options.board === undefined
+      ? options.boardStorePath === undefined
+        ? options.workspace === undefined &&
+          options.quarantined !== true &&
+          process.env.LION_BOARD_EPHEMERAL !== "1" &&
+          existsSync(resolveDefaultBoardDbPath(options.cwd))
+          ? createSqliteSharedBoard({
+              storePath: resolveDefaultBoardDbPath(options.cwd),
+            })
+          : undefined
+        : createSqliteSharedBoard({ storePath: options.boardStorePath })
+      : options.board;
+  const host = await Effect.runPromise(
+    createAgentHost({
+      ...(options.agentId === undefined ? {} : { agentId: options.agentId }),
+      autoCompactMode: options.autoCompactMode ?? "overflow_only",
+      ...(resolvedBoard === undefined ? {} : { board: resolvedBoard }),
+      budgetPool,
+      compactThreshold: options.compactThreshold ?? resolved.compactThreshold,
+      contextLimit: options.contextLimit ?? resolved.contextLimit,
+      contextWindow: options.contextWindow ?? resolved.contextWindow,
+      hooks,
+      maxToolOutputChars: 24_000,
+      maxToolSteps,
+      model: resolved.model,
+      ...(resolved.pricing === undefined
+        ? {}
+        : { pricingPerMillionTokens: resolved.pricing }),
+      ...(shell === undefined ? {} : { shell }),
+      systemPrompt: sysPrompt,
+      workspace,
+    })
+  );
   if (resolvedBoard !== undefined) {
     try {
-      await resolvedBoard.setPresence({ "agentId": (options.agentId ?? "lion-worker"), "channel": "coordination", "role": "worker", "status": "active" });
+      await resolvedBoard.setPresence({
+        agentId: options.agentId ?? "lion-worker",
+        channel: "coordination",
+        role: "worker",
+        status: "active",
+      });
     } catch (presErr) {
       undefined;
     }
   }
-  const effectiveBlockedTools = options.quarantined === true ? computeBlockedToolsForFork([], options.blockedTools) : ((options.allowedTools !== undefined) || (options.blockedTools !== undefined) ? computeBlockedToolsForFork(options.allowedTools, options.blockedTools) : []);
+  const effectiveBlockedTools =
+    options.quarantined === true
+      ? computeBlockedToolsForFork([], options.blockedTools)
+      : options.allowedTools !== undefined || options.blockedTools !== undefined
+        ? computeBlockedToolsForFork(options.allowedTools, options.blockedTools)
+        : [];
   if (effectiveBlockedTools.length > 0) {
-    host.commitMemory(["fact", ...(effectiveBlockedTools.map(((toolName) => ["policy_blocked_tool", ["quote", toolName]])))]);
+    host.commitMemory([
+      "fact",
+      ...effectiveBlockedTools.map((toolName) => [
+        "policy_blocked_tool",
+        ["quote", toolName],
+      ]),
+    ]);
   }
-  if ((options.seedMemoryForms !== undefined) && (options.seedMemoryForms.length > 0)) {
+  if (
+    options.seedMemoryForms !== undefined &&
+    options.seedMemoryForms.length > 0
+  ) {
     try {
-      host.commitMemory(["begin", ...(options.seedMemoryForms)]);
+      host.commitMemory(["begin", ...options.seedMemoryForms]);
     } catch (seedErr) {
       undefined;
     }
   }
-  let finalText: string = "";
-  let ok: boolean = true;
+  let finalText = "";
+  let ok = true;
   let errMsg = undefined as string | undefined;
   let latency: AgentPhaseLatency = createEmptyPhaseLatency();
   try {
-    const turnRes = await host.submitUserMessage(options.prompt, { "maxSteps": reconcileMaxSteps });
+    const turnRes = await host.submitUserMessage(options.prompt, {
+      maxSteps: reconcileMaxSteps,
+    });
     latency = turnRes.latency ?? createEmptyPhaseLatency();
     const lastMsg = turnRes.assistantMessages.at(-1);
     finalText = lastMsg?.content ?? "";
     if (emitLog !== undefined) {
-      emitLog("stdout", `${JSON.stringify({ "latency": { "modelMs": latency.modelMs, "parallelReadCalls": latency.parallelReadCalls, "parallelReadWaves": latency.parallelReadWaves, "reconcileMs": latency.reconcileMs, "toolMs": latency.toolMs, "totalTurns": latency.totalTurns }, "subtype": "success", "type": "result" })}\n`);
+      emitLog(
+        "stdout",
+        `${JSON.stringify({ latency: { modelMs: latency.modelMs, parallelReadCalls: latency.parallelReadCalls, parallelReadWaves: latency.parallelReadWaves, reconcileMs: latency.reconcileMs, toolMs: latency.toolMs, totalTurns: latency.totalTurns }, subtype: "success", type: "result" })}\n`
+      );
     }
   } catch (runErr) {
     ok = false;
@@ -182,15 +390,19 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
       emitLog("stderr", `lion-agent error: ${errMsg}\n`);
     }
   } finally {
-    if ((options.modelAdapter === undefined) && (resolved.model.close !== undefined)) {
+    if (
+      options.modelAdapter === undefined &&
+      resolved.model.close !== undefined
+    ) {
       resolved.model.close.call(undefined);
     }
   }
   const atif = host.exportAtif();
-  if (ok && ((finalText.trim()).length === 0) && (atif.failedActs.length > 0)) {
+  if (ok && finalText.trim().length === 0 && atif.failedActs.length > 0) {
     const lastFail = atif.failedActs.at(-1);
     ok = false;
-    errMsg = lastFail?.error ?? "Agent turn failed with no final assistant reply.";
+    errMsg =
+      lastFail?.error ?? "Agent turn failed with no final assistant reply.";
     if (emitLog !== undefined) {
       emitLog("stderr", `lion-agent failed act: ${errMsg}\n`);
     }
@@ -199,5 +411,16 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   const tokens = snap.promptTokens + snap.completionTokens + snap.cachedTokens;
   const costUsd = snap.usedCostUsd;
   const turns = Math.max(1, snap.usedCalls);
-  return { atif, "budgetSnapshot": snap, costUsd, ...(errMsg !== undefined ? { "error": errMsg } : {}), finalText, latency, ok, tokens, toolCalls, turns };
+  return {
+    atif,
+    budgetSnapshot: snap,
+    costUsd,
+    ...(errMsg === undefined ? {} : { error: errMsg }),
+    finalText,
+    latency,
+    ok,
+    tokens,
+    toolCalls,
+    turns,
+  };
 };

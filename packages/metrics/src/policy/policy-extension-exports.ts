@@ -1,8 +1,5 @@
-// Generated from specs/metrics/policy-policy-extension-exports.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Modular AST-based policy extension verifying that every collector module under `packages/metrics/src/policy/*.ts` exports a `PolicyExtensionSpec`, delegating AST inspection to `./policy-modularity.ts`.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { join } from "node:path";
@@ -16,15 +13,25 @@ const POLICY_EXT_DIR = "packages/metrics/src/policy";
 /** Delegates PolicyExtensionSpec export detection to hasExportedPolicyExtensionSpec in policy-modularity.ts. */
 export const moduleExportsPolicyExtension = hasExportedPolicyExtensionSpec;
 
-export const collectPolicyExtensionExportAtoms = (repoRoot: string): readonly unknown[] => {
+export const collectPolicyExtensionExportAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
   const dir = join(repoRoot, POLICY_EXT_DIR);
   const files = discoverPolicyExtensionFiles(dir);
   const ctx = getDefaultRepoScanContext(repoRoot);
-  return files.map(((file) => {
-  const rel = `${POLICY_EXT_DIR}/${file}`;
-  const source = ctx.readText(rel);
-  return ["policy_extension_ast_export", ["quote", rel], hasExportedPolicyExtensionSpec(source)];
-}));
+  return files.map((file) => {
+    const rel = `${POLICY_EXT_DIR}/${file}`;
+    const source = ctx.readText(rel);
+    return [
+      "policy_extension_ast_export",
+      ["quote", rel],
+      hasExportedPolicyExtensionSpec(source),
+    ];
+  });
 };
 
-export const policyExtensionExportsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectPolicyExtensionExportAtoms(repoRoot)), "name": "policy-extension-exports" };
+export const policyExtensionExportsExtension: PolicyExtensionSpec = {
+  collectAtoms: (repoRoot: string) =>
+    collectPolicyExtensionExportAtoms(repoRoot),
+  name: "policy-extension-exports",
+};

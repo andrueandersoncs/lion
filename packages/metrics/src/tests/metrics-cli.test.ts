@@ -29,17 +29,17 @@ import { REPOSITORY } from "../sources.ts";
 import { between, element, word } from "./generators.ts";
 
 const REAL_SPECS = [
-  "specs/model.lion.json",
-  "specs/spine.lion.json",
-  "specs/prolly.lion.json",
-  "specs/terms.lion.json",
+  "specs/calm-kernel.lion.json",
+  "specs/spine-kernel.lion.json",
+  "specs/prolly-kernel.lion.json",
+  "specs/proof-kernel.lion.json",
 ] as const;
 
 const EXPECTED_TARGETS: Readonly<Record<string, string>> = {
-  "specs/model.lion.json": "packages/core/src/logic/model.ts",
-  "specs/prolly.lion.json": "packages/core/src/logic/prolly.ts",
-  "specs/spine.lion.json": "packages/core/src/logic/spine.ts",
-  "specs/terms.lion.json": "packages/core/src/logic/terms.ts",
+  "specs/calm-kernel.lion.json": "packages/core/src/logic/calm-kernel.ts",
+  "specs/prolly-kernel.lion.json": "packages/core/src/logic/prolly-kernel.ts",
+  "specs/proof-kernel.lion.json": "packages/core/src/logic/proof-kernel.ts",
+  "specs/spine-kernel.lion.json": "packages/core/src/logic/spine-kernel.ts",
 };
 
 describe("metrics CLI entrypoints (affected.ts & extract.ts)", () => {

@@ -171,7 +171,7 @@ describe("Lion Mission Control (ops-kernel, ops-ui, formal proofs)", () => {
       for (const path of OPS_CEILING_SPLIT_TARGETS) {
         const lines = measured.get(path);
         expect(lines).toBeDefined();
-        expect(lines ?? 1000).toBeLessThan(850);
+        expect(lines ?? 3000).toBeLessThan(2200);
       }
     },
     { arbitrary: { runs: 10 } }

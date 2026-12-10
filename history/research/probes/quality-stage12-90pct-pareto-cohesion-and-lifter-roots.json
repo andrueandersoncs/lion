@@ -4,20 +4,55 @@
     "case": "stage12-lifter-and-reanchor-roots",
     "program": [
       "begin",
-      ["define", "liftSrc", ["repo/read", "specs/metrics/spec-lift.lion.json"]],
-      ["define", "mutSrc", ["repo/read", "packages/metrics/mutate.ts"]],
+      [
+        "define",
+        "liftSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-lift.ts"
+        ]
+      ],
+      [
+        "define",
+        "mutSrc",
+        [
+          "repo/read",
+          "packages/metrics/mutate.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "liftSrc", "try-finally"],
-            ["string/includes", "liftSrc", "isComputedPropertyName"],
-            ["string/includes", "mutSrc", "mutations.lion.json"]
+            [
+              "string/includes",
+              "liftSrc",
+              "try-finally"
+            ],
+            [
+              "string/includes",
+              "liftSrc",
+              "isComputedPropertyName"
+            ],
+            [
+              "string/includes",
+              "mutSrc",
+              "mutations.lion.json"
+            ]
           ],
-          ["quote", "enforced"]
+          [
+            "quote",
+            "enforced"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -26,13 +61,74 @@
     "case": "stage12-sub30-messages-and-cohesion",
     "program": [
       "begin",
-      ["define", "qrSpec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
-      ["define", "consts", ["object/get", "qrSpec", "constants"]],
-      ["define", "msgOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "MESSAGE_READINGS_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 300]]]]],
+      [
+        "define",
+        "qrSpec",
+        [
+          "repo/json",
+          "packages/metrics/src/policy/quality-ratchet.ts"
+        ]
+      ],
+      [
+        "define",
+        "consts",
+        [
+          "object/get",
+          "qrSpec",
+          "constants"
+        ]
+      ],
+      [
+        "define",
+        "msgOk",
+        [
+          "array/some?",
+          "consts",
+          [
+            "lambda",
+            [
+              "c"
+            ],
+            [
+              "and",
+              [
+                "value/equals?",
+                [
+                  "object/get",
+                  "c",
+                  "name"
+                ],
+                "MESSAGE_READINGS_CEILING"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                [
+                  "object/get",
+                  "c",
+                  "value"
+                ],
+                300
+              ]
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
-        ["msgOk", ["quote", "enforced"]],
-        ["else", ["quote", "missing"]]
+        [
+          "msgOk",
+          [
+            "quote",
+            "enforced"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -41,13 +137,74 @@
     "case": "stage12-sub18-extraction-wave",
     "program": [
       "begin",
-      ["define", "qrSpec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
-      ["define", "consts", ["object/get", "qrSpec", "constants"]],
-      ["define", "bpsOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "UNEXTRACTED_SURFACE_BPS_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 1800]]]]],
+      [
+        "define",
+        "qrSpec",
+        [
+          "repo/json",
+          "packages/metrics/src/policy/quality-ratchet.ts"
+        ]
+      ],
+      [
+        "define",
+        "consts",
+        [
+          "object/get",
+          "qrSpec",
+          "constants"
+        ]
+      ],
+      [
+        "define",
+        "bpsOk",
+        [
+          "array/some?",
+          "consts",
+          [
+            "lambda",
+            [
+              "c"
+            ],
+            [
+              "and",
+              [
+                "value/equals?",
+                [
+                  "object/get",
+                  "c",
+                  "name"
+                ],
+                "UNEXTRACTED_SURFACE_BPS_CEILING"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                [
+                  "object/get",
+                  "c",
+                  "value"
+                ],
+                1800
+              ]
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
-        ["bpsOk", ["quote", "enforced"]],
-        ["else", ["quote", "missing"]]
+        [
+          "bpsOk",
+          [
+            "quote",
+            "enforced"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

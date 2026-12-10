@@ -1,8 +1,5 @@
-// Generated from specs/metrics/generated-paths.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Manifest-backed generated artifact path registries for docs, history, and site bundles derived directly from policy/generated-artifacts.json.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { readFileSync } from "node:fs";
@@ -26,27 +23,40 @@ export interface GeneratedArtifactsManifest {
   readonly staticFiles: readonly string[];
 }
 
-export const GENERATED_ARTIFACTS_MANIFEST_FILE = "policy/generated-artifacts.json";
+export const GENERATED_ARTIFACTS_MANIFEST_FILE =
+  "policy/generated-artifacts.json";
 
 const DEFAULT_REPO_ROOT = resolve(import.meta.dirname, "../../..");
 
-export const readGeneratedArtifactsManifest = (root: string = DEFAULT_REPO_ROOT): GeneratedArtifactsManifest =>
-  JSON.parse(readFileSync(join(root, GENERATED_ARTIFACTS_MANIFEST_FILE), "utf8")) as GeneratedArtifactsManifest;
+export const readGeneratedArtifactsManifest = (
+  root: string = DEFAULT_REPO_ROOT
+): GeneratedArtifactsManifest =>
+  JSON.parse(
+    readFileSync(join(root, GENERATED_ARTIFACTS_MANIFEST_FILE), "utf8")
+  ) as GeneratedArtifactsManifest;
 
 const DEFAULT_MANIFEST = readGeneratedArtifactsManifest(DEFAULT_REPO_ROOT);
 
-export const HISTORY_OUTPUT_FILES: readonly string[] = DEFAULT_MANIFEST.historyOutputs;
+export const HISTORY_OUTPUT_FILES: readonly string[] =
+  DEFAULT_MANIFEST.historyOutputs;
 
-export const DOCS_OUTPUT_FILES: readonly string[] = DEFAULT_MANIFEST.docsFiles ?? [];
+export const DOCS_OUTPUT_FILES: readonly string[] =
+  DEFAULT_MANIFEST.docsFiles ?? [];
 
-export const DOCS_OUTPUT_PREFIXES: readonly string[] = DEFAULT_MANIFEST.docsPrefixes ?? [];
+export const DOCS_OUTPUT_PREFIXES: readonly string[] =
+  DEFAULT_MANIFEST.docsPrefixes ?? [];
 
-export const ARTIFACT_OUTPUT_FILES: readonly string[] = DEFAULT_MANIFEST.artifactFiles ?? [];
+export const ARTIFACT_OUTPUT_FILES: readonly string[] =
+  DEFAULT_MANIFEST.artifactFiles ?? [];
 
-export const ARTIFACT_OUTPUT_PREFIXES: readonly string[] = DEFAULT_MANIFEST.artifactPrefixes ?? [];
+export const ARTIFACT_OUTPUT_PREFIXES: readonly string[] =
+  DEFAULT_MANIFEST.artifactPrefixes ?? [];
 
-export const SITE_BUNDLE_OUTPUT_FILES: readonly string[] = DEFAULT_MANIFEST.siteBundleFiles ?? [];
+export const SITE_BUNDLE_OUTPUT_FILES: readonly string[] =
+  DEFAULT_MANIFEST.siteBundleFiles ?? [];
 
-export const STATIC_GENERATED_FILES: ReadonlySet<string> = new Set(DEFAULT_MANIFEST.staticFiles);
+export const STATIC_GENERATED_FILES: ReadonlySet<string> = new Set(
+  DEFAULT_MANIFEST.staticFiles
+);
 
 export const GENERATED_PREFIXES: readonly string[] = DEFAULT_MANIFEST.prefixes;

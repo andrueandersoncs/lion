@@ -1,8 +1,5 @@
-// Generated from specs/metrics/vitest-failures.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Pure Vitest JSON failure parser and fingerprint normalizer.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 export interface VitestFailureEntry {
@@ -64,7 +61,9 @@ export const DEFAULT_COMMAND_FAILURE_TAIL_LINES = 12;
 export const stripAnsi = (text: string): string =>
   text.replace(ANSI_ESCAPE_RE, "");
 
-export const extractFailureHighlights = (output: string): {
+export const extractFailureHighlights = (
+  output: string
+): {
   readonly failedTests: readonly string[];
   readonly replays: readonly string[];
 } => {
@@ -81,29 +80,34 @@ export const extractFailureHighlights = (output: string): {
       replays.add(replayMatch[1].trim());
     }
   }
-  return { "failedTests": [...(failedTests)], "replays": [...(replays)] };
+  return { failedTests: [...failedTests], replays: [...replays] };
 };
 
 const normalizeFilePath = (rawPath: string, rootDir?: string): string => {
   const normalized = rawPath.replace(BACKSLASH_RE, "/");
-  if ((rootDir === undefined) || (rootDir.length === 0)) {
+  if (rootDir === undefined || rootDir.length === 0) {
     return normalized;
   }
   const prefix = `${(rootDir.replace(BACKSLASH_RE, "/")).replace(TRAILING_SLASH_RE, "")}/`;
-  return normalized.startsWith(prefix) ? normalized.slice(prefix.length) : normalized;
+  return normalized.startsWith(prefix)
+    ? normalized.slice(prefix.length)
+    : normalized;
 };
 
-const extractMessageLinesAndReplays = (rawMessages: readonly unknown[], maxLines: number): {
+const extractMessageLinesAndReplays = (
+  rawMessages: readonly unknown[],
+  maxLines: number
+): {
   readonly messages: readonly string[];
   readonly replays: readonly string[];
 } => {
   const messages: string[] = [];
   const replays = new Set<string>();
   for (const raw of rawMessages) {
-    if ((typeof raw) !== "string") {
+    if (typeof raw !== "string") {
       continue;
     }
-    for (const line of (stripAnsi(raw)).split(LINE_SPLIT_RE)) {
+    for (const line of stripAnsi(raw).split(LINE_SPLIT_RE)) {
       const trimmed = line.trim();
       if (trimmed.length === 0) {
         continue;
@@ -117,94 +121,145 @@ const extractMessageLinesAndReplays = (rawMessages: readonly unknown[], maxLines
       }
     }
   }
-  return { messages, "replays": [...(replays)] };
+  return { messages, replays: [...replays] };
 };
 
 const assertionDisplayName = (assertion: VitestAssertionLike): string => {
-  if (((typeof assertion.fullName) === "string") && ((assertion.fullName.trim()).length > 0)) {
+  if (
+    typeof assertion.fullName === "string" &&
+    assertion.fullName.trim().length > 0
+  ) {
     return assertion.fullName.trim();
   }
   const parts: string[] = [];
   if (Array.isArray(assertion.ancestorTitles)) {
     for (const title of assertion.ancestorTitles) {
-      if (((typeof title) === "string") && ((title.trim()).length > 0)) {
+      if (typeof title === "string" && title.trim().length > 0) {
         parts.push(title.trim());
       }
     }
   }
-  if (((typeof assertion.title) === "string") && ((assertion.title.trim()).length > 0)) {
+  if (
+    typeof assertion.title === "string" &&
+    assertion.title.trim().length > 0
+  ) {
     parts.push(assertion.title.trim());
   }
   return parts.join(" > ");
 };
 
-const collectSuiteFailures = (suite: VitestSuiteResultLike, maxLines: number, rootDir?: string): readonly VitestFailureEntry[] => {
-  const file = ((typeof suite.name) === "string") && (suite.name.length > 0) ? normalizeFilePath(suite.name, rootDir) : "<unknown-file>";
-  const assertions = Array.isArray(suite.assertionResults) ? suite.assertionResults : [];
-  const failedAssertions = assertions.filter(((entry) => entry?.status === "failed"));
+const collectSuiteFailures = (
+  suite: VitestSuiteResultLike,
+  maxLines: number,
+  rootDir?: string
+): readonly VitestFailureEntry[] => {
+  const file =
+    typeof suite.name === "string" && suite.name.length > 0
+      ? normalizeFilePath(suite.name, rootDir)
+      : "<unknown-file>";
+  const assertions = Array.isArray(suite.assertionResults)
+    ? suite.assertionResults
+    : [];
+  const failedAssertions = assertions.filter(
+    (entry) => entry?.status === "failed"
+  );
   if (failedAssertions.length > 0) {
-    return failedAssertions.map(((entry) => {
-  const { messages, replays } = extractMessageLinesAndReplays((Array.isArray(entry.failureMessages) ? entry.failureMessages : []), maxLines);
-  return { file, messages, "name": assertionDisplayName(entry), replays };
-}));
+    return failedAssertions.map((entry) => {
+      const { messages, replays } = extractMessageLinesAndReplays(
+        Array.isArray(entry.failureMessages) ? entry.failureMessages : [],
+        maxLines
+      );
+      return { file, messages, name: assertionDisplayName(entry), replays };
+    });
   }
   if (suite.status === "failed") {
-    const { messages, replays } = extractMessageLinesAndReplays(((typeof suite.message) === "string" ? [suite.message] : []), maxLines);
-    return [{ file, messages, "name": "", replays }];
+    const { messages, replays } = extractMessageLinesAndReplays(
+      typeof suite.message === "string" ? [suite.message] : [],
+      maxLines
+    );
+    return [{ file, messages, name: "", replays }];
   }
   return [];
 };
 
-export const extractVitestJsonFailures = (report: unknown, options?: ExtractVitestJsonOptions): VitestFailureSummary => {
-  const maxFailures = Math.max(1, Math.floor((options?.maxFailures ?? DEFAULT_MAX_VITEST_FAILURES)));
-  const maxLines = Math.max(1, Math.floor((options?.maxMessageLines ?? DEFAULT_MAX_FAILURE_MESSAGE_LINES)));
-  if (((typeof report) !== "object") || (report === null)) {
-    return { "failures": [], "replays": [], "totalFailed": 0 };
+export const extractVitestJsonFailures = (
+  report: unknown,
+  options?: ExtractVitestJsonOptions
+): VitestFailureSummary => {
+  const maxFailures = Math.max(
+    1,
+    Math.floor(options?.maxFailures ?? DEFAULT_MAX_VITEST_FAILURES)
+  );
+  const maxLines = Math.max(
+    1,
+    Math.floor(options?.maxMessageLines ?? DEFAULT_MAX_FAILURE_MESSAGE_LINES)
+  );
+  if (typeof report !== "object" || report === null) {
+    return { failures: [], replays: [], totalFailed: 0 };
   }
-  const suites = ((report as VitestJsonReportLike)).testResults;
-  if (!(Array.isArray(suites))) {
-    return { "failures": [], "replays": [], "totalFailed": 0 };
+  const suites = (report as VitestJsonReportLike).testResults;
+  if (!Array.isArray(suites)) {
+    return { failures: [], replays: [], totalFailed: 0 };
   }
   const allFailures: VitestFailureEntry[] = [];
   const replays = new Set<string>();
   for (const suite of suites) {
-    if (((typeof suite) !== "object") || (suite === null)) {
+    if (typeof suite !== "object" || suite === null) {
       continue;
     }
-    for (const failure of collectSuiteFailures(suite, maxLines, options?.rootDir)) {
+    for (const failure of collectSuiteFailures(
+      suite,
+      maxLines,
+      options?.rootDir
+    )) {
       allFailures.push(failure);
       for (const replay of failure.replays) {
         replays.add(replay);
       }
     }
   }
-  return { "failures": allFailures.slice(0, maxFailures), "replays": [...(replays)], "totalFailed": allFailures.length };
+  return {
+    failures: allFailures.slice(0, maxFailures),
+    replays: [...replays],
+    totalFailed: allFailures.length,
+  };
 };
 
-export const formatVitestFailureReport = (summary: VitestFailureSummary): readonly string[] => {
+export const formatVitestFailureReport = (
+  summary: VitestFailureSummary
+): readonly string[] => {
   const lines: string[] = [];
   for (const entry of summary.failures) {
-    const label = entry.name.length > 0 ? `${entry.file} > ${entry.name}` : entry.file;
+    const label =
+      entry.name.length > 0 ? `${entry.file} > ${entry.name}` : entry.file;
     lines.push(`  FAIL ${label}`);
     for (const msg of entry.messages) {
       lines.push(`    ${msg}`);
     }
     for (const replay of entry.replays) {
       const replayLine = `Replay: ${replay}`;
-      if (!(entry.messages.includes(replayLine))) {
+      if (!entry.messages.includes(replayLine)) {
         lines.push(`    ${replayLine}`);
       }
     }
   }
   const remaining = summary.totalFailed - summary.failures.length;
   if (remaining > 0) {
-    lines.push(`  ... and ${remaining} more failing test${remaining === 1 ? "" : "s"}`);
+    lines.push(
+      `  ... and ${remaining} more failing test${remaining === 1 ? "" : "s"}`
+    );
   }
   return lines;
 };
 
-export const formatCommandFailureTail = (output: string, maxLines: number = DEFAULT_COMMAND_FAILURE_TAIL_LINES): readonly string[] => {
+export const formatCommandFailureTail = (
+  output: string,
+  maxLines: number = DEFAULT_COMMAND_FAILURE_TAIL_LINES
+): readonly string[] => {
   const limit = Math.max(1, Math.floor(maxLines));
-  const nonEmpty = (((stripAnsi(output)).split(LINE_SPLIT_RE)).map(((line) => line.trimEnd()))).filter(((line) => (line.trim()).length > 0));
-  return (nonEmpty.slice((0 - limit))).map(((line) => `  ${line}`));
+  const nonEmpty = stripAnsi(output)
+    .split(LINE_SPLIT_RE)
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim().length > 0);
+  return nonEmpty.slice(0 - limit).map((line) => `  ${line}`);
 };

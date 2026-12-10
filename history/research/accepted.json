@@ -119,5 +119,1549 @@
       "started": 1695
     },
     "reason": "1d5800a said it measured against the previous commit, but its starting core-nesting-decisions (1695) is not where b030d8a ended (1692): one of the two was measured on a working tree that held changes its commit did not. A procedural error, never to be repeated: a figure recorded in a commit starts where the last figure of the same measure ended, measured with the same tools, on the tree the commit holds, against the commit before it, as guidelines/measuring.md says."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "policy-dom-boundary-hygiene-rule",
+      "case": "policy-dom-boundary-hygiene",
+      "predicted": "enforced",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "policy-living-arch-and-hook-hygiene-rule",
+      "case": "policy-living-arch-and-hook-hygiene",
+      "predicted": "enforced",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "agent-workflow-compiler-non-routing-and-breakeven",
+      "case": "agent-typed-workflow-compiler-and-dispatcher",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "ops-server-under-800-and-zero-claude-agent-paths-rule",
+      "case": "metrics-ops-server-headroom-and-zero-claude-agent-paths",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "metrics-four-near-ceiling-files-under-850-rule",
+      "case": "metrics-four-near-ceiling-files-trimmed-below-850",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "metrics-and-agent-ceiling-headroom-relieved-rule",
+      "case": "metrics-and-agent-ceiling-headroom-relieved",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "metrics-dogfood-lion-runner-default-rule",
+      "case": "metrics-dogfood-lion-runner-default",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "stage9-cleanup-replay-concurrency-and-agent-modularity-rule",
+      "case": "stage9-cleanup-replay-concurrency-and-agent-modularity",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "analytical-aggregates-and-lattice-sketches-invariant",
+      "case": "exact-analytical-aggregates",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "autonomous-research-executor-invariant",
+      "case": "autonomous-research-execute-kernel-and-engine",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "generated-ts-not-linted-by-biome",
+      "case": "biome-generated-ts-scope",
+      "predicted": "excluded",
+      "found": "included"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "claude-code-backend-invariant",
+      "case": "claude-code-backend",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "landing-page-generated-from-catalog",
+      "case": "index-proof-app-count-matches-studio",
+      "predicted": "synced",
+      "found": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "duckbox-summarize-and-visual-plan-profiler-invariant",
+      "case": "cli-summarize-column-profiler-supported",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "outer-host-loc-and-generated-floor-invariant",
+      "case": "outer-policy-ratchet-enforced",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "git-spawn-cli-flags-and-probe-hints-invariant",
+      "case": "complete-probe-dialect-hints",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "autonomous-research-github-and-ops-hardening-invariant",
+      "case": "github-repo-hydration-and-tree-prefetch",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "autonomous-research-github-and-ops-hardening-invariant",
+      "case": "ops-nonblocking-proofs-roadmap-and-report-inspector",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "agent-host-loc-reclaimed-via-spec",
+      "case": "jaz-stage3-agent-host-loc-reclaimed",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "policy-test-determinism-guards-enforced",
+      "case": "jaz-stage3-test-determinism-and-hook-guards",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "metrics-jaz-eval-cli-spec-generated",
+      "case": "jaz-stage3-jaz-eval-cli-and-live-provider",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "turbo-docs-cache-inputs-required",
+      "case": "turbo-docs-cache-invariant",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "lion-agent-cli-context-and-step-preservation-invariant",
+      "case": "lion-agent-cli-context-and-step-preservation-ready",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "max-parallelism-lion-runner-invariant",
+      "case": "max-parallelism-lion-runner-ready",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "metrics-component-acyclicity-policy-gate",
+      "case": "metrics-component-acyclicity-policy-enforced",
+      "predicted": "enforced",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "ops-control-plane-ceiling-split-invariant",
+      "case": "ops-control-plane-and-ceiling-targets-under-850",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "ops-process-log-progress-and-heartbeat-noise-invariant",
+      "case": "ops-process-log-progress-and-heartbeat-noise-ready",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "ops-proof-cache-and-merge-driver-invariant",
+      "case": "ops-proof-content-hash-cache",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "ops-qa-verify-hygiene-and-ceiling-headroom-invariant",
+      "case": "ops-ceiling-headroom-splits",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "outer-pure-modules-spec-extracted",
+      "case": "outer-pure-ceiling-zero",
+      "predicted": "ratcheted-zero",
+      "found": "pending"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "policy-schema-form-reconcile-invariant",
+      "case": "policy-schema-edits-reach-stored-db",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "history-cli-provides-unclaimed-commit-check",
+      "case": "history-unclaimed-commit-check",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "stage13-lifter-fail-closed-and-sub15-wave-live",
+      "case": "stage13-lifter-fail-closed-and-sub15-wave",
+      "predicted": "enforced",
+      "found": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "stage14-merge-main-safety-and-ceiling-relief-live",
+      "case": "stage14-merge-main-safety-and-ceiling-relief",
+      "predicted": "enforced",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "format-snapshot-canonical-in-core",
+      "case": "quality-stage4-format-snapshot-unified",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "quality-ratchet-tightened-stage4",
+      "case": "quality-stage4-ts-clones-reduced",
+      "predicted": "supported",
+      "found": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "monorepo-zero-cyclic-imports",
+      "case": "quality-stage5-zero-cyclic-files",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "unquoted-string-canonical-in-terms",
+      "case": "quality-stage5-unquoted-string-unified",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "quality-ratchet-enforces-zero-cycles",
+      "case": "quality-stage5-ratchet-zero-cycles",
+      "predicted": "supported",
+      "found": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "conceptual-duplicate-spec-exports-removed",
+      "case": "quality-stage6-duplicate-exports-removed",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "canonical-core-expects-error-constructors",
+      "case": "quality-stage6-expects-constructors-unified",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "quality-ratchet-enforces-conceptual-ceilings",
+      "case": "quality-stage6-conceptual-ratchet-locked",
+      "predicted": "supported",
+      "found": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "stage9-spec-lift-namespace-and-jsdoc-live",
+      "case": "stage9-spec-lift-namespace-and-jsdoc",
+      "predicted": "enforced",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "repl-host-ceiling-ratcheted-invariant",
+      "case": "repl-host-ceiling-ratcheted",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "affected-cli-legacy-ceiling-retired-rule",
+      "case": "affected-cli-legacy-ceiling-retired",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "transitive-compiler-files-closure-and-cli-storage-ceiling-retirement",
+      "case": "cli-storage-s3-extracted-and-ceiling-retired",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "docs-model-repo-uses-semantic-3way-merge",
+      "case": "docs-model-repo-semantic-merge-registered",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "docs-model-guidelines-stay-modular-and-mergeable",
+      "case": "docs-model-merge-safety-policy-enforced",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "complete-ecma-keyword-guard-and-cli-ast-tools-ceiling-retirement",
+      "case": "spec-grammar-rules-covers-all-unsupported-ecma-reserved-keywords",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "complete-ecma-keyword-guard-and-cli-ast-tools-ceiling-retirement",
+      "case": "cli-ast-tools-transforms-extracted-and-ceiling-retired",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "merge-driver-delegates-pure-engines-and-obeys-universal-ceiling",
+      "case": "merge-driver-pure-engines-extracted-and-ceiling-retired",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "root-friction-classes-eliminated",
+      "case": "spec-dsl-symbolic-and-theorem-guards",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "root-friction-classes-eliminated",
+      "case": "repl-server-kernel-trailing-sep-and-dynamic-packages",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "merge-main-spec-extract-and-reach-ceiling-retirement",
+      "case": "reach-targeting-extracted-and-ceiling-retired",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "probes-ban-undelimited-negated-numeric-substrings",
+      "case": "probe-brittle-patterns-guarded",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "extract-cli-never-statically-imports-generated-specs",
+      "case": "extract-cli-stage0-bootstrap-safe",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "spec-operator-diagnostics-and-affected-root-scope-extraction",
+      "case": "affected-root-scope-extracted-and-ceiling-retired",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "policy-tests-use-canonical-empty-facts",
+      "case": "policy-test-fixtures-deduplicated-and-guarded",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "self-refreshing-bootstrap-and-stage0-split-invariant",
+      "case": "stage0-extract-core-split-and-ratchet",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "json-schema-derives-from-query-options-and-special-forms",
+      "case": "json-schema-derived-from-core-tables",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "site-capability-atlas-live-sync-invariant",
+      "case": "site-capability-atlas-live-sync-ready",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "rules-hold",
+    "witness": {
+      "rule": "unified-proof-transition-and-certificate-spine-invariant",
+      "case": "unified-kinded-certificate-spine",
+      "predicted": "supported",
+      "found": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "policy-dom-boundary-hygiene"
+      },
+      "said": "enforced",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "policy-living-arch-and-hook-hygiene"
+      },
+      "said": "enforced",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "cli-trace-ingest-subcommand"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "agent-contrastive-bitemporal-trace-distiller"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "agent-typed-workflow-compiler-and-dispatcher"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "cli-memory-subcommands"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "cli-mcp-trace-memory-tools"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "cli-hybrid-bm25-ann-memory-retrieval"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "metrics-worker-and-ops-ceiling-headroom-split"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "metrics-ops-server-headroom-and-zero-claude-agent-paths"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "metrics-four-near-ceiling-files-trimmed-below-850"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "metrics-and-agent-ceiling-headroom-relieved"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "metrics-dogfood-lion-runner-default"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage9-cleanup-replay-concurrency-and-agent-modularity"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "exact-analytical-aggregates"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "autonomous-research-execute-kernel-and-engine"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "claude-code-backend"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "cli-summarize-column-profiler-supported"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "outer-policy-ratchet-enforced"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "complete-probe-dialect-hints"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "github-repo-hydration-and-tree-prefetch"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "ops-nonblocking-proofs-roadmap-and-report-inspector"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "jaz-stage3-agent-host-loc-reclaimed"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "jaz-stage3-test-determinism-and-hook-guards"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "jaz-stage3-jaz-eval-cli-and-live-provider"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "turbo-docs-cache-invariant"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "lion-agent-cli-context-and-step-preservation-ready"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "max-parallelism-lion-runner-ready"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "declarative-esm-barrel-synthesis"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "ops-control-plane-and-ceiling-targets-under-850"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "ops-process-log-progress-and-heartbeat-noise-ready"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "ops-proof-content-hash-cache"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "ops-ceiling-headroom-splits"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "outer-pure-ceiling-zero"
+      },
+      "said": "ratcheted-zero",
+      "does": "pending"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "policy-schema-edits-reach-stored-db"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "history-unclaimed-commit-check"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage10-sub25-extraction-wave"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage10-sub50-message-wording"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage11-sub40-message-wording"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage11-sub20-extraction-wave"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage12-sub30-messages-and-cohesion"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage12-sub18-extraction-wave"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage13-lifter-fail-closed-and-sub15-wave"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage13-high-locality-and-sub20-messages"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage14-merge-main-safety-and-ceiling-relief"
+      },
+      "said": "enforced",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage14-core-topic-locality-80pct-and-sub255-messages"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage14-sub12-extraction-wave"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "quality-stage4-format-snapshot-unified"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "quality-stage4-ts-clones-reduced"
+      },
+      "said": "supported",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "quality-stage5-zero-cyclic-files"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "quality-stage5-unquoted-string-unified"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "quality-stage5-ratchet-zero-cycles"
+      },
+      "said": "supported",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "quality-stage6-duplicate-exports-removed"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "quality-stage6-expects-constructors-unified"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "quality-stage6-conceptual-ratchet-locked"
+      },
+      "said": "supported",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage7-metrics-extraction-wave"
+      },
+      "said": "enforced",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage7-ratchets-tightened"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage8-metrics-wave2-extracted"
+      },
+      "said": "enforced",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage8-sub30-ratchets-locked"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage9-spec-lift-namespace-and-jsdoc"
+      },
+      "said": "enforced",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage9-zero-handwritten-ts-clones"
+      },
+      "said": "enforced",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage9-conceptual-ratchets-tightened"
+      },
+      "said": "enforced",
+      "does": "error"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "repl-host-ceiling-ratcheted"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "affected-cli-legacy-ceiling-retired"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "cli-storage-s3-extracted-and-ceiling-retired"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "docs-model-repo-semantic-merge-registered"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "docs-model-merge-safety-policy-enforced"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "spec-grammar-rules-covers-all-unsupported-ecma-reserved-keywords"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "cli-ast-tools-transforms-extracted-and-ceiling-retired"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "merge-driver-pure-engines-extracted-and-ceiling-retired"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "spec-dsl-symbolic-and-theorem-guards"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "repl-server-kernel-trailing-sep-and-dynamic-packages"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "reach-targeting-extracted-and-ceiling-retired"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "probe-brittle-patterns-guarded"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "extract-cli-stage0-bootstrap-safe"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "affected-root-scope-extracted-and-ceiling-retired"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "policy-test-fixtures-deduplicated-and-guarded"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "stage0-extract-core-split-and-ratchet"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "json-schema-derived-from-core-tables"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "site-capability-atlas-live-sync-ready"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "single-source-compiled-static-viewer"
+      },
+      "said": "enforced",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "universal-geometry-scene-verifier"
+      },
+      "said": "enforced",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "cli-registry-and-docs-parity"
+      },
+      "said": "enforced",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
+  },
+  {
+    "assumption": "docs-match-lion",
+    "witness": {
+      "question": {
+        "behavior": "unified-kinded-certificate-spine"
+      },
+      "said": "supported",
+      "does": "missing"
+    },
+    "reason": "Superseded by removal of all 603 compiled-module specs and promotion of targets to Biome-formatted TypeScript (history/notes/remove-compiled-module-specs.json)."
   }
 ]

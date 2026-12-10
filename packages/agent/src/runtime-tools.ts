@@ -1,20 +1,48 @@
-// Generated from specs/agent/runtime-tools.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Confined Node/memory workspace adapters, sandboxed shell adapter, line-range read-file slicing, bounded context grep, and runtime contract types extracted from runtime.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
 import type { JsonPatchOp } from "@lionlang/core/analysis/autofix";
 import type { ActOutcome, ProposedAct } from "@lionlang/core/logic/reconcile";
 import { Effect } from "effect";
 import type { AgentBoardAdapter } from "./board.ts";
 import { formatShellCloseResult } from "./context-helpers.ts";
-import type { AgentHook, BudgetPool, BudgetPoolSnapshot } from "./governance.ts";
-import { type AgentContextMessage, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentUsageSummary, applyMultiEditOperations, type CodeletReflexRequest, type CodeletReflexResponse, compileSearchRegExp, filterShellEnv, globPatternToRegExp, grepTextLines, IGNORED_SEARCH_DIRS, MAX_GREP_FILE_BYTES, type MultiEditOperation, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult } from "./runtime-helpers.ts";
+import type {
+  AgentHook,
+  BudgetPool,
+  BudgetPoolSnapshot,
+} from "./governance.ts";
+import {
+  type AgentContextMessage,
+  type AgentModelPricing,
+  type AgentModelRequest,
+  type AgentModelResponse,
+  type AgentUsageSummary,
+  applyMultiEditOperations,
+  type CodeletReflexRequest,
+  type CodeletReflexResponse,
+  compileSearchRegExp,
+  filterShellEnv,
+  globPatternToRegExp,
+  grepTextLines,
+  IGNORED_SEARCH_DIRS,
+  MAX_GREP_FILE_BYTES,
+  type MultiEditOperation,
+  type OsSandboxMode,
+  resolveOsSandboxSpawnArgs,
+  type ShellEnvironmentPolicy,
+  type ShellExecResult,
+} from "./runtime-helpers.ts";
 import { buildMemoryWorkspace } from "./tool-and-status-helpers.ts";
 
 export interface CodeletAdapter {
@@ -119,10 +147,10 @@ export interface AgentCheckResult {
 export interface AgentTurnResult {
   readonly assistantMessages: readonly AgentContextMessage[];
   readonly executedActs: readonly ActOutcome[];
+  readonly latency?: AgentPhaseLatency;
   readonly phase: string;
   readonly revision: number;
   readonly status: "bounded" | "idle";
-  readonly latency?: AgentPhaseLatency;
   readonly steps: number;
   readonly unsafeTools: readonly {
     readonly id: string;
@@ -194,9 +222,9 @@ export interface ForkSubagentOptions {
 }
 
 export interface SubagentForkOptions extends ForkSubagentOptions {
-  readonly board?: AgentBoardAdapter;
   readonly allowedTools?: readonly string[];
   readonly blockedTools?: readonly string[];
+  readonly board?: AgentBoardAdapter;
   readonly budgetPool?: BudgetPool;
   readonly hooks?: readonly AgentHook[];
   readonly inheritBudgetPool?: boolean;
@@ -356,7 +384,7 @@ export type PermissionMatchMode = "any" | "contains" | "exact" | "prefix";
 const canonicalizeWorkspacePath = (p: string): string => {
   let cur: string = resolve(p);
   const tail: string[] = [];
-  while (!(fs.existsSync(cur))) {
+  while (!fs.existsSync(cur)) {
     const parent = dirname(cur);
     if (parent === cur) {
       return resolve(p);
@@ -364,44 +392,69 @@ const canonicalizeWorkspacePath = (p: string): string => {
     tail.unshift(basename(cur));
     cur = parent;
   }
-  return join(fs.realpathSync(cur), ...(tail));
+  return join(fs.realpathSync(cur), ...tail);
 };
 
-const resolveConfinedPath = (rootDir: string | undefined, targetPath: string): string => {
+const resolveConfinedPath = (
+  rootDir: string | undefined,
+  targetPath: string
+): string => {
   if (rootDir === undefined) {
     return targetPath;
   }
   const absRoot = canonicalizeWorkspacePath(rootDir);
-  const absTarget = canonicalizeWorkspacePath(resolve(resolve(rootDir), targetPath));
+  const absTarget = canonicalizeWorkspacePath(
+    resolve(resolve(rootDir), targetPath)
+  );
   const rel = relative(absRoot, absTarget);
-  if (((rel === "..") || rel.startsWith("../")) || isAbsolute(rel)) {
-    throw new Error(`Workspace path "${targetPath}" escapes isolated root "${absRoot}".`);
+  if (rel === ".." || rel.startsWith("../") || isAbsolute(rel)) {
+    throw new Error(
+      `Workspace path "${targetPath}" escapes isolated root "${absRoot}".`
+    );
   }
   return absTarget;
 };
 
-const walkConfinedFiles = (baseAbs: string, rootAbs: string, maxFiles: number): readonly { readonly absPath: string; readonly relBase: string; readonly relRoot: string }[] => {
-  const out = [] as { readonly absPath: string; readonly relBase: string; readonly relRoot: string }[];
-  if (!(fs.existsSync(baseAbs))) {
+const walkConfinedFiles = (
+  baseAbs: string,
+  rootAbs: string,
+  maxFiles: number
+): readonly {
+  readonly absPath: string;
+  readonly relBase: string;
+  readonly relRoot: string;
+}[] => {
+  const out = [] as {
+    readonly absPath: string;
+    readonly relBase: string;
+    readonly relRoot: string;
+  }[];
+  if (!fs.existsSync(baseAbs)) {
     return out;
   }
   const baseStat = fs.lstatSync(baseAbs);
   if (baseStat.isFile()) {
-    return [{ "absPath": baseAbs, "relBase": (relative(dirname(baseAbs), baseAbs)).replace(/\\/g, "/"), "relRoot": (relative(rootAbs, baseAbs)).replace(/\\/g, "/") }];
+    return [
+      {
+        absPath: baseAbs,
+        relBase: relative(dirname(baseAbs), baseAbs).replace(/\\/g, "/"),
+        relRoot: relative(rootAbs, baseAbs).replace(/\\/g, "/"),
+      },
+    ];
   }
   const stack = [baseAbs];
-  while ((stack.length > 0) && (out.length < maxFiles)) {
+  while (stack.length > 0 && out.length < maxFiles) {
     const dir = stack.pop();
     if (dir === undefined) {
       break;
     }
     let entries = [] as fs.Dirent[];
     try {
-      entries = fs.readdirSync(dir, { "withFileTypes": true });
+      entries = fs.readdirSync(dir, { withFileTypes: true });
     } catch (_readErr) {
       continue;
     }
-    entries.sort(((a, b) => a.name.localeCompare(b.name)));
+    entries.sort((a, b) => a.name.localeCompare(b.name));
     const subdirs = [] as string[];
     for (const entry of entries) {
       if (out.length >= maxFiles) {
@@ -412,116 +465,195 @@ const walkConfinedFiles = (baseAbs: string, rootAbs: string, maxFiles: number): 
       }
       const full = join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!(IGNORED_SEARCH_DIRS.has(entry.name))) {
+        if (!IGNORED_SEARCH_DIRS.has(entry.name)) {
           subdirs.push(full);
         }
       } else if (entry.isFile()) {
-        out.push({ "absPath": full, "relBase": (relative(baseAbs, full)).replace(/\\/g, "/"), "relRoot": (relative(rootAbs, full)).replace(/\\/g, "/") });
+        out.push({
+          absPath: full,
+          relBase: relative(baseAbs, full).replace(/\\/g, "/"),
+          relRoot: relative(rootAbs, full).replace(/\\/g, "/"),
+        });
       }
     }
     for (let si = 0; si < subdirs.length; si += 1) {
-      stack.push((subdirs[((subdirs.length - 1) - si)] ?? ""));
+      stack.push(subdirs[subdirs.length - 1 - si] ?? "");
     }
   }
   return out;
 };
 
-export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
-  ({ "editFile": ((path, oldString, newString) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const resolved = resolveConfinedPath(rootDir, path);
-  const contents = fs.readFileSync(resolved, "utf8");
-  const parts = contents.split(oldString);
-  if ((parts.length - 1) !== 1) {
-    throw new Error(`Expected exactly one match for old-string in ${path}, found ${parts.length - 1}.`);
-  }
-  const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
-  fs.writeFileSync(resolved, updated);
-  return updated;
-}) })), "readDirectory": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readdirSync(resolveConfinedPath(rootDir, path))) })), "readFile": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8")) })), "writeFile": ((path, content) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const resolved = resolveConfinedPath(rootDir, path);
-  fs.mkdirSync(dirname(resolved), { "recursive": true });
-  fs.writeFileSync(resolved, content, "utf8");
-  return `Wrote ${content.length} bytes to ${path}`;
-}) })), "globFiles": ((pattern: string, path = ".", maxResults = 100) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const rootAbs = canonicalizeWorkspacePath((rootDir ?? "."));
-  const baseAbs = resolveConfinedPath(rootDir, path);
-  const re = globPatternToRegExp(pattern);
-  const limit = Math.max(1, Math.min(500, Math.floor(maxResults)));
-  const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
-  const matched = [] as string[];
-  for (const item of walked) {
-    if (matched.length >= limit) {
-      break;
-    }
-    if (re.test(item.relBase)) {
-      matched.push(item.relRoot);
-    }
-  }
-  return matched;
-}) })), "grepFiles": ((pattern: string, path: string = ".", maxMatches: number = 50, contextLines: number | undefined = undefined, maxBytes: number | undefined = undefined) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const rootAbs = canonicalizeWorkspacePath((rootDir ?? "."));
-  const baseAbs = resolveConfinedPath(rootDir, path);
-  if ((pattern.trim()).length === 0) {
-    return "No matches found.";
-  }
-  const matcher = compileSearchRegExp(pattern);
-  const limit = Math.max(1, Math.min(250, Math.floor(maxMatches)));
-  const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
-  const allHits = [] as string[];
-  for (const item of walked) {
-    const remaining = limit - allHits.length;
-    if (remaining <= 0) {
-      break;
-    }
-    try {
-      const st = fs.statSync(item.absPath);
-      if (st.size > MAX_GREP_FILE_BYTES) {
-        continue;
-      }
-      const text = fs.readFileSync(item.absPath, "utf8");
-      if (text.includes("\u0000")) {
-        continue;
-      }
-      const hits = grepTextLinesWithContext(text, matcher, item.relRoot, remaining, (contextLines ?? 0));
-      for (const h of hits) {
-        allHits.push(h);
-      }
-    } catch (_skipErr) {
-      continue;
-    }
-  }
-  return allHits.length === 0 ? "No matches found." : formatGrepFilesOutput(allHits.join("\n"), maxBytes);
-}) })), "multiEdit": ((path: string, edits: readonly MultiEditOperation[]) => Effect.try({ "catch": ((err: unknown) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const resolved = resolveConfinedPath(rootDir, path);
-  const contents = fs.readFileSync(resolved, "utf8");
-  const updated = applyMultiEditOperations(contents, edits);
-  fs.writeFileSync(resolved, updated, "utf8");
-  return `Applied ${edits.length} edit(s) to ${path}`;
-}) })) });
+export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter => ({
+  editFile: (path, oldString, newString) =>
+    Effect.try({
+      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+      try: () => {
+        const resolved = resolveConfinedPath(rootDir, path);
+        const contents = fs.readFileSync(resolved, "utf8");
+        const parts = contents.split(oldString);
+        if (parts.length - 1 !== 1) {
+          throw new Error(
+            `Expected exactly one match for old-string in ${path}, found ${parts.length - 1}.`
+          );
+        }
+        const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
+        fs.writeFileSync(resolved, updated);
+        return updated;
+      },
+    }),
+  readDirectory: (path) =>
+    Effect.try({
+      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+      try: () => fs.readdirSync(resolveConfinedPath(rootDir, path)),
+    }),
+  readFile: (path) =>
+    Effect.try({
+      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+      try: () => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8"),
+    }),
+  writeFile: (path, content) =>
+    Effect.try({
+      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+      try: () => {
+        const resolved = resolveConfinedPath(rootDir, path);
+        fs.mkdirSync(dirname(resolved), { recursive: true });
+        fs.writeFileSync(resolved, content, "utf8");
+        return `Wrote ${content.length} bytes to ${path}`;
+      },
+    }),
+  globFiles: (pattern: string, path = ".", maxResults = 100) =>
+    Effect.try({
+      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+      try: () => {
+        const rootAbs = canonicalizeWorkspacePath(rootDir ?? ".");
+        const baseAbs = resolveConfinedPath(rootDir, path);
+        const re = globPatternToRegExp(pattern);
+        const limit = Math.max(1, Math.min(500, Math.floor(maxResults)));
+        const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
+        const matched = [] as string[];
+        for (const item of walked) {
+          if (matched.length >= limit) {
+            break;
+          }
+          if (re.test(item.relBase)) {
+            matched.push(item.relRoot);
+          }
+        }
+        return matched;
+      },
+    }),
+  grepFiles: (
+    pattern: string,
+    path = ".",
+    maxMatches = 50,
+    contextLines: number | undefined = undefined,
+    maxBytes: number | undefined = undefined
+  ) =>
+    Effect.try({
+      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+      try: () => {
+        const rootAbs = canonicalizeWorkspacePath(rootDir ?? ".");
+        const baseAbs = resolveConfinedPath(rootDir, path);
+        if (pattern.trim().length === 0) {
+          return "No matches found.";
+        }
+        const matcher = compileSearchRegExp(pattern);
+        const limit = Math.max(1, Math.min(250, Math.floor(maxMatches)));
+        const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
+        const allHits = [] as string[];
+        for (const item of walked) {
+          const remaining = limit - allHits.length;
+          if (remaining <= 0) {
+            break;
+          }
+          try {
+            const st = fs.statSync(item.absPath);
+            if (st.size > MAX_GREP_FILE_BYTES) {
+              continue;
+            }
+            const text = fs.readFileSync(item.absPath, "utf8");
+            if (text.includes("\u0000")) {
+              continue;
+            }
+            const hits = grepTextLinesWithContext(
+              text,
+              matcher,
+              item.relRoot,
+              remaining,
+              contextLines ?? 0
+            );
+            for (const h of hits) {
+              allHits.push(h);
+            }
+          } catch (_skipErr) {}
+        }
+        return allHits.length === 0
+          ? "No matches found."
+          : formatGrepFilesOutput(allHits.join("\n"), maxBytes);
+      },
+    }),
+  multiEdit: (path: string, edits: readonly MultiEditOperation[]) =>
+    Effect.try({
+      catch: (err: unknown) =>
+        err instanceof Error ? err : new Error(String(err)),
+      try: () => {
+        const resolved = resolveConfinedPath(rootDir, path);
+        const contents = fs.readFileSync(resolved, "utf8");
+        const updated = applyMultiEditOperations(contents, edits);
+        fs.writeFileSync(resolved, updated, "utf8");
+        return `Applied ${edits.length} edit(s) to ${path}`;
+      },
+    }),
+});
 
-export const createNodeShellAdapter = (options: NodeShellAdapterOptions = {  }): ShellAdapter => {
-  const maxTimeoutS = Math.max(1, Math.floor((options.maxTimeoutS ?? 300)));
-  const defaultTimeoutS = Math.min(maxTimeoutS, Math.max(1, Math.floor((options.defaultTimeoutS ?? 120))));
-  const maxCaptureBytes = Math.max(4096, Math.floor((options.maxCaptureBytes ?? 1_048_576)));
+export const createNodeShellAdapter = (
+  options: NodeShellAdapterOptions = {}
+): ShellAdapter => {
+  const maxTimeoutS = Math.max(1, Math.floor(options.maxTimeoutS ?? 300));
+  const defaultTimeoutS = Math.min(
+    maxTimeoutS,
+    Math.max(1, Math.floor(options.defaultTimeoutS ?? 120))
+  );
+  const maxCaptureBytes = Math.max(
+    4096,
+    Math.floor(options.maxCaptureBytes ?? 1_048_576)
+  );
   const shellBin = options.shell ?? "/bin/bash";
   const cwd = options.cwd ?? process.cwd();
-  return { defaultTimeoutS, "exec": (command, timeoutS) => Effect.tryPromise({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => runSpawnedShellCommand({ "clampedTimeoutS": Math.min(maxTimeoutS, Math.max(1, Math.floor(timeoutS))), command, cwd, "env": filterShellEnv(process.env, options.envPolicy), maxCaptureBytes, "osSandbox": options.osSandbox, shellBin })) }), maxTimeoutS, ...((options.preExec === undefined ? {  } : { "preExec": options.preExec })) };
+  return {
+    defaultTimeoutS,
+    exec: (command, timeoutS) =>
+      Effect.tryPromise({
+        catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+        try: () =>
+          runSpawnedShellCommand({
+            clampedTimeoutS: Math.min(
+              maxTimeoutS,
+              Math.max(1, Math.floor(timeoutS))
+            ),
+            command,
+            cwd,
+            env: filterShellEnv(process.env, options.envPolicy),
+            maxCaptureBytes,
+            osSandbox: options.osSandbox,
+            shellBin,
+          }),
+      }),
+    maxTimeoutS,
+    ...(options.preExec === undefined ? {} : { preExec: options.preExec }),
+  };
 };
 
 const killShellProcessGroup = (child: ReturnType<typeof spawn>): void => {
   try {
     if (child.pid !== undefined) {
-      process.kill((0 - child.pid), "SIGKILL");
+      process.kill(0 - child.pid, "SIGKILL");
       return;
     }
-  } catch (_err) {
-
-  }
+  } catch (_err) {}
   try {
     child.kill("SIGKILL");
-  } catch (_err) {
-
-  }
+  } catch (_err) {}
 };
 
 const runSpawnedShellCommand = (params: {
@@ -533,68 +665,112 @@ const runSpawnedShellCommand = (params: {
   readonly osSandbox?: OsSandboxMode | undefined;
   readonly shellBin: string;
 }): Promise<ShellExecResult> =>
-  new Promise<ShellExecResult>(((resolvePromise, rejectPromise) => {
-  const startedAt = Date.now();
-  const spawnPlan = resolveOsSandboxSpawnArgs(params.osSandbox, process.platform, params.shellBin, params.command, params.cwd);
-  const child = spawn(spawnPlan.command, spawnPlan.args, { "cwd": params.cwd, "detached": true, "env": params.env, "stdio": ["ignore", "pipe", "pipe"] });
-  const chunks: Buffer[] = [] as Buffer[];
-  let totalBytes = 0;
-  let overflowed = false;
-  const collect = (chunk: Buffer) => {
-  const remaining = params.maxCaptureBytes - totalBytes;
-  if (remaining <= 0) {
-    overflowed = true;
-    return;
-  }
-  const slice = chunk.length <= remaining ? chunk : chunk.subarray(0, remaining);
-  chunks.push(slice);
-  totalBytes += slice.length;
-  if (chunk.length > remaining) {
-    overflowed = true;
-  }
-};
-  child.stdout.on("data", collect);
-  child.stderr.on("data", collect);
-  let killed = false;
-  const timer = setTimeout((() => {
-  killed = true;
-  return killShellProcessGroup(child);
-}), (params.clampedTimeoutS * 1000));
-  child.on("error", ((err) => {
-  clearTimeout(timer);
-  return rejectPromise(err);
-}));
-  return child.on("close", ((code) => {
-  clearTimeout(timer);
-  return resolvePromise(formatShellCloseResult({ chunks, "clampedTimeoutS": params.clampedTimeoutS, code, "durationMs": Math.max(0, (Date.now() - startedAt)), killed, "maxCaptureBytes": params.maxCaptureBytes, overflowed }));
-}));
-}));
+  new Promise<ShellExecResult>((resolvePromise, rejectPromise) => {
+    const startedAt = Date.now();
+    const spawnPlan = resolveOsSandboxSpawnArgs(
+      params.osSandbox,
+      process.platform,
+      params.shellBin,
+      params.command,
+      params.cwd
+    );
+    const child = spawn(spawnPlan.command, spawnPlan.args, {
+      cwd: params.cwd,
+      detached: true,
+      env: params.env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const chunks: Buffer[] = [] as Buffer[];
+    let totalBytes = 0;
+    let overflowed = false;
+    const collect = (chunk: Buffer) => {
+      const remaining = params.maxCaptureBytes - totalBytes;
+      if (remaining <= 0) {
+        overflowed = true;
+        return;
+      }
+      const slice =
+        chunk.length <= remaining ? chunk : chunk.subarray(0, remaining);
+      chunks.push(slice);
+      totalBytes += slice.length;
+      if (chunk.length > remaining) {
+        overflowed = true;
+      }
+    };
+    child.stdout.on("data", collect);
+    child.stderr.on("data", collect);
+    let killed = false;
+    const timer = setTimeout(() => {
+      killed = true;
+      return killShellProcessGroup(child);
+    }, params.clampedTimeoutS * 1000);
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      return rejectPromise(err);
+    });
+    return child.on("close", (code) => {
+      clearTimeout(timer);
+      return resolvePromise(
+        formatShellCloseResult({
+          chunks,
+          clampedTimeoutS: params.clampedTimeoutS,
+          code,
+          durationMs: Math.max(0, Date.now() - startedAt),
+          killed,
+          maxCaptureBytes: params.maxCaptureBytes,
+          overflowed,
+        })
+      );
+    });
+  });
 
-export const createMemoryWorkspace = (initialFiles: Readonly<Record<string, string>> = {  }): WorkspaceAdapter & { readonly files: Map<string, string> } =>
+export const createMemoryWorkspace = (
+  initialFiles: Readonly<Record<string, string>> = {}
+): WorkspaceAdapter & { readonly files: Map<string, string> } =>
   buildMemoryWorkspace(initialFiles);
 
 /** Creates a zeroed per-phase latency & parallel read-wave counter record. */
 export const createEmptyPhaseLatency = (): AgentPhaseLatency => {
-  return { "modelMs": 0, "parallelReadCalls": 0, "parallelReadWaves": 0, "reconcileMs": 0, "toolMs": 0, "totalTurns": 0 };
+  return {
+    modelMs: 0,
+    parallelReadCalls: 0,
+    parallelReadWaves: 0,
+    reconcileMs: 0,
+    toolMs: 0,
+    totalTurns: 0,
+  };
 };
 
 /** Slices UTF-8 file text by optional 1-indexed inclusive startLine/endLine range with a line-count header; returns raw content unchanged when both bounds are omitted. */
-export const sliceReadFileContent = (content: string, startLine: number | undefined = undefined, endLine: number | undefined = undefined): string => {
-  if ((startLine === undefined) && (endLine === undefined)) {
+export const sliceReadFileContent = (
+  content: string,
+  startLine: number | undefined = undefined,
+  endLine: number | undefined = undefined
+): string => {
+  if (startLine === undefined && endLine === undefined) {
     return content;
   }
   const lines = content.split("\n");
   const total = lines.length;
-  const start = Math.max(1, Math.min(Math.max(1, total), Math.floor((startLine ?? 1))));
-  const defaultEnd = Math.min(total, (start + 249));
-  const end = Math.max(start, Math.min(total, Math.floor((endLine ?? defaultEnd))));
-  const sliced = lines.slice((start - 1), end);
+  const start = Math.max(
+    1,
+    Math.min(Math.max(1, total), Math.floor(startLine ?? 1))
+  );
+  const defaultEnd = Math.min(total, start + 249);
+  const end = Math.max(
+    start,
+    Math.min(total, Math.floor(endLine ?? defaultEnd))
+  );
+  const sliced = lines.slice(start - 1, end);
   return `[lines ${start}-${end} of ${total}]\n${sliced.join("\n")}`;
 };
 
 /** Bounds grep-files output by optional maxBytes byte budget (clamped to [256, 65536]) while preserving raw output when maxBytes is omitted. */
-export const formatGrepFilesOutput = (rawText: string, maxBytes: number | undefined = undefined): string => {
-  if ((maxBytes === undefined) || !(Number.isFinite(maxBytes))) {
+export const formatGrepFilesOutput = (
+  rawText: string,
+  maxBytes: number | undefined = undefined
+): string => {
+  if (maxBytes === undefined || !Number.isFinite(maxBytes)) {
     return rawText;
   }
   const cap = Math.max(256, Math.min(65_536, Math.floor(maxBytes)));
@@ -603,10 +779,10 @@ export const formatGrepFilesOutput = (rawText: string, maxBytes: number | undefi
   }
   const lines = rawText.split("\n");
   const kept = [] as string[];
-  let usedBytes: number = 0;
+  let usedBytes = 0;
   for (const line of lines) {
     const lineBytes = Buffer.byteLength(line, "utf8") + 1;
-    if ((kept.length > 0) && ((usedBytes + lineBytes) > cap)) {
+    if (kept.length > 0 && usedBytes + lineBytes > cap) {
       break;
     }
     kept.push(line);
@@ -616,22 +792,28 @@ export const formatGrepFilesOutput = (rawText: string, maxBytes: number | undefi
 };
 
 /** Searches file text with optional bounded surrounding contextLines (0..5), delegating to grepTextLines when contextLines <= 0. */
-export const grepTextLinesWithContext = (text: string, matcher: RegExp, relPath: string, remaining: number, contextLines: number = 0): readonly string[] => {
+export const grepTextLinesWithContext = (
+  text: string,
+  matcher: RegExp,
+  relPath: string,
+  remaining: number,
+  contextLines = 0
+): readonly string[] => {
   const ctx = Math.max(0, Math.min(5, Math.floor(contextLines)));
   if (ctx <= 0) {
     return grepTextLines(relPath, text, matcher, remaining);
   }
   const lines = text.split("\n");
   const hits = [] as string[];
-  let matchedCount: number = 0;
-  for (let i: number = 0; (i < lines.length) && (matchedCount < remaining); i += 1) {
+  let matchedCount = 0;
+  for (let i = 0; i < lines.length && matchedCount < remaining; i += 1) {
     const line = lines[i] ?? "";
-    if (!(matcher.test(line))) {
+    if (!matcher.test(line)) {
       continue;
     }
     matchedCount += 1;
-    const lo = Math.max(0, (i - ctx));
-    const hi = Math.min((lines.length - 1), (i + ctx));
+    const lo = Math.max(0, i - ctx);
+    const hi = Math.min(lines.length - 1, i + ctx);
     for (let j: number = lo; j <= hi; j += 1) {
       const sep = j === i ? ":" : "-";
       hits.push(`${relPath}${sep}${j + 1}${sep}${lines[j] ?? ""}`);

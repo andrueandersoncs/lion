@@ -1,8 +1,5 @@
-// Generated from specs/eval-profile.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Runtime execution profiler tracking function call counts, time, and allocation hotspots.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { Effect } from "effect";
@@ -50,28 +47,59 @@ export const explainPlan = (database: LogicDatabase): DatabasePlan => {
   const relations: RelationPlanInfo[] = [];
   let totalDerivedRows = 0;
   for (const info of database.relations.values()) {
-    const baseFacts = (database.facts.get(info.name))?.size ?? 0;
+    const baseFacts = database.facts.get(info.name)?.size ?? 0;
     const derivedSet = database.model?.relations?.get(info.name);
     const derivedRows = derivedSet === undefined ? 0 : derivedSet.size;
     totalDerivedRows += derivedRows;
-    const key = info.key === undefined ? undefined : (keyColumns(info)).filter(((col): col is string => col !== undefined));
+    const key =
+      info.key === undefined
+        ? undefined
+        : keyColumns(info).filter((col): col is string => col !== undefined);
     const merge = mergeOption(info);
-    relations.push({ baseFacts, "columns": info.columns, derivedRows, key, merge, "name": info.name });
+    relations.push({
+      baseFacts,
+      columns: info.columns,
+      derivedRows,
+      key,
+      merge,
+      name: info.name,
+    });
   }
-  relations.sort(((a, b) => a.name.localeCompare(b.name)));
+  relations.sort((a, b) => a.name.localeCompare(b.name));
   const edges = dependencyEdges(database.rules);
-  const sccs = stronglyConnected([...(database.relations.keys())], ((name) => [...((edges.get(name) ?? []))]));
-  const strata: StratumPlanInfo[] = sccs.map(((group) => {
-  const names = ([...(group)]).sort();
-  const recursive = isCyclicScc(names.length, names.some(((name) => (edges.get(name))?.has(name) === true)));
-  return { recursive, "relations": names };
-}));
-  return { "invariants": database.invariants.length, relations, "revision": database.revision, "rules": database.rules.length, "schemas": ([...(database.schemas.keys())]).sort(), strata, "totalBaseFacts": countBaseFacts(database), totalDerivedRows };
+  const sccs = stronglyConnected([...database.relations.keys()], (name) => [
+    ...(edges.get(name) ?? []),
+  ]);
+  const strata: StratumPlanInfo[] = sccs.map((group) => {
+    const names = [...group].sort();
+    const recursive = isCyclicScc(
+      names.length,
+      names.some((name) => edges.get(name)?.has(name) === true)
+    );
+    return { recursive, relations: names };
+  });
+  return {
+    invariants: database.invariants.length,
+    relations,
+    revision: database.revision,
+    rules: database.rules.length,
+    schemas: [...database.schemas.keys()].sort(),
+    strata,
+    totalBaseFacts: countBaseFacts(database),
+    totalDerivedRows,
+  };
 };
 
 /** Evaluates `expression` with metering enabled and returns the result, `ExecutionMetrics`, and post-run `DatabasePlan`. */
-export const profileRun = (expression: unknown, environment: Record<string, unknown>, options: Omit<RunOptions, "onMetrics"> = {  }): Effect.Effect<RunProfile, EvaluationError> =>
-  Effect.suspend((() => {
-  const database = options.database ?? new LogicDatabase();
-  return Effect.map(runWithMetrics(expression, environment, { ...(options), database }), (({ metrics, value }) => ({ metrics, "plan": explainPlan(database), value })));
-}));
+export const profileRun = (
+  expression: unknown,
+  environment: Record<string, unknown>,
+  options: Omit<RunOptions, "onMetrics"> = {}
+): Effect.Effect<RunProfile, EvaluationError> =>
+  Effect.suspend(() => {
+    const database = options.database ?? new LogicDatabase();
+    return Effect.map(
+      runWithMetrics(expression, environment, { ...options, database }),
+      ({ metrics, value }) => ({ metrics, plan: explainPlan(database), value })
+    );
+  });

@@ -1599,12 +1599,38 @@
       [
         [
           "and",
-          ["=", ["array/length", ["repo/files", "specs/contract-elision-kernel.lion.json"]], 1],
-          ["string/includes", ["repo/read", "specs/sf-lambda.lion.json"], "provenSites"]
+          [
+            "=",
+            [
+              "array/length",
+              [
+                "repo/files",
+                "specs/contract-elision-kernel.lion.json"
+              ]
+            ],
+            1
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/core/src/evaluation/special-forms/lambda.ts"
+            ],
+            "provenSites"
+          ]
         ],
-        ["quote", "supported"]
+        [
+          "quote",
+          "supported"
+        ]
       ],
-      ["else", ["quote", "missing"]]
+      [
+        "else",
+        [
+          "quote",
+          "missing"
+        ]
+      ]
     ]
   },
   {
@@ -1617,7 +1643,7 @@
         "spec",
         [
           "repo/read",
-          "specs/analysis-lint.lion.json"
+          "packages/core/src/analysis/lint.ts"
         ]
       ],
       [

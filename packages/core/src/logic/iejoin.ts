@@ -1,15 +1,27 @@
-// Generated from specs/iejoin.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Two-inequality IEJoin (sorted arrays + permutation + two-level bitset) for interval-overlap and range-join execution in Lion Datalog.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] ieSortSense flips sort direction between first and second inequality predicates (proved: true, proof/valid?: true)
  */
 
-import { asofMeetsThreshold, asofOpKind, asofSatisfies, binarySearchByKey, collectPlainVars, isHomogeneousOrdered, partitionKeyOf, sharedAsofPartitions } from "@/logic/asof-join";
+import {
+  asofMeetsThreshold,
+  asofOpKind,
+  asofSatisfies,
+  binarySearchByKey,
+  collectPlainVars,
+  isHomogeneousOrdered,
+  partitionKeyOf,
+  sharedAsofPartitions,
+} from "@/logic/asof-join";
 import type { Literal } from "@/logic/compile";
 import { flipComparisonOp } from "@/logic/range-index-kernel";
-import { Atom, compareValues, DeferredCall, LogicVariable, nameOf, sameValue } from "@/logic/terms";
+import {
+  Atom,
+  compareValues,
+  DeferredCall,
+  LogicVariable,
+  nameOf,
+  sameValue,
+} from "@/logic/terms";
 
 export interface IeJoinMatch {
   readonly leftSlot: number;
@@ -95,24 +107,32 @@ export const ieSortSense = (op: string, isSecond: boolean): number => {
 export const ieInequalityHolds = (cmp: number, op: string): boolean =>
   asofSatisfies(cmp, op);
 
-const matchesStartBindings = (tuple: readonly unknown[], atomVars: ReadonlyMap<string, number>, start: ReadonlyMap<string, unknown>): boolean => {
+const matchesStartBindings = (
+  tuple: readonly unknown[],
+  atomVars: ReadonlyMap<string, number>,
+  start: ReadonlyMap<string, unknown>
+): boolean => {
   if (start.size === 0) {
     return true;
   }
   for (const [name, col] of atomVars) {
-    if (start.has(name) && !(sameValue(tuple[col], start.get(name)))) {
+    if (start.has(name) && !sameValue(tuple[col], start.get(name))) {
       return false;
     }
   }
   return true;
 };
 
-const rangeInR2 = (r2: readonly IeEntry[], target: unknown, op2: string): readonly [number, number] => {
+const rangeInR2 = (
+  r2: readonly IeEntry[],
+  target: unknown,
+  op2: string
+): readonly [number, number] => {
   const getK2 = (e: IeEntry) => e.key2;
   if (op2 === "number/greaterThanOrEqualTo") {
     return [0, binarySearchByKey(r2, getK2, target, true)];
   }
-  if ((op2 === "number/greaterThan") || (op2 === "string/greaterThan")) {
+  if (op2 === "number/greaterThan" || op2 === "string/greaterThan") {
     return [0, binarySearchByKey(r2, getK2, target, false)];
   }
   if (op2 === "number/lessThanOrEqualTo") {
@@ -121,7 +141,15 @@ const rangeInR2 = (r2: readonly IeEntry[], target: unknown, op2: string): readon
   return [binarySearchByKey(r2, getK2, target, true), r2.length];
 };
 
-const scanBitsetRange = (bits: Uint32Array, summary: Uint32Array, r2: readonly IeEntry[], leftEntry: IeEntry, lo: number, hi: number, matches: IeJoinMatch[]): void => {
+const scanBitsetRange = (
+  bits: Uint32Array,
+  summary: Uint32Array,
+  r2: readonly IeEntry[],
+  leftEntry: IeEntry,
+  lo: number,
+  hi: number,
+  matches: IeJoinMatch[]
+): void => {
   const firstWord = lo >> 5;
   const lastWord = (hi - 1) >> 5;
   const firstSw = firstWord >> 5;
@@ -132,7 +160,7 @@ const scanBitsetRange = (bits: Uint32Array, summary: Uint32Array, r2: readonly I
     }
     const wBase = sw << 5;
     const wStart = firstWord > wBase ? firstWord : wBase;
-    const wEnd = lastWord < (wBase + 31) ? lastWord : (wBase + 31);
+    const wEnd = lastWord < wBase + 31 ? lastWord : wBase + 31;
     for (let w = wStart; w < wEnd + 1; w += 1) {
       const word = bits[w] as number;
       if (word === 0) {
@@ -144,49 +172,81 @@ const scanBitsetRange = (bits: Uint32Array, summary: Uint32Array, r2: readonly I
           continue;
         }
         const idx = bitBase + b;
-        if ((idx < lo) || (idx >= hi)) {
+        if (idx < lo || idx >= hi) {
           continue;
         }
         const rightEntry = r2[idx] as IeEntry;
-        matches.push({ "leftSlot": leftEntry.slot, "leftTuple": leftEntry.tuple, "rightSlot": rightEntry.slot, "rightTuple": rightEntry.tuple });
+        matches.push({
+          leftSlot: leftEntry.slot,
+          leftTuple: leftEntry.tuple,
+          rightSlot: rightEntry.slot,
+          rightTuple: rightEntry.tuple,
+        });
       }
     }
   }
 };
 
-const iePartitionDomainsMatch = (leftBucket: readonly IeEntry[], rightBucket: readonly IeEntry[], op1: string, op2: string): boolean => {
+const iePartitionDomainsMatch = (
+  leftBucket: readonly IeEntry[],
+  rightBucket: readonly IeEntry[],
+  op1: string,
+  op2: string
+): boolean => {
   const k1Want = asofOpKind(op1);
   const k2Want = asofOpKind(op2);
-  const lk1 = isHomogeneousOrdered(leftBucket, ((e) => e.key1));
-  const rk1 = isHomogeneousOrdered(rightBucket, ((e) => e.key1));
-  if ((lk1 === undefined) || (rk1 === undefined) || (lk1 !== rk1) || (lk1 !== k1Want)) {
+  const lk1 = isHomogeneousOrdered(leftBucket, (e) => e.key1);
+  const rk1 = isHomogeneousOrdered(rightBucket, (e) => e.key1);
+  if (lk1 === undefined || rk1 === undefined || lk1 !== rk1 || lk1 !== k1Want) {
     return false;
   }
-  const lk2 = isHomogeneousOrdered(leftBucket, ((e) => e.key2));
-  const rk2 = isHomogeneousOrdered(rightBucket, ((e) => e.key2));
-  return (lk2 !== undefined) && (rk2 !== undefined) && (lk2 === rk2) && (lk2 === k2Want);
+  const lk2 = isHomogeneousOrdered(leftBucket, (e) => e.key2);
+  const rk2 = isHomogeneousOrdered(rightBucket, (e) => e.key2);
+  return (
+    lk2 !== undefined && rk2 !== undefined && lk2 === rk2 && lk2 === k2Want
+  );
 };
 
-const ieJoinSinglePartition = (leftBucket: readonly IeEntry[], rightBucket: readonly IeEntry[], op1: string, op2: string, sweepDir: number, matches: IeJoinMatch[]): boolean => {
-  if (!(iePartitionDomainsMatch(leftBucket, rightBucket, op1, op2))) {
+const ieJoinSinglePartition = (
+  leftBucket: readonly IeEntry[],
+  rightBucket: readonly IeEntry[],
+  op1: string,
+  op2: string,
+  sweepDir: number,
+  matches: IeJoinMatch[]
+): boolean => {
+  if (!iePartitionDomainsMatch(leftBucket, rightBucket, op1, op2)) {
     return false;
   }
   const n = rightBucket.length;
   const l1 = leftBucket.slice();
-  l1.sort(((a, b) => sweepDir * compareValues(a.key1, b.key1)));
+  l1.sort((a, b) => sweepDir * compareValues(a.key1, b.key1));
   const r2 = rightBucket.slice();
-  r2.sort(((a, b) => compareValues(a.key2, b.key2)));
+  r2.sort((a, b) => compareValues(a.key2, b.key2));
   const r1Idx = [] as number[];
   for (let i = 0; i < n; i += 1) {
     r1Idx.push(i);
   }
-  r1Idx.sort(((ia, ib) => sweepDir * compareValues(((r2[ia] as IeEntry)).key1, ((r2[ib] as IeEntry)).key1)));
-  const numWords = Math.floor(((n + 31) / 32));
+  r1Idx.sort(
+    (ia, ib) =>
+      sweepDir *
+      compareValues((r2[ia] as IeEntry).key1, (r2[ib] as IeEntry).key1)
+  );
+  const numWords = Math.floor((n + 31) / 32);
   const bits = new Uint32Array(numWords);
-  const summary = new Uint32Array(Math.floor(((numWords + 31) / 32)));
+  const summary = new Uint32Array(Math.floor((numWords + 31) / 32));
   let rPtr = 0;
   for (const leftEntry of l1) {
-    while ((rPtr < n) && ieInequalityHolds(compareValues(leftEntry.key1, ((r2[(r1Idx[rPtr] as number)] as IeEntry)).key1), op1)) {
+    while (
+      rPtr < n &&
+      ieInequalityHolds(
+        compareValues(
+          leftEntry.key1,
+          (r2[r1Idx[rPtr] as number] as IeEntry).key1
+        ),
+        op1
+      )
+    ) {
       const posInR2 = r1Idx[rPtr] as number;
       const w = posInR2 >> 5;
       bits[w] = (bits[w] as number) | (1 << (posInR2 & 31));
@@ -208,16 +268,30 @@ const ieJoinSinglePartition = (leftBucket: readonly IeEntry[], rightBucket: read
 };
 
 /** Executes two-inequality IEJoin (`left[leftCol1] op1 right[rightCol1]` AND `left[leftCol2] op2 right[rightCol2]`) with optional equality partitioning and a two-level bitset scan, returning matches in canonical `(leftSlot, rightSlot)` order. Returns `undefined` when columns are not homogeneously ordered or do not match the operators' domains. */
-export const ieJoinPartitions = (leftRows: IeRowsLike, rightRows: IeRowsLike, leftPartitionCols: readonly number[], rightPartitionCols: readonly number[], leftCol1: number, rightCol1: number, op1: string, leftCol2: number, rightCol2: number, op2: string, leftVars: ReadonlyMap<string, number>, rightVars: ReadonlyMap<string, number>, start: ReadonlyMap<string, unknown>): readonly IeJoinMatch[] | undefined => {
+export const ieJoinPartitions = (
+  leftRows: IeRowsLike,
+  rightRows: IeRowsLike,
+  leftPartitionCols: readonly number[],
+  rightPartitionCols: readonly number[],
+  leftCol1: number,
+  rightCol1: number,
+  op1: string,
+  leftCol2: number,
+  rightCol2: number,
+  op2: string,
+  leftVars: ReadonlyMap<string, number>,
+  rightVars: ReadonlyMap<string, number>,
+  start: ReadonlyMap<string, unknown>
+): readonly IeJoinMatch[] | undefined => {
   const s1 = ieSortSense(op1, false);
   const s2 = ieSortSense(op2, true);
-  if ((s1 === 0) || (s2 === 0)) {
+  if (s1 === 0 || s2 === 0) {
     return undefined;
   }
-  const leftParts = new Map(([] as readonly (readonly [string, IeEntry[]])[]));
-  const rightParts = new Map(([] as readonly (readonly [string, IeEntry[]])[]));
+  const leftParts = new Map([] as readonly (readonly [string, IeEntry[]])[]);
+  const rightParts = new Map([] as readonly (readonly [string, IeEntry[]])[]);
   for (const tuple of leftRows.values()) {
-    if (!(matchesStartBindings(tuple, leftVars, start))) {
+    if (!matchesStartBindings(tuple, leftVars, start)) {
       continue;
     }
     const key = partitionKeyOf(tuple, leftPartitionCols);
@@ -226,14 +300,19 @@ export const ieJoinPartitions = (leftRows: IeRowsLike, rightRows: IeRowsLike, le
       bucket = [] as IeEntry[];
       leftParts.set(key, bucket);
     }
-    bucket.push({ "key1": tuple[leftCol1], "key2": tuple[leftCol2], "slot": leftRows.slotOf(tuple), tuple });
+    bucket.push({
+      key1: tuple[leftCol1],
+      key2: tuple[leftCol2],
+      slot: leftRows.slotOf(tuple),
+      tuple,
+    });
   }
   for (const tuple of rightRows.values()) {
-    if (!(matchesStartBindings(tuple, rightVars, start))) {
+    if (!matchesStartBindings(tuple, rightVars, start)) {
       continue;
     }
     const key = partitionKeyOf(tuple, rightPartitionCols);
-    if (!(leftParts.has(key))) {
+    if (!leftParts.has(key)) {
       continue;
     }
     let bucket = rightParts.get(key);
@@ -241,28 +320,56 @@ export const ieJoinPartitions = (leftRows: IeRowsLike, rightRows: IeRowsLike, le
       bucket = [] as IeEntry[];
       rightParts.set(key, bucket);
     }
-    bucket.push({ "key1": tuple[rightCol1], "key2": tuple[rightCol2], "slot": rightRows.slotOf(tuple), tuple });
+    bucket.push({
+      key1: tuple[rightCol1],
+      key2: tuple[rightCol2],
+      slot: rightRows.slotOf(tuple),
+      tuple,
+    });
   }
   const matches = [] as IeJoinMatch[];
   const sweepDir = -1 * s1;
   for (const [key, leftBucket] of leftParts) {
     const rightBucket = rightParts.get(key);
-    if ((rightBucket === undefined) || (rightBucket.length === 0)) {
+    if (rightBucket === undefined || rightBucket.length === 0) {
       continue;
     }
-    if (!(ieJoinSinglePartition(leftBucket, rightBucket, op1, op2, sweepDir, matches))) {
+    if (
+      !ieJoinSinglePartition(
+        leftBucket,
+        rightBucket,
+        op1,
+        op2,
+        sweepDir,
+        matches
+      )
+    ) {
       return undefined;
     }
   }
-  matches.sort(((a, b) => a.leftSlot !== b.leftSlot ? (a.leftSlot - b.leftSlot) : (a.rightSlot - b.rightSlot)));
+  matches.sort((a, b) =>
+    a.leftSlot === b.leftSlot
+      ? a.rightSlot - b.rightSlot
+      : a.leftSlot - b.leftSlot
+  );
   return matches;
 };
 
-const onlyInMap = (name: string, primary: ReadonlyMap<string, number>, other: ReadonlyMap<string, number>): number | undefined =>
-  primary.has(name) && !(other.has(name)) ? primary.get(name) : undefined;
+const onlyInMap = (
+  name: string,
+  primary: ReadonlyMap<string, number>,
+  other: ReadonlyMap<string, number>
+): number | undefined =>
+  primary.has(name) && !other.has(name) ? primary.get(name) : undefined;
 
-const extractCrossInequality = (literal: Literal, leftVars: ReadonlyMap<string, number>, rightVars: ReadonlyMap<string, number>): { readonly leftCol: number; readonly op: string; readonly rightCol: number } | undefined => {
-  if (!((literal instanceof DeferredCall)) || (literal.args.length !== 2)) {
+const extractCrossInequality = (
+  literal: Literal,
+  leftVars: ReadonlyMap<string, number>,
+  rightVars: ReadonlyMap<string, number>
+):
+  | { readonly leftCol: number; readonly op: string; readonly rightCol: number }
+  | undefined => {
+  if (!(literal instanceof DeferredCall) || literal.args.length !== 2) {
     return undefined;
   }
   const opName = nameOf(literal.fn) ?? "";
@@ -271,53 +378,97 @@ const extractCrossInequality = (literal: Literal, leftVars: ReadonlyMap<string, 
   }
   const a = literal.args[0];
   const b = literal.args[1];
-  if (!((a instanceof LogicVariable)) || !((b instanceof LogicVariable))) {
+  if (!(a instanceof LogicVariable && b instanceof LogicVariable)) {
     return undefined;
   }
   const l1 = onlyInMap(a.name, leftVars, rightVars);
   const r1 = onlyInMap(b.name, rightVars, leftVars);
-  if ((l1 !== undefined) && (r1 !== undefined)) {
-    return { "leftCol": l1, "op": opName, "rightCol": r1 };
+  if (l1 !== undefined && r1 !== undefined) {
+    return { leftCol: l1, op: opName, rightCol: r1 };
   }
   const r2 = onlyInMap(a.name, rightVars, leftVars);
   const l2 = onlyInMap(b.name, leftVars, rightVars);
   const flipped = flipComparisonOp(opName);
-  if ((l2 !== undefined) && (r2 !== undefined) && (flipped !== undefined)) {
-    return { "leftCol": l2, "op": flipped, "rightCol": r2 };
+  if (l2 !== undefined && r2 !== undefined && flipped !== undefined) {
+    return { leftCol: l2, op: flipped, rightCol: r2 };
   }
   return undefined;
 };
 
 /** Detects a contiguous `[leftAtom, rightAtom, ineq1, ineq2]` two-inequality join block starting at `at` in `body`. */
-export const detectIeJoinBlock = (body: readonly Literal[], at: number): IeJoinBlock | undefined => {
-  if ((at + 4) > body.length) {
+export const detectIeJoinBlock = (
+  body: readonly Literal[],
+  at: number
+): IeJoinBlock | undefined => {
+  if (at + 4 > body.length) {
     return undefined;
   }
   const leftAtom = body[at];
-  const rightAtom = body[(at + 1)];
-  if (!((leftAtom instanceof Atom)) || !((rightAtom instanceof Atom))) {
+  const rightAtom = body[at + 1];
+  if (!(leftAtom instanceof Atom && rightAtom instanceof Atom)) {
     return undefined;
   }
   const leftVars = collectPlainVars(leftAtom);
   const rightVars = collectPlainVars(rightAtom);
-  if ((leftVars === undefined) || (rightVars === undefined)) {
+  if (leftVars === undefined || rightVars === undefined) {
     return undefined;
   }
-  const iq1 = extractCrossInequality((body[(at + 2)] as Literal), leftVars, rightVars);
-  const iq2 = extractCrossInequality((body[(at + 3)] as Literal), leftVars, rightVars);
-  if ((iq1 === undefined) || (iq2 === undefined)) {
+  const iq1 = extractCrossInequality(
+    body[at + 2] as Literal,
+    leftVars,
+    rightVars
+  );
+  const iq2 = extractCrossInequality(
+    body[at + 3] as Literal,
+    leftVars,
+    rightVars
+  );
+  if (iq1 === undefined || iq2 === undefined) {
     return undefined;
   }
   const parts = sharedAsofPartitions(leftVars, rightVars);
-  return { "end": (at + 4), leftAtom, "leftCol1": iq1.leftCol, "leftCol2": iq2.leftCol, "leftPartitionCols": parts.left, leftVars, "op1": iq1.op, "op2": iq2.op, rightAtom, "rightCol1": iq1.rightCol, "rightCol2": iq2.rightCol, "rightPartitionCols": parts.right, rightVars };
+  return {
+    end: at + 4,
+    leftAtom,
+    leftCol1: iq1.leftCol,
+    leftCol2: iq2.leftCol,
+    leftPartitionCols: parts.left,
+    leftVars,
+    op1: iq1.op,
+    op2: iq2.op,
+    rightAtom,
+    rightCol1: iq1.rightCol,
+    rightCol2: iq2.rightCol,
+    rightPartitionCols: parts.right,
+    rightVars,
+  };
 };
 
 /** Runs IEJoin for a detected block and one starting variable assignment, returning complete `Vars` bindings in canonical slot order, or `undefined` to fall back. */
-export const ieJoinMatchesForStart = (block: IeJoinBlock, leftRows: IeRowsLike, rightRows: IeRowsLike, start: ReadonlyMap<string, unknown>): readonly ReadonlyMap<string, unknown>[] | undefined => {
-  if (!(asofMeetsThreshold(leftRows.size, rightRows.size, IEJOIN_THRESHOLD))) {
+export const ieJoinMatchesForStart = (
+  block: IeJoinBlock,
+  leftRows: IeRowsLike,
+  rightRows: IeRowsLike,
+  start: ReadonlyMap<string, unknown>
+): readonly ReadonlyMap<string, unknown>[] | undefined => {
+  if (!asofMeetsThreshold(leftRows.size, rightRows.size, IEJOIN_THRESHOLD)) {
     return undefined;
   }
-  const matches = ieJoinPartitions(leftRows, rightRows, block.leftPartitionCols, block.rightPartitionCols, block.leftCol1, block.rightCol1, block.op1, block.leftCol2, block.rightCol2, block.op2, block.leftVars, block.rightVars, start);
+  const matches = ieJoinPartitions(
+    leftRows,
+    rightRows,
+    block.leftPartitionCols,
+    block.rightPartitionCols,
+    block.leftCol1,
+    block.rightCol1,
+    block.op1,
+    block.leftCol2,
+    block.rightCol2,
+    block.op2,
+    block.leftVars,
+    block.rightVars,
+    start
+  );
   if (matches === undefined) {
     return undefined;
   }

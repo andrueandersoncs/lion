@@ -14,68 +14,26 @@ import {
 import { safeIdentArb } from "./policy-test-helpers.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
-const SPEC_GRAMMAR_RULES_PATH = resolve(
+const SPEC_GRAMMAR_RULES_TS_PATH = resolve(
   REPO_ROOT,
-  "specs/metrics/spec-grammar-rules.lion.json"
+  "packages/metrics/src/spec-grammar-rules.ts"
 );
 
 const OPTIONS = { arbitrary: { runs: 40 } };
 
-interface SpecFunctionEntry {
-  readonly body: unknown;
-  readonly name: string;
-}
-
-interface ParsedSpecFile {
-  readonly functions: readonly SpecFunctionEntry[];
-}
-
-const extractQuotedString = (node: unknown): string | null => {
-  if (
-    Array.isArray(node) &&
-    node.length === 2 &&
-    node[0] === "quote" &&
-    typeof node[1] === "string"
-  ) {
-    return node[1];
-  }
-  return null;
-};
-
-const collectExplicitHeadComparisons = (node: unknown, out: Set<string>) => {
-  if (!Array.isArray(node)) {
-    return;
-  }
-  if ((node[0] === "value/equals?" || node[0] === "=") && node.length === 3) {
-    const [, lhs, rhs] = node;
-    const rhsLit = extractQuotedString(rhs);
-    if (lhs === "head" && rhsLit !== null) {
-      out.add(rhsLit);
-    }
-    const lhsLit = extractQuotedString(lhs);
-    if (rhs === "head" && lhsLit !== null) {
-      out.add(lhsLit);
-    }
-  }
-  for (const child of node) {
-    collectExplicitHeadComparisons(child, out);
-  }
-};
-
-const specGrammarRules = JSON.parse(
-  readFileSync(SPEC_GRAMMAR_RULES_PATH, "utf8")
-) as ParsedSpecFile;
-
-const walkCallFormEntry = specGrammarRules.functions.find(
-  (fn) => fn.name === "walkCallForm"
+const specGrammarRulesSrc = readFileSync(SPEC_GRAMMAR_RULES_TS_PATH, "utf8");
+const walkCallFormMatch = /const walkCallForm\s*=[\s\S]*?\n\};\n/m.exec(
+  specGrammarRulesSrc
 );
+const walkCallFormBody = walkCallFormMatch?.[0] ?? undefined;
 
 const walkCallFormExplicitHeads = new Set<string>();
-if (walkCallFormEntry !== undefined) {
-  collectExplicitHeadComparisons(
-    walkCallFormEntry.body,
-    walkCallFormExplicitHeads
-  );
+if (walkCallFormBody !== undefined) {
+  for (const m of walkCallFormBody.matchAll(/\bhead\s*===\s*"([^"]+)"/g)) {
+    if (m[1] !== undefined) {
+      walkCallFormExplicitHeads.add(m[1]);
+    }
+  }
 }
 
 const dispatchedBeforeCallHeads = [
@@ -103,7 +61,7 @@ describe("spec-grammar-rules SPECIAL_WALKERS and walkCallForm parity", () => {
     "walkCallForm and its dispatch tables have zero dead branches shadowed by SPECIAL_WALKERS or SKIP_SPEC_HEADS",
     { headIdx: dispatchedHeadIndexArb },
     ({ headIdx }) => {
-      expect(walkCallFormEntry).toBeDefined();
+      expect(walkCallFormBody).toBeDefined();
       const head = dispatchedBeforeCallHeads[headIdx];
       expect(head).toBeDefined();
       if (head === undefined) {

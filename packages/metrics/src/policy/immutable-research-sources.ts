@@ -1,14 +1,11 @@
-// Generated from specs/metrics/policy-immutable-research-sources.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Modular policy extension ensuring every research/probes/**\/*.mjs runner writing into research/sources/ routes through research/probes/safe-runner.mjs and every cited research/sources/*.txt exists on disk.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { PolicyExtensionSpec } from "./types.ts";
 import { collectCitedResearchSources } from "../../../../research/probes/safe-runner.mjs";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface ResearchProbeWriteAudit {
   readonly file: string;
@@ -16,55 +13,80 @@ export interface ResearchProbeWriteAudit {
   readonly writesSources: boolean;
 }
 
-const DIRECT_SOURCES_WRITE_RE: RegExp = /\bwriteFile(?:Sync)?\s*\(\s*(?:join\([^)]*sources|["'`][^"'`]*research\/sources)/;
+const DIRECT_SOURCES_WRITE_RE: RegExp =
+  /\bwriteFile(?:Sync)?\s*\(\s*(?:join\([^)]*sources|["'`][^"'`]*research\/sources)/;
 
-const DIRECT_VAR_WRITE_RE: RegExp = /\bwriteFile(?:Sync)?\s*\(\s*(?:outPath|path)\b/;
+const DIRECT_VAR_WRITE_RE: RegExp =
+  /\bwriteFile(?:Sync)?\s*\(\s*(?:outPath|path)\b/;
 
-const SOURCES_ASSIGN_RE: RegExp = /(?:const|let|var)\s+(?:outPath|path)\s*=[^\n]*(?:research\/sources|["']sources["'])/;
+const SOURCES_ASSIGN_RE: RegExp =
+  /(?:const|let|var)\s+(?:outPath|path)\s*=[^\n]*(?:research\/sources|["']sources["'])/;
 
 const walkMjsFiles = (dir: string, out: string[]): void => {
-  if (!(existsSync(dir))) {
+  if (!existsSync(dir)) {
     return;
   }
-  for (const ent of readdirSync(dir, { "withFileTypes": true })) {
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, ent.name);
     if (ent.isDirectory()) {
       walkMjsFiles(full, out);
     } else if (ent.isFile() && ent.name.endsWith(".mjs")) {
-      (out).push(full);
+      out.push(full);
     }
   }
 };
 
 /** Checks whether a research/probes/**\/*.mjs script writes into research/sources/ and whether it routes writes through safe-runner.mjs (emitOrSnapshot). */
-export const auditResearchProbeScript = (relPath: string, sourceText: string): ResearchProbeWriteAudit => {
+export const auditResearchProbeScript = (
+  relPath: string,
+  sourceText: string
+): ResearchProbeWriteAudit => {
   if (relPath === "research/probes/safe-runner.mjs") {
-    return { "file": relPath, "guarded": true, "writesSources": false };
+    return { file: relPath, guarded: true, writesSources: false };
   }
   const usesSafeRunner = sourceText.includes("safe-runner.mjs");
-  const hasDirectSourcesWrite = DIRECT_SOURCES_WRITE_RE.test(sourceText) || (DIRECT_VAR_WRITE_RE.test(sourceText) && SOURCES_ASSIGN_RE.test(sourceText));
+  const hasDirectSourcesWrite =
+    DIRECT_SOURCES_WRITE_RE.test(sourceText) ||
+    (DIRECT_VAR_WRITE_RE.test(sourceText) &&
+      SOURCES_ASSIGN_RE.test(sourceText));
   const writesSources = usesSafeRunner || hasDirectSourcesWrite;
-  const guarded = !(writesSources) || (usesSafeRunner && !(hasDirectSourcesWrite));
-  return { "file": relPath, guarded, writesSources };
+  const guarded = !writesSources || (usesSafeRunner && !hasDirectSourcesWrite);
+  return { file: relPath, guarded, writesSources };
 };
 
-export const collectImmutableResearchSourcesAtoms = (repoRoot: string): readonly unknown[] => {
+export const collectImmutableResearchSourcesAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
   const atoms = [] as unknown[];
   const scripts = [] as string[];
   walkMjsFiles(join(repoRoot, "research/probes"), scripts);
   scripts.sort();
   for (const absPath of scripts) {
-    const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-    const audit = auditResearchProbeScript(relPath, readFileSync(absPath, "utf8"));
+    const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
+    const audit = auditResearchProbeScript(
+      relPath,
+      readFileSync(absPath, "utf8")
+    );
     if (audit.writesSources) {
-      (atoms).push(["research_probe_write_guard", ["quote", audit.file], audit.guarded]);
+      atoms.push([
+        "research_probe_write_guard",
+        ["quote", audit.file],
+        audit.guarded,
+      ]);
     }
   }
-  const cited = collectCitedResearchSources(repoRoot, { "includeModel": false });
-  for (const srcRel of (Array.from(cited)).sort()) {
-    (atoms).push(["cited_research_source_exists", ["quote", srcRel], existsSync(join(repoRoot, srcRel))]);
+  const cited = collectCitedResearchSources(repoRoot, { includeModel: false });
+  for (const srcRel of Array.from(cited).sort()) {
+    atoms.push([
+      "cited_research_source_exists",
+      ["quote", srcRel],
+      existsSync(join(repoRoot, srcRel)),
+    ]);
   }
   return atoms;
 };
 
-export const immutableResearchSourcesExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectImmutableResearchSourcesAtoms(repoRoot)), "name": "immutable-research-sources" };
+export const immutableResearchSourcesExtension: PolicyExtensionSpec = {
+  collectAtoms: (repoRoot) => collectImmutableResearchSourcesAtoms(repoRoot),
+  name: "immutable-research-sources",
+};

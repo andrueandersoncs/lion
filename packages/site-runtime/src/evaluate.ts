@@ -1,20 +1,20 @@
-// Generated from specs/site-runtime/evaluate.lion.json by `bun run extract`. Do not edit by hand.
-/**
- * Lifted from packages/site-runtime/src/evaluate.ts
- *
- * Formally verified in Lion (`proof/valid?` = true):
- */
-
 import { run } from "@lionlang/core/evaluation/evaluate";
-import { type IncompleteEvalReport, runIncomplete } from "@lionlang/core/evaluation/incomplete";
+import {
+  type IncompleteEvalReport,
+  runIncomplete,
+} from "@lionlang/core/evaluation/incomplete";
 import { readJson } from "@lionlang/core/evaluation/reading";
 import { stdlib } from "@lionlang/core/modules";
 import { NotJson } from "@lionlang/core/numbers/exact";
+import { renderUiToHtml } from "@lionlang/ui/ssr";
+import {
+  whyAnswerNodes,
+  whyAnswersOf,
+  whyProgram,
+} from "@lionlang/ui/why-answers";
+import { formatLionValue } from "@lionlang/ui/worker-rpc";
 import { Cause, Console, Effect, Exit, Scheduler } from "effect";
 import { overflowCharCount, shouldTruncateOutput } from "./evaluate-kernel.ts";
-import { formatLionValue } from "@lionlang/ui/worker-rpc";
-import { renderUiToHtml } from "@lionlang/ui/ssr";
-import { whyAnswerNodes, whyAnswersOf, whyProgram } from "@lionlang/ui/why-answers";
 
 export interface EvaluateRequest {
   readonly id: number;
@@ -22,7 +22,8 @@ export interface EvaluateRequest {
   readonly source: string;
 }
 
-export type EvaluateResponse = | {
+export type EvaluateResponse =
+  | {
       readonly id: number;
       readonly ok: true;
       readonly value: string;
@@ -52,10 +53,12 @@ const INLINE_WIDTH = 64;
 const FUNCTION_MARKER = "\u0000function\u0000";
 
 const truncate = (text: string) =>
-  shouldTruncateOutput(text.length, MAX_OUTPUT_LENGTH) ? `${text.slice(0, MAX_OUTPUT_LENGTH)}\n… (${overflowCharCount(text.length, MAX_OUTPUT_LENGTH)} more characters)` : text;
+  shouldTruncateOutput(text.length, MAX_OUTPUT_LENGTH)
+    ? `${text.slice(0, MAX_OUTPUT_LENGTH)}\n… (${overflowCharCount(text.length, MAX_OUTPUT_LENGTH)} more characters)`
+    : text;
 
 const replacer = (_key: string, value: unknown) => {
-  if ((typeof value) === "function") {
+  if (typeof value === "function") {
     return FUNCTION_MARKER;
   }
   return value === undefined ? null : value;
@@ -71,7 +74,11 @@ const stringify = (value: unknown) => {
 
 export const formatValue = (value: unknown): string => {
   try {
-    return formatLionValue(value, { "compactLength": COMPACT_LENGTH, "inlineWidth": INLINE_WIDTH, "maxLength": MAX_OUTPUT_LENGTH });
+    return formatLionValue(value, {
+      compactLength: COMPACT_LENGTH,
+      inlineWidth: INLINE_WIDTH,
+      maxLength: MAX_OUTPUT_LENGTH,
+    });
   } catch (error) {
     if (error instanceof NotJson) {
       throw error;
@@ -80,8 +87,14 @@ export const formatValue = (value: unknown): string => {
   }
 };
 
-const hasTag = (error: unknown, tag: string): error is Record<string, unknown> =>
-  ((((typeof error) === "object") && (error !== null)) && ("_tag" in error)) && (error._tag === tag);
+const hasTag = (
+  error: unknown,
+  tag: string
+): error is Record<string, unknown> =>
+  typeof error === "object" &&
+  error !== null &&
+  "_tag" in error &&
+  error._tag === tag;
 
 export const describeError = (error: unknown): string => {
   if (hasTag(error, "InvalidFunctionCallError")) {
@@ -96,16 +109,40 @@ export const describeError = (error: unknown): string => {
 
 const makeConsole = (logs: string[]): Console.Console => {
   const write = (...args: readonly unknown[]) => {
-  if (logs.length < MAX_LOG_LINES) {
-    logs.push((args.map(((arg) => (typeof arg) === "string" ? arg : formatValue(arg)))).join(" "));
-  }
-};
+    if (logs.length < MAX_LOG_LINES) {
+      logs.push(
+        args
+          .map((arg) => (typeof arg === "string" ? arg : formatValue(arg)))
+          .join(" ")
+      );
+    }
+  };
   const ignore = () => undefined;
-  return { "assert": ((condition, args) => {
-  if (!(condition)) {
-    write(...(args));
-  }
-}), "clear": ignore, "count": ignore, "countReset": ignore, "debug": write, "dir": write, "dirxml": write, "error": write, "group": write, "groupCollapsed": write, "groupEnd": ignore, "info": write, "log": write, "table": write, "time": ignore, "timeEnd": ignore, "timeLog": ignore, "trace": write, "warn": write };
+  return {
+    assert: (condition, args) => {
+      if (!condition) {
+        write(...args);
+      }
+    },
+    clear: ignore,
+    count: ignore,
+    countReset: ignore,
+    debug: write,
+    dir: write,
+    dirxml: write,
+    error: write,
+    group: write,
+    groupCollapsed: write,
+    groupEnd: ignore,
+    info: write,
+    log: write,
+    table: write,
+    time: ignore,
+    timeEnd: ignore,
+    timeLog: ignore,
+    trace: write,
+    warn: write,
+  };
 };
 
 /** The derivation view of each answer of the program's last query, as HTML: the same ui/why view the REPL and Mission Control show. Empty when the program does not end in a query `why` can be asked about. */
@@ -114,34 +151,80 @@ const explainAnswersHtml = async (program: unknown): Promise<string> => {
   if (asking === undefined) {
     return "";
   }
-  const exit = await Effect.runPromiseExit((run(asking, stdlib)).pipe(Effect.provideService(Console.Console, makeConsole(([] as string[]))), Effect.provideService(Scheduler.PreventSchedulerYield, true)));
-  return Exit.isSuccess(exit) ? ((whyAnswerNodes(whyAnswersOf(exit.value))).map(((node) => renderUiToHtml(node)))).join("") : "";
+  const exit = await Effect.runPromiseExit(
+    run(asking, stdlib).pipe(
+      Effect.provideService(Console.Console, makeConsole([] as string[])),
+      Effect.provideService(Scheduler.PreventSchedulerYield, true)
+    )
+  );
+  return Exit.isSuccess(exit)
+    ? whyAnswerNodes(whyAnswersOf(exit.value))
+        .map((node) => renderUiToHtml(node))
+        .join("")
+    : "";
 };
 
-export const evaluateSource = async (__p0: EvaluateRequest): Promise<EvaluateResponse> => {
+export const evaluateSource = async (
+  __p0: EvaluateRequest
+): Promise<EvaluateResponse> => {
   const id = __p0.id;
   const source = __p0.source;
   const logs = [] as string[];
   const started = performance.now();
   const read = await Effect.runPromiseExit(readJson(source));
   if (Exit.isFailure(read)) {
-    return { id, "ok": false, "error": describeError(Cause.squash(read.cause)), logs };
+    return {
+      id,
+      ok: false,
+      error: describeError(Cause.squash(read.cause)),
+      logs,
+    };
   }
   const program = read.value;
   if (__p0.incomplete === true) {
-    const incReport = await Effect.runPromise((runIncomplete(program, stdlib)).pipe(Effect.provideService(Console.Console, makeConsole(logs)), Effect.provideService(Scheduler.PreventSchedulerYield, true)));
+    const incReport = await Effect.runPromise(
+      runIncomplete(program, stdlib).pipe(
+        Effect.provideService(Console.Console, makeConsole(logs)),
+        Effect.provideService(Scheduler.PreventSchedulerYield, true)
+      )
+    );
     const incMs = performance.now() - started;
-    return { "holeReport": incReport, id, logs, "ms": incMs, "ok": true, "value": formatValue(incReport.partialResult) };
+    return {
+      holeReport: incReport,
+      id,
+      logs,
+      ms: incMs,
+      ok: true,
+      value: formatValue(incReport.partialResult),
+    };
   }
-  const exit = await Effect.runPromiseExit((run(program, stdlib)).pipe(Effect.provideService(Console.Console, makeConsole(logs)), Effect.provideService(Scheduler.PreventSchedulerYield, true)));
+  const exit = await Effect.runPromiseExit(
+    run(program, stdlib).pipe(
+      Effect.provideService(Console.Console, makeConsole(logs)),
+      Effect.provideService(Scheduler.PreventSchedulerYield, true)
+    )
+  );
   const ms = performance.now() - started;
   if (Exit.isSuccess(exit)) {
     const derivationsHtml = await explainAnswersHtml(program);
     try {
-      return { id, "ok": true, "value": formatValue(exit.value), logs, ms, ...((derivationsHtml === "" ? {  } : { derivationsHtml })) };
+      return {
+        id,
+        ok: true,
+        value: formatValue(exit.value),
+        logs,
+        ms,
+        ...(derivationsHtml === "" ? {} : { derivationsHtml }),
+      };
     } catch (error) {
-      return { id, "ok": false, "error": describeError(error), logs, ms };
+      return { id, ok: false, error: describeError(error), logs, ms };
     }
   }
-  return { id, "ok": false, "error": describeError(Cause.squash(exit.cause)), logs, ms };
+  return {
+    id,
+    ok: false,
+    error: describeError(Cause.squash(exit.cause)),
+    logs,
+    ms,
+  };
 };

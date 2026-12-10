@@ -4,18 +4,42 @@
     "area": "skills",
     "program": [
       "begin",
-      ["define", "src", ["repo/read", "skills/lion-research/scripts/build-explorer.mjs"]],
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "skills/lion-research/scripts/build-explorer.mjs"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "src", "check-report.mjs"],
-            ["string/includes", "src", "checkExplorerPageProse"]
+            [
+              "string/includes",
+              "src",
+              "check-report.mjs"
+            ],
+            [
+              "string/includes",
+              "src",
+              "checkExplorerPageProse"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -24,21 +48,63 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "loopCli", ["repo/read", "packages/metrics/loop.ts"]],
-      ["define", "qaFiles", ["repo/files", "qa/agent-hitl.md"]],
+      [
+        "define",
+        "loopCli",
+        [
+          "repo/read",
+          "packages/metrics/loop.ts"
+        ]
+      ],
+      [
+        "define",
+        "qaFiles",
+        [
+          "repo/files",
+          "qa/agent-hitl.md"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThan", ["array/length", "qaFiles"], 0],
-            ["string/includes", "loopCli", "evalKey"],
-            ["string/includes", "loopCli", "validateScenarioResult"],
-            ["string/includes", "loopCli", "eval-key"]
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "qaFiles"
+              ],
+              0
+            ],
+            [
+              "string/includes",
+              "loopCli",
+              "evalKey"
+            ],
+            [
+              "string/includes",
+              "loopCli",
+              "validateScenarioResult"
+            ],
+            [
+              "string/includes",
+              "loopCli",
+              "eval-key"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -47,21 +113,57 @@
     "area": "packages",
     "program": [
       "begin",
-      ["define", "tui", ["repo/read", "packages/agent/src/agent.json"]],
+      [
+        "define",
+        "tui",
+        [
+          "repo/read",
+          "packages/agent/src/agent.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "tui", "/pause"],
-            ["string/includes", "tui", "/approve"],
-            ["string/includes", "tui", "/diagnostics"],
-            ["string/includes", "tui", "exportDiagnosticBundle"],
-            ["string/includes", "tui", "pendingApprovals"]
+            [
+              "string/includes",
+              "tui",
+              "/pause"
+            ],
+            [
+              "string/includes",
+              "tui",
+              "/approve"
+            ],
+            [
+              "string/includes",
+              "tui",
+              "/diagnostics"
+            ],
+            [
+              "string/includes",
+              "tui",
+              "exportDiagnosticBundle"
+            ],
+            [
+              "string/includes",
+              "tui",
+              "pendingApprovals"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -70,21 +172,72 @@
     "area": "docs",
     "program": [
       "begin",
-      ["define", "rules", ["repo/read", "specs/metrics/spec-grammar-rules.lion.json"]],
-      ["define", "guides", ["repo/read", "docs-model/repo/guidelines.json"]],
+      [
+        "define",
+        "rules",
+        [
+          "repo/read",
+          "packages/metrics/src/spec-grammar-rules.ts"
+        ]
+      ],
+      [
+        "define",
+        "guides",
+        [
+          "repo/read",
+          "docs-model/repo/guidelines.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "rules", ["quote", "\"...\""]],
-            ["string/includes", "rules", ["quote", "object/spread"]],
-            ["string/includes", "guides", ["quote", "package_pure_ceiling"]],
-            ["string/includes", "guides", ["quote", "numRuns"]]
+            [
+              "string/includes",
+              "rules",
+              [
+                "quote",
+                "\"...\""
+              ]
+            ],
+            [
+              "string/includes",
+              "rules",
+              [
+                "quote",
+                "object/spread"
+              ]
+            ],
+            [
+              "string/includes",
+              "guides",
+              [
+                "quote",
+                "package_pure_ceiling"
+              ]
+            ],
+            [
+              "string/includes",
+              "guides",
+              [
+                "quote",
+                "numRuns"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

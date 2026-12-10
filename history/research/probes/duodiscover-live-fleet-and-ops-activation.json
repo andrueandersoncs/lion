@@ -9,7 +9,7 @@
         "wfl",
         [
           "repo/files",
-          "specs/metrics/worker-fleet-live.lion.json"
+          "packages/metrics/src/worker-fleet-live.ts"
         ]
       ],
       [

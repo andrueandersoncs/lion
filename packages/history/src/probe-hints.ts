@@ -1,54 +1,106 @@
-// Generated from specs/history/probe-hints.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Canonical Lion probe builtin cheatsheet, dialect alias suggestions, and actionable failure diagnostics for history plan probes.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { walkLionAst } from "@lionlang/core/evaluation/ast-walk";
 import type { Probe } from "./probes.ts";
 
 /** Canonical probe builtins printed by `history new-note` and on unbound-name probe errors. */
-export const PROBE_BUILTIN_CHEATSHEET = "Probe builtins: [\"begin\", [\"define\", name, val], body] (no \"let\"), [\"cond\", [test, then], [\"else\", fallback]] (no \"if\"), object/get (no \"record/get\"), repo/exports, repo/read, repo/read-closure, repo/json, repo/files, repo/includes-normalized?, [\"repo/includes-tokens?\", text, [\"quote\", [\"tok1\", \"tok2\"]]], string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic [\"and\", ...] / [\"or\", ...] (boolean/and & boolean/or are binary), boolean/not";
+export const PROBE_BUILTIN_CHEATSHEET =
+  'Probe builtins: ["begin", ["define", name, val], body] (no "let"), ["cond", [test, then], ["else", fallback]] (no "if"), object/get (no "record/get"), repo/exports, repo/read, repo/read-closure, repo/json, repo/files, repo/includes-normalized?, ["repo/includes-tokens?", text, ["quote", ["tok1", "tok2"]]], string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic ["and", ...] / ["or", ...] (boolean/and & boolean/or are binary), boolean/not';
 
 /** Common Scheme/kebab-case/dialect probe operator mistakes mapped to canonical Lion stdlib names. */
-export const PROBE_ALIAS_SUGGESTIONS: Readonly<Record<string, string>> = { "<": "number/lessThan", "<=": "number/lessThanOrEqualTo", ">": "number/greaterThan", ">=": "number/greaterThanOrEqualTo", "array/contains": "array/includes?", "array/get": "array/at", "if": "cond", "let": "begin + define", "number/<": "number/lessThan", "number/<=": "number/lessThanOrEqualTo", "number/>": "number/greaterThan", "number/>=": "number/greaterThanOrEqualTo", "number/greater-than": "number/greaterThan", "number/less-than": "number/lessThan", "object/has": "object/has?", "record/get": "object/get", "record/has?": "object/has?", "record/keys": "object/keys", "repo/list": "repo/files", "string/contains": "string/includes", "string/ends-with": "string/endsWith", "string/index-of": "string/indexOf", "string/starts-with": "string/startsWith", "value/equals": "value/equals?" };
+export const PROBE_ALIAS_SUGGESTIONS: Readonly<Record<string, string>> = {
+  "<": "number/lessThan",
+  "<=": "number/lessThanOrEqualTo",
+  ">": "number/greaterThan",
+  ">=": "number/greaterThanOrEqualTo",
+  "array/contains": "array/includes?",
+  "array/get": "array/at",
+  if: "cond",
+  let: "begin + define",
+  "number/<": "number/lessThan",
+  "number/<=": "number/lessThanOrEqualTo",
+  "number/>": "number/greaterThan",
+  "number/>=": "number/greaterThanOrEqualTo",
+  "number/greater-than": "number/greaterThan",
+  "number/less-than": "number/lessThan",
+  "object/has": "object/has?",
+  "record/get": "object/get",
+  "record/has?": "object/has?",
+  "record/keys": "object/keys",
+  "repo/list": "repo/files",
+  "string/contains": "string/includes",
+  "string/ends-with": "string/endsWith",
+  "string/index-of": "string/indexOf",
+  "string/starts-with": "string/startsWith",
+  "value/equals": "value/equals?",
+};
 
 const containsProbeFormHead = (expr: unknown, head: string): boolean => {
   let found = false;
-  walkLionAst(expr, ((node) => {
-  if (found || (Array.isArray(node) && (node[0] === head))) {
-    found = true;
-    return false;
-  }
-}), { "trackScope": false, "visitQuoted": true });
+  walkLionAst(
+    expr,
+    (node) => {
+      if (found || (Array.isArray(node) && node[0] === head)) {
+        found = true;
+        return false;
+      }
+    },
+    { trackScope: false, visitQuoted: true }
+  );
   return found;
 };
 
-export const findProbeAliasMistake = (expr: unknown): readonly [mistake: string, replacement: string] | undefined => {
-  let found: readonly [string, string] | undefined = undefined;
-  walkLionAst(expr, ((node) => {
-  if (found !== undefined) {
-    return false;
-  }
-  if (Array.isArray(node) && (node.length > 0)) {
-    const head = node[0];
-    if (((typeof head) === "string") && Object.hasOwn(PROBE_ALIAS_SUGGESTIONS, head)) {
-      found = [head, PROBE_ALIAS_SUGGESTIONS[head]] as readonly [string, string];
-      return false;
-    }
-  }
-}), { "trackScope": false });
+export const findProbeAliasMistake = (
+  expr: unknown
+): readonly [mistake: string, replacement: string] | undefined => {
+  let found: readonly [string, string] | undefined;
+  walkLionAst(
+    expr,
+    (node) => {
+      if (found !== undefined) {
+        return false;
+      }
+      if (Array.isArray(node) && node.length > 0) {
+        const head = node[0];
+        if (
+          typeof head === "string" &&
+          Object.hasOwn(PROBE_ALIAS_SUGGESTIONS, head)
+        ) {
+          found = [head, PROBE_ALIAS_SUGGESTIONS[head]] as readonly [
+            string,
+            string,
+          ];
+          return false;
+        }
+      }
+    },
+    { trackScope: false }
+  );
   return found;
 };
 
 /** Formats an actionable diagnostic hint for a pending plan probe (binary boolean arity, quoted token lists, Scheme/dialect aliases, builtin cheatsheet, or literal string/includes). */
-export const probeFailureHint = (probe: Probe, actual: string, observedLine: string | undefined = undefined): string | undefined => {
-  if ((actual === "error") && (observedLine !== undefined) && (observedLine.length > 0)) {
-    if (observedLine.includes("\"boolean/and\" takes 2 arguments") || observedLine.includes("\"boolean/or\" takes 2 arguments")) {
+export const probeFailureHint = (
+  probe: Probe,
+  actual: string,
+  observedLine: string | undefined = undefined
+): string | undefined => {
+  if (
+    actual === "error" &&
+    observedLine !== undefined &&
+    observedLine.length > 0
+  ) {
+    if (
+      observedLine.includes('"boolean/and" takes 2 arguments') ||
+      observedLine.includes('"boolean/or" takes 2 arguments')
+    ) {
       return `${observedLine} — boolean/and and boolean/or are binary; use variadic special form ["and", ...] or ["or", ...]`;
     }
-    if (observedLine.includes("\"repo/includes-tokens?\" takes a list of strings")) {
+    if (
+      observedLine.includes('"repo/includes-tokens?" takes a list of strings')
+    ) {
       return `${observedLine} — pass a quoted string list as arg 2, e.g. ["repo/includes-tokens?", text, ["quote", ["export", "const", "name"]]]`;
     }
     if (observedLine.includes("takes a string as argument")) {
@@ -58,13 +110,19 @@ export const probeFailureHint = (probe: Probe, actual: string, observedLine: str
     if (alias !== undefined) {
       return `${observedLine} — did you mean "${alias[1]}" instead of "${alias[0]}"?`;
     }
-    if (observedLine.includes("is not a call") || observedLine.includes("Nothing is bound to")) {
+    if (
+      observedLine.includes("is not a call") ||
+      observedLine.includes("Nothing is bound to")
+    ) {
       return `${observedLine} — ${PROBE_BUILTIN_CHEATSHEET}`;
     }
     return observedLine;
   }
-  if (containsProbeFormHead(probe.program, "repo/read") && containsProbeFormHead(probe.program, "string/matches?")) {
-    return "prefer [\"string/includes\", text, literal] for literal substring checks on files (string/matches? uses regex syntax)";
+  if (
+    containsProbeFormHead(probe.program, "repo/read") &&
+    containsProbeFormHead(probe.program, "string/matches?")
+  ) {
+    return 'prefer ["string/includes", text, literal] for literal substring checks on files (string/matches? uses regex syntax)';
   }
   return undefined;
 };

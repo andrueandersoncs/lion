@@ -33,7 +33,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-proof-cache.lion.json"
+            "packages/metrics/src/ops-proof-cache.ts"
           ]
         ]
       ],

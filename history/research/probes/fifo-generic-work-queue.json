@@ -4,22 +4,68 @@
     "case": "fifo-oldest-first-queue-ordering",
     "program": [
       "begin",
-      ["define", "wq", ["repo/read", "packages/metrics/src/work-queue.ts"]],
-      ["define", "snap", ["repo/read", "packages/metrics/src/ops-snapshot.ts"]],
-      ["define", "guard", ["repo/read", "packages/metrics/src/policy/worker-autonomy-guards.ts"]],
+      [
+        "define",
+        "wq",
+        [
+          "repo/read",
+          "packages/metrics/src/work-queue.ts"
+        ]
+      ],
+      [
+        "define",
+        "snap",
+        [
+          "repo/read",
+          "packages/metrics/src/ops-snapshot.ts"
+        ]
+      ],
+      [
+        "define",
+        "guard",
+        [
+          "repo/read",
+          "packages/metrics/src/policy/worker-autonomy-guards.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "wq", "compareClaimableTasksFifo"],
-            ["string/includes", "wq", "createdAt"],
-            ["string/includes", "snap", "compareClaimableTasksFifo"],
-            ["string/includes", "guard", "compareClaimableTasksFifo"]
+            [
+              "string/includes",
+              "wq",
+              "compareClaimableTasksFifo"
+            ],
+            [
+              "string/includes",
+              "wq",
+              "createdAt"
+            ],
+            [
+              "string/includes",
+              "snap",
+              "compareClaimableTasksFifo"
+            ],
+            [
+              "string/includes",
+              "guard",
+              "compareClaimableTasksFifo"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -28,30 +74,144 @@
     "case": "generic-fifo-workers-without-task-filters",
     "program": [
       "begin",
-      ["define", "wq", ["repo/read", "packages/metrics/src/work-queue.ts"]],
-      ["define", "qcli", ["repo/read", "packages/metrics/src/queue-cli.ts"]],
-      ["define", "wentry", ["repo/read", "packages/metrics/worker.ts"]],
-      ["define", "wcli", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
-      ["define", "oentry", ["repo/read", "packages/metrics/ops.ts"]],
-      ["define", "osrv", ["repo/read", "packages/metrics/src/ops-server.ts"]],
-      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      [
+        "define",
+        "wq",
+        [
+          "repo/read",
+          "packages/metrics/src/work-queue.ts"
+        ]
+      ],
+      [
+        "define",
+        "qcli",
+        [
+          "repo/read",
+          "packages/metrics/src/queue-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "wentry",
+        [
+          "repo/read",
+          "packages/metrics/worker.ts"
+        ]
+      ],
+      [
+        "define",
+        "wcli",
+        [
+          "repo/read",
+          "packages/metrics/src/worker-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "oentry",
+        [
+          "repo/read",
+          "packages/metrics/ops.ts"
+        ]
+      ],
+      [
+        "define",
+        "osrv",
+        [
+          "repo/read",
+          "packages/metrics/src/ops-server.ts"
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "repo/read",
+          "packages/metrics/ops/app.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["not", ["string/includes", "wq", "matchesWorkTaskFilter"]],
-            ["not", ["string/includes", "wq", "WorkTaskFilter"]],
-            ["not", ["string/includes", "qcli", "matchesWorkTaskFilter"]],
-            ["not", ["string/includes", "wentry", "runFilter"]],
-            ["not", ["string/includes", "wcli", "runFilter"]],
-            ["not", ["string/includes", "oentry", "workerRunFilter"]],
-            ["not", ["string/includes", "osrv", "workerRunFilter"]],
-            ["not", ["string/includes", "app", "workerTaskFilter"]]
+            [
+              "not",
+              [
+                "string/includes",
+                "wq",
+                "matchesWorkTaskFilter"
+              ]
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "wq",
+                "WorkTaskFilter"
+              ]
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "qcli",
+                "matchesWorkTaskFilter"
+              ]
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "wentry",
+                "runFilter"
+              ]
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "wcli",
+                "runFilter"
+              ]
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "oentry",
+                "workerRunFilter"
+              ]
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "osrv",
+                "workerRunFilter"
+              ]
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "app",
+                "workerTaskFilter"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -60,22 +220,68 @@
     "case": "fifo-queue-formal-and-tla-proofs",
     "program": [
       "begin",
-      ["define", "wqSpec", ["repo/read", "specs/metrics/work-queue.lion.json"]],
-      ["define", "fsp", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
-      ["define", "tla", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "define",
+        "wqSpec",
+        [
+          "repo/read",
+          "packages/metrics/src/work-queue.ts"
+        ]
+      ],
+      [
+        "define",
+        "fsp",
+        [
+          "repo/read",
+          "packages/metrics/ops/formal-spec.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "tla",
+        [
+          "repo/read",
+          "packages/metrics/ops/tla-model.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "wqSpec", "compareClaimableTasksFifo"],
-            ["string/includes", "fsp", "fifo_oldest_first_beats_lexical_id_proof"],
-            ["string/includes", "tla", "fifo_queue_fairness_invariant"],
-            ["string/includes", "tla", "fifo_lexical_starvation_bug_bmc"]
+            [
+              "string/includes",
+              "wqSpec",
+              "compareClaimableTasksFifo"
+            ],
+            [
+              "string/includes",
+              "fsp",
+              "fifo_oldest_first_beats_lexical_id_proof"
+            ],
+            [
+              "string/includes",
+              "tla",
+              "fifo_queue_fairness_invariant"
+            ],
+            [
+              "string/includes",
+              "tla",
+              "fifo_lexical_starvation_bug_bmc"
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

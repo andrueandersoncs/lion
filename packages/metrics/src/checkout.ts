@@ -1,8 +1,5 @@
-// Generated from specs/metrics/checkout.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Ephemeral git worktree checkout helpers for cross-commit benchmarks and comparisons.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { execFileSync } from "node:child_process";
@@ -14,43 +11,64 @@ import { REPOSITORY } from "./sources.ts";
 import { removeWorktreeCleanly } from "./worktree-lifecycle.ts";
 
 const git = (...args: string[]): Buffer =>
-  execFileSync("git", args, { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": "pipe" });
+  execFileSync("git", args, {
+    cwd: REPOSITORY,
+    env: cleanGitEnv(),
+    stdio: "pipe",
+  });
 
 export const removeCheckout = (directory: string): void =>
-  removeWorktreeCleanly(REPOSITORY, directory, { "prune": true });
+  removeWorktreeCleanly(REPOSITORY, directory, { prune: true });
 
-export const withCheckout = <A,E,R>(commit: string, use: (directory: string) => Effect.Effect<A, E, R>): Effect.Effect<A, E, R> => {
+export const withCheckout = <A, E, R>(
+  commit: string,
+  use: (directory: string) => Effect.Effect<A, E, R>
+): Effect.Effect<A, E, R> => {
   const directory = join(REPOSITORY, "out/metrics", commit.slice(0, 12));
-  return Effect.acquireUseRelease(Effect.sync((() => {
-  if (existsSync(directory)) {
-    removeCheckout(directory);
-  }
-  git("worktree", "add", "--detach", directory, commit);
-  return directory;
-})), use, (() => Effect.sync((() => removeCheckout(directory)))));
+  return Effect.acquireUseRelease(
+    Effect.sync(() => {
+      if (existsSync(directory)) {
+        removeCheckout(directory);
+      }
+      git("worktree", "add", "--detach", directory, commit);
+      return directory;
+    }),
+    use,
+    () => Effect.sync(() => removeCheckout(directory))
+  );
 };
 
 const listed = (...args: string[]): string[] =>
-  (((git(...(args), "-z")).toString()).split("\u0000")).filter(((path) => path !== ""));
+  git(...args, "-z")
+    .toString()
+    .split("\u0000")
+    .filter((path) => path !== "");
 
-export const copyWorkingTree = (name: string, build: readonly string[] = []): string => {
+export const copyWorkingTree = (
+  name: string,
+  build: readonly string[] = []
+): string => {
   const directory = join(REPOSITORY, "out/metrics", name);
   if (existsSync(directory)) {
     removeCheckout(directory);
   }
   git("worktree", "add", "--detach", directory, "HEAD");
-  const changed = [...(listed("diff", "--name-only", "HEAD")), ...(listed("ls-files", "--others", "--exclude-standard"))];
+  const changed = [
+    ...listed("diff", "--name-only", "HEAD"),
+    ...listed("ls-files", "--others", "--exclude-standard"),
+  ];
   for (const path of changed) {
     const from = join(REPOSITORY, path);
     const to = join(directory, path);
     if (existsSync(from)) {
-      mkdirSync(dirname(to), { "recursive": true });
+      mkdirSync(dirname(to), { recursive: true });
       cpSync(from, to);
     } else {
-      rmSync(to, { "force": true });
+      rmSync(to, { force: true });
     }
   }
-  const run = (command: string, args: readonly string[]) => execFileSync(command, args, { "cwd": directory, "stdio": "pipe" });
+  const run = (command: string, args: readonly string[]) =>
+    execFileSync(command, args, { cwd: directory, stdio: "pipe" });
   run("bun", ["install"]);
   for (const each of build) {
     run("bunx", ["turbo", "build", `--filter=${each}`]);

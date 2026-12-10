@@ -1,28 +1,73 @@
-// Generated from specs/ui/verify.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Formal UI/UX Verification Engine (`@lionlang/ui/verify`). Verifies a declarative, pure-JSON `UiUxSpec` across two strictly separated layers: 1. **Hard Formal Layer** (all proven inside Lion's Datalog + SMT + TLA+ proof kernel and independently checked with `proof/valid?`): - Structural, accessibility (WCAG 2.1 contrast, accessible names, heading order, safe links, dismissible dialogs), token discipline, and IA/cognitive-load budgets via Datalog rules with `why` provenance for every violation. - Symbolic responsive layout geometry over the entire viewport continuum `[viewportMin, viewportMax]` via `proof/smt` (`status: "unsat"` proves zero overflow and valid column/touch-target dimensions for every width `w`), plus optimal layout parameter synthesis via `proof/optimize`. - Interaction state-machine safety (`proof/invariant`, optional IC3/PDR strengthening and `k`-induction), bounded model checking (`proof/bmc`), and TLA+ temporal liveness (`proof/liveness` under Weak/Strong Fairness). - Explicit reporting of any `ui/island` (`unverified: true`) escape hatches outside the formal boundary. - Optional cryptographic sealing via Ed25519 `ProofEnvelope`. 2. **Soft Empirical Layer** (strictly separated; never overrides formal pass/fail): - Perceptual rubrics evaluated via an injectable evaluator (including a built-in bridge to `@lionlang/typesafe-ai`'s `typesafe/noul`, `typesafe/choice`, `typesafe/score`, and `typesafe/system-one`), asserted as empirical Lion facts with `why` provenance and `proof/sensitivity` single-point-of-failure analysis.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { readJson } from "@lionlang/core/evaluation/reading";
 import { copyOf, LogicDatabase } from "@lionlang/core/logic/database";
-import { createProofEnvelope, generateSigningKeyPair, type ProofEnvelope, type SigningKeyPair } from "@lionlang/core/logic/envelope";
+import {
+  createProofEnvelope,
+  generateSigningKeyPair,
+  type ProofEnvelope,
+  type SigningKeyPair,
+} from "@lionlang/core/logic/envelope";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { makeUiBindings } from "./bindings.ts";
-import { type ConcentricRadiiSpec, CRAFT_DATALOG_RULES, CRAFT_RELATION_DECLS, type CraftBudgetsSpec, type DesignIntentSpec, emitCraftNodeFacts, type FontTokensSpec, type LineHeightTokensSpec, lowerCraftBudgetsToFacts, lowerCraftTokensToFacts, type MotionSpec, type RuleWaiverSpec, UNIFIED_CRAFT_DEFAULT_BUDGETS } from "./craft-rules.ts";
+import {
+  type ConcentricRadiiSpec,
+  CRAFT_DATALOG_RULES,
+  CRAFT_RELATION_DECLS,
+  type CraftBudgetsSpec,
+  type DesignIntentSpec,
+  emitCraftNodeFacts,
+  type FontTokensSpec,
+  type LineHeightTokensSpec,
+  lowerCraftBudgetsToFacts,
+  lowerCraftTokensToFacts,
+  type MotionSpec,
+  type RuleWaiverSpec,
+  UNIFIED_CRAFT_DEFAULT_BUDGETS,
+} from "./craft-rules.ts";
 import { lowerUiToVNode } from "./lower-ui.ts";
 import { isUiNode, type UiChild, type UiKind, type UiNode } from "./types.ts";
-import { emitLoweredVNodeFacts, VDOM_DATALOG_RULES, VDOM_RELATION_DECLS } from "./vdom-verify.ts";
+import {
+  emitLoweredVNodeFacts,
+  VDOM_DATALOG_RULES,
+  VDOM_RELATION_DECLS,
+} from "./vdom-verify.ts";
 import { wcagContrastThreshold } from "./verify-color-kernel.ts";
-import { computeHardPass, isFlowBundleAllProved, isRubricScorePassing } from "./verify-kernel.ts";
-import { verifyInteractionFlow, verifySymbolicLayout } from "./verify-formal.ts";
+import {
+  verifyInteractionFlow,
+  verifySymbolicLayout,
+} from "./verify-formal.ts";
+import {
+  computeHardPass,
+  isFlowBundleAllProved,
+  isRubricScorePassing,
+} from "./verify-kernel.ts";
 
-export type { ColorStrategy, ConcentricRadiiSpec, CraftBudgetsSpec, DesignIntentSpec, FontTokensSpec, LineHeightTokensSpec, MotionKind, MotionSpec, MotionTransitionSpec, RuleWaiverSpec, SurfaceMode } from "./craft-rules.ts";
-export { type StylesheetVerificationResult, verifyUiStylesheet } from "./verify-stylesheet.ts";
-export { synthesizeResponsiveLayout, verifyGridCellFitSmt } from "./verify-formal.ts";
+export type {
+  ColorStrategy,
+  ConcentricRadiiSpec,
+  CraftBudgetsSpec,
+  DesignIntentSpec,
+  FontTokensSpec,
+  LineHeightTokensSpec,
+  MotionKind,
+  MotionSpec,
+  MotionTransitionSpec,
+  RuleWaiverSpec,
+  SurfaceMode,
+} from "./craft-rules.ts";
+export {
+  synthesizeResponsiveLayout,
+  verifyGridCellFitSmt,
+} from "./verify-formal.ts";
+export {
+  type StylesheetVerificationResult,
+  verifyUiStylesheet,
+} from "./verify-stylesheet.ts";
 
 export interface ContrastPairSpec {
   readonly bg: string;
@@ -347,7 +392,21 @@ const HEX_6_RE = /^#([0-9a-fA-F]{6})$/;
 
 const SAFE_HREF_RE = /^(?:https?:\/\/|\/|#)/i;
 
-const INTERACTIVE_KINDS: ReadonlySet<UiKind> = new Set<UiKind>(["button", "input", "textarea", "number", "slider", "select", "toggle", "checkbox", "link", "dialog", "popover", "menu", "palette"]);
+const INTERACTIVE_KINDS: ReadonlySet<UiKind> = new Set<UiKind>([
+  "button",
+  "input",
+  "textarea",
+  "number",
+  "slider",
+  "select",
+  "toggle",
+  "checkbox",
+  "link",
+  "dialog",
+  "popover",
+  "menu",
+  "palette",
+]);
 
 const KIND_FACT_EMITTERS: Readonly<
   Record<
@@ -360,95 +419,240 @@ const KIND_FACT_EMITTERS: Readonly<
       st: ViewVisitState
     ) => void
   >
-> = { "button": ((node, nodeId, _name, variant, st) => {
-  const isPrimary = variant === "primary" ? 1 : 0;
-  const isDestructive = (node.props.destructive === true) || (variant === "danger") ? 1 : 0;
-  const hasConfirm = ((node.props.confirmAction !== undefined) || (node.props.confirmDialog !== undefined)) || (node.props.confirmed === true) ? 1 : 0;
-  return st.facts.push(["ui_button", st.view.id, nodeId, isPrimary, isDestructive, hasConfirm]);
-}), "dialog": ((node, nodeId, name, _variant, st) => {
-  const isOpen = node.props.open === false ? 0 : 1;
-  const hasClose = (node.props.onClose !== undefined) || (node.props.closeAction !== undefined) ? 1 : 0;
-  return st.facts.push(["ui_dialog", st.view.id, nodeId, isOpen, hasClose, name]);
-}), "heading": ((node, nodeId, _name, _variant, st) => {
-  const level = Math.trunc(((typeof node.props.level) === "number" ? node.props.level : 2));
-  st.headingOrder = st.headingOrder + 1;
-  st.facts.push(["ui_heading", st.view.id, nodeId, st.headingOrder, level, st.prevHeadingLevel]);
-  st.prevHeadingLevel = level;
-}), "link": ((node, nodeId, _name, _variant, st) => {
-  const href = (typeof node.props.href) === "string" ? node.props.href.trim() : "";
-  const safe = (href.length > 0) && SAFE_HREF_RE.test(href) ? 1 : 0;
-  return st.facts.push(["ui_link", st.view.id, nodeId, href, safe]);
-}), "nav": ((node, nodeId, _name, _variant, st) => {
-  const navDepth = (typeof node.props.depth) === "number" ? node.props.depth : (st.view.navDepth ?? 1);
-  const directItems = (node.children.filter(((c) => isUiNode(c)))).length;
-  return st.facts.push(["ui_nav", st.view.id, nodeId, navDepth, directItems]);
-}) };
+> = {
+  button: (node, nodeId, _name, variant, st) => {
+    const isPrimary = variant === "primary" ? 1 : 0;
+    const isDestructive =
+      node.props.destructive === true || variant === "danger" ? 1 : 0;
+    const hasConfirm =
+      node.props.confirmAction !== undefined ||
+      node.props.confirmDialog !== undefined ||
+      node.props.confirmed === true
+        ? 1
+        : 0;
+    return st.facts.push([
+      "ui_button",
+      st.view.id,
+      nodeId,
+      isPrimary,
+      isDestructive,
+      hasConfirm,
+    ]);
+  },
+  dialog: (node, nodeId, name, _variant, st) => {
+    const isOpen = node.props.open === false ? 0 : 1;
+    const hasClose =
+      node.props.onClose !== undefined || node.props.closeAction !== undefined
+        ? 1
+        : 0;
+    return st.facts.push([
+      "ui_dialog",
+      st.view.id,
+      nodeId,
+      isOpen,
+      hasClose,
+      name,
+    ]);
+  },
+  heading: (node, nodeId, _name, _variant, st) => {
+    const level = Math.trunc(
+      typeof node.props.level === "number" ? node.props.level : 2
+    );
+    st.headingOrder = st.headingOrder + 1;
+    st.facts.push([
+      "ui_heading",
+      st.view.id,
+      nodeId,
+      st.headingOrder,
+      level,
+      st.prevHeadingLevel,
+    ]);
+    st.prevHeadingLevel = level;
+  },
+  link: (node, nodeId, _name, _variant, st) => {
+    const href =
+      typeof node.props.href === "string" ? node.props.href.trim() : "";
+    const safe = href.length > 0 && SAFE_HREF_RE.test(href) ? 1 : 0;
+    return st.facts.push(["ui_link", st.view.id, nodeId, href, safe]);
+  },
+  nav: (node, nodeId, _name, _variant, st) => {
+    const navDepth =
+      typeof node.props.depth === "number"
+        ? node.props.depth
+        : (st.view.navDepth ?? 1);
+    const directItems = node.children.filter((c) => isUiNode(c)).length;
+    return st.facts.push(["ui_nav", st.view.id, nodeId, navDepth, directItems]);
+  },
+};
 
 const WHITESPACE_SPLIT_RE = /\s+/;
 
-export const DEFAULT_LION_UI_TOKENS: DesignTokensSpec = { "colors": { "accent": "#f59e0b", "bg": "#0b0c10", "error": "#fda4af", "fg": "#f8f7f4", "muted": "#9e9ca6", "ok": "#34d399", "surface": "#14161f" }, "contrastPairs": [{ "bg": "bg", "fg": "fg", "id": "body-on-bg", "level": "AA" }, { "bg": "surface", "fg": "fg", "id": "body-on-surface", "level": "AA" }, { "bg": "bg", "fg": "muted", "id": "muted-on-bg", "level": "AA" }, { "bg": "surface", "fg": "muted", "id": "muted-on-surface", "level": "AA" }, { "bg": "bg", "fg": "accent", "id": "accent-on-bg", "level": "AA" }, { "bg": "surface", "fg": "accent", "id": "accent-on-surface", "level": "AA" }, { "bg": "bg", "fg": "ok", "id": "ok-on-bg", "level": "AA" }, { "bg": "bg", "fg": "error", "id": "error-on-bg", "level": "AA" }], "fonts": { "body": "\"Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif", "display": "\"Instrument Serif\", \"Newsreader\", Georgia, \"Iowan Old Style\", serif", "mono": "\"JetBrains Mono\", \"Fira Code\", monospace" }, "lineHeight": { "body": 1.5, "heading": 1.2 }, "minTouchTarget": 44, "radii": { "containerPadding": 5, "inner": 7, "outer": 12 }, "spacingBase": 4, "spacingScale": [4, 8, 12, 16, 20, 24, 32], "themes": { "light": { "accent": "#b45309", "bg": "#faf8f4", "error": "#be123c", "fg": "#1c1917", "muted": "#57534e", "ok": "#047857", "surface": "#fdfcf9" } }, "typeScale": { "body": 16, "h1": 32, "h2": 24, "h3": 18 }, "zLayers": { "base": 0, "dialog": 300, "dropdown": 200, "sticky": 100 } };
+export const DEFAULT_LION_UI_TOKENS: DesignTokensSpec = {
+  colors: {
+    accent: "#f59e0b",
+    bg: "#0b0c10",
+    error: "#fda4af",
+    fg: "#f8f7f4",
+    muted: "#9e9ca6",
+    ok: "#34d399",
+    surface: "#14161f",
+  },
+  contrastPairs: [
+    { bg: "bg", fg: "fg", id: "body-on-bg", level: "AA" },
+    { bg: "surface", fg: "fg", id: "body-on-surface", level: "AA" },
+    { bg: "bg", fg: "muted", id: "muted-on-bg", level: "AA" },
+    { bg: "surface", fg: "muted", id: "muted-on-surface", level: "AA" },
+    { bg: "bg", fg: "accent", id: "accent-on-bg", level: "AA" },
+    { bg: "surface", fg: "accent", id: "accent-on-surface", level: "AA" },
+    { bg: "bg", fg: "ok", id: "ok-on-bg", level: "AA" },
+    { bg: "bg", fg: "error", id: "error-on-bg", level: "AA" },
+  ],
+  fonts: {
+    body: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    display:
+      '"Instrument Serif", "Newsreader", Georgia, "Iowan Old Style", serif',
+    mono: '"JetBrains Mono", "Fira Code", monospace',
+  },
+  lineHeight: { body: 1.5, heading: 1.2 },
+  minTouchTarget: 44,
+  radii: { containerPadding: 5, inner: 7, outer: 12 },
+  spacingBase: 4,
+  spacingScale: [4, 8, 12, 16, 20, 24, 32],
+  themes: {
+    light: {
+      accent: "#b45309",
+      bg: "#faf8f4",
+      error: "#be123c",
+      fg: "#1c1917",
+      muted: "#57534e",
+      ok: "#047857",
+      surface: "#fdfcf9",
+    },
+  },
+  typeScale: { body: 16, h1: 32, h2: 24, h3: 18 },
+  zLayers: { base: 0, dialog: 300, dropdown: 200, sticky: 100 },
+};
 
-export const DEFAULT_LION_UI_DESIGN: DesignIntentSpec = { "aesthetic": "Editorial obsidian & warm paper proof studio", "colorStrategy": "restrained", "surfaceMode": "operate", "themeRationale": "Obsidian dark default for analytical proof studios with warm editorial paper light preset." };
+export const DEFAULT_LION_UI_DESIGN: DesignIntentSpec = {
+  aesthetic: "Editorial obsidian & warm paper proof studio",
+  colorStrategy: "restrained",
+  surfaceMode: "operate",
+  themeRationale:
+    "Obsidian dark default for analytical proof studios with warm editorial paper light preset.",
+};
 
-export const DEFAULT_LION_UI_MOTION: MotionSpec = { "reducedMotionSupported": true, "transitions": [{ "durationMs": 180, "easing": "cubic-bezier(0.23, 1, 0.32, 1)", "id": "interactive-hover", "kind": "button", "properties": ["opacity", "transform"], "scaleFrom": 0.98 }, { "durationMs": 220, "easing": "cubic-bezier(0.23, 1, 0.32, 1)", "id": "dialog-enter", "kind": "modal", "properties": ["opacity", "transform"], "scaleFrom": 0.96 }] };
+export const DEFAULT_LION_UI_MOTION: MotionSpec = {
+  reducedMotionSupported: true,
+  transitions: [
+    {
+      durationMs: 180,
+      easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+      id: "interactive-hover",
+      kind: "button",
+      properties: ["opacity", "transform"],
+      scaleFrom: 0.98,
+    },
+    {
+      durationMs: 220,
+      easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+      id: "dialog-enter",
+      kind: "modal",
+      properties: ["opacity", "transform"],
+      scaleFrom: 0.96,
+    },
+  ],
+};
 
-export const DEFAULT_LION_UI_BUDGETS: UxBudgetsSpec = { ...(UNIFIED_CRAFT_DEFAULT_BUDGETS), "maxNavDepth": 3, "maxNavItems": 7, "maxPrimaryCtas": 1, "maxSimultaneousDialogs": 1, "minBodyFontSize": 16, "minTouchTarget": 44, "requireConfirmDestructive": true, "spacingBase": 4 };
+export const DEFAULT_LION_UI_BUDGETS: UxBudgetsSpec = {
+  ...UNIFIED_CRAFT_DEFAULT_BUDGETS,
+  maxNavDepth: 3,
+  maxNavItems: 7,
+  maxPrimaryCtas: 1,
+  maxSimultaneousDialogs: 1,
+  minBodyFontSize: 16,
+  minTouchTarget: 44,
+  requireConfirmDestructive: true,
+  spacingBase: 4,
+};
 
-const BASE_UI_UX_DATALOG_CACHE = { "db": (undefined as LogicDatabase | undefined), "env": (undefined as Record<string, unknown> | undefined) };
+const BASE_UI_UX_DATALOG_CACHE = {
+  db: undefined as LogicDatabase | undefined,
+  env: undefined as Record<string, unknown> | undefined,
+};
 
-export const parseHexColor = (hex: string): readonly [number, number, number] | null => {
+export const parseHexColor = (
+  hex: string
+): readonly [number, number, number] | null => {
   const trimmed = hex.trim();
   const shortMatch = HEX_3_RE.exec(trimmed);
-  if ((shortMatch !== null) && shortMatch[1]) {
+  if (shortMatch !== null && shortMatch[1]) {
     const __d0 = shortMatch[1].split("");
     const r = __d0[0];
     const g = __d0[1];
     const b = __d0[2];
-    return [Number.parseInt(`${r}${r}`, 16), Number.parseInt(`${g}${g}`, 16), Number.parseInt(`${b}${b}`, 16)];
+    return [
+      Number.parseInt(`${r}${r}`, 16),
+      Number.parseInt(`${g}${g}`, 16),
+      Number.parseInt(`${b}${b}`, 16),
+    ];
   }
   const fullMatch = HEX_6_RE.exec(trimmed);
-  if ((fullMatch !== null) && fullMatch[1]) {
+  if (fullMatch !== null && fullMatch[1]) {
     const digits = fullMatch[1];
-    return [Number.parseInt(digits.slice(0, 2), 16), Number.parseInt(digits.slice(2, 4), 16), Number.parseInt(digits.slice(4, 6), 16)];
+    return [
+      Number.parseInt(digits.slice(0, 2), 16),
+      Number.parseInt(digits.slice(2, 4), 16),
+      Number.parseInt(digits.slice(4, 6), 16),
+    ];
   }
   return null;
 };
 
 const linearizeChannel = (channel255: number): number => {
   const s = channel255 / 255;
-  return s <= 0.04045 ? (s / 12.92) : Math.pow(((s + 0.055) / 1.055), 2.4);
+  return s <= 0.040_45 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 };
 
 export const relativeLuminance = (hex: string): number | null => {
   const rgb = parseHexColor(hex);
-  if (!(rgb)) {
+  if (!rgb) {
     return null;
   }
   const __d1 = rgb;
   const r = __d1[0];
   const g = __d1[1];
   const b = __d1[2];
-  return ((0.2126 * linearizeChannel(r)) + (0.7152 * linearizeChannel(g))) + (0.0722 * linearizeChannel(b));
+  return (
+    0.2126 * linearizeChannel(r) +
+    0.7152 * linearizeChannel(g) +
+    0.0722 * linearizeChannel(b)
+  );
 };
 
 export const contrastRatio = (fgHex: string, bgHex: string): number => {
   const l1 = relativeLuminance(fgHex);
   const l2 = relativeLuminance(bgHex);
-  if ((l1 === null) || (l2 === null)) {
+  if (l1 === null || l2 === null) {
     return 0;
   }
   const lighter = Math.max(l1, l2);
   const darker = Math.min(l1, l2);
-  return Math.round((((lighter + 0.05) / (darker + 0.05)) * 100)) / 100;
+  return Math.round(((lighter + 0.05) / (darker + 0.05)) * 100) / 100;
 };
 
-export const requiredWcagRatio = (level: WcagLevel = "AA", largeText = false): number =>
-  wcagContrastThreshold(level, largeText);
+export const requiredWcagRatio = (
+  level: WcagLevel = "AA",
+  largeText = false
+): number => wcagContrastThreshold(level, largeText);
 
 const textOfChildren = (children: readonly UiChild[]): string => {
   const parts = [] as string[];
   for (const child of children) {
-    if ((((typeof child) === "string") || ((typeof child) === "number")) || ((typeof child) === "boolean")) {
+    if (
+      typeof child === "string" ||
+      typeof child === "number" ||
+      typeof child === "boolean"
+    ) {
       parts.push(String(child));
     } else if (isUiNode(child)) {
       const nested = textOfChildren(child.children);
@@ -457,18 +661,28 @@ const textOfChildren = (children: readonly UiChild[]): string => {
       }
     }
   }
-  return (parts.join(" ")).trim();
+  return parts.join(" ").trim();
 };
 
 const accessibleNameOf = (node: UiNode): string => {
-  const explicit = ((node.props.ariaLabel ?? node.props.label) ?? node.props.title) ?? node.props.placeholder;
-  if (((typeof explicit) === "string") && ((explicit.trim()).length > 0)) {
+  const explicit =
+    node.props.ariaLabel ??
+    node.props.label ??
+    node.props.title ??
+    node.props.placeholder;
+  if (typeof explicit === "string" && explicit.trim().length > 0) {
     return explicit.trim();
   }
   return textOfChildren(node.children);
 };
 
-const emitKindSpecificNodeFacts = (node: UiNode, nodeId: string, name: string, variant: string, st: ViewVisitState): void => {
+const emitKindSpecificNodeFacts = (
+  node: UiNode,
+  nodeId: string,
+  name: string,
+  variant: string,
+  st: ViewVisitState
+): void => {
   {
     const __em = KIND_FACT_EMITTERS[node.$ui];
     if (__em !== undefined) {
@@ -477,49 +691,90 @@ const emitKindSpecificNodeFacts = (node: UiNode, nodeId: string, name: string, v
   }
 };
 
-const emitNodeAuxFacts = (node: UiNode, nodeId: string, isInteractive: number, st: ViewVisitState): void => {
+const emitNodeAuxFacts = (
+  node: UiNode,
+  nodeId: string,
+  isInteractive: number,
+  st: ViewVisitState
+): void => {
   const __d2 = st;
   const facts = __d2.facts;
   const view = __d2.view;
-  if ((node.$ui === "island") || (node.props.unverified === true)) {
-    const reason = (typeof node.props.reason) === "string" ? node.props.reason : "Unverified custom UI island";
+  if (node.$ui === "island" || node.props.unverified === true) {
+    const reason =
+      typeof node.props.reason === "string"
+        ? node.props.reason
+        : "Unverified custom UI island";
     facts.push(["ui_island", view.id, nodeId, reason]);
-    st.unverifiedBoundaries.push({ nodeId, reason, "viewId": view.id });
+    st.unverifiedBoundaries.push({ nodeId, reason, viewId: view.id });
   }
-  const touchW = (typeof node.props.minWidth) === "number" ? node.props.minWidth : undefined;
-  const touchH = (typeof node.props.minHeight) === "number" ? node.props.minHeight : undefined;
-  if ((isInteractive === 1) && ((touchW !== undefined) || (touchH !== undefined))) {
-    facts.push(["ui_touch_box", view.id, nodeId, (touchW ?? st.minTouchTarget), (touchH ?? st.minTouchTarget)]);
+  const touchW =
+    typeof node.props.minWidth === "number" ? node.props.minWidth : undefined;
+  const touchH =
+    typeof node.props.minHeight === "number" ? node.props.minHeight : undefined;
+  if (isInteractive === 1 && (touchW !== undefined || touchH !== undefined)) {
+    facts.push([
+      "ui_touch_box",
+      view.id,
+      nodeId,
+      touchW ?? st.minTouchTarget,
+      touchH ?? st.minTouchTarget,
+    ]);
   }
   for (const tokenProp of ["colorToken", "bgToken", "fgToken"] as const) {
     const tok = node.props[tokenProp];
-    if (((typeof tok) === "string") && (tok.length > 0)) {
+    if (typeof tok === "string" && tok.length > 0) {
       facts.push(["ui_color_use", view.id, nodeId, tok]);
     }
   }
-  if ((typeof node.props.spacing) === "number") {
+  if (typeof node.props.spacing === "number") {
     facts.push(["ui_spacing_use", view.id, nodeId, node.props.spacing]);
   }
 };
 
-const visitViewNode = (node: UiNode, parentId: string, depth: number, st: ViewVisitState): void => {
+const visitViewNode = (
+  node: UiNode,
+  parentId: string,
+  depth: number,
+  st: ViewVisitState
+): void => {
   st.seq = st.seq + 1;
-  const nodeId = ((typeof node.props.id) === "string") && (node.props.id.length > 0) ? node.props.id : `${st.view.id}#${node.$ui}_${st.seq}`;
+  const nodeId =
+    typeof node.props.id === "string" && node.props.id.length > 0
+      ? node.props.id
+      : `${st.view.id}#${node.$ui}_${st.seq}`;
   const name = accessibleNameOf(node);
   const isInteractive = INTERACTIVE_KINDS.has(node.$ui) ? 1 : 0;
-  const variant = (typeof node.props.variant) === "string" ? node.props.variant : "";
-  st.facts.push(["ui_node", st.view.id, nodeId, node.$ui, parentId, depth, name, isInteractive, variant]);
+  const variant =
+    typeof node.props.variant === "string" ? node.props.variant : "";
+  st.facts.push([
+    "ui_node",
+    st.view.id,
+    nodeId,
+    node.$ui,
+    parentId,
+    depth,
+    name,
+    isInteractive,
+    variant,
+  ]);
   emitNodeAuxFacts(node, nodeId, isInteractive, st);
   emitKindSpecificNodeFacts(node, nodeId, name, variant, st);
   emitCraftNodeFacts(st.view.id, nodeId, node, name, st.facts);
   for (const child of node.children) {
     if (isUiNode(child)) {
-      visitViewNode(child, nodeId, (depth + 1), st);
+      visitViewNode(child, nodeId, depth + 1, st);
     }
   }
 };
 
-const checkPaletteContrastPairs = (themePrefix: string, palette: Readonly<Record<string, string>>, pairs: readonly ContrastPairSpec[], facts: unknown[], contrastChecks: ContrastCheckRecord[]): void => {
+const checkPaletteContrastPairs = (
+  themePrefix: string,
+  palette: Readonly<Record<string, string>>,
+  pairs: readonly ContrastPairSpec[],
+  facts: unknown[],
+  contrastChecks: ContrastCheckRecord[]
+): void => {
   for (const __item3 of pairs.entries()) {
     const index = __item3[0];
     const pair = __item3[1];
@@ -528,25 +783,58 @@ const checkPaletteContrastPairs = (themePrefix: string, palette: Readonly<Record
     const fgHex = palette[pair.fg] ?? "";
     const bgHex = palette[pair.bg] ?? "";
     const ratio = fgHex && bgHex ? contrastRatio(fgHex, bgHex) : 0;
-    const req = requiredWcagRatio((pair.level ?? "AA"), (pair.largeText ?? false));
+    const req = requiredWcagRatio(pair.level ?? "AA", pair.largeText ?? false);
     const passes = ratio >= req;
-    contrastChecks.push({ "bg": pair.bg, bgHex, "fg": pair.fg, fgHex, id, passes, ratio, "requiredRatio": req });
-    facts.push(["contrast_pair", id, pair.fg, pair.bg, ratio, req, (passes ? 1 : 0)]);
+    contrastChecks.push({
+      bg: pair.bg,
+      bgHex,
+      fg: pair.fg,
+      fgHex,
+      id,
+      passes,
+      ratio,
+      requiredRatio: req,
+    });
+    facts.push([
+      "contrast_pair",
+      id,
+      pair.fg,
+      pair.bg,
+      ratio,
+      req,
+      passes ? 1 : 0,
+    ]);
   }
 };
 
-const lowerTokensToFacts = (spec: UiUxSpec, facts: unknown[], contrastChecks: ContrastCheckRecord[]): void => {
+const lowerTokensToFacts = (
+  spec: UiUxSpec,
+  facts: unknown[],
+  contrastChecks: ContrastCheckRecord[]
+): void => {
   for (const __item4 of Object.entries(spec.tokens.colors)) {
     const name = __item4[0];
     const hex = __item4[1];
     facts.push(["token_color", name, hex]);
   }
-  checkPaletteContrastPairs("", spec.tokens.colors, spec.tokens.contrastPairs, facts, contrastChecks);
-  for (const __item5 of Object.entries((spec.tokens.themes ?? {  }))) {
+  checkPaletteContrastPairs(
+    "",
+    spec.tokens.colors,
+    spec.tokens.contrastPairs,
+    facts,
+    contrastChecks
+  );
+  for (const __item5 of Object.entries(spec.tokens.themes ?? {})) {
     const themeName = __item5[0];
     const overrides = __item5[1];
-    const mergedPalette = { ...(spec.tokens.colors), ...(overrides) };
-    checkPaletteContrastPairs(themeName, mergedPalette, spec.tokens.contrastPairs, facts, contrastChecks);
+    const mergedPalette = { ...spec.tokens.colors, ...overrides };
+    checkPaletteContrastPairs(
+      themeName,
+      mergedPalette,
+      spec.tokens.contrastPairs,
+      facts,
+      contrastChecks
+    );
     for (const __item6 of Object.entries(overrides)) {
       const name = __item6[0];
       const hex = __item6[1];
@@ -561,16 +849,32 @@ const lowerTokensToFacts = (spec: UiUxSpec, facts: unknown[], contrastChecks: Co
     const size = __item7[1];
     facts.push(["token_type", slot, size]);
   }
-  for (const __item8 of Object.entries((spec.tokens.zLayers ?? {  }))) {
+  for (const __item8 of Object.entries(spec.tokens.zLayers ?? {})) {
     const layer = __item8[0];
     const z = __item8[1];
     facts.push(["token_z", layer, z]);
   }
-  lowerCraftTokensToFacts({ "colors": spec.tokens.colors, ...((spec.design === undefined ? {  } : { "design": spec.design })), ...((spec.tokens.fonts === undefined ? {  } : { "fonts": spec.tokens.fonts })), ...((spec.tokens.lineHeight === undefined ? {  } : { "lineHeight": spec.tokens.lineHeight })), ...((spec.motion === undefined ? {  } : { "motion": spec.motion })), ...((spec.tokens.radii === undefined ? {  } : { "radii": spec.tokens.radii })), ...((spec.tokens.themes === undefined ? {  } : { "themes": spec.tokens.themes })), ...((spec.waivers === undefined ? {  } : { "waivers": spec.waivers })) }, facts);
+  lowerCraftTokensToFacts(
+    {
+      colors: spec.tokens.colors,
+      ...(spec.design === undefined ? {} : { design: spec.design }),
+      ...(spec.tokens.fonts === undefined ? {} : { fonts: spec.tokens.fonts }),
+      ...(spec.tokens.lineHeight === undefined
+        ? {}
+        : { lineHeight: spec.tokens.lineHeight }),
+      ...(spec.motion === undefined ? {} : { motion: spec.motion }),
+      ...(spec.tokens.radii === undefined ? {} : { radii: spec.tokens.radii }),
+      ...(spec.tokens.themes === undefined
+        ? {}
+        : { themes: spec.tokens.themes }),
+      ...(spec.waivers === undefined ? {} : { waivers: spec.waivers }),
+    },
+    facts
+  );
 };
 
 const gapToPx = (gap: unknown): number => {
-  if ((((typeof gap) === "number") && Number.isFinite(gap)) && (gap >= 0)) {
+  if (typeof gap === "number" && Number.isFinite(gap) && gap >= 0) {
     return gap;
   }
   if (gap === "sm") {
@@ -584,7 +888,7 @@ const gapToPx = (gap: unknown): number => {
 
 const longestTokenLength = (text: string): number => {
   let maxLen = 0;
-  for (const token of (text.trim()).split(WHITESPACE_SPLIT_RE)) {
+  for (const token of text.trim().split(WHITESPACE_SPLIT_RE)) {
     if (token.length > maxLen) {
       maxLen = token.length;
     }
@@ -594,64 +898,134 @@ const longestTokenLength = (text: string): number => {
 
 const parseGridColumns = (props: Readonly<Record<string, unknown>>): number => {
   const raw = props.columns ?? props.cols;
-  return (((typeof raw) === "number") && Number.isFinite(raw)) && (raw >= 1) ? Math.trunc(raw) : 2;
+  return typeof raw === "number" && Number.isFinite(raw) && raw >= 1
+    ? Math.trunc(raw)
+    : 2;
 };
 
-const emitMetricCellFitFact = (viewId: string, node: UiNode, nodeId: string, grid: GridFitContext, containerPx: number, defaultMinTrackPx: number, facts: unknown[]): void => {
-  const valueText = (node.props.value === undefined) || (node.props.value === null) ? "" : String(node.props.value);
+const emitMetricCellFitFact = (
+  viewId: string,
+  node: UiNode,
+  nodeId: string,
+  grid: GridFitContext,
+  containerPx: number,
+  defaultMinTrackPx: number,
+  facts: unknown[]
+): void => {
+  const valueText =
+    node.props.value === undefined || node.props.value === null
+      ? ""
+      : String(node.props.value);
   const longestChars = longestTokenLength(valueText);
   const charPx = grid.rigid ? 13 : 9.5;
-  const requiredPx = Math.ceil((longestChars * charPx)) + 36;
-  const equalTrackPx = Math.floor(((containerPx - ((grid.cols - 1) * grid.gapPx)) / grid.cols));
-  const availablePx = grid.rigid ? equalTrackPx : Math.max(defaultMinTrackPx, equalTrackPx);
-  facts.push(["ui_grid_cell_fit", viewId, grid.id, nodeId, grid.cols, longestChars, requiredPx, availablePx]);
+  const requiredPx = Math.ceil(longestChars * charPx) + 36;
+  const equalTrackPx = Math.floor(
+    (containerPx - (grid.cols - 1) * grid.gapPx) / grid.cols
+  );
+  const availablePx = grid.rigid
+    ? equalTrackPx
+    : Math.max(defaultMinTrackPx, equalTrackPx);
+  facts.push([
+    "ui_grid_cell_fit",
+    viewId,
+    grid.id,
+    nodeId,
+    grid.cols,
+    longestChars,
+    requiredPx,
+    availablePx,
+  ]);
 };
 
-const emitKvCellFitFacts = (viewId: string, node: UiNode, nodeId: string, containerPx: number, defaultRigid: boolean, facts: unknown[]): void => {
+const emitKvCellFitFacts = (
+  viewId: string,
+  node: UiNode,
+  nodeId: string,
+  containerPx: number,
+  defaultRigid: boolean,
+  facts: unknown[]
+): void => {
   const cols = parseGridColumns(node.props);
-  if ((cols < 2) || !(Array.isArray(node.props.items))) {
+  if (cols < 2 || !Array.isArray(node.props.items)) {
     return;
   }
-  const rigid = defaultRigid || (node.props.rigid === true);
-  const equalTrackPx = Math.floor(((containerPx - ((cols - 1) * 10)) / cols));
+  const rigid = defaultRigid || node.props.rigid === true;
+  const equalTrackPx = Math.floor((containerPx - (cols - 1) * 10) / cols);
   const availablePx = rigid ? equalTrackPx : Math.max(135, equalTrackPx);
   for (const __item9 of node.props.items.entries()) {
     const idx = __item9[0];
     const raw = __item9[1];
-    if (!(raw) || ((typeof raw) !== "object")) {
+    if (!raw || typeof raw !== "object") {
       continue;
     }
     const item = raw as Record<string, unknown>;
-    const text = `${String((item.label ?? ""))} ${String((item.value ?? ""))}`;
+    const text = `${String(item.label ?? "")} ${String(item.value ?? "")}`;
     const longestChars = longestTokenLength(text);
     const charPx = rigid ? 10 : 7.5;
-    const requiredPx = Math.ceil((longestChars * charPx)) + 28;
-    facts.push(["ui_grid_cell_fit", viewId, nodeId, `${nodeId}[${idx}]`, cols, longestChars, requiredPx, availablePx]);
+    const requiredPx = Math.ceil(longestChars * charPx) + 28;
+    facts.push([
+      "ui_grid_cell_fit",
+      viewId,
+      nodeId,
+      `${nodeId}[${idx}]`,
+      cols,
+      longestChars,
+      requiredPx,
+      availablePx,
+    ]);
   }
 };
 
-const emitGridCellFitFacts = (viewId: string, root: UiNode, budgets: UxBudgetsSpec | undefined, facts: unknown[]): void => {
+const emitGridCellFitFacts = (
+  viewId: string,
+  root: UiNode,
+  budgets: UxBudgetsSpec | undefined,
+  facts: unknown[]
+): void => {
   const containerPx = budgets?.minGridContainerWidth ?? 640;
   const defaultMinTrackPx = budgets?.gridMinTrackPx ?? 175;
   const defaultRigid = budgets?.rigidGrid === true;
   let seq = 0;
   const walk = (node: UiNode, grid: GridFitContext | undefined) => {
-  seq += 1;
-  const nodeId = ((typeof node.props.id) === "string") && (node.props.id.length > 0) ? node.props.id : `${node.$ui}-${seq}`;
-  let activeGrid = grid;
-  if (node.$ui === "grid") {
-    activeGrid = { "cols": parseGridColumns(node.props), "gapPx": gapToPx(node.props.gap), "id": nodeId, "rigid": (defaultRigid || (node.props.rigid === true)) };
-  } else if (node.$ui === "kv") {
-    emitKvCellFitFacts(viewId, node, nodeId, containerPx, defaultRigid, facts);
-  } else if (((node.$ui === "metric") && grid) && (grid.cols >= 2)) {
-    emitMetricCellFitFact(viewId, node, nodeId, grid, containerPx, defaultMinTrackPx, facts);
-  }
-  for (const child of node.children) {
-    if (isUiNode(child)) {
-      walk(child, activeGrid);
+    seq += 1;
+    const nodeId =
+      typeof node.props.id === "string" && node.props.id.length > 0
+        ? node.props.id
+        : `${node.$ui}-${seq}`;
+    let activeGrid = grid;
+    if (node.$ui === "grid") {
+      activeGrid = {
+        cols: parseGridColumns(node.props),
+        gapPx: gapToPx(node.props.gap),
+        id: nodeId,
+        rigid: defaultRigid || node.props.rigid === true,
+      };
+    } else if (node.$ui === "kv") {
+      emitKvCellFitFacts(
+        viewId,
+        node,
+        nodeId,
+        containerPx,
+        defaultRigid,
+        facts
+      );
+    } else if (node.$ui === "metric" && grid && grid.cols >= 2) {
+      emitMetricCellFitFact(
+        viewId,
+        node,
+        nodeId,
+        grid,
+        containerPx,
+        defaultMinTrackPx,
+        facts
+      );
     }
-  }
-};
+    for (const child of node.children) {
+      if (isUiNode(child)) {
+        walk(child, activeGrid);
+      }
+    }
+  };
   walk(root, undefined);
 };
 
@@ -659,13 +1033,44 @@ const lowerSpecToFacts = (spec: UiUxSpec): FlattenedFacts => {
   const facts = [] as unknown[];
   const contrastChecks = [] as ContrastCheckRecord[];
   const unverifiedBoundaries = [] as UnverifiedBoundary[];
-  const budgets = { "maxNavDepth": (spec.budgets?.maxNavDepth ?? 3), "maxNavItems": (spec.budgets?.maxNavItems ?? 7), "maxPrimaryCtas": (spec.budgets?.maxPrimaryCtas ?? 1), "maxSimultaneousDialogs": (spec.budgets?.maxSimultaneousDialogs ?? 1), "minBodyFontSize": (spec.budgets?.minBodyFontSize ?? 14), "minTouchTarget": (spec.budgets?.minTouchTarget ?? 44), "requireConfirmDestructive": (spec.budgets?.requireConfirmDestructive ?? true), "spacingBase": (spec.budgets?.spacingBase ?? spec.tokens.spacingBase) };
-  facts.push(["budget", "maxPrimaryCtas", budgets.maxPrimaryCtas], ["budget", "maxNavDepth", budgets.maxNavDepth], ["budget", "maxNavItems", budgets.maxNavItems], ["budget", "minBodyFontSize", budgets.minBodyFontSize], ["budget", "maxSimultaneousDialogs", budgets.maxSimultaneousDialogs], ["budget", "minTouchTarget", budgets.minTouchTarget], ["budget", "declaredTouchTarget", spec.tokens.minTouchTarget], ["budget", "spacingBase", budgets.spacingBase], ["budget", "requireConfirmDestructive", (budgets.requireConfirmDestructive ? 1 : 0)]);
+  const budgets = {
+    maxNavDepth: spec.budgets?.maxNavDepth ?? 3,
+    maxNavItems: spec.budgets?.maxNavItems ?? 7,
+    maxPrimaryCtas: spec.budgets?.maxPrimaryCtas ?? 1,
+    maxSimultaneousDialogs: spec.budgets?.maxSimultaneousDialogs ?? 1,
+    minBodyFontSize: spec.budgets?.minBodyFontSize ?? 14,
+    minTouchTarget: spec.budgets?.minTouchTarget ?? 44,
+    requireConfirmDestructive: spec.budgets?.requireConfirmDestructive ?? true,
+    spacingBase: spec.budgets?.spacingBase ?? spec.tokens.spacingBase,
+  };
+  facts.push(
+    ["budget", "maxPrimaryCtas", budgets.maxPrimaryCtas],
+    ["budget", "maxNavDepth", budgets.maxNavDepth],
+    ["budget", "maxNavItems", budgets.maxNavItems],
+    ["budget", "minBodyFontSize", budgets.minBodyFontSize],
+    ["budget", "maxSimultaneousDialogs", budgets.maxSimultaneousDialogs],
+    ["budget", "minTouchTarget", budgets.minTouchTarget],
+    ["budget", "declaredTouchTarget", spec.tokens.minTouchTarget],
+    ["budget", "spacingBase", budgets.spacingBase],
+    [
+      "budget",
+      "requireConfirmDestructive",
+      budgets.requireConfirmDestructive ? 1 : 0,
+    ]
+  );
   lowerCraftBudgetsToFacts(spec.budgets, spec.layout?.gap, facts);
   lowerTokensToFacts(spec, facts, contrastChecks);
   for (const view of spec.views) {
-    facts.push(["view_meta", view.id, view.title, (view.navDepth ?? 1)]);
-    visitViewNode(view.tree, "root", 0, { facts, "headingOrder": 0, "minTouchTarget": spec.tokens.minTouchTarget, "prevHeadingLevel": 0, "seq": 0, unverifiedBoundaries, view });
+    facts.push(["view_meta", view.id, view.title, view.navDepth ?? 1]);
+    visitViewNode(view.tree, "root", 0, {
+      facts,
+      headingOrder: 0,
+      minTouchTarget: spec.tokens.minTouchTarget,
+      prevHeadingLevel: 0,
+      seq: 0,
+      unverifiedBoundaries,
+      view,
+    });
     emitLoweredVNodeFacts(view.id, lowerUiToVNode(view.tree), facts);
     emitGridCellFitFacts(view.id, view.tree, spec.budgets, facts);
   }
@@ -674,10 +1079,389 @@ const lowerSpecToFacts = (spec: UiUxSpec): FlattenedFacts => {
 
 /** Quotes all string arguments inside Datalog fact atoms so arbitrary UI labels (such as proof/smt, number/add, or stdlib identifiers) remain inert data instead of resolving as Lion functions. */
 const quoteFactAtoms = (atoms: readonly unknown[]): readonly unknown[] =>
-  atoms.map(((atom: unknown) => Array.isArray(atom) && (atom.length > 0) ? [atom[0], ...((atom.slice(1)).map(((v: unknown) => (typeof v) === "string" ? ["quote", v] : v)))] : atom));
+  atoms.map((atom: unknown) =>
+    Array.isArray(atom) && atom.length > 0
+      ? [
+          atom[0],
+          ...atom
+            .slice(1)
+            .map((v: unknown) => (typeof v === "string" ? ["quote", v] : v)),
+        ]
+      : atom
+  );
 
-const buildDatalogProgram = (facts: readonly unknown[], customRules: readonly unknown[]): unknown =>
-  ["begin", ["relation", "budget", ["key", "value"], { "key": ["key"] }], ["relation", "token_color", ["name", "hex"], { "key": ["name"] }], ["relation", "contrast_pair", ["id", "fg", "bg", "ratio", "required", "passes"], { "key": ["id"] }], ["relation", "token_spacing", ["px"]], ["relation", "token_type", ["slot", "px"], { "key": ["slot"] }], ["relation", "token_z", ["layer", "z"], { "key": ["layer"] }], ["relation", "view_meta", ["view", "title", "nav_depth"], { "key": ["view"] }], ["relation", "ui_node", ["view", "id", "kind", "parent", "depth", "name", "interactive", "variant"]], ["relation", "ui_island", ["view", "id", "reason"]], ["relation", "ui_heading", ["view", "id", "ord", "level", "prev_level"]], ["relation", "ui_link", ["view", "id", "href", "safe"]], ["relation", "ui_dialog", ["view", "id", "open", "has_close", "title"]], ["relation", "ui_button", ["view", "id", "primary", "destructive", "has_confirm"]], ["relation", "ui_nav", ["view", "id", "depth", "items"]], ["relation", "ui_touch_box", ["view", "id", "w", "h"]], ["relation", "ui_grid_cell_fit", ["view", "grid", "cell", "cols", "chars", "req_px", "avail_px"]], ["relation", "ui_color_use", ["view", "id", "token"]], ["relation", "ui_spacing_use", ["view", "id", "px"]], ["relation", "primary_cta_count", ["view", "n"]], ["relation", "h1_count", ["view", "n"]], ["relation", "open_dialog_count", ["view", "n"]], ["relation", "ux_violation", ["rule", "view", "node", "message"]], ...(CRAFT_RELATION_DECLS), ...(VDOM_RELATION_DECLS), ...((facts.length > 0 ? [["fact", ...(quoteFactAtoms(facts))]] : [])), ["rule", ["primary_cta_count", "?v", ["aggregate/count", "?id"]], ["ui_button", "?v", "?id", 1, "?_", "?_"]], ["rule", ["h1_count", "?v", ["aggregate/count", "?id"]], ["ui_heading", "?v", "?id", "?_", 1, "?_"]], ["rule", ["open_dialog_count", "?v", ["aggregate/count", "?id"]], ["ui_dialog", "?v", "?id", 1, "?_", "?_"]], ["rule", ["raw_ux_violation", "a11y/missing-accessible-name", "?v", "?id", "Interactive element is missing an accessible name (label, title, ariaLabel, or text)."], ["ui_node", "?v", "?id", "?_", "?_", "?_", "", 1, "?_"]], ["rule", ["raw_ux_violation", "a11y/skipped-heading-level", "?v", "?id", "Heading skips a hierarchy level (difference > 1 from preceding heading)."], ["ui_heading", "?v", "?id", "?_", "?lvl", "?prev"], ["number/greaterThan", "?prev", 0], ["number/greaterThan", ["number/subtract", "?lvl", "?prev"], 1]], ["rule", ["raw_ux_violation", "a11y/multiple-h1", "?v", "?v", "View renders more than one level-1 heading (h1)."], ["h1_count", "?v", "?n"], ["number/greaterThan", "?n", 1]], ["rule", ["raw_ux_violation", "a11y/unsafe-href", "?v", "?id", "Link has an empty or unsafe URL scheme."], ["ui_link", "?v", "?id", "?_", 0]], ["rule", ["raw_ux_violation", "a11y/dialog-missing-close", "?v", "?id", "Dialog does not declare an onClose / closeAction escape hatch."], ["ui_dialog", "?v", "?id", "?_", 0, "?_"]], ["rule", ["raw_ux_violation", "a11y/contrast-below-wcag", "tokens", "?pair", "Semantic foreground/background color pair fails WCAG contrast requirement."], ["contrast_pair", "?pair", "?_", "?_", "?_", "?_", 0]], ["rule", ["raw_ux_violation", "tokens/unknown-color-token", "?v", "?id", "Component references an undeclared color token."], ["ui_color_use", "?v", "?id", "?tok"], ["not", ["token_color", "?tok", "?_"]]], ["rule", ["raw_ux_violation", "tokens/spacing-off-grid", "tokens", "spacingScale", "Declared spacing token is not aligned with spacingBase."], ["token_spacing", "?px"], ["budget", "spacingBase", "?base"], ["number/greaterThan", "?base", 0], ["not", ["=", ["number/remainder", "?px", "?base"], 0]]], ["rule", ["raw_ux_violation", "tokens/spacing-off-grid", "?v", "?id", "Component spacing value is not aligned with spacingBase."], ["ui_spacing_use", "?v", "?id", "?px"], ["budget", "spacingBase", "?base"], ["number/greaterThan", "?base", 0], ["not", ["=", ["number/remainder", "?px", "?base"], 0]]], ["rule", ["raw_ux_violation", "tokens/non-monotonic-type-scale", "tokens", "typeScale", "Typography scale violates h1 > h2 hierarchy."], ["token_type", "h1", "?h1"], ["token_type", "h2", "?h2"], ["number/lessThanOrEqualTo", "?h1", "?h2"]], ["rule", ["raw_ux_violation", "tokens/non-monotonic-type-scale", "tokens", "typeScale", "Typography scale violates h2 > h3 hierarchy."], ["token_type", "h2", "?h2"], ["token_type", "h3", "?h3"], ["number/lessThanOrEqualTo", "?h2", "?h3"]], ["rule", ["raw_ux_violation", "tokens/non-monotonic-type-scale", "tokens", "typeScale", "Typography scale violates h3 > body hierarchy."], ["token_type", "h3", "?h3"], ["token_type", "body", "?body"], ["number/lessThanOrEqualTo", "?h3", "?body"]], ["rule", ["raw_ux_violation", "tokens/body-font-too-small", "tokens", "body", "Body font size is below minBodyFontSize."], ["token_type", "body", "?body"], ["budget", "minBodyFontSize", "?min"], ["number/lessThan", "?body", "?min"]], ["rule", ["raw_ux_violation", "tokens/touch-target-too-small", "tokens", "minTouchTarget", "Declared minTouchTarget is below required touch target floor."], ["budget", "declaredTouchTarget", "?t"], ["budget", "minTouchTarget", "?min"], ["number/lessThan", "?t", "?min"]], ["rule", ["raw_ux_violation", "tokens/touch-target-too-small", "?v", "?id", "Interactive control touch target is smaller than minTouchTarget."], ["ui_touch_box", "?v", "?id", "?w", "?h"], ["budget", "minTouchTarget", "?min"], ["or", ["number/lessThan", "?w", "?min"], ["number/lessThan", "?h", "?min"]]], ["rule", ["raw_ux_violation", "tokens/z-layer-inversion", "tokens", "zLayers", "z-index layers violate strict ordering base < sticky < dropdown < dialog."], ["token_z", "dialog", "?d"], ["token_z", "dropdown", "?dd"], ["number/lessThanOrEqualTo", "?d", "?dd"]], ["rule", ["raw_ux_violation", "tokens/z-layer-inversion", "tokens", "zLayers", "z-index layers violate strict ordering base < sticky < dropdown < dialog."], ["token_z", "dropdown", "?dd"], ["token_z", "sticky", "?s"], ["number/lessThanOrEqualTo", "?dd", "?s"]], ["rule", ["raw_ux_violation", "tokens/z-layer-inversion", "tokens", "zLayers", "z-index layers violate strict ordering base < sticky < dropdown < dialog."], ["token_z", "sticky", "?s"], ["token_z", "base", "?b"], ["number/lessThanOrEqualTo", "?s", "?b"]], ["rule", ["raw_ux_violation", "ia/too-many-primary-ctas", "?v", "?v", "View exceeds maxPrimaryCtas budget."], ["primary_cta_count", "?v", "?n"], ["budget", "maxPrimaryCtas", "?max"], ["number/greaterThan", "?n", "?max"]], ["rule", ["raw_ux_violation", "ia/nav-too-deep", "?v", "?id", "Navigation depth exceeds maxNavDepth."], ["ui_nav", "?v", "?id", "?d", "?_"], ["budget", "maxNavDepth", "?max"], ["number/greaterThan", "?d", "?max"]], ["rule", ["raw_ux_violation", "ia/too-many-nav-items", "?v", "?id", "Navigation group exceeds maxNavItems cognitive-load budget."], ["ui_nav", "?v", "?id", "?_", "?items"], ["budget", "maxNavItems", "?max"], ["number/greaterThan", "?items", "?max"]], ["rule", ["raw_ux_violation", "flow/multiple-open-dialogs", "?v", "?v", "View has more open dialogs than maxSimultaneousDialogs allows."], ["open_dialog_count", "?v", "?n"], ["budget", "maxSimultaneousDialogs", "?max"], ["number/greaterThan", "?n", "?max"]], ["rule", ["raw_ux_violation", "flow/unconfirmed-destructive-action", "?v", "?id", "Destructive button lacks confirmation (confirmAction / confirmDialog)."], ["budget", "requireConfirmDestructive", 1], ["ui_button", "?v", "?id", "?_", 1, 0]], ["rule", ["raw_ux_violation", "layout/grid-cell-text-overflow", "?v", "?cell", "Grid cell text exceeds its minimum track width budget and risks overflowing the card."], ["ui_grid_cell_fit", "?v", "?_", "?cell", "?_", "?_", "?req", "?avail"], ["number/greaterThan", "?req", "?avail"]], ...(CRAFT_DATALOG_RULES), ...(VDOM_DATALOG_RULES), ...(customRules)];
+const buildDatalogProgram = (
+  facts: readonly unknown[],
+  customRules: readonly unknown[]
+): unknown => [
+  "begin",
+  ["relation", "budget", ["key", "value"], { key: ["key"] }],
+  ["relation", "token_color", ["name", "hex"], { key: ["name"] }],
+  [
+    "relation",
+    "contrast_pair",
+    ["id", "fg", "bg", "ratio", "required", "passes"],
+    { key: ["id"] },
+  ],
+  ["relation", "token_spacing", ["px"]],
+  ["relation", "token_type", ["slot", "px"], { key: ["slot"] }],
+  ["relation", "token_z", ["layer", "z"], { key: ["layer"] }],
+  ["relation", "view_meta", ["view", "title", "nav_depth"], { key: ["view"] }],
+  [
+    "relation",
+    "ui_node",
+    ["view", "id", "kind", "parent", "depth", "name", "interactive", "variant"],
+  ],
+  ["relation", "ui_island", ["view", "id", "reason"]],
+  ["relation", "ui_heading", ["view", "id", "ord", "level", "prev_level"]],
+  ["relation", "ui_link", ["view", "id", "href", "safe"]],
+  ["relation", "ui_dialog", ["view", "id", "open", "has_close", "title"]],
+  [
+    "relation",
+    "ui_button",
+    ["view", "id", "primary", "destructive", "has_confirm"],
+  ],
+  ["relation", "ui_nav", ["view", "id", "depth", "items"]],
+  ["relation", "ui_touch_box", ["view", "id", "w", "h"]],
+  [
+    "relation",
+    "ui_grid_cell_fit",
+    ["view", "grid", "cell", "cols", "chars", "req_px", "avail_px"],
+  ],
+  ["relation", "ui_color_use", ["view", "id", "token"]],
+  ["relation", "ui_spacing_use", ["view", "id", "px"]],
+  ["relation", "primary_cta_count", ["view", "n"]],
+  ["relation", "h1_count", ["view", "n"]],
+  ["relation", "open_dialog_count", ["view", "n"]],
+  ["relation", "ux_violation", ["rule", "view", "node", "message"]],
+  ...CRAFT_RELATION_DECLS,
+  ...VDOM_RELATION_DECLS,
+  ...(facts.length > 0 ? [["fact", ...quoteFactAtoms(facts)]] : []),
+  [
+    "rule",
+    ["primary_cta_count", "?v", ["aggregate/count", "?id"]],
+    ["ui_button", "?v", "?id", 1, "?_", "?_"],
+  ],
+  [
+    "rule",
+    ["h1_count", "?v", ["aggregate/count", "?id"]],
+    ["ui_heading", "?v", "?id", "?_", 1, "?_"],
+  ],
+  [
+    "rule",
+    ["open_dialog_count", "?v", ["aggregate/count", "?id"]],
+    ["ui_dialog", "?v", "?id", 1, "?_", "?_"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "a11y/missing-accessible-name",
+      "?v",
+      "?id",
+      "Interactive element is missing an accessible name (label, title, ariaLabel, or text).",
+    ],
+    ["ui_node", "?v", "?id", "?_", "?_", "?_", "", 1, "?_"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "a11y/skipped-heading-level",
+      "?v",
+      "?id",
+      "Heading skips a hierarchy level (difference > 1 from preceding heading).",
+    ],
+    ["ui_heading", "?v", "?id", "?_", "?lvl", "?prev"],
+    ["number/greaterThan", "?prev", 0],
+    ["number/greaterThan", ["number/subtract", "?lvl", "?prev"], 1],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "a11y/multiple-h1",
+      "?v",
+      "?v",
+      "View renders more than one level-1 heading (h1).",
+    ],
+    ["h1_count", "?v", "?n"],
+    ["number/greaterThan", "?n", 1],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "a11y/unsafe-href",
+      "?v",
+      "?id",
+      "Link has an empty or unsafe URL scheme.",
+    ],
+    ["ui_link", "?v", "?id", "?_", 0],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "a11y/dialog-missing-close",
+      "?v",
+      "?id",
+      "Dialog does not declare an onClose / closeAction escape hatch.",
+    ],
+    ["ui_dialog", "?v", "?id", "?_", 0, "?_"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "a11y/contrast-below-wcag",
+      "tokens",
+      "?pair",
+      "Semantic foreground/background color pair fails WCAG contrast requirement.",
+    ],
+    ["contrast_pair", "?pair", "?_", "?_", "?_", "?_", 0],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/unknown-color-token",
+      "?v",
+      "?id",
+      "Component references an undeclared color token.",
+    ],
+    ["ui_color_use", "?v", "?id", "?tok"],
+    ["not", ["token_color", "?tok", "?_"]],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/spacing-off-grid",
+      "tokens",
+      "spacingScale",
+      "Declared spacing token is not aligned with spacingBase.",
+    ],
+    ["token_spacing", "?px"],
+    ["budget", "spacingBase", "?base"],
+    ["number/greaterThan", "?base", 0],
+    ["not", ["=", ["number/remainder", "?px", "?base"], 0]],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/spacing-off-grid",
+      "?v",
+      "?id",
+      "Component spacing value is not aligned with spacingBase.",
+    ],
+    ["ui_spacing_use", "?v", "?id", "?px"],
+    ["budget", "spacingBase", "?base"],
+    ["number/greaterThan", "?base", 0],
+    ["not", ["=", ["number/remainder", "?px", "?base"], 0]],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/non-monotonic-type-scale",
+      "tokens",
+      "typeScale",
+      "Typography scale violates h1 > h2 hierarchy.",
+    ],
+    ["token_type", "h1", "?h1"],
+    ["token_type", "h2", "?h2"],
+    ["number/lessThanOrEqualTo", "?h1", "?h2"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/non-monotonic-type-scale",
+      "tokens",
+      "typeScale",
+      "Typography scale violates h2 > h3 hierarchy.",
+    ],
+    ["token_type", "h2", "?h2"],
+    ["token_type", "h3", "?h3"],
+    ["number/lessThanOrEqualTo", "?h2", "?h3"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/non-monotonic-type-scale",
+      "tokens",
+      "typeScale",
+      "Typography scale violates h3 > body hierarchy.",
+    ],
+    ["token_type", "h3", "?h3"],
+    ["token_type", "body", "?body"],
+    ["number/lessThanOrEqualTo", "?h3", "?body"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/body-font-too-small",
+      "tokens",
+      "body",
+      "Body font size is below minBodyFontSize.",
+    ],
+    ["token_type", "body", "?body"],
+    ["budget", "minBodyFontSize", "?min"],
+    ["number/lessThan", "?body", "?min"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/touch-target-too-small",
+      "tokens",
+      "minTouchTarget",
+      "Declared minTouchTarget is below required touch target floor.",
+    ],
+    ["budget", "declaredTouchTarget", "?t"],
+    ["budget", "minTouchTarget", "?min"],
+    ["number/lessThan", "?t", "?min"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/touch-target-too-small",
+      "?v",
+      "?id",
+      "Interactive control touch target is smaller than minTouchTarget.",
+    ],
+    ["ui_touch_box", "?v", "?id", "?w", "?h"],
+    ["budget", "minTouchTarget", "?min"],
+    [
+      "or",
+      ["number/lessThan", "?w", "?min"],
+      ["number/lessThan", "?h", "?min"],
+    ],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/z-layer-inversion",
+      "tokens",
+      "zLayers",
+      "z-index layers violate strict ordering base < sticky < dropdown < dialog.",
+    ],
+    ["token_z", "dialog", "?d"],
+    ["token_z", "dropdown", "?dd"],
+    ["number/lessThanOrEqualTo", "?d", "?dd"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/z-layer-inversion",
+      "tokens",
+      "zLayers",
+      "z-index layers violate strict ordering base < sticky < dropdown < dialog.",
+    ],
+    ["token_z", "dropdown", "?dd"],
+    ["token_z", "sticky", "?s"],
+    ["number/lessThanOrEqualTo", "?dd", "?s"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "tokens/z-layer-inversion",
+      "tokens",
+      "zLayers",
+      "z-index layers violate strict ordering base < sticky < dropdown < dialog.",
+    ],
+    ["token_z", "sticky", "?s"],
+    ["token_z", "base", "?b"],
+    ["number/lessThanOrEqualTo", "?s", "?b"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "ia/too-many-primary-ctas",
+      "?v",
+      "?v",
+      "View exceeds maxPrimaryCtas budget.",
+    ],
+    ["primary_cta_count", "?v", "?n"],
+    ["budget", "maxPrimaryCtas", "?max"],
+    ["number/greaterThan", "?n", "?max"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "ia/nav-too-deep",
+      "?v",
+      "?id",
+      "Navigation depth exceeds maxNavDepth.",
+    ],
+    ["ui_nav", "?v", "?id", "?d", "?_"],
+    ["budget", "maxNavDepth", "?max"],
+    ["number/greaterThan", "?d", "?max"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "ia/too-many-nav-items",
+      "?v",
+      "?id",
+      "Navigation group exceeds maxNavItems cognitive-load budget.",
+    ],
+    ["ui_nav", "?v", "?id", "?_", "?items"],
+    ["budget", "maxNavItems", "?max"],
+    ["number/greaterThan", "?items", "?max"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "flow/multiple-open-dialogs",
+      "?v",
+      "?v",
+      "View has more open dialogs than maxSimultaneousDialogs allows.",
+    ],
+    ["open_dialog_count", "?v", "?n"],
+    ["budget", "maxSimultaneousDialogs", "?max"],
+    ["number/greaterThan", "?n", "?max"],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "flow/unconfirmed-destructive-action",
+      "?v",
+      "?id",
+      "Destructive button lacks confirmation (confirmAction / confirmDialog).",
+    ],
+    ["budget", "requireConfirmDestructive", 1],
+    ["ui_button", "?v", "?id", "?_", 1, 0],
+  ],
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "layout/grid-cell-text-overflow",
+      "?v",
+      "?cell",
+      "Grid cell text exceeds its minimum track width budget and risks overflowing the card.",
+    ],
+    ["ui_grid_cell_fit", "?v", "?_", "?cell", "?_", "?_", "?req", "?avail"],
+    ["number/greaterThan", "?req", "?avail"],
+  ],
+  ...CRAFT_DATALOG_RULES,
+  ...VDOM_DATALOG_RULES,
+  ...customRules,
+];
 
 const questionFormForRubric = (rubric: SoftRubricSpec): unknown => {
   if (rubric.kind === "noul") {
@@ -689,67 +1473,152 @@ const questionFormForRubric = (rubric: SoftRubricSpec): unknown => {
   return ["typesafe/score", rubric.instructions, ["quote", rubric.criteria]];
 };
 
-const extractNumericJudgment = (raw: Record<string, unknown> | number | boolean, targetValue: string | boolean | undefined): { readonly rationale: string; readonly score: number } => {
-  if ((typeof raw) === "number") {
-    return { "rationale": "Evaluated via TypeSafe System One", "score": raw };
+const extractNumericJudgment = (
+  raw: Record<string, unknown> | number | boolean,
+  targetValue: string | boolean | undefined
+): { readonly rationale: string; readonly score: number } => {
+  if (typeof raw === "number") {
+    return { rationale: "Evaluated via TypeSafe System One", score: raw };
   }
-  if ((typeof raw) === "boolean") {
-    return { "rationale": "Evaluated via TypeSafe System One", "score": (raw ? 1 : 0) };
+  if (typeof raw === "boolean") {
+    return {
+      rationale: "Evaluated via TypeSafe System One",
+      score: raw ? 1 : 0,
+    };
   }
-  const rationale = (typeof raw?.reasoning) === "string" ? raw.reasoning : "Evaluated via TypeSafe System One";
-  if (!(raw) || ((typeof raw) !== "object")) {
-    return { rationale, "score": 0 };
+  const rationale =
+    typeof raw?.reasoning === "string"
+      ? raw.reasoning
+      : "Evaluated via TypeSafe System One";
+  if (!raw || typeof raw !== "object") {
+    return { rationale, score: 0 };
   }
-  const numeric = (raw.score ?? raw.probability) ?? raw.confidence;
-  if ((typeof numeric) === "number") {
-    return { rationale, "score": numeric };
+  const numeric = raw.score ?? raw.probability ?? raw.confidence;
+  if (typeof numeric === "number") {
+    return { rationale, score: numeric };
   }
-  const matched = targetValue === undefined ? (raw.value === true) : (raw.value === targetValue);
-  return { rationale, "score": (matched ? 1 : 0) };
+  const matched =
+    targetValue === undefined ? raw.value === true : raw.value === targetValue;
+  return { rationale, score: matched ? 1 : 0 };
 };
 
-export const createTypeSafeRubricEvaluator = (typeSafeBindings: Readonly<Record<string, unknown>>): RubricEvaluator => {
-  const env = { ...(stdlib), ...(typeSafeBindings) };
-  return (spec, rubric) => Effect.gen(function* () {
-  const stateSummary = JSON.stringify({ "description": (spec.description ?? ""), "id": spec.id, "title": spec.title, "views": spec.views.map(((v) => ({ "id": v.id, "title": v.title, "tree": v.tree }))) });
-  const response = (yield* run(["typesafe/system-one", { "questions": { "judge": questionFormForRubric(rubric) }, "state": stateSummary }], env)) as Record<string, unknown>;
-  const answers = (response.answers ?? response) as Record<string, unknown>;
-  const raw = answers.judge as Record<string, unknown> | number | boolean;
-  const __d11 = extractNumericJudgment(raw, rubric.targetValue);
-  const rationale = __d11.rationale;
-  const score = __d11.score;
-  return { "id": rubric.id, "passed": isRubricScorePassing(score, rubric.threshold), rationale, score, "threshold": rubric.threshold };
-});
+export const createTypeSafeRubricEvaluator = (
+  typeSafeBindings: Readonly<Record<string, unknown>>
+): RubricEvaluator => {
+  const env = { ...stdlib, ...typeSafeBindings };
+  return (spec, rubric) =>
+    Effect.gen(function* () {
+      const stateSummary = JSON.stringify({
+        description: spec.description ?? "",
+        id: spec.id,
+        title: spec.title,
+        views: spec.views.map((v) => ({
+          id: v.id,
+          title: v.title,
+          tree: v.tree,
+        })),
+      });
+      const response = (yield* run(
+        [
+          "typesafe/system-one",
+          {
+            questions: { judge: questionFormForRubric(rubric) },
+            state: stateSummary,
+          },
+        ],
+        env
+      )) as Record<string, unknown>;
+      const answers = (response.answers ?? response) as Record<string, unknown>;
+      const raw = answers.judge as Record<string, unknown> | number | boolean;
+      const __d11 = extractNumericJudgment(raw, rubric.targetValue);
+      const rationale = __d11.rationale;
+      const score = __d11.score;
+      return {
+        id: rubric.id,
+        passed: isRubricScorePassing(score, rubric.threshold),
+        rationale,
+        score,
+        threshold: rubric.threshold,
+      };
+    });
 };
 
-const evaluateSoftRubrics = (spec: UiUxSpec, evaluator: RubricEvaluator): Effect.Effect<EmpiricalRubricReport, unknown> =>
+const evaluateSoftRubrics = (
+  spec: UiUxSpec,
+  evaluator: RubricEvaluator
+): Effect.Effect<EmpiricalRubricReport, unknown> =>
   Effect.gen(function* () {
-  const rubrics = spec.rubrics ?? [];
-  const judgments = [] as RubricJudgment[];
-  for (const rubric of rubrics) {
-    judgments.push((yield* evaluator(spec, rubric)));
-  }
-  const db = new LogicDatabase();
-  const env = { ...(stdlib) };
-  const facts = judgments.map(((j) => ["rubric_judgment", j.id, j.score, j.threshold, (j.passed ? 1 : 0), j.rationale]));
-  yield* run(["begin", ["relation", "rubric_judgment", ["id", "score", "threshold", "passed", "rationale"], { "key": ["id"] }], ["relation", "rubric_failed", ["id"]], ["relation", "soft_pass", []], ...((facts.length > 0 ? [["fact", ...(quoteFactAtoms(facts))]] : [])), ["rule", ["rubric_failed", "?id"], ["rubric_judgment", "?id", "?_", "?_", 0, "?_"]], ["rule", ["soft_pass"], ["not", ["rubric_failed", "?_"]]]], env, { "database": db });
-  const passedList = (yield* run(["find", true, ["soft_pass"]], env, { "database": db })) as readonly unknown[];
-  const passed = passedList.length > 0;
-  const whyTree = yield* run(["why", ["soft_pass"]], env, { "database": db });
-  const sensitivity = yield* run(["proof/sensitivity", ["soft_pass"]], env, { "database": db });
-  return { judgments, "layer": "empirical", passed, sensitivity, "why": whyTree };
-});
+    const rubrics = spec.rubrics ?? [];
+    const judgments = [] as RubricJudgment[];
+    for (const rubric of rubrics) {
+      judgments.push(yield* evaluator(spec, rubric));
+    }
+    const db = new LogicDatabase();
+    const env = { ...stdlib };
+    const facts = judgments.map((j) => [
+      "rubric_judgment",
+      j.id,
+      j.score,
+      j.threshold,
+      j.passed ? 1 : 0,
+      j.rationale,
+    ]);
+    yield* run(
+      [
+        "begin",
+        [
+          "relation",
+          "rubric_judgment",
+          ["id", "score", "threshold", "passed", "rationale"],
+          { key: ["id"] },
+        ],
+        ["relation", "rubric_failed", ["id"]],
+        ["relation", "soft_pass", []],
+        ...(facts.length > 0 ? [["fact", ...quoteFactAtoms(facts)]] : []),
+        [
+          "rule",
+          ["rubric_failed", "?id"],
+          ["rubric_judgment", "?id", "?_", "?_", 0, "?_"],
+        ],
+        ["rule", ["soft_pass"], ["not", ["rubric_failed", "?_"]]],
+      ],
+      env,
+      { database: db }
+    );
+    const passedList = (yield* run(["find", true, ["soft_pass"]], env, {
+      database: db,
+    })) as readonly unknown[];
+    const passed = passedList.length > 0;
+    const whyTree = yield* run(["why", ["soft_pass"]], env, { database: db });
+    const sensitivity = yield* run(["proof/sensitivity", ["soft_pass"]], env, {
+      database: db,
+    });
+    return { judgments, layer: "empirical", passed, sensitivity, why: whyTree };
+  });
 
-const isFlowBundleProved = (flowProof: FlowProofBundle | undefined): boolean => {
-  if (!(flowProof)) {
+const isFlowBundleProved = (
+  flowProof: FlowProofBundle | undefined
+): boolean => {
+  if (!flowProof) {
     return true;
   }
-  const failedLiveness = (flowProof.liveness.filter(((item) => !(item.proved)))).length;
-  return isFlowBundleAllProved((flowProof.invariant !== undefined), (flowProof.invariant?.proved === true), (flowProof.bmc !== undefined), (flowProof.bmc?.proved === true), failedLiveness);
+  const failedLiveness = flowProof.liveness.filter(
+    (item) => !item.proved
+  ).length;
+  return isFlowBundleAllProved(
+    flowProof.invariant !== undefined,
+    flowProof.invariant?.proved === true,
+    flowProof.bmc !== undefined,
+    flowProof.bmc?.proved === true,
+    failedLiveness
+  );
 };
 
-const pickPrimaryProofCertificate = (layoutProof: SymbolicLayoutProof | undefined, flowProof: FlowProofBundle | undefined): unknown | undefined => {
-  if (layoutProof?.proved && (layoutProof.certificate !== undefined)) {
+const pickPrimaryProofCertificate = (
+  layoutProof: SymbolicLayoutProof | undefined,
+  flowProof: FlowProofBundle | undefined
+): unknown | undefined => {
+  if (layoutProof?.proved && layoutProof.certificate !== undefined) {
     return layoutProof.certificate;
   }
   if (flowProof?.invariant?.proved) {
@@ -758,23 +1627,48 @@ const pickPrimaryProofCertificate = (layoutProof: SymbolicLayoutProof | undefine
   return undefined;
 };
 
-const queryViolationsWithWhy = (db: LogicDatabase, env: Record<string, unknown>): Effect.Effect<readonly UxViolation[], unknown> =>
+const queryViolationsWithWhy = (
+  db: LogicDatabase,
+  env: Record<string, unknown>
+): Effect.Effect<readonly UxViolation[], unknown> =>
   Effect.gen(function* () {
-  const rawViolations = (yield* run(["find", { "message": "?msg", "nodeId": "?node", "rule": "?rule", "viewId": "?view" }, ["ux_violation", "?rule", "?view", "?node", "?msg"]], env, { "database": db })) as readonly {
+    const rawViolations = (yield* run(
+      [
+        "find",
+        { message: "?msg", nodeId: "?node", rule: "?rule", viewId: "?view" },
+        ["ux_violation", "?rule", "?view", "?node", "?msg"],
+      ],
+      env,
+      { database: db }
+    )) as readonly {
       readonly message: string;
       readonly nodeId: string;
       readonly rule: string;
       readonly viewId: string;
     }[];
-  const violations = [] as UxViolation[];
-  for (const v of rawViolations) {
-    const whyTree = yield* run(["why", ["ux_violation", v.rule, v.viewId, v.nodeId, v.message]], env, { "database": db });
-    violations.push({ "message": v.message, "nodeId": v.nodeId, "rule": v.rule, "viewId": v.viewId, "why": whyTree });
-  }
-  return violations;
-});
+    const violations = [] as UxViolation[];
+    for (const v of rawViolations) {
+      const whyTree = yield* run(
+        ["why", ["ux_violation", v.rule, v.viewId, v.nodeId, v.message]],
+        env,
+        { database: db }
+      );
+      violations.push({
+        message: v.message,
+        nodeId: v.nodeId,
+        rule: v.rule,
+        viewId: v.viewId,
+        why: whyTree,
+      });
+    }
+    return violations;
+  });
 
-const maybeSignVerification = (spec: UiUxSpec, db: LogicDatabase, options: VerifyUiUxOptions, summary: {
+const maybeSignVerification = (
+  spec: UiUxSpec,
+  db: LogicDatabase,
+  options: VerifyUiUxOptions,
+  summary: {
     readonly flowOk: boolean;
     readonly flowProof: FlowProofBundle | undefined;
     readonly hardPassed: boolean;
@@ -782,19 +1676,52 @@ const maybeSignVerification = (spec: UiUxSpec, db: LogicDatabase, options: Verif
     readonly layoutProof: SymbolicLayoutProof | undefined;
     readonly unverifiedCount: number;
     readonly violationCount: number;
-  }): Effect.Effect<ProofEnvelope | undefined, unknown> => {
-  if (!((options.sign || (options.keyPair !== undefined)))) {
+  }
+): Effect.Effect<ProofEnvelope | undefined, unknown> => {
+  if (!(options.sign || options.keyPair !== undefined)) {
     return Effect.succeed(undefined);
   }
   return Effect.gen(function* () {
-  const keyPair = options.keyPair ?? (yield* generateSigningKeyPair());
-  const primaryProof = pickPrimaryProofCertificate(summary.layoutProof, summary.flowProof);
-  return yield* createProofEnvelope({ "database": db, "issuer": options.issuer ?? "@lionlang/ui/verify", keyPair, "meta": { "hardPassed": summary.hardPassed, "specId": spec.id, "unverifiedBoundaries": summary.unverifiedCount, "violationCount": summary.violationCount }, ...((primaryProof === undefined ? {  } : { "proof": primaryProof })), "query": ["verifyUiUx", spec.id], "result": { "flowPassed": summary.flowOk, "hardPassed": summary.hardPassed, "layoutPassed": summary.layoutOk, "violationCount": summary.violationCount } });
-});
+    const keyPair = options.keyPair ?? (yield* generateSigningKeyPair());
+    const primaryProof = pickPrimaryProofCertificate(
+      summary.layoutProof,
+      summary.flowProof
+    );
+    return yield* createProofEnvelope({
+      database: db,
+      issuer: options.issuer ?? "@lionlang/ui/verify",
+      keyPair,
+      meta: {
+        hardPassed: summary.hardPassed,
+        specId: spec.id,
+        unverifiedBoundaries: summary.unverifiedCount,
+        violationCount: summary.violationCount,
+      },
+      ...(primaryProof === undefined ? {} : { proof: primaryProof }),
+      query: ["verifyUiUx", spec.id],
+      result: {
+        flowPassed: summary.flowOk,
+        hardPassed: summary.hardPassed,
+        layoutPassed: summary.layoutOk,
+        violationCount: summary.violationCount,
+      },
+    });
+  });
 };
 
-const queryWaivedViolations = (db: LogicDatabase, env: Record<string, unknown>): Effect.Effect<readonly WaivedViolationRecord[], unknown> =>
-  run(["find", { "nodeId": "?node", "reason": "?reason", "rule": "?rule", "viewId": "?view" }, ["waived_violation", "?rule", "?view", "?node", "?reason"]], env, { "database": db }) as Effect.Effect<readonly WaivedViolationRecord[], unknown>;
+const queryWaivedViolations = (
+  db: LogicDatabase,
+  env: Record<string, unknown>
+): Effect.Effect<readonly WaivedViolationRecord[], unknown> =>
+  run(
+    [
+      "find",
+      { nodeId: "?node", reason: "?reason", rule: "?rule", viewId: "?view" },
+      ["waived_violation", "?rule", "?view", "?node", "?reason"],
+    ],
+    env,
+    { database: db }
+  ) as Effect.Effect<readonly WaivedViolationRecord[], unknown>;
 
 const assembleVerificationResult = (parts: {
   readonly contrastChecks: readonly ContrastCheckRecord[];
@@ -807,66 +1734,146 @@ const assembleVerificationResult = (parts: {
   readonly unverifiedBoundaries: readonly UnverifiedBoundary[];
   readonly violations: readonly UxViolation[];
   readonly waivedViolations: readonly WaivedViolationRecord[];
-}): UiUxVerificationResult =>
-  ({ "contrastChecks": parts.contrastChecks, ...((parts.empirical === undefined ? {  } : { "empirical": parts.empirical })), ...((parts.envelope === undefined ? {  } : { "envelope": parts.envelope })), ...((parts.flowProof === undefined ? {  } : { "flow": parts.flowProof })), "hardPassed": parts.hardPassed, ...((parts.layoutProof === undefined ? {  } : { "layout": parts.layoutProof })), "specId": parts.specId, "unverifiedBoundaries": parts.unverifiedBoundaries, "violations": parts.violations, ...((parts.waivedViolations.length > 0 ? { "waivedViolations": parts.waivedViolations } : {  })) });
-
-export const verifyUiUx = (spec: UiUxSpec, options: VerifyUiUxOptions = {  }): Effect.Effect<UiUxVerificationResult, unknown> =>
-  Effect.gen(function* () {
-  const env = BASE_UI_UX_DATALOG_CACHE.env ?? { ...(stdlib), ...(makeUiBindings()) };
-  if (BASE_UI_UX_DATALOG_CACHE.env === undefined) {
-    BASE_UI_UX_DATALOG_CACHE.env = env;
-  }
-  const db = yield* getBaseUiUxDatalogShell(env);
-  const __d13 = lowerSpecToFacts(spec);
-  const contrastChecks = __d13.contrastChecks;
-  const facts = __d13.facts;
-  const unverifiedBoundaries = __d13.unverifiedBoundaries;
-  const customRules = spec.customRules ?? [];
-  const deltaForms = [...((facts.length > 0 ? [["fact", ...(quoteFactAtoms(facts))]] : [])), ...(customRules)];
-  if (deltaForms.length > 0) {
-    yield* run(["begin", ...(deltaForms)], env, { "database": db });
-  }
-  const violations = yield* queryViolationsWithWhy(db, env);
-  const waivedViolations = yield* queryWaivedViolations(db, env);
-  const layoutProof = spec.layout === undefined ? undefined : (yield* verifySymbolicLayout(spec.layout, spec.tokens.minTouchTarget, env));
-  const flowProof = spec.flow === undefined ? undefined : (yield* verifyInteractionFlow(spec.flow, env));
-  const layoutOk = (layoutProof === undefined) || layoutProof.proved;
-  const flowOk = isFlowBundleProved(flowProof);
-  const hardPassed = computeHardPass(violations.length, layoutOk, flowOk);
-  const empirical = ((spec.rubrics?.length ?? 0) > 0) && options.rubricEvaluator ? (yield* evaluateSoftRubrics(spec, options.rubricEvaluator)) : undefined;
-  const envelope = yield* maybeSignVerification(spec, db, options, { flowOk, flowProof, hardPassed, layoutOk, layoutProof, "unverifiedCount": unverifiedBoundaries.length, "violationCount": violations.length });
-  return assembleVerificationResult({ contrastChecks, empirical, envelope, flowProof, hardPassed, layoutProof, "specId": spec.id, unverifiedBoundaries, violations, waivedViolations });
+}): UiUxVerificationResult => ({
+  contrastChecks: parts.contrastChecks,
+  ...(parts.empirical === undefined ? {} : { empirical: parts.empirical }),
+  ...(parts.envelope === undefined ? {} : { envelope: parts.envelope }),
+  ...(parts.flowProof === undefined ? {} : { flow: parts.flowProof }),
+  hardPassed: parts.hardPassed,
+  ...(parts.layoutProof === undefined ? {} : { layout: parts.layoutProof }),
+  specId: parts.specId,
+  unverifiedBoundaries: parts.unverifiedBoundaries,
+  violations: parts.violations,
+  ...(parts.waivedViolations.length > 0
+    ? { waivedViolations: parts.waivedViolations }
+    : {}),
 });
 
-export const uiTreeToSpec = (tree: UiNode, options: VerifyUiTreeOptions = {  }): UiUxSpec =>
-  ({ "budgets": { ...(DEFAULT_LION_UI_BUDGETS), ...(options.budgets) }, ...((options.customRules ? { "customRules": options.customRules } : {  })), "design": options.design ?? DEFAULT_LION_UI_DESIGN, "id": options.id ?? "lion-ui", "motion": options.motion ?? DEFAULT_LION_UI_MOTION, "title": options.title ?? "Lion UI", "tokens": options.tokens ?? DEFAULT_LION_UI_TOKENS, "views": [{ "id": (options.viewId ?? "main"), "title": (options.title ?? "Main"), tree }], ...((options.waivers ? { "waivers": options.waivers } : {  })) });
+export const verifyUiUx = (
+  spec: UiUxSpec,
+  options: VerifyUiUxOptions = {}
+): Effect.Effect<UiUxVerificationResult, unknown> =>
+  Effect.gen(function* () {
+    const env = BASE_UI_UX_DATALOG_CACHE.env ?? {
+      ...stdlib,
+      ...makeUiBindings(),
+    };
+    if (BASE_UI_UX_DATALOG_CACHE.env === undefined) {
+      BASE_UI_UX_DATALOG_CACHE.env = env;
+    }
+    const db = yield* getBaseUiUxDatalogShell(env);
+    const __d13 = lowerSpecToFacts(spec);
+    const contrastChecks = __d13.contrastChecks;
+    const facts = __d13.facts;
+    const unverifiedBoundaries = __d13.unverifiedBoundaries;
+    const customRules = spec.customRules ?? [];
+    const deltaForms = [
+      ...(facts.length > 0 ? [["fact", ...quoteFactAtoms(facts)]] : []),
+      ...customRules,
+    ];
+    if (deltaForms.length > 0) {
+      yield* run(["begin", ...deltaForms], env, { database: db });
+    }
+    const violations = yield* queryViolationsWithWhy(db, env);
+    const waivedViolations = yield* queryWaivedViolations(db, env);
+    const layoutProof =
+      spec.layout === undefined
+        ? undefined
+        : yield* verifySymbolicLayout(
+            spec.layout,
+            spec.tokens.minTouchTarget,
+            env
+          );
+    const flowProof =
+      spec.flow === undefined
+        ? undefined
+        : yield* verifyInteractionFlow(spec.flow, env);
+    const layoutOk = layoutProof === undefined || layoutProof.proved;
+    const flowOk = isFlowBundleProved(flowProof);
+    const hardPassed = computeHardPass(violations.length, layoutOk, flowOk);
+    const empirical =
+      (spec.rubrics?.length ?? 0) > 0 && options.rubricEvaluator
+        ? yield* evaluateSoftRubrics(spec, options.rubricEvaluator)
+        : undefined;
+    const envelope = yield* maybeSignVerification(spec, db, options, {
+      flowOk,
+      flowProof,
+      hardPassed,
+      layoutOk,
+      layoutProof,
+      unverifiedCount: unverifiedBoundaries.length,
+      violationCount: violations.length,
+    });
+    return assembleVerificationResult({
+      contrastChecks,
+      empirical,
+      envelope,
+      flowProof,
+      hardPassed,
+      layoutProof,
+      specId: spec.id,
+      unverifiedBoundaries,
+      violations,
+      waivedViolations,
+    });
+  });
 
-export const verifyUiTree = (tree: UiNode, options: VerifyUiTreeOptions = {  }): Effect.Effect<UiUxVerificationResult, unknown> =>
+export const uiTreeToSpec = (
+  tree: UiNode,
+  options: VerifyUiTreeOptions = {}
+): UiUxSpec => ({
+  budgets: { ...DEFAULT_LION_UI_BUDGETS, ...options.budgets },
+  ...(options.customRules ? { customRules: options.customRules } : {}),
+  design: options.design ?? DEFAULT_LION_UI_DESIGN,
+  id: options.id ?? "lion-ui",
+  motion: options.motion ?? DEFAULT_LION_UI_MOTION,
+  title: options.title ?? "Lion UI",
+  tokens: options.tokens ?? DEFAULT_LION_UI_TOKENS,
+  views: [
+    { id: options.viewId ?? "main", title: options.title ?? "Main", tree },
+  ],
+  ...(options.waivers ? { waivers: options.waivers } : {}),
+});
+
+export const verifyUiTree = (
+  tree: UiNode,
+  options: VerifyUiTreeOptions = {}
+): Effect.Effect<UiUxVerificationResult, unknown> =>
   verifyUiUx(uiTreeToSpec(tree, options), options);
 
-export const verifyUiProgram = (program: unknown, options: VerifyUiProgramOptions = {  }): Effect.Effect<VerifiedUiProgramResult, unknown> =>
+export const verifyUiProgram = (
+  program: unknown,
+  options: VerifyUiProgramOptions = {}
+): Effect.Effect<VerifiedUiProgramResult, unknown> =>
   Effect.gen(function* () {
-  const parsed = (typeof program) === "string" ? (yield* readJson(program)) : program;
-  const db = new LogicDatabase();
-  const env = { ...(stdlib), ...(makeUiBindings()), ...(options.environment) };
-  const initial = yield* run(parsed, env, { "database": db });
-  let rendered = initial;
-  if (!(isUiNode(initial)) && db.definitions.has("view")) {
-    rendered = yield* run(["view"], env, { "database": db });
-  }
-  if (!(isUiNode(rendered))) {
-    return yield* Effect.fail(new Error("Program did not evaluate to a Lion UiNode (define [\"view\"] or return a ui/* node)."));
-  }
-  const verification = yield* verifyUiTree(rendered, options);
-  return { "tree": rendered, verification };
-});
+    const parsed =
+      typeof program === "string" ? yield* readJson(program) : program;
+    const db = new LogicDatabase();
+    const env = { ...stdlib, ...makeUiBindings(), ...options.environment };
+    const initial = yield* run(parsed, env, { database: db });
+    let rendered = initial;
+    if (!isUiNode(initial) && db.definitions.has("view")) {
+      rendered = yield* run(["view"], env, { database: db });
+    }
+    if (!isUiNode(rendered)) {
+      return yield* Effect.fail(
+        new Error(
+          'Program did not evaluate to a Lion UiNode (define ["view"] or return a ui/* node).'
+        )
+      );
+    }
+    const verification = yield* verifyUiTree(rendered, options);
+    return { tree: rendered, verification };
+  });
 
-const getBaseUiUxDatalogShell = (env: Record<string, unknown>): Effect.Effect<LogicDatabase, unknown> =>
+const getBaseUiUxDatalogShell = (
+  env: Record<string, unknown>
+): Effect.Effect<LogicDatabase, unknown> =>
   Effect.gen(function* () {
-  if (BASE_UI_UX_DATALOG_CACHE.db === undefined) {
-    const seed = new LogicDatabase();
-    yield* run(buildDatalogProgram([], []), env, { "database": seed });
-    BASE_UI_UX_DATALOG_CACHE.db = seed;
-  }
-  return copyOf((BASE_UI_UX_DATALOG_CACHE.db as LogicDatabase), [], "shell");
-});
+    if (BASE_UI_UX_DATALOG_CACHE.db === undefined) {
+      const seed = new LogicDatabase();
+      yield* run(buildDatalogProgram([], []), env, { database: seed });
+      BASE_UI_UX_DATALOG_CACHE.db = seed;
+    }
+    return copyOf(BASE_UI_UX_DATALOG_CACHE.db as LogicDatabase, [], "shell");
+  });

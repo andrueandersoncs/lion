@@ -72,7 +72,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/merge-queue-recovery.lion.json"
+            "packages/metrics/src/merge-queue-recovery.ts"
           ]
         ]
       ],
@@ -141,7 +141,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/research-execute.lion.json"
+            "packages/metrics/src/research-execute.ts"
           ]
         ]
       ],
@@ -152,7 +152,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/research-land.lion.json"
+            "packages/metrics/src/research-land.ts"
           ]
         ]
       ],
@@ -163,7 +163,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/research-runner.lion.json"
+            "packages/metrics/src/research-runner.ts"
           ]
         ]
       ],
@@ -242,14 +242,14 @@
             "repo/read",
             [
               "quote",
-              "specs/metrics/ops-snapshot.lion.json"
+              "packages/metrics/src/ops-snapshot.ts"
             ]
           ],
           [
             "repo/read",
             [
               "quote",
-              "specs/metrics/ops-snapshot-readers.lion.json"
+              "packages/metrics/src/ops-snapshot-readers.ts"
             ]
           ]
         ]
@@ -261,7 +261,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-server.lion.json"
+            "packages/metrics/src/ops-server.ts"
           ]
         ]
       ],
@@ -272,7 +272,7 @@
           "repo/read",
           [
             "quote",
-            "specs/metrics/ops-server-helpers.lion.json"
+            "packages/metrics/src/ops-server-helpers.ts"
           ]
         ]
       ],

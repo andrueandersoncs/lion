@@ -1,8 +1,5 @@
-// Generated from specs/metrics/affected-root-scope.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Pure zero-I/O root config diff classification (package.json, turbo.json, bun.lock), bun.lock reverse dependency reachability graph, and trailing-comma JSON parser extracted from affected.ts and policy.ts.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
 export interface LockReverseGraph {
@@ -10,7 +7,8 @@ export interface LockReverseGraph {
   readonly wsByName: ReadonlyMap<string, string>;
 }
 
-export type ScopedRootClassification = | {
+export type ScopedRootClassification =
+  | {
       readonly packages: readonly string[];
       readonly scoped: true;
     }
@@ -20,7 +18,14 @@ export type ScopedRootClassification = | {
 
 const WHITESPACE_RE: RegExp = /\s/;
 
-const GLOBAL_ROOT_SCRIPTS: ReadonlySet<string> = new Set<string>(["build", "check", "fix", "prepare", "test", "typecheck"]);
+const GLOBAL_ROOT_SCRIPTS: ReadonlySet<string> = new Set<string>([
+  "build",
+  "check",
+  "fix",
+  "prepare",
+  "test",
+  "typecheck",
+]);
 
 const PACKAGE_PATH_RE: RegExp = /packages\/([a-z0-9-]+)/g;
 
@@ -30,9 +35,17 @@ const TURBO_PKG_TASK_RE: RegExp = /^@lionlang\/([a-z0-9-]+)#.+$/;
 
 const LION_SCOPE_PREFIX: string = "@lionlang/";
 
-const TYPE_ONLY_PACKAGES: ReadonlySet<string> = new Set<string>(["bun-types", "undici-types"]);
+const TYPE_ONLY_PACKAGES: ReadonlySet<string> = new Set<string>([
+  "bun-types",
+  "undici-types",
+]);
 
-const LOCK_DEP_FIELDS: readonly string[] = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
+const LOCK_DEP_FIELDS: readonly string[] = [
+  "dependencies",
+  "devDependencies",
+  "optionalDependencies",
+  "peerDependencies",
+];
 
 const WS_NODE_PREFIX: string = "ws:";
 
@@ -40,11 +53,11 @@ const PKG_NODE_PREFIX: string = "pkg:";
 
 const isTrailingComma = (text: string, index: number): boolean => {
   let next = index + 1;
-  while ((next < text.length) && WHITESPACE_RE.test((text[next] ?? ""))) {
+  while (next < text.length && WHITESPACE_RE.test(text[next] ?? "")) {
     next += 1;
   }
   const lookahead = text[next];
-  return (lookahead === "}") || (lookahead === "]");
+  return lookahead === "}" || lookahead === "]";
 };
 
 /** Strips trailing commas outside JSON strings (correctly preserving escaped quotes and backslashes inside strings) so bun.lock parses cleanly. */
@@ -60,15 +73,15 @@ export const parseJsonWithTrailingCommas = (text: string): unknown => {
         escaped = false;
       } else if (ch === "\\") {
         escaped = true;
-      } else if (ch === "\"") {
+      } else if (ch === '"') {
         inString = false;
       }
       continue;
     }
-    if (ch === "\"") {
+    if (ch === '"') {
       inString = true;
     }
-    if ((ch === ",") && isTrailingComma(text, i)) {
+    if (ch === "," && isTrailingComma(text, i)) {
       continue;
     }
     out = `${out}${ch}`;
@@ -77,10 +90,13 @@ export const parseJsonWithTrailingCommas = (text: string): unknown => {
 };
 
 const isRecord = (value: unknown): boolean => {
-  return ((typeof value) === "object") && (value !== null) && !(Array.isArray(value));
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 };
 
-const changedKeys = (before: Record<string, unknown>, after: Record<string, unknown>): string[] => {
+const changedKeys = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>
+): string[] => {
   const keys = new Set<string>();
   for (const k of Object.keys(before)) {
     keys.add(k);
@@ -97,84 +113,99 @@ const changedKeys = (before: Record<string, unknown>, after: Record<string, unkn
   return changed;
 };
 
-const extractReferencedPackages = (text: string, knownPackages: ReadonlySet<string>): string[] => {
+const extractReferencedPackages = (
+  text: string,
+  knownPackages: ReadonlySet<string>
+): string[] => {
   const found = new Set<string>();
   for (const match of text.matchAll(PACKAGE_PATH_RE)) {
-    const pkg = `${"packages/"}${(match[1] ?? "")}`;
+    const pkg = `${"packages/"}${match[1] ?? ""}`;
     if (knownPackages.has(pkg)) {
       found.add(pkg);
     }
   }
   for (const match of text.matchAll(FILTER_PKG_RE)) {
-    const pkg = `${"packages/"}${(match[1] ?? "")}`;
+    const pkg = `${"packages/"}${match[1] ?? ""}`;
     if (knownPackages.has(pkg)) {
       found.add(pkg);
     }
   }
-  return [...(found)] as string[];
+  return [...found] as string[];
 };
 
-const classifyPackageJsonChange = (before: Record<string, unknown>, after: Record<string, unknown>, knownPackages: ReadonlySet<string>): ScopedRootClassification => {
+const classifyPackageJsonChange = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>
+): ScopedRootClassification => {
   const topKeys = changedKeys(before, after);
   if (topKeys.length === 0) {
-    return { "packages": [], "scoped": true };
+    return { packages: [], scoped: true };
   }
   for (const key of topKeys) {
     if (key !== "scripts") {
-      return { "scoped": false };
+      return { scoped: false };
     }
   }
   const beforeScripts = before.scripts;
   const afterScripts = after.scripts;
-  if (!((isRecord(beforeScripts) && isRecord(afterScripts)))) {
-    return { "scoped": false };
+  if (!(isRecord(beforeScripts) && isRecord(afterScripts))) {
+    return { scoped: false };
   }
   const beforeRec = beforeScripts as Record<string, unknown>;
   const afterRec = afterScripts as Record<string, unknown>;
   const packages = new Set<string>();
   for (const key of changedKeys(beforeRec, afterRec)) {
     if (GLOBAL_ROOT_SCRIPTS.has(key)) {
-      return { "scoped": false };
+      return { scoped: false };
     }
-    const combined = `${String((beforeRec[key] ?? ""))}${" "}${String((afterRec[key] ?? ""))}`;
+    const combined = `${String(beforeRec[key] ?? "")}${" "}${String(afterRec[key] ?? "")}`;
     const refs = extractReferencedPackages(combined, knownPackages);
     if (refs.length === 0) {
-      return { "scoped": false };
+      return { scoped: false };
     }
     for (const pkg of refs) {
       packages.add(pkg);
     }
   }
-  const sorted = [...(packages)] as string[];
+  const sorted = [...packages] as string[];
   sorted.sort();
-  return { "packages": sorted, "scoped": true };
+  return { packages: sorted, scoped: true };
 };
 
 const isTestExclusionGlob = (entry: unknown): boolean => {
-  if ((typeof entry) !== "string") {
+  if (typeof entry !== "string") {
     return false;
   }
   const text = entry as string;
-  return text.startsWith("!") && (text.includes(".test.") || text.includes("/tests/"));
+  return (
+    text.startsWith("!") &&
+    (text.includes(".test.") || text.includes("/tests/"))
+  );
 };
 
 /** True when a turbo.json tasks.build edit only adds or removes test-exclusion globs alongside $TURBO_DEFAULT$. */
-export const isTestExclusionOnlyBuildChange = (beforeTask: unknown, afterTask: unknown): boolean => {
-  if (!((isRecord(beforeTask) && isRecord(afterTask)))) {
+export const isTestExclusionOnlyBuildChange = (
+  beforeTask: unknown,
+  afterTask: unknown
+): boolean => {
+  if (!(isRecord(beforeTask) && isRecord(afterTask))) {
     return false;
   }
   const beforeRec = beforeTask as Record<string, unknown>;
   const afterRec = afterTask as Record<string, unknown>;
   const taskKeys = changedKeys(beforeRec, afterRec);
-  if ((taskKeys.length !== 1) || (taskKeys[0] !== "inputs")) {
+  if (taskKeys.length !== 1 || taskKeys[0] !== "inputs") {
     return false;
   }
   const beforeInputs = beforeRec.inputs;
   const afterInputs = afterRec.inputs;
-  if (!((Array.isArray(afterInputs) && afterInputs.includes("$TURBO_DEFAULT$")))) {
+  if (
+    !(Array.isArray(afterInputs) && afterInputs.includes("$TURBO_DEFAULT$"))
+  ) {
     return false;
   }
-  if ((beforeInputs !== undefined) && !(Array.isArray(beforeInputs))) {
+  if (beforeInputs !== undefined && !Array.isArray(beforeInputs)) {
     return false;
   }
   const beforeSet = new Set<unknown>();
@@ -190,32 +221,36 @@ export const isTestExclusionOnlyBuildChange = (beforeTask: unknown, afterTask: u
     afterSet.add(item);
   }
   for (const item of afterSet) {
-    if (!((beforeSet.has(item) || isTestExclusionGlob(item)))) {
+    if (!(beforeSet.has(item) || isTestExclusionGlob(item))) {
       return false;
     }
   }
   for (const item of beforeSet) {
-    if (!((afterSet.has(item) || isTestExclusionGlob(item)))) {
+    if (!(afterSet.has(item) || isTestExclusionGlob(item))) {
       return false;
     }
   }
   return true;
 };
 
-const classifyTurboJsonChange = (before: Record<string, unknown>, after: Record<string, unknown>, knownPackages: ReadonlySet<string>): ScopedRootClassification => {
+const classifyTurboJsonChange = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>
+): ScopedRootClassification => {
   const topKeys = changedKeys(before, after);
   if (topKeys.length === 0) {
-    return { "packages": [], "scoped": true };
+    return { packages: [], scoped: true };
   }
   for (const key of topKeys) {
     if (key !== "tasks") {
-      return { "scoped": false };
+      return { scoped: false };
     }
   }
   const beforeTasks = before.tasks;
   const afterTasks = after.tasks;
-  if (!((isRecord(beforeTasks) && isRecord(afterTasks)))) {
-    return { "scoped": false };
+  if (!(isRecord(beforeTasks) && isRecord(afterTasks))) {
+    return { scoped: false };
   }
   const beforeRec = beforeTasks as Record<string, unknown>;
   const afterRec = afterTasks as Record<string, unknown>;
@@ -225,26 +260,31 @@ const classifyTurboJsonChange = (before: Record<string, unknown>, after: Record<
       continue;
     }
     if (key === "docs") {
-      if (!(knownPackages.has("packages/site-runtime"))) {
-        return { "scoped": false };
+      if (!knownPackages.has("packages/site-runtime")) {
+        return { scoped: false };
       }
       packages.add("packages/site-runtime");
       continue;
     }
-    if ((key === "build") && knownPackages.has("packages/metrics") && isTestExclusionOnlyBuildChange(beforeRec.build, afterRec.build)) {
+    if (
+      key === "build" &&
+      knownPackages.has("packages/metrics") &&
+      isTestExclusionOnlyBuildChange(beforeRec.build, afterRec.build)
+    ) {
       packages.add("packages/metrics");
       continue;
     }
     const pkgMatch = TURBO_PKG_TASK_RE.exec(key);
-    const pkg = pkgMatch === null ? undefined : `${"packages/"}${(pkgMatch[1] ?? "")}`;
-    if ((pkg === undefined) || !(knownPackages.has(pkg))) {
-      return { "scoped": false };
+    const pkg =
+      pkgMatch === null ? undefined : `${"packages/"}${pkgMatch[1] ?? ""}`;
+    if (pkg === undefined || !knownPackages.has(pkg)) {
+      return { scoped: false };
     }
     packages.add(pkg);
   }
-  const sorted = [...(packages)] as string[];
+  const sorted = [...packages] as string[];
   sorted.sort();
-  return { "packages": sorted, "scoped": true };
+  return { packages: sorted, scoped: true };
 };
 
 const isTypeOnlyPackageName = (name: string): boolean => {
@@ -258,8 +298,8 @@ export const lockPackageSegments = (key: string): readonly string[] => {
   let i = 0;
   while (i < parts.length) {
     const part = parts[i] ?? "";
-    if (part.startsWith("@") && ((i + 1) < parts.length)) {
-      out.push(`${part}${"/"}${(parts[(i + 1)] ?? "")}`);
+    if (part.startsWith("@") && i + 1 < parts.length) {
+      out.push(`${part}${"/"}${parts[i + 1] ?? ""}`);
       i += 2;
     } else {
       if (part.length > 0) {
@@ -271,7 +311,11 @@ export const lockPackageSegments = (key: string): readonly string[] => {
   return out;
 };
 
-const addReverseEdge = (reverse: Map<string, Set<string>>, from: string, to: string): void => {
+const addReverseEdge = (
+  reverse: Map<string, Set<string>>,
+  from: string,
+  to: string
+): void => {
   const existing = reverse.get(from);
   if (existing === undefined) {
     const created = new Set<string>();
@@ -282,31 +326,37 @@ const addReverseEdge = (reverse: Map<string, Set<string>>, from: string, to: str
   }
 };
 
-const collectLockDepNames = (record: Record<string, unknown>): readonly string[] => {
+const collectLockDepNames = (
+  record: Record<string, unknown>
+): readonly string[] => {
   const names = [] as string[];
   for (const field of LOCK_DEP_FIELDS) {
     const deps = record[field];
-    if (!(isRecord(deps))) {
+    if (!isRecord(deps)) {
       continue;
     }
-    for (const depName of Object.keys((deps as Record<string, unknown>))) {
+    for (const depName of Object.keys(deps as Record<string, unknown>)) {
       names.push(depName);
     }
   }
   return names;
 };
 
-const addLockWorkspaceEdges = (workspaces: Record<string, unknown>, reverse: Map<string, Set<string>>, wsByName: Map<string, string>): void => {
+const addLockWorkspaceEdges = (
+  workspaces: Record<string, unknown>,
+  reverse: Map<string, Set<string>>,
+  wsByName: Map<string, string>
+): void => {
   for (const pair of Object.entries(workspaces)) {
     const wsDir = pair[0];
     const entry = pair[1];
-    if (!(isRecord(entry))) {
+    if (!isRecord(entry)) {
       continue;
     }
     const entryRec = entry as Record<string, unknown>;
     const wsNode = `${WS_NODE_PREFIX}${wsDir}`;
     const entryName = entryRec.name;
-    if (((typeof entryName) === "string") && (((entryName as string)).length > 0)) {
+    if (typeof entryName === "string" && (entryName as string).length > 0) {
       const nameStr = entryName as string;
       wsByName.set(nameStr, wsDir);
       const nameNode = `${PKG_NODE_PREFIX}${nameStr}`;
@@ -319,7 +369,10 @@ const addLockWorkspaceEdges = (workspaces: Record<string, unknown>, reverse: Map
   }
 };
 
-const addLockPackageEdges = (packagesMap: Record<string, unknown>, reverse: Map<string, Set<string>>): void => {
+const addLockPackageEdges = (
+  packagesMap: Record<string, unknown>,
+  reverse: Map<string, Set<string>>
+): void => {
   for (const pair of Object.entries(packagesMap)) {
     const key = pair[0];
     const entry = pair[1];
@@ -330,21 +383,30 @@ const addLockPackageEdges = (packagesMap: Record<string, unknown>, reverse: Map<
     }
     const baseNode = `${PKG_NODE_PREFIX}${base}`;
     if (Array.isArray(entry) && isRecord(entry[2])) {
-      for (const dep of collectLockDepNames((entry[2] as Record<string, unknown>))) {
+      for (const dep of collectLockDepNames(
+        entry[2] as Record<string, unknown>
+      )) {
         addReverseEdge(reverse, `${PKG_NODE_PREFIX}${dep}`, baseNode);
       }
     }
     if (segments.length > 1) {
       const parent = segments.at(-2);
       if (parent !== undefined) {
-        addReverseEdge(reverse, `${"key:"}${key}`, `${PKG_NODE_PREFIX}${parent}`);
+        addReverseEdge(
+          reverse,
+          `${"key:"}${key}`,
+          `${PKG_NODE_PREFIX}${parent}`
+        );
       }
     }
   }
 };
 
 /** Builds a reverse dependency graph (dependency -> dependents) from bun.lock workspaces and packages entries so any changed lockfile entry can be mapped soundly to the exact workspaces that transitively depend on it. */
-export const buildLockReverseGraph = (workspaces: Record<string, unknown>, packagesMap: Record<string, unknown>): LockReverseGraph => {
+export const buildLockReverseGraph = (
+  workspaces: Record<string, unknown>,
+  packagesMap: Record<string, unknown>
+): LockReverseGraph => {
   const reverse = new Map<string, Set<string>>();
   const wsByName = new Map<string, string>();
   addLockWorkspaceEdges(workspaces, reverse, wsByName);
@@ -352,7 +414,10 @@ export const buildLockReverseGraph = (workspaces: Record<string, unknown>, packa
   return { reverse, wsByName };
 };
 
-const seedNodesForLockKey = (key: string, graph: LockReverseGraph): string[] => {
+const seedNodesForLockKey = (
+  key: string,
+  graph: LockReverseGraph
+): string[] => {
   const segments = lockPackageSegments(key);
   const base = segments.at(-1);
   if (base === undefined) {
@@ -374,14 +439,19 @@ const seedNodesForLockKey = (key: string, graph: LockReverseGraph): string[] => 
     if (wsDir !== undefined) {
       seeds.push(`${WS_NODE_PREFIX}${wsDir}`);
     } else if (first.startsWith(LION_SCOPE_PREFIX)) {
-      seeds.push(`${WS_NODE_PREFIX}${"packages/"}${first.slice(LION_SCOPE_PREFIX.length)}`);
+      seeds.push(
+        `${WS_NODE_PREFIX}${"packages/"}${first.slice(LION_SCOPE_PREFIX.length)}`
+      );
     }
   }
   return seeds;
 };
 
 /** Returns every workspace directory (including "" for the monorepo root) that transitively depends on bun.lock package key in graph. */
-export const reachableWorkspacesForLockKey = (key: string, graph: LockReverseGraph): ReadonlySet<string> => {
+export const reachableWorkspacesForLockKey = (
+  key: string,
+  graph: LockReverseGraph
+): ReadonlySet<string> => {
   const queue = seedNodesForLockKey(key, graph);
   const visited = new Set<string>();
   for (const seed of queue) {
@@ -399,7 +469,7 @@ export const reachableWorkspacesForLockKey = (key: string, graph: LockReverseGra
     const neighbors = graph.reverse.get(node);
     if (neighbors !== undefined) {
       for (const next of neighbors) {
-        if (!(visited.has(next))) {
+        if (!visited.has(next)) {
           visited.add(next);
           queue.push(next);
         }
@@ -409,51 +479,66 @@ export const reachableWorkspacesForLockKey = (key: string, graph: LockReverseGra
   return workspaces;
 };
 
-const resolvedSpecsByBase = (packagesMap: Record<string, unknown>): Map<string, Set<string>> => {
+const resolvedSpecsByBase = (
+  packagesMap: Record<string, unknown>
+): Map<string, Set<string>> => {
   const byBase = new Map<string, Set<string>>();
   for (const pair of Object.entries(packagesMap)) {
     const key = pair[0];
     const entry = pair[1];
-    const base = (lockPackageSegments(key)).at(-1);
+    const base = lockPackageSegments(key).at(-1);
     const spec = Array.isArray(entry) ? entry[0] : undefined;
-    if ((base === undefined) || ((typeof spec) !== "string")) {
+    if (base === undefined || typeof spec !== "string") {
       continue;
     }
     const existing = byBase.get(base);
     if (existing === undefined) {
       const created = new Set<string>();
-      created.add((spec as string));
+      created.add(spec as string);
       byBase.set(base, created);
     } else {
-      existing.add((spec as string));
+      existing.add(spec as string);
     }
   }
   return byBase;
 };
 
-const sameStringSet = (a: ReadonlySet<string> | undefined, b: ReadonlySet<string> | undefined): boolean => {
-  if ((a === undefined) || (b === undefined) || (a.size !== b.size)) {
+const sameStringSet = (
+  a: ReadonlySet<string> | undefined,
+  b: ReadonlySet<string> | undefined
+): boolean => {
+  if (a === undefined || b === undefined || a.size !== b.size) {
     return false;
   }
   for (const value of a) {
-    if (!(b.has(value))) {
+    if (!b.has(value)) {
       return false;
     }
   }
   return true;
 };
 
-const collectLockPackageScope = (beforeWs: Record<string, unknown>, afterWs: Record<string, unknown>, beforePkgs: Record<string, unknown>, afterPkgs: Record<string, unknown>, knownPackages: ReadonlySet<string>, affected: Set<string>): boolean => {
+const collectLockPackageScope = (
+  beforeWs: Record<string, unknown>,
+  afterWs: Record<string, unknown>,
+  beforePkgs: Record<string, unknown>,
+  afterPkgs: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>,
+  affected: Set<string>
+): boolean => {
   const beforeSpecs = resolvedSpecsByBase(beforePkgs);
   const afterSpecs = resolvedSpecsByBase(afterPkgs);
   const beforeGraph = buildLockReverseGraph(beforeWs, beforePkgs);
   const afterGraph = buildLockReverseGraph(afterWs, afterPkgs);
   for (const key of changedKeys(beforePkgs, afterPkgs)) {
-    const base = (lockPackageSegments(key)).at(-1);
+    const base = lockPackageSegments(key).at(-1);
     if (base === undefined) {
       return false;
     }
-    if (isTypeOnlyPackageName(base) || sameStringSet(beforeSpecs.get(base), afterSpecs.get(base))) {
+    if (
+      isTypeOnlyPackageName(base) ||
+      sameStringSet(beforeSpecs.get(base), afterSpecs.get(base))
+    ) {
       continue;
     }
     const reached = new Set<string>();
@@ -467,7 +552,7 @@ const collectLockPackageScope = (beforeWs: Record<string, unknown>, afterWs: Rec
       return false;
     }
     for (const wsDir of reached) {
-      if ((wsDir === "") || !(knownPackages.has(wsDir))) {
+      if (wsDir === "" || !knownPackages.has(wsDir)) {
         return false;
       }
       affected.add(wsDir);
@@ -477,27 +562,31 @@ const collectLockPackageScope = (beforeWs: Record<string, unknown>, afterWs: Rec
 };
 
 /** Classifies edits to root bun.lock into affected workspace packages via reverse dependency reachability, or falls back conservatively to unscoped. */
-export const classifyBunLockChange = (before: Record<string, unknown>, after: Record<string, unknown>, knownPackages: ReadonlySet<string>): ScopedRootClassification => {
+export const classifyBunLockChange = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>
+): ScopedRootClassification => {
   const topKeys = changedKeys(before, after);
   if (topKeys.length === 0) {
-    return { "packages": [], "scoped": true };
+    return { packages: [], scoped: true };
   }
   for (const key of topKeys) {
-    if ((key !== "workspaces") && (key !== "packages")) {
-      return { "scoped": false };
+    if (key !== "workspaces" && key !== "packages") {
+      return { scoped: false };
     }
   }
   const beforeWs = before.workspaces;
   const afterWs = after.workspaces;
-  if (!((isRecord(beforeWs) && isRecord(afterWs)))) {
-    return { "scoped": false };
+  if (!(isRecord(beforeWs) && isRecord(afterWs))) {
+    return { scoped: false };
   }
   const beforeWsRec = beforeWs as Record<string, unknown>;
   const afterWsRec = afterWs as Record<string, unknown>;
   const affected = new Set<string>();
   for (const dir of changedKeys(beforeWsRec, afterWsRec)) {
-    if ((dir === "") || !(knownPackages.has(dir))) {
-      return { "scoped": false };
+    if (dir === "" || !knownPackages.has(dir)) {
+      return { scoped: false };
     }
     affected.add(dir);
   }
@@ -507,25 +596,53 @@ export const classifyBunLockChange = (before: Record<string, unknown>, after: Re
   if (topKeys.includes("packages")) {
     const beforePkgs = before.packages;
     const afterPkgs = after.packages;
-    if (!((isRecord(beforePkgs) && isRecord(afterPkgs) && collectLockPackageScope(beforeWsRec, afterWsRec, (beforePkgs as Record<string, unknown>), (afterPkgs as Record<string, unknown>), knownPackages, affected)))) {
-      return { "scoped": false };
+    if (
+      !(
+        isRecord(beforePkgs) &&
+        isRecord(afterPkgs) &&
+        collectLockPackageScope(
+          beforeWsRec,
+          afterWsRec,
+          beforePkgs as Record<string, unknown>,
+          afterPkgs as Record<string, unknown>,
+          knownPackages,
+          affected
+        )
+      )
+    ) {
+      return { scoped: false };
     }
   }
-  const sorted = [...(affected)] as string[];
+  const sorted = [...affected] as string[];
   sorted.sort();
-  return { "packages": sorted, "scoped": true };
+  return { packages: sorted, scoped: true };
 };
 
 /** Classifies edits to root package.json, turbo.json, and bun.lock so workspace-scoped edits only trigger their referenced packages (plus direct-reading and repository-reading tests), while any root dependency, global script/task, shared runtime lockfile upgrade, or malformed file falls back conservatively to the full monorepo test blast radius ({ scoped: false }). */
-export const classifyScopedRootChange = (file: string, beforeText: string | undefined, afterText: string | undefined, packages: readonly string[]): ScopedRootClassification => {
-  if (((file !== "package.json") && (file !== "turbo.json") && (file !== "bun.lock")) || (beforeText === undefined) || (afterText === undefined)) {
-    return { "scoped": false };
+export const classifyScopedRootChange = (
+  file: string,
+  beforeText: string | undefined,
+  afterText: string | undefined,
+  packages: readonly string[]
+): ScopedRootClassification => {
+  if (
+    (file !== "package.json" && file !== "turbo.json" && file !== "bun.lock") ||
+    beforeText === undefined ||
+    afterText === undefined
+  ) {
+    return { scoped: false };
   }
   try {
-    const before = file === "bun.lock" ? parseJsonWithTrailingCommas(beforeText) : JSON.parse(beforeText);
-    const after = file === "bun.lock" ? parseJsonWithTrailingCommas(afterText) : JSON.parse(afterText);
-    if (!((isRecord(before) && isRecord(after)))) {
-      return { "scoped": false };
+    const before =
+      file === "bun.lock"
+        ? parseJsonWithTrailingCommas(beforeText)
+        : JSON.parse(beforeText);
+    const after =
+      file === "bun.lock"
+        ? parseJsonWithTrailingCommas(afterText)
+        : JSON.parse(afterText);
+    if (!(isRecord(before) && isRecord(after))) {
+      return { scoped: false };
     }
     const knownPackages = new Set<string>();
     for (const pkg of packages) {
@@ -541,6 +658,6 @@ export const classifyScopedRootChange = (file: string, beforeText: string | unde
     }
     return classifyBunLockChange(beforeRec, afterRec, knownPackages);
   } catch (_err) {
-    return { "scoped": false };
+    return { scoped: false };
   }
 };

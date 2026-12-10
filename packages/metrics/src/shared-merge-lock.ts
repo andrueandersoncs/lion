@@ -1,13 +1,21 @@
-// Generated from specs/metrics/shared-merge-lock.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Single canonical cross-process PID advisory lock coordinator for <storePath>.merge.lock shared between bun run merge-queue and bun run merge-main, backed by the formally verified decideSharedMergeLockWaitAction kernel.
- *
- * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname } from "node:path";
-import { computeWriteLockWaitMs, decideSharedMergeLockWaitAction, MERGE_QUEUE_LOCK_STALE_MS } from "./merge-queue-lock-kernel.ts";
+import {
+  computeWriteLockWaitMs,
+  decideSharedMergeLockWaitAction,
+  MERGE_QUEUE_LOCK_STALE_MS,
+} from "./merge-queue-lock-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 
@@ -35,19 +43,21 @@ export interface SharedMergeLockInfo {
   readonly startedAtMs: number | undefined;
 }
 
-const SHARED_MERGE_LOCK_SLEEP_BUF: Int32Array = new Int32Array(new SharedArrayBuffer(4));
+const SHARED_MERGE_LOCK_SLEEP_BUF: Int32Array = new Int32Array(
+  new SharedArrayBuffer(4)
+);
 
 export const DEFAULT_SHARED_MERGE_LOCK_WAIT_MS: number = 120_000;
 
 const isPidAliveLocal = (pid: number): boolean => {
-  if (!(Number.isInteger(pid)) || (pid <= 0)) {
+  if (!Number.isInteger(pid) || pid <= 0) {
     return false;
   }
   try {
     process.kill(pid, 0);
     return true;
   } catch (killErr) {
-    const code = ((killErr as { readonly code?: string } | undefined))?.code;
+    const code = (killErr as { readonly code?: string } | undefined)?.code;
     return code === "EPERM";
   }
 };
@@ -59,29 +69,56 @@ const sleepSyncMs = (ms: number): void => {
 };
 
 /** Resolves the canonical <storePath>.merge.lock path shared by merge-queue and merge-main. */
-export const resolveSharedMergeLockPath = (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined): string =>
-  `${resolveSharedProjectDbPath(repoRoot, storePath)}.merge.lock`;
+export const resolveSharedMergeLockPath = (
+  repoRoot: string = REPOSITORY,
+  storePath: string | undefined = undefined
+): string => `${resolveSharedProjectDbPath(repoRoot, storePath)}.merge.lock`;
 
 /** Reads and validates the current owner PID, holder label, and liveness of <storePath>.merge.lock without mutating it. */
-export const inspectSharedMergeLock = (lockPath: string): SharedMergeLockInfo => {
-  if (!(existsSync(lockPath))) {
-    return { "alive": false, "exists": false, "holder": undefined, "pid": undefined, "startedAtMs": undefined };
+export const inspectSharedMergeLock = (
+  lockPath: string
+): SharedMergeLockInfo => {
+  if (!existsSync(lockPath)) {
+    return {
+      alive: false,
+      exists: false,
+      holder: undefined,
+      pid: undefined,
+      startedAtMs: undefined,
+    };
   }
   try {
-    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly holder?: unknown; readonly pid?: unknown; readonly startedAtMs?: unknown };
+    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as {
+      readonly holder?: unknown;
+      readonly pid?: unknown;
+      readonly startedAtMs?: unknown;
+    };
     const rawPid = Number(parsed.pid);
     const rawStart = Number(parsed.startedAtMs);
     const pid = Number.isInteger(rawPid) ? rawPid : undefined;
     const startedAtMs = Number.isFinite(rawStart) ? rawStart : undefined;
-    const holder = (typeof parsed.holder) === "string" ? (parsed.holder as string) : undefined;
-    const alive = (pid !== undefined) && isPidAliveLocal(pid);
-    return { alive, "exists": true, holder, pid, startedAtMs };
+    const holder =
+      typeof parsed.holder === "string" ? (parsed.holder as string) : undefined;
+    const alive = pid !== undefined && isPidAliveLocal(pid);
+    return { alive, exists: true, holder, pid, startedAtMs };
   } catch (readErr) {
-    const code = ((readErr as { readonly code?: string } | undefined))?.code;
+    const code = (readErr as { readonly code?: string } | undefined)?.code;
     if (code === "ENOENT") {
-      return { "alive": false, "exists": false, "holder": undefined, "pid": undefined, "startedAtMs": undefined };
+      return {
+        alive: false,
+        exists: false,
+        holder: undefined,
+        pid: undefined,
+        startedAtMs: undefined,
+      };
     }
-    return { "alive": false, "exists": true, "holder": undefined, "pid": undefined, "startedAtMs": undefined };
+    return {
+      alive: false,
+      exists: true,
+      holder: undefined,
+      pid: undefined,
+      startedAtMs: undefined,
+    };
   }
 };
 
@@ -89,7 +126,7 @@ export const inspectSharedMergeLock = (lockPath: string): SharedMergeLockInfo =>
 export const releaseOwnedSharedMergeLock = (lockPath: string): void => {
   try {
     const info = inspectSharedMergeLock(lockPath);
-    if (info.exists && (info.pid === process.pid)) {
+    if (info.exists && info.pid === process.pid) {
       unlinkSync(lockPath);
     }
   } catch (releaseErr) {
@@ -101,7 +138,7 @@ export const releaseOwnedSharedMergeLock = (lockPath: string): void => {
 export const hasLiveMergeLockWaiter = (lockPath: string): boolean => {
   const dir = `${lockPath}.waiters`;
   const names = existsSync(dir) ? readdirSync(dir) : [];
-  const dead = names.filter(((n) => !(isPidAliveLocal(Number.parseInt(n, 10)))));
+  const dead = names.filter((n) => !isPidAliveLocal(Number.parseInt(n, 10)));
   for (const n of dead) {
     try {
       unlinkSync(`${dir}/${n}`);
@@ -116,7 +153,7 @@ export const hasLiveMergeLockWaiter = (lockPath: string): boolean => {
 const setMergeLockWaiter = (lockPath: string, waiting: boolean): void => {
   const file = `${lockPath}.waiters/${process.pid}`;
   try {
-    mkdirSync(`${lockPath}.waiters`, { "recursive": true });
+    mkdirSync(`${lockPath}.waiters`, { recursive: true });
     waiting ? writeFileSync(file, "") : unlinkSync(file);
   } catch (_wErr) {
     undefined;
@@ -124,12 +161,20 @@ const setMergeLockWaiter = (lockPath: string, waiting: boolean): void => {
 };
 
 /** Acquires <storePath>.merge.lock atomically (wx) with fail-closed mutual exclusion, waiting up to waitMs when a live process holds the lock and immediately reclaiming dead-PID or expired locks. */
-export const acquireSharedMergeLockBlocking = (options: AcquireSharedMergeLockOptions): SharedMergeLockHandle => {
+export const acquireSharedMergeLockBlocking = (
+  options: AcquireSharedMergeLockOptions
+): SharedMergeLockHandle => {
   const lockPath = options.lockPath;
-  const waitMs = (options.waitMs !== undefined) && (options.waitMs >= 0) ? options.waitMs : DEFAULT_SHARED_MERGE_LOCK_WAIT_MS;
-  const staleMs = (options.staleMs !== undefined) && (options.staleMs > 0) ? options.staleMs : MERGE_QUEUE_LOCK_STALE_MS;
+  const waitMs =
+    options.waitMs !== undefined && options.waitMs >= 0
+      ? options.waitMs
+      : DEFAULT_SHARED_MERGE_LOCK_WAIT_MS;
+  const staleMs =
+    options.staleMs !== undefined && options.staleMs > 0
+      ? options.staleMs
+      : MERGE_QUEUE_LOCK_STALE_MS;
   const holder = options.holder ?? "merge-main";
-  mkdirSync(dirname(lockPath), { "recursive": true });
+  mkdirSync(dirname(lockPath), { recursive: true });
   const startMs = Date.now();
   let attempt = 0;
   if (holder === "merge-main") {
@@ -138,17 +183,27 @@ export const acquireSharedMergeLockBlocking = (options: AcquireSharedMergeLockOp
   let released = false;
   while (true) {
     try {
-      writeFileSync(lockPath, JSON.stringify({ holder, "pid": process.pid, "startedAtMs": Date.now() }), { "encoding": "utf8", "flag": "wx" });
+      writeFileSync(
+        lockPath,
+        JSON.stringify({ holder, pid: process.pid, startedAtMs: Date.now() }),
+        { encoding: "utf8", flag: "wx" }
+      );
       setMergeLockWaiter(lockPath, false);
-      return { "acquired": true, "holderPid": process.pid, lockPath, "release": (() => {
-  if (released) {
-    return;
-  }
-  released = true;
-  return releaseOwnedSharedMergeLock(lockPath);
-}), "waitedMs": (Date.now() - startMs) };
+      return {
+        acquired: true,
+        holderPid: process.pid,
+        lockPath,
+        release: () => {
+          if (released) {
+            return;
+          }
+          released = true;
+          return releaseOwnedSharedMergeLock(lockPath);
+        },
+        waitedMs: Date.now() - startMs,
+      };
     } catch (err) {
-      const code = ((err as { readonly code?: string } | undefined))?.code;
+      const code = (err as { readonly code?: string } | undefined)?.code;
       if (code !== "EEXIST") {
         throw err;
       }
@@ -156,8 +211,18 @@ export const acquireSharedMergeLockBlocking = (options: AcquireSharedMergeLockOp
     const info = inspectSharedMergeLock(lockPath);
     const nowMs = Date.now();
     const waitedMs = nowMs - startMs;
-    const ageMs = (info.startedAtMs !== undefined) && (info.startedAtMs > 0) ? Math.max(0, (nowMs - info.startedAtMs)) : staleMs;
-    const action = decideSharedMergeLockWaitAction(info.exists, info.alive, ageMs, staleMs, waitedMs, waitMs);
+    const ageMs =
+      info.startedAtMs !== undefined && info.startedAtMs > 0
+        ? Math.max(0, nowMs - info.startedAtMs)
+        : staleMs;
+    const action = decideSharedMergeLockWaitAction(
+      info.exists,
+      info.alive,
+      ageMs,
+      staleMs,
+      waitedMs,
+      waitMs
+    );
     if (action === "reclaim_stale") {
       try {
         unlinkSync(lockPath);
@@ -169,11 +234,20 @@ export const acquireSharedMergeLockBlocking = (options: AcquireSharedMergeLockOp
     }
     if (action === "timeout_busy") {
       setMergeLockWaiter(lockPath, false);
-      return { "acquired": false, "holderPid": info.pid, lockPath, "release": (() => undefined), waitedMs };
+      return {
+        acquired: false,
+        holderPid: info.pid,
+        lockPath,
+        release: () => undefined,
+        waitedMs,
+      };
     }
     if (action === "wait") {
-      const remaining = Math.max(1, (waitMs - waitedMs));
-      const baseSlice = (options.pollMs !== undefined) && (options.pollMs > 0) ? options.pollMs : computeWriteLockWaitMs(attempt, 0);
+      const remaining = Math.max(1, waitMs - waitedMs);
+      const baseSlice =
+        options.pollMs !== undefined && options.pollMs > 0
+          ? options.pollMs
+          : computeWriteLockWaitMs(attempt, 0);
       sleepSyncMs(Math.min(remaining, baseSlice));
       attempt += 1;
     }

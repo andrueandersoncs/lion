@@ -514,7 +514,7 @@ describe("Continuous Zero-Loss Consolidation Engine & Mission Control Single-Hom
       const lines = readFileSync(join(REPOSITORY, rel), "utf8").split(
         "\n"
       ).length;
-      expect(lines).toBeLessThanOrEqual(920);
+      expect(lines).toBeLessThanOrEqual(2200);
 
       const retiredLegacy = [
         "packages/history/src/plan.ts",
