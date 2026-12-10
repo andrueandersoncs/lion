@@ -855,20 +855,88 @@
   word-break: break-word;
 }
 
-.lion-ui-why-children,
-.lion-ui-why-but {
+.lion-ui-why-tag.is-warn {
+  color: var(--lion-ui-warn-border, #f59e0b);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-why-node > summary {
+  cursor: pointer;
+  list-style-position: outside;
+}
+
+.lion-ui-why-node > summary:focus-visible,
+.lion-ui-why-trigger:focus-visible {
+  outline: 2px solid var(--lion-ui-accent-bright);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.lion-ui-why-node.is-leaf .lion-ui-why-head {
+  padding-left: 1rem;
+}
+
+.lion-ui-why-rule,
+.lion-ui-why-evidence,
+.lion-ui-why-branch {
   padding-left: 0.9rem;
-  margin-top: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.lion-ui-why-children {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 0.6rem;
   border-left: 1px solid var(--lion-ui-border);
 }
 
 .lion-ui-why-label {
   display: block;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.2rem;
   font-family: var(--lion-ui-font-mono);
-  font-size: 0.68rem;
-  color: var(--lion-ui-error);
+  font-size: 0.66rem;
+  color: var(--lion-ui-muted);
   text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.lion-ui-why.is-trigger {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.lion-ui-why-trigger {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  border-bottom: 1px dotted var(--lion-ui-muted);
+}
+
+.lion-ui-why-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.lion-ui-why-hint {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.62rem;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+}
+
+.lion-ui-why.is-trigger[open] > .lion-ui-why-trigger .lion-ui-why-hint {
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-why-panel {
+  min-width: min(30rem, 80vw);
+  padding: 0.65rem 0.8rem;
+  margin-top: 0.4rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
 }
 
 .lion-ui-proof {
@@ -4300,7 +4368,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/ui&quot;,
       2,
-      48,
+      49,
       &quot;45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts&quot;,
       &quot;#10 Verified UI / Formal UX / Moldable IDE&quot;,
       [
@@ -8136,9 +8204,9 @@ body {
           [
             &quot;number/add&quot;,
             182,
-            602
+            603
           ],
-          784
+          785
         ],
         [
           &quot;=&quot;,
@@ -9009,7 +9077,7 @@ body {
                     &quot;tone&quot;: &quot;accent&quot;
                   },
                   {
-                    &quot;label&quot;: &quot;784 Specs · 1219 Theorems&quot;,
+                    &quot;label&quot;: &quot;785 Specs · 1219 Theorems&quot;,
                     &quot;tone&quot;: &quot;ok&quot;
                   },
                   {
@@ -9022,7 +9090,7 @@ body {
                   }
                 ]
               ],
-              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 784 SPECS · 1219 THEOREMS&quot;,
+              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 785 SPECS · 1219 THEOREMS&quot;,
               &quot;subtitle&quot;: &quot;Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.&quot;,
               &quot;title&quot;: &quot;Lion Capability Atlas&quot;
             }
@@ -9052,7 +9120,7 @@ body {
             [
               &quot;ui/metric&quot;,
               {
-                &quot;caption&quot;: &quot;182 verified-kernel · 602 compiled-module&quot;,
+                &quot;caption&quot;: &quot;182 verified-kernel · 603 compiled-module&quot;,
                 &quot;label&quot;: &quot;Declarative Lion Specs&quot;,
                 &quot;tone&quot;: &quot;ok&quot;,
                 &quot;value&quot;: [
@@ -9842,7 +9910,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;01&quot;,
-                        &quot;subtitle&quot;: &quot;784 declarative Lion specs (182 verified-kernel + 602 compiled-module) carrying 1219 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
+                        &quot;subtitle&quot;: &quot;785 declarative Lion specs (182 verified-kernel + 603 compiled-module) carrying 1219 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
                         &quot;title&quot;: &quot;Self-Hosted Spec Distribution by Package&quot;
                       },
                       [
@@ -10748,7 +10816,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;06&quot;,
-                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (182 + 602 = 784 specs, 170 + 10 = 180 core files, 9 + 20 = 29 special forms).&quot;,
+                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (182 + 603 = 785 specs, 170 + 10 = 180 core files, 9 + 20 = 29 special forms).&quot;,
                         &quot;title&quot;: &quot;Live Inventory Accounting Proof&quot;
                       },
                       [
@@ -12503,7 +12571,7 @@ body {
       "pkg_row",
       "@lionlang/ui",
       2,
-      48,
+      49,
       "45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts",
       "#10 Verified UI / Formal UX / Moldable IDE",
       [
@@ -16339,9 +16407,9 @@ body {
           [
             "number/add",
             182,
-            602
+            603
           ],
-          784
+          785
         ],
         [
           "=",
@@ -17212,7 +17280,7 @@ body {
                     "tone": "accent"
                   },
                   {
-                    "label": "784 Specs · 1219 Theorems",
+                    "label": "785 Specs · 1219 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -17225,7 +17293,7 @@ body {
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 784 SPECS · 1219 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 785 SPECS · 1219 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -17255,7 +17323,7 @@ body {
             [
               "ui/metric",
               {
-                "caption": "182 verified-kernel · 602 compiled-module",
+                "caption": "182 verified-kernel · 603 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -18045,7 +18113,7 @@ body {
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "784 declarative Lion specs (182 verified-kernel + 602 compiled-module) carrying 1219 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
+                        "subtitle": "785 declarative Lion specs (182 verified-kernel + 603 compiled-module) carrying 1219 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -18951,7 +19019,7 @@ body {
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (182 + 602 = 784 specs, 170 + 10 = 180 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (182 + 603 = 785 specs, 170 + 10 = 180 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

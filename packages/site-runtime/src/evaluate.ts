@@ -13,6 +13,8 @@ import { NotJson } from "@lionlang/core/numbers/exact";
 import { Cause, Console, Effect, Exit, Scheduler } from "effect";
 import { overflowCharCount, shouldTruncateOutput } from "./evaluate-kernel.ts";
 import { formatLionValue } from "@lionlang/ui/worker-rpc";
+import { renderUiToHtml } from "@lionlang/ui/ssr";
+import { whyAnswerNodes, whyAnswersOf, whyProgram } from "@lionlang/ui/why-answers";
 
 export interface EvaluateRequest {
   readonly id: number;
@@ -27,6 +29,8 @@ export type EvaluateResponse = | {
       readonly logs: readonly string[];
       readonly ms: number;
       readonly holeReport?: IncompleteEvalReport;
+      /** Each answer of the program's last query, drawn as the ui/why view that opens its derivation. */
+      readonly derivationsHtml?: string;
     }
   | {
       readonly id: number;
@@ -104,6 +108,16 @@ const makeConsole = (logs: string[]): Console.Console => {
 }), "clear": ignore, "count": ignore, "countReset": ignore, "debug": write, "dir": write, "dirxml": write, "error": write, "group": write, "groupCollapsed": write, "groupEnd": ignore, "info": write, "log": write, "table": write, "time": ignore, "timeEnd": ignore, "timeLog": ignore, "trace": write, "warn": write };
 };
 
+/** The derivation view of each answer of the program's last query, as HTML: the same ui/why view the REPL and Mission Control show. Empty when the program does not end in a query `why` can be asked about. */
+const explainAnswersHtml = async (program: unknown): Promise<string> => {
+  const asking = whyProgram(program);
+  if (asking === undefined) {
+    return "";
+  }
+  const exit = await Effect.runPromiseExit((run(asking, stdlib)).pipe(Effect.provideService(Console.Console, makeConsole(([] as string[]))), Effect.provideService(Scheduler.PreventSchedulerYield, true)));
+  return Exit.isSuccess(exit) ? ((whyAnswerNodes(whyAnswersOf(exit.value))).map(((node) => renderUiToHtml(node)))).join("") : "";
+};
+
 export const evaluateSource = async (__p0: EvaluateRequest): Promise<EvaluateResponse> => {
   const id = __p0.id;
   const source = __p0.source;
@@ -122,8 +136,9 @@ export const evaluateSource = async (__p0: EvaluateRequest): Promise<EvaluateRes
   const exit = await Effect.runPromiseExit((run(program, stdlib)).pipe(Effect.provideService(Console.Console, makeConsole(logs)), Effect.provideService(Scheduler.PreventSchedulerYield, true)));
   const ms = performance.now() - started;
   if (Exit.isSuccess(exit)) {
+    const derivationsHtml = await explainAnswersHtml(program);
     try {
-      return { id, "ok": true, "value": formatValue(exit.value), logs, ms };
+      return { id, "ok": true, "value": formatValue(exit.value), logs, ms, ...((derivationsHtml === "" ? {  } : { derivationsHtml })) };
     } catch (error) {
       return { id, "ok": false, "error": describeError(error), logs, ms };
     }

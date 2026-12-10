@@ -7,7 +7,7 @@
 
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { readJson } from "@lionlang/core/evaluation/reading";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { copyOf, LogicDatabase } from "@lionlang/core/logic/database";
 import { createProofEnvelope, generateSigningKeyPair, type ProofEnvelope, type SigningKeyPair } from "@lionlang/core/logic/envelope";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
@@ -393,6 +393,8 @@ export const DEFAULT_LION_UI_DESIGN: DesignIntentSpec = { "aesthetic": "Editoria
 export const DEFAULT_LION_UI_MOTION: MotionSpec = { "reducedMotionSupported": true, "transitions": [{ "durationMs": 180, "easing": "cubic-bezier(0.23, 1, 0.32, 1)", "id": "interactive-hover", "kind": "button", "properties": ["opacity", "transform"], "scaleFrom": 0.98 }, { "durationMs": 220, "easing": "cubic-bezier(0.23, 1, 0.32, 1)", "id": "dialog-enter", "kind": "modal", "properties": ["opacity", "transform"], "scaleFrom": 0.96 }] };
 
 export const DEFAULT_LION_UI_BUDGETS: UxBudgetsSpec = { ...(UNIFIED_CRAFT_DEFAULT_BUDGETS), "maxNavDepth": 3, "maxNavItems": 7, "maxPrimaryCtas": 1, "maxSimultaneousDialogs": 1, "minBodyFontSize": 16, "minTouchTarget": 44, "requireConfirmDestructive": true, "spacingBase": 4 };
+
+const BASE_UI_UX_DATALOG_CACHE = { "db": (undefined as LogicDatabase | undefined), "env": (undefined as Record<string, unknown> | undefined) };
 
 export const parseHexColor = (hex: string): readonly [number, number, number] | null => {
   const trimmed = hex.trim();
@@ -810,13 +812,20 @@ const assembleVerificationResult = (parts: {
 
 export const verifyUiUx = (spec: UiUxSpec, options: VerifyUiUxOptions = {  }): Effect.Effect<UiUxVerificationResult, unknown> =>
   Effect.gen(function* () {
-  const db = new LogicDatabase();
-  const env = { ...(stdlib), ...(makeUiBindings()) };
+  const env = BASE_UI_UX_DATALOG_CACHE.env ?? { ...(stdlib), ...(makeUiBindings()) };
+  if (BASE_UI_UX_DATALOG_CACHE.env === undefined) {
+    BASE_UI_UX_DATALOG_CACHE.env = env;
+  }
+  const db = yield* getBaseUiUxDatalogShell(env);
   const __d13 = lowerSpecToFacts(spec);
   const contrastChecks = __d13.contrastChecks;
   const facts = __d13.facts;
   const unverifiedBoundaries = __d13.unverifiedBoundaries;
-  yield* run(buildDatalogProgram(facts, (spec.customRules ?? [])), env, { "database": db });
+  const customRules = spec.customRules ?? [];
+  const deltaForms = [...((facts.length > 0 ? [["fact", ...(quoteFactAtoms(facts))]] : [])), ...(customRules)];
+  if (deltaForms.length > 0) {
+    yield* run(["begin", ...(deltaForms)], env, { "database": db });
+  }
   const violations = yield* queryViolationsWithWhy(db, env);
   const waivedViolations = yield* queryWaivedViolations(db, env);
   const layoutProof = spec.layout === undefined ? undefined : (yield* verifySymbolicLayout(spec.layout, spec.tokens.minTouchTarget, env));
@@ -850,4 +859,14 @@ export const verifyUiProgram = (program: unknown, options: VerifyUiProgramOption
   }
   const verification = yield* verifyUiTree(rendered, options);
   return { "tree": rendered, verification };
+});
+
+const getBaseUiUxDatalogShell = (env: Record<string, unknown>): Effect.Effect<LogicDatabase, unknown> =>
+  Effect.gen(function* () {
+  if (BASE_UI_UX_DATALOG_CACHE.db === undefined) {
+    const seed = new LogicDatabase();
+    yield* run(buildDatalogProgram([], []), env, { "database": seed });
+    BASE_UI_UX_DATALOG_CACHE.db = seed;
+  }
+  return copyOf((BASE_UI_UX_DATALOG_CACHE.db as LogicDatabase), [], "shell");
 });

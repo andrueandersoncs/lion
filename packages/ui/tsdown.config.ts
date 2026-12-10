@@ -30,6 +30,7 @@ export default defineConfig({
     "src/proof-inspect.ts",
     "src/session.ts",
     "src/worker-rpc.ts",
+    "src/why-answers.ts",
   ],
   exports: {
     customExports(pkg) {

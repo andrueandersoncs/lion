@@ -29,6 +29,7 @@ const makeEditorWithResult = (result: unknown): EditorStateSnapshot => {
   const projection = analyzeSource(STARTER_SOURCE, 1);
   return {
     evaluation: {
+      derivations: [],
       error: null,
       rendered: JSON.stringify(result, null, 2),
       result,

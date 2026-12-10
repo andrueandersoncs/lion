@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 747 questions have been decided, 477 records explain them, and of what the records assert, 2368 hold when Lion is run, 0 are broken, 938 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 748 questions have been decided, 478 records explain them, and of what the records assert, 2375 hold when Lion is run, 0 are broken, 939 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -753,6 +753,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`invariant-mining-placement`](#invariant-mining-placement) | `lion-library-in-metrics` | [Mine candidate invariants from facts as a Lion library in @lionlang/metrics](#invariant-mining) |
 | 2026-12-09 | [`adversarial-proof-universes-design`](#adversarial-proof-universes-design) | `independent-universe-file` | [Adversarial proof universes: comprehensiveness proofs checked against an independently built universe](#adversarial-proof-universes) |
 | 2026-12-09 | [`pay-tooling-budget-by-deleting-dead-hints`](#pay-tooling-budget-by-deleting-dead-hints) | `policy-hint-single-source` | [Adversarial proof universes: comprehensiveness proofs checked against an independently built universe](#adversarial-proof-universes) |
+| 2026-12-09 | [`why-as-ui-design`](#why-as-ui-design) | `one-why-renderer-on-every-surface` | [why is the UI](#why-as-ui) |
 
 <a id="program-representation"></a>
 
@@ -19508,3 +19509,40 @@ Recorded 2026-12-09 in `history/notes/adversarial-proof-universes.json`.
 Now: `policy-hint-single-source`.
 
 - 2026-12-09 `pay-tooling-budget-by-deleting-dead-hints`: `policy-hint-single-source` over `raise-tooling-overhead-ceiling`, `delete-a-research-tool`: "formatPolicyHint returned the invariant's policy_hint whenever one existed, and every kind any formatHint handled had one" (`adversarial-proof-universes.json`)
+
+<a id="why-as-ui-design"></a>
+
+## why-as-ui-design
+
+Now: `one-why-renderer-on-every-surface`.
+
+- 2026-12-09 `why-as-ui-design`: `one-why-renderer-on-every-surface` over `renderer-per-surface`, `provenance-in-evaluation`: "Every derived value Lion's UI shows can be opened to its derivation tree, which comes from why on the fact that produced it." (`why-as-ui.json`)
+
+<a id="why-as-ui"></a>
+
+### why is the UI
+
+Recorded 2026-12-09 in `history/notes/why-as-ui.json`.
+
+**Context.** Lion's why tells how a fact was derived, but every surface showed results as bare JSON: the REPL, Mission Control and the docs examples never let a reader see a derivation (HIGH-GENIUS-REVIEW #6). The ui/why node existed but drew only part of a why tree and could not be opened from a value.
+
+**Decision.** Every derived value Lion's UI shows can be opened to its derivation tree, which comes from why on the fact that produced it. ui/why draws every node why returns, given facts as leaves marked given, derived facts, aggregate matches, checks, absent goals and undecided ones, as disclosures opened with the keyboard. A ui/why node with children shows them as the value, and activating it opens the derivation. whyProgram in @lionlang/ui rewrites a program ending in a query so it asks why of each answer, and the REPL and the docs examples run it. In the REPL, each answer of a query opens its derivation. In the docs, each answer of a runnable example's query opens its derivation. In Mission Control, each proof row's result opens why of its ops/proof_ok fact. An import that names nothing compiles to a side-effect import, import "./styles.css";, so the REPL loads its stylesheets again.
+
+**Consequences.** A REPL query answer, a docs example's answer and a Mission Control proof row each open the same derivation view. Explaining a query's answers runs the program a second time.
+
+**Alternatives considered.**
+
+- Three renderers, one per surface. Three renderers drift apart; the review asked for one.
+- Record provenance on every value during evaluation. A change to core evaluation for a UI need; re-asking why of each answer gives the same tree with no core change.
+- Explain answers lazily on click through a host round trip. Needs a channel back to the evaluator on every surface; the trees of a page of answers are cheap to compute up front.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `why-as-ui-design`: `one-why-renderer-on-every-surface`. "Every derived value Lion's UI shows can be opened to its derivation tree, which comes from why on the fact that produced it."
+- Holds when Lion is run: `why-view-renders-every-node` is `supported`. "ui/why draws every node why returns, given facts as leaves marked given, derived facts, aggregate matches, checks, absent goals and undecided ones, as disclosures opened with the keyboard"
+- Holds when Lion is run: `why-view-opens-from-a-value` is `supported`. "A ui/why node with children shows them as the value, and activating it opens the derivation"
+- Holds when Lion is run: `why-answers-shared` is `supported`. "whyProgram in @lionlang/ui rewrites a program ending in a query so it asks why of each answer, and the REPL and the docs examples run it"
+- Holds when Lion is run: `repl-answers-open-why` is `supported`. "In the REPL, each answer of a query opens its derivation"
+- Holds when Lion is run: `docs-examples-open-why` is `supported`. "In the docs, each answer of a runnable example's query opens its derivation"
+- Holds when Lion is run: `ops-proof-rows-open-why` is `supported`. "In Mission Control, each proof row's result opens why of its ops/proof_ok fact"
+- Holds when Lion is run: `spec-side-effect-imports` is `supported`. "An import that names nothing compiles to a side-effect import, import "./styles.css";, so the REPL loads its stylesheets again"

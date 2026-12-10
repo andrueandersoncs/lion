@@ -228,6 +228,10 @@ const emitImportOrExportLine = (
   if (defaultName && valueNames.length === 0 && typeNames.length === 0) {
     return `${keyword} ${defaultName} from ${JSON.stringify(imp.from)};`;
   }
+  if (!defaultName && valueNames.length === 0 && typeNames.length === 0) {
+    // A side-effect import: bundlers drop `import {  } from "x"`.
+    return `${keyword} ${JSON.stringify(imp.from)};`;
+  }
   if (!defaultName && valueNames.length === 0 && typeNames.length > 0) {
     const sortedTypes = [...typeNames].sort(compareImportKey);
     return `${keyword} type { ${sortedTypes.join(", ")} } from ${JSON.stringify(imp.from)};`;

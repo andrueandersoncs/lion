@@ -8,7 +8,6 @@
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { computeRoundRobinRotatedTimestamp } from "./infinite-retry-kernel.ts";
-import {  } from "./ops-kernel.ts";
 import { commitFactRev, qStr, queryExpediteState, queryRows } from "./work-queue-hitl.ts";
 import { buildMissingRelationDeclForm, validateTaskProvenance, type WorkTaskProvenanceInput } from "./work-provenance.ts";
 import { compareClaimableTasksWithExpedite, computeLeaseExpiry, DEFAULT_LEASE_TTL_MS, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, isLeaseExpired, nextExpediteStreak, nextLeaseEpoch, scopeModesConflict, shouldCloseParentTaskOnMerge, shouldYieldExpediteLane, type WorkClaimableTask, type WorkClaimRequest, type WorkCompleteRequest, type WorkFrictionInput, type WorkLeaseReceipt, type WorkMergeSettleRequest, type WorkRenewRequest, type WorkScopeLockInput, type WorkTelemetryInput, type WorkWorkerHeartbeatInput } from "./work-queue-kernel.ts";

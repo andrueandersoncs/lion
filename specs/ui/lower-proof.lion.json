@@ -46,6 +46,30 @@
         "^\\?",
         ""
       ]
+    },
+    {
+      "name": "WHY_EVIDENCE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "example"
+        ],
+        [
+          "quote",
+          "certificate"
+        ],
+        [
+          "quote",
+          "induction"
+        ],
+        [
+          "quote",
+          "contradicting"
+        ]
+      ]
     }
   ],
   "functions": [
@@ -238,7 +262,7 @@
       ]
     },
     {
-      "name": "lowerWhyHeader",
+      "name": "whyHead",
       "export": false,
       "params": [
         [
@@ -246,8 +270,9 @@
           "Readonly<Record<string, unknown>>"
         ]
       ],
-      "returns": "DomVNode",
+      "returns": "readonly [tag: string, tone: string, atom: unknown]",
       "runtimeOnly": true,
+      "doc": "What a node of a why tree says of itself: its tag, its tone, and the goal or fact it is about.",
       "body": [
         "begin",
         [
@@ -263,58 +288,63 @@
           [
             "block",
             [
-              "define",
-              "tag",
+              "if",
               [
-                "cond",
+                "=",
                 [
-                  [
-                    "=",
-                    [
-                      ".",
-                      "rec",
-                      "given"
-                    ],
-                    true
-                  ],
+                  ".",
+                  "rec",
+                  "given"
+                ],
+                true
+              ],
+              [
+                "return",
+                [
+                  "array/make",
                   [
                     "quote",
                     "given"
-                  ]
-                ],
-                [
-                  "else",
+                  ],
                   [
                     "quote",
-                    "derived"
+                    "is-ok"
+                  ],
+                  [
+                    ".",
+                    "rec",
+                    "fact"
                   ]
                 ]
               ]
             ],
             [
-              "define",
-              "tone",
+              "if",
               [
-                "cond",
+                "=",
                 [
+                  ".",
+                  "rec",
+                  "computed"
+                ],
+                true
+              ],
+              [
+                "return",
+                [
+                  "array/make",
                   [
-                    "=",
-                    "tag",
-                    [
-                      "quote",
-                      "given"
-                    ]
+                    "quote",
+                    "computed"
                   ],
                   [
                     "quote",
                     "is-ok"
-                  ]
-                ],
-                [
-                  "else",
+                  ],
                   [
-                    "quote",
-                    "is-accent"
+                    ".",
+                    "rec",
+                    "fact"
                   ]
                 ]
               ]
@@ -322,55 +352,19 @@
             [
               "return",
               [
-                "h",
+                "array/make",
                 [
                   "quote",
-                  "div"
-                ],
-                {
-                  "className": [
-                    "quote",
-                    "lion-ui-why-head"
-                  ]
-                },
-                [
-                  "h",
-                  [
-                    "quote",
-                    "span"
-                  ],
-                  {
-                    "className": [
-                      "template",
-                      [
-                        "quote",
-                        "lion-ui-why-tag "
-                      ],
-                      "tone"
-                    ]
-                  },
-                  "tag"
+                  "derived"
                 ],
                 [
-                  "h",
-                  [
-                    "quote",
-                    "code"
-                  ],
-                  {
-                    "className": [
-                      "quote",
-                      "lion-ui-why-atom"
-                    ]
-                  },
-                  [
-                    "formatAtom",
-                    [
-                      ".",
-                      "rec",
-                      "fact"
-                    ]
-                  ]
+                  "quote",
+                  "is-accent"
+                ],
+                [
+                  ".",
+                  "rec",
+                  "fact"
                 ]
               ]
             ]
@@ -389,54 +383,49 @@
           [
             "return",
             [
-              "h",
+              "array/make",
               [
                 "quote",
-                "div"
-              ],
-              {
-                "className": [
-                  "quote",
-                  "lion-ui-why-head"
-                ]
-              },
-              [
-                "h",
-                [
-                  "quote",
-                  "span"
-                ],
-                {
-                  "className": [
-                    "quote",
-                    "lion-ui-why-tag is-error"
-                  ]
-                },
-                [
-                  "quote",
-                  "absent"
-                ]
+                "absent"
               ],
               [
-                "h",
-                [
-                  "quote",
-                  "code"
-                ],
-                {
-                  "className": [
-                    "quote",
-                    "lion-ui-why-atom"
-                  ]
-                },
-                [
-                  "formatAtom",
-                  [
-                    ".",
-                    "rec",
-                    "absent"
-                  ]
-                ]
+                "quote",
+                "is-error"
+              ],
+              [
+                ".",
+                "rec",
+                "absent"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "in-op",
+            [
+              "quote",
+              "undecided"
+            ],
+            "rec"
+          ],
+          [
+            "return",
+            [
+              "array/make",
+              [
+                "quote",
+                "undecided"
+              ],
+              [
+                "quote",
+                "is-warn"
+              ],
+              [
+                ".",
+                "rec",
+                "undecided"
               ]
             ]
           ]
@@ -454,54 +443,49 @@
           [
             "return",
             [
-              "h",
+              "array/make",
               [
                 "quote",
-                "div"
-              ],
-              {
-                "className": [
-                  "quote",
-                  "lion-ui-why-head"
-                ]
-              },
-              [
-                "h",
-                [
-                  "quote",
-                  "span"
-                ],
-                {
-                  "className": [
-                    "quote",
-                    "lion-ui-why-tag is-ok"
-                  ]
-                },
-                [
-                  "quote",
-                  "check"
-                ]
+                "check"
               ],
               [
-                "h",
-                [
-                  "quote",
-                  "code"
-                ],
-                {
-                  "className": [
-                    "quote",
-                    "lion-ui-why-atom"
-                  ]
-                },
-                [
-                  "formatAtom",
-                  [
-                    ".",
-                    "rec",
-                    "check"
-                  ]
-                ]
+                "quote",
+                "is-ok"
+              ],
+              [
+                ".",
+                "rec",
+                "check"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "in-op",
+            [
+              "quote",
+              "same"
+            ],
+            "rec"
+          ],
+          [
+            "return",
+            [
+              "array/make",
+              [
+                "quote",
+                "same"
+              ],
+              [
+                "quote",
+                "is-muted"
+              ],
+              [
+                ".",
+                "rec",
+                "same"
               ]
             ]
           ]
@@ -519,52 +503,249 @@
           [
             "return",
             [
-              "h",
+              "array/make",
               [
                 "quote",
-                "div"
-              ],
-              {
-                "className": [
-                  "quote",
-                  "lion-ui-why-head"
-                ]
-              },
-              [
-                "h",
-                [
-                  "quote",
-                  "span"
-                ],
-                {
-                  "className": [
-                    "quote",
-                    "lion-ui-why-tag is-muted"
-                  ]
-                },
-                [
-                  "quote",
-                  "rule"
-                ]
+                "way"
               ],
               [
-                "h",
+                "quote",
+                "is-muted"
+              ],
+              [
+                ".",
+                "rec",
+                "rule"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            [
+              "quote",
+              "node"
+            ],
+            [
+              "quote",
+              "is-muted"
+            ],
+            "rec"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "whyBranches",
+      "export": false,
+      "params": [
+        [
+          "rec",
+          "Readonly<Record<string, unknown>>"
+        ]
+      ],
+      "returns": "readonly (readonly [label: string, items: readonly unknown[]])[]",
+      "runtimeOnly": true,
+      "doc": "The groups of nodes under a node: what it holds because of, each match an aggregate combined, and the goal that blocked a way.",
+      "body": [
+        "begin",
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "(readonly [label: string, items: readonly unknown[]])[]"
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              [
+                ".",
+                "rec",
+                "because"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".",
+                  "rec",
+                  "because"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "out",
+              "push",
+              [
+                "array/make",
                 [
                   "quote",
-                  "code"
+                  "because"
                 ],
-                {
-                  "className": [
-                    "quote",
-                    "lion-ui-why-atom"
-                  ]
-                },
                 [
-                  "formatAtom",
+                  ".",
+                  "rec",
+                  "because"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            [
+              ".",
+              "rec",
+              "matches"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              [
+                ".",
+                "rec",
+                "matches"
+              ],
+              "forEach",
+              [
+                "lambda",
+                [
+                  [
+                    "match",
+                    "unknown"
+                  ],
+                  [
+                    "at",
+                    "number"
+                  ]
+                ],
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "out",
+                    "push",
+                    [
+                      "array/make",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "match "
+                        ],
+                        [
+                          "number/add",
+                          "at",
+                          1
+                        ]
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Array"
+                            ],
+                            "isArray",
+                            "match"
+                          ],
+                          [
+                            "as",
+                            "match",
+                            "readonly unknown[]"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "array/make",
+                            "match"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "in-op",
+              [
+                "quote",
+                "but"
+              ],
+              "rec"
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "rec",
+                  "but"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "out",
+              "push",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "blocked by"
+                ],
+                [
+                  "array/make",
                   [
                     ".",
                     "rec",
-                    "rule"
+                    "but"
                   ]
                 ]
               ]
@@ -573,47 +754,13 @@
         ],
         [
           "return",
-          [
-            "h",
-            [
-              "quote",
-              "div"
-            ],
-            {
-              "className": [
-                "quote",
-                "lion-ui-why-head"
-              ]
-            },
-            [
-              "h",
-              [
-                "quote",
-                "code"
-              ],
-              {
-                "className": [
-                  "quote",
-                  "lion-ui-why-atom"
-                ]
-              },
-              [
-                ".call",
-                [
-                  "global",
-                  "JSON"
-                ],
-                "stringify",
-                "rec"
-              ]
-            ]
-          ]
+          "out"
         ]
       ]
     },
     {
       "name": "lowerWhyTree",
-      "export": false,
+      "export": true,
       "params": [
         [
           "data",
@@ -627,6 +774,7 @@
       ],
       "returns": "DomVNode",
       "runtimeOnly": true,
+      "doc": "Draws a why tree. A node with nothing under it is a leaf, marked with its tag (`given` for a fact that was added) and its fact; any other node is a disclosure, opened and closed from the keyboard, with the rule that derived it, its evidence, and the nodes under it.",
       "body": [
         "begin",
         [
@@ -685,7 +833,20 @@
                 "div"
               ],
               {
-                "className": "cls"
+                "className": [
+                  "template",
+                  "cls",
+                  [
+                    "quote",
+                    " is-leaf"
+                  ]
+                ],
+                "dataset": {
+                  "whyLeaf": [
+                    "quote",
+                    "value"
+                  ]
+                }
               },
               [
                 "h",
@@ -721,50 +882,172 @@
           ]
         ],
         [
+          "define-destr",
+          "[tag, tone, atom]",
+          [
+            "tag",
+            "tone",
+            "atom"
+          ],
+          [
+            "whyHead",
+            "rec"
+          ]
+        ],
+        [
           "define",
-          "children",
+          "head",
           [
             "array/make",
             [
-              "lowerWhyHeader",
-              "rec"
+              "h",
+              [
+                "quote",
+                "span"
+              ],
+              {
+                "className": [
+                  "template",
+                  [
+                    "quote",
+                    "lion-ui-why-tag "
+                  ],
+                  "tone"
+                ]
+              },
+              "tag"
+            ],
+            [
+              "h",
+              [
+                "quote",
+                "code"
+              ],
+              {
+                "className": [
+                  "quote",
+                  "lion-ui-why-atom"
+                ]
+              },
+              [
+                "formatAtom",
+                "atom"
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "rec",
+                    "assumed"
+                  ],
+                  true
+                ],
+                [
+                  "h",
+                  [
+                    "quote",
+                    "span"
+                  ],
+                  {
+                    "className": [
+                      "quote",
+                      "lion-ui-why-tag is-warn"
+                    ],
+                    "attrs": {
+                      "title": [
+                        "quote",
+                        "could change once an unknown is known"
+                      ]
+                    }
+                  },
+                  [
+                    "quote",
+                    "assumed"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "rec",
+                    "vacuous"
+                  ],
+                  true
+                ],
+                [
+                  "h",
+                  [
+                    "quote",
+                    "span"
+                  ],
+                  {
+                    "className": [
+                      "quote",
+                      "lion-ui-why-tag is-error"
+                    ]
+                  },
+                  [
+                    "quote",
+                    "vacuous"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
             ]
           ],
           "DomVChild[]"
         ],
         [
-          "if",
+          "define",
+          "rule",
           [
-            "and",
+            "cond",
             [
-              "in-op",
               [
-                "quote",
-                "but"
-              ],
-              "rec"
-            ],
-            [
-              "not",
-              [
-                "=",
+                "and",
                 [
-                  ".",
-                  "rec",
-                  "but"
+                  "in-op",
+                  [
+                    "quote",
+                    "fact"
+                  ],
+                  "rec"
                 ],
                 [
-                  "undefined"
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "rec",
+                      "rule"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
                 ]
-              ]
-            ]
-          ],
-          [
-            "stmt",
-            [
-              ".call",
-              "children",
-              "push",
+              ],
               [
                 "h",
                 [
@@ -774,7 +1057,7 @@
                 {
                   "className": [
                     "quote",
-                    "lion-ui-why-but"
+                    "lion-ui-why-rule"
                   ]
                 },
                 [
@@ -791,20 +1074,224 @@
                   },
                   [
                     "quote",
-                    "blocked by"
+                    "by rule"
                   ]
                 ],
                 [
-                  "lowerWhyTree",
+                  "h",
                   [
-                    ".",
-                    "rec",
-                    "but"
+                    "quote",
+                    "code"
                   ],
+                  {
+                    "className": [
+                      "quote",
+                      "lion-ui-why-atom"
+                    ]
+                  },
                   [
-                    "number/add",
-                    "depth",
-                    1
+                    "formatAtom",
+                    [
+                      ".",
+                      "rec",
+                      "rule"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "null"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "evidence",
+          [
+            ".call",
+            [
+              ".call",
+              "WHY_EVIDENCE",
+              "filter",
+              [
+                "lambda",
+                [
+                  [
+                    "name",
+                    ""
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "index",
+                      "rec",
+                      "name"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "map",
+            [
+              "lambda",
+              [
+                [
+                  "name",
+                  ""
+                ]
+              ],
+              [
+                "h",
+                [
+                  "quote",
+                  "div"
+                ],
+                {
+                  "className": [
+                    "quote",
+                    "lion-ui-why-evidence"
+                  ]
+                },
+                [
+                  "h",
+                  [
+                    "quote",
+                    "span"
+                  ],
+                  {
+                    "className": [
+                      "quote",
+                      "lion-ui-why-label"
+                    ]
+                  },
+                  "name"
+                ],
+                [
+                  "h",
+                  [
+                    "quote",
+                    "code"
+                  ],
+                  {
+                    "className": [
+                      "quote",
+                      "lion-ui-why-atom"
+                    ]
+                  },
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    [
+                      "index",
+                      "rec",
+                      "name"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "branches",
+          [
+            ".call",
+            [
+              "whyBranches",
+              "rec"
+            ],
+            "map",
+            [
+              "lambda",
+              [
+                [
+                  "branch",
+                  ""
+                ]
+              ],
+              [
+                "h",
+                [
+                  "quote",
+                  "div"
+                ],
+                {
+                  "className": [
+                    "quote",
+                    "lion-ui-why-branch"
+                  ]
+                },
+                [
+                  "h",
+                  [
+                    "quote",
+                    "span"
+                  ],
+                  {
+                    "className": [
+                      "quote",
+                      "lion-ui-why-label"
+                    ]
+                  },
+                  [
+                    "index",
+                    "branch",
+                    0
+                  ]
+                ],
+                [
+                  "h",
+                  [
+                    "quote",
+                    "div"
+                  ],
+                  {
+                    "className": [
+                      "quote",
+                      "lion-ui-why-children"
+                    ]
+                  },
+                  [
+                    ".call",
+                    [
+                      "index",
+                      "branch",
+                      1
+                    ],
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "item",
+                          ""
+                        ]
+                      ],
+                      [
+                        "lowerWhyTree",
+                        "item",
+                        [
+                          "number/add",
+                          "depth",
+                          1
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -816,38 +1303,61 @@
           [
             "and",
             [
-              ".call",
+              "=",
+              "rule",
               [
-                "global",
-                "Array"
-              ],
-              "isArray",
-              [
-                ".",
-                "rec",
-                "because"
+                "null"
               ]
             ],
             [
-              "number/greaterThan",
+              "=",
               [
                 ".",
-                [
-                  ".",
-                  "rec",
-                  "because"
-                ],
+                "evidence",
+                "length"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                ".",
+                "branches",
                 "length"
               ],
               0
             ]
           ],
           [
-            "stmt",
+            "return",
             [
-              ".call",
-              "children",
-              "push",
+              "h",
+              [
+                "quote",
+                "div"
+              ],
+              {
+                "className": [
+                  "template",
+                  "cls",
+                  [
+                    "quote",
+                    " is-leaf"
+                  ]
+                ],
+                "dataset": {
+                  "whyLeaf": "tag",
+                  "whyAtom": [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    "atom"
+                  ]
+                }
+              },
               [
                 "h",
                 [
@@ -857,36 +1367,10 @@
                 {
                   "className": [
                     "quote",
-                    "lion-ui-why-children"
+                    "lion-ui-why-head"
                   ]
                 },
-                [
-                  ".call",
-                  [
-                    ".",
-                    "rec",
-                    "because"
-                  ],
-                  "map",
-                  [
-                    "lambda",
-                    [
-                      [
-                        "item",
-                        ""
-                      ]
-                    ],
-                    [
-                      "lowerWhyTree",
-                      "item",
-                      [
-                        "number/add",
-                        "depth",
-                        1
-                      ]
-                    ]
-                  ]
-                ]
+                "head"
               ]
             ]
           ]
@@ -897,12 +1381,36 @@
             "h",
             [
               "quote",
-              "div"
+              "details"
             ],
             {
-              "className": "cls"
+              "className": "cls",
+              "dataset": {
+                "whyNode": "tag"
+              },
+              "initialOpen": [
+                "number/lessThan",
+                "depth",
+                3
+              ]
             },
-            "children"
+            [
+              "h",
+              [
+                "quote",
+                "summary"
+              ],
+              {
+                "className": [
+                  "quote",
+                  "lion-ui-why-head"
+                ]
+              },
+              "head"
+            ],
+            "rule",
+            "evidence",
+            "branches"
           ]
         ]
       ]
@@ -922,30 +1430,74 @@
         [
           "key",
           "string"
+        ],
+        [
+          "trigger",
+          "readonly DomVChild[]",
+          [
+            "array/make"
+          ]
         ]
       ],
       "returns": "DomVNode",
       "runtimeOnly": true,
+      "doc": "Draws a ui/why node. With children, the children are the value shown, and activating them, by click or from the keyboard, opens the value's derivation.",
       "body": [
-        "h",
+        "begin",
         [
-          "quote",
-          "div"
-        ],
-        {
-          "className": "className",
-          "dataset": {
-            "uiKey": "key",
-            "uiKind": [
-              "quote",
-              "why"
-            ]
-          },
-          "key": "key"
-        },
-        [
-          "cond",
+          "define",
+          "title",
           [
+            "cond",
+            [
+              [
+                ".",
+                [
+                  ".",
+                  "node",
+                  "props"
+                ],
+                "title"
+              ],
+              [
+                "h",
+                [
+                  "quote",
+                  "div"
+                ],
+                {
+                  "className": [
+                    "quote",
+                    "lion-ui-why-title"
+                  ]
+                },
+                [
+                  "str",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "node",
+                      "props"
+                    ],
+                    "title"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "null"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tree",
+          [
+            "lowerWhyTree",
             [
               ".",
               [
@@ -953,7 +1505,126 @@
                 "node",
                 "props"
               ],
-              "title"
+              "data"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "trigger",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "h",
+              [
+                "quote",
+                "div"
+              ],
+              {
+                "className": "className",
+                "dataset": {
+                  "uiKey": "key",
+                  "uiKind": [
+                    "quote",
+                    "why"
+                  ]
+                },
+                "key": "key"
+              },
+              "title",
+              "tree"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "h",
+            [
+              "quote",
+              "details"
+            ],
+            {
+              "className": [
+                "template",
+                "className",
+                [
+                  "quote",
+                  " is-trigger"
+                ]
+              ],
+              "dataset": {
+                "uiKey": "key",
+                "uiKind": [
+                  "quote",
+                  "why"
+                ]
+              },
+              "key": "key",
+              "initialOpen": [
+                "=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "node",
+                    "props"
+                  ],
+                  "open"
+                ],
+                true
+              ]
+            },
+            [
+              "h",
+              [
+                "quote",
+                "summary"
+              ],
+              {
+                "className": [
+                  "quote",
+                  "lion-ui-why-trigger"
+                ],
+                "attrs": {
+                  "title": [
+                    "quote",
+                    "Show why this holds"
+                  ]
+                }
+              },
+              "trigger",
+              [
+                "h",
+                [
+                  "quote",
+                  "span"
+                ],
+                {
+                  "className": [
+                    "quote",
+                    "lion-ui-why-hint"
+                  ],
+                  "attrs": {
+                    "aria-hidden": [
+                      "quote",
+                      "true"
+                    ]
+                  }
+                },
+                [
+                  "quote",
+                  "why"
+                ]
+              ]
             ],
             [
               "h",
@@ -964,40 +1635,12 @@
               {
                 "className": [
                   "quote",
-                  "lion-ui-why-title"
+                  "lion-ui-why-panel"
                 ]
               },
-              [
-                "str",
-                [
-                  ".",
-                  [
-                    ".",
-                    "node",
-                    "props"
-                  ],
-                  "title"
-                ]
-              ]
+              "title",
+              "tree"
             ]
-          ],
-          [
-            "else",
-            [
-              "null"
-            ]
-          ]
-        ],
-        [
-          "lowerWhyTree",
-          [
-            ".",
-            [
-              ".",
-              "node",
-              "props"
-            ],
-            "data"
           ]
         ]
       ]

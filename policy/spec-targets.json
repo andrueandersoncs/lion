@@ -3133,6 +3133,10 @@
       "target": "packages/ui/src/viewport-kernel.ts"
     },
     {
+      "spec": "specs/ui/why-answers.lion.json",
+      "target": "packages/ui/src/why-answers.ts"
+    },
+    {
       "spec": "specs/ui/worker-rpc.lion.json",
       "target": "packages/ui/src/worker-rpc.ts"
     }
@@ -3921,6 +3925,7 @@
     "packages/ui/src/verify.ts",
     "packages/ui/src/viewport-controller.ts",
     "packages/ui/src/viewport-kernel.ts",
+    "packages/ui/src/why-answers.ts",
     "packages/ui/src/worker-rpc.ts"
   ]
 }

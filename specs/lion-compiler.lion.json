@@ -22231,7 +22231,7 @@
     },
     {
       "name": "emitImportOrExportLine",
-      "doc": "Emits a Biome-sorted TypeScript import or re-export declaration.",
+      "doc": "Emits a Biome-sorted TypeScript import or re-export declaration. An import that names nothing is a side-effect import, `import \"x\";`, which bundlers keep: `import {  } from \"x\"` they drop.",
       "export": false,
       "params": [
         [
@@ -22315,6 +22315,42 @@
         ],
         [
           "cond",
+          [
+            [
+              "and",
+              [
+                "=",
+                [
+                  "string/length",
+                  "defName"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "array/length",
+                  "vNames"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "array/length",
+                  "tNames"
+                ],
+                0
+              ]
+            ],
+            [
+              "string/concat",
+              "keyword",
+              " ",
+              "fromStr",
+              ";"
+            ]
+          ],
           [
             [
               "and",

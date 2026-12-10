@@ -24,10 +24,6 @@
       ]
     },
     {
-      "from": "./ops-kernel.ts",
-      "names": []
-    },
-    {
       "from": "./work-queue-hitl.ts",
       "names": [
         "commitFactRev",

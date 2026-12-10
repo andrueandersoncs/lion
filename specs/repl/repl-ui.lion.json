@@ -68,6 +68,12 @@
       "names": [
         "ui"
       ]
+    },
+    {
+      "from": "@lionlang/ui/why-answers",
+      "names": [
+        "whyAnswerNodes"
+      ]
     }
   ],
   "interfaces": {
@@ -1706,6 +1712,83 @@
                     ".",
                     "evaluation",
                     "error"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "evaluation",
+                      "derivations"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "ui",
+                  [
+                    "quote",
+                    "section"
+                  ],
+                  {
+                    "className": [
+                      "quote",
+                      "repl-derivations"
+                    ],
+                    "id": [
+                      "quote",
+                      "eval-derivations"
+                    ],
+                    "title": [
+                      "quote",
+                      "Why each answer holds"
+                    ],
+                    "subtitle": [
+                      "quote",
+                      "Open an answer to see the facts and rules that derived it."
+                    ]
+                  },
+                  [
+                    "ui",
+                    [
+                      "quote",
+                      "stack"
+                    ],
+                    {
+                      "gap": [
+                        "quote",
+                        "xs"
+                      ],
+                      "id": [
+                        "quote",
+                        "eval-derivations-list"
+                      ]
+                    },
+                    [
+                      "spread",
+                      [
+                        "whyAnswerNodes",
+                        [
+                          ".",
+                          "evaluation",
+                          "derivations"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ],

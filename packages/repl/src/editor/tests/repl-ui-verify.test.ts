@@ -29,6 +29,7 @@ const makeSampleEditor = (
   const projection = analyzeSource(STARTER_SOURCE, 1);
   return {
     evaluation: {
+      derivations: [],
       error: status === "failed" ? "InvalidFunctionCallError" : null,
       holeReport: null,
       rendered: status === "succeeded" ? "3" : "",

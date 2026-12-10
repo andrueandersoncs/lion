@@ -2187,12 +2187,15 @@ const importKeyBefore = (a: unknown, b: unknown): boolean => {
   return (a as unknown as string) < (b as unknown as string);
 };
 
-/** Emits a Biome-sorted TypeScript import or re-export declaration. */
+/** Emits a Biome-sorted TypeScript import or re-export declaration. An import that names nothing is a side-effect import, `import "x";`, which bundlers keep: `import {  } from "x"` they drop. */
 const emitImportOrExportLine = (keyword: unknown, imp: unknown): string => {
   const defName = keyword === "import" ? __get(imp, "defaultName", "") : "";
   const vNames = __get(imp, "names", []);
   const tNames = __get(imp, "typeNames", []);
   const fromStr = JSON.stringify(__get(imp, "from", ""));
+  if ((((defName as unknown as string)).length === 0) && (((vNames as unknown as readonly unknown[])).length === 0) && (((tNames as unknown as readonly unknown[])).length === 0)) {
+    return `${keyword}${" "}${fromStr}${";"}`;
+  }
   if ((((defName as unknown as string)).length > 0) && (((vNames as unknown as readonly unknown[])).length === 0) && (((tNames as unknown as readonly unknown[])).length === 0)) {
     return `${keyword}${" "}${defName}${" from "}${fromStr}${";"}`;
   }

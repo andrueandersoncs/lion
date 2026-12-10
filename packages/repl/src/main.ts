@@ -5,8 +5,8 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import {  } from "@lionlang/ui/styles.css";
-import {  } from "./styles.css";
+import "@lionlang/ui/styles.css";
+import "./styles.css";
 import { mountReplEditor } from "./editor/editor";
 
 const appRoot = document.getElementById("app");

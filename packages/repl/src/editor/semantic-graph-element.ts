@@ -71,7 +71,11 @@ const blocksGraphShortcut = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
     Boolean(
-      target.closest("input, textarea, select, button, dialog, [role='dialog']")
+      // Every control that handles Enter or Space itself, such as the
+      // summary of a ui/why derivation, keeps the key from the graph.
+      target.closest(
+        "input, textarea, select, button, summary, a[href], [role='button'], dialog, [role='dialog']"
+      )
     ));
 
 const el = <K extends keyof HTMLElementTagNameMap>(

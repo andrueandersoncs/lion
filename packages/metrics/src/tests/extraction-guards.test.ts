@@ -778,6 +778,42 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
   );
 
   it.prop(
+    "an import that names nothing is a side-effect import, the same from Stage 0 and Stage 1, so bundlers keep it (they drop `import {  } from`)",
+    {
+      file: identArb,
+      ext: Schema.Literals([".css", ".ts", ""]),
+      named: Schema.Boolean,
+    },
+    ({ file, ext, named }) => {
+      const from = `./${file}${ext}`;
+      const imp = named ? { from, names: [file] } : { from };
+      const spec: LionModuleSpec = {
+        description: "Side-effect imports.",
+        functions: [],
+        imports: [imp],
+        module: "side-effects",
+        target: "packages/ui/src/side-effects.ts",
+        tier: "compiled-module",
+        theorems: [],
+      };
+      const out0 = emitStage0Raw(spec, "specs/ui/side-effects.lion.json", []);
+      const out1 = emitStage1Raw(
+        spec as unknown as Record<string, unknown>,
+        "specs/ui/side-effects.lion.json",
+        []
+      );
+      expect(out1).toBe(out0);
+      const line = named
+        ? `import { ${file} } from ${JSON.stringify(from)};`
+        : `import ${JSON.stringify(from)};`;
+      expect(emitImportLine(imp)).toBe(line);
+      expect(out0).toContain(line);
+      expect(out0).not.toContain("import {  }");
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
     "validateSpecExpressions rejects invalid enum values across all LionModuleSpec enum fields and both Stage 0 and Stage 1 fail closed on invalid classMethod.kind",
     {
       badKind: Schema.Literals([

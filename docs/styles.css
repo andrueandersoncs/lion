@@ -3369,6 +3369,123 @@ html:not(.js) .doc + .doc {
   border-color: rgba(239, 68, 68, 0.35);
 }
 
+.playground-why {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.6rem 0.9rem 0.8rem;
+  border-top: 1px solid var(--border);
+}
+
+.playground-why-head,
+.lion-ui-why-label,
+.lion-ui-why-hint {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.lion-ui-why-trigger {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+  border-bottom: 1px dotted var(--muted);
+}
+
+.lion-ui-why-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.lion-ui-why-trigger code,
+.lion-ui-why-atom {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--foreground);
+  word-break: break-word;
+}
+
+.lion-ui-why.is-trigger[open] > .lion-ui-why-trigger .lion-ui-why-hint {
+  color: var(--accent-bright);
+}
+
+.lion-ui-why-node > summary {
+  cursor: pointer;
+}
+
+.lion-ui-why-trigger:focus-visible,
+.lion-ui-why-node > summary:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.lion-ui-why-panel {
+  min-width: min(30rem, 80vw);
+  padding: 0.55rem 0.75rem;
+  margin: 0.35rem 0 0.5rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.lion-ui-why-head {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.lion-ui-why-node.is-leaf .lion-ui-why-head {
+  padding-left: 1rem;
+}
+
+.lion-ui-why-tag {
+  padding: 0.05rem 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.lion-ui-why-tag.is-ok {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.lion-ui-why-tag.is-accent,
+.lion-ui-why-tag.is-warn {
+  color: var(--accent-bright);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.lion-ui-why-tag.is-error {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.lion-ui-why-tag.is-muted {
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-why-rule,
+.lion-ui-why-evidence,
+.lion-ui-why-branch {
+  padding-left: 0.9rem;
+  margin-top: 0.35rem;
+}
+
+.lion-ui-why-children {
+  display: grid;
+  gap: 0.25rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--border);
+}
+
 .lion-ui-metric {
   display: flex;
   flex: 1 1 130px;

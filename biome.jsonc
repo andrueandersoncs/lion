@@ -832,6 +832,7 @@
       "!packages/ui/src/verify.ts",
       "!packages/ui/src/viewport-controller.ts",
       "!packages/ui/src/viewport-kernel.ts",
+      "!packages/ui/src/why-answers.ts",
       "!packages/ui/src/worker-rpc.ts",
       // END LION-SPEC-TARGETS
       // BEGIN LION-GENERATED-ARTIFACTS (managed by `bun run regen` from policy/generated-artifacts.json)

@@ -1,0 +1,229 @@
+/**
+ * Properties of the one derivation view every surface shares: `ui/why`
+ * (`lowerWhyTree`, `lowerWhy`) and `explainAnswers` (`whyProgram`,
+ * `whyAnswersOf`, `whyAnswerNodes`).
+ */
+import { describe, expect, it } from "@effect/vitest";
+import { run } from "@lionlang/core/evaluation/evaluate";
+import { stdlib } from "@lionlang/core/modules";
+import { Arbitrary, Effect, Schema } from "effect";
+import { lowerWhy, lowerWhyTree } from "../lower-proof.ts";
+import type { DomElementVNode, DomVChild } from "../vdom.ts";
+import { whyAnswerNodes, whyAnswersOf, whyProgram } from "../why-answers.ts";
+
+const NODES = ["a", "b", "c", "d", "e"] as const;
+
+const node = Schema.Literals(NODES);
+
+/** A small graph: its edges, and which relation the program asks about. */
+const graph = Arbitrary.schema(
+  Schema.Struct({
+    edges: Schema.Array(Schema.Tuple([node, node])).check(
+      Schema.isMinLength(1),
+      Schema.isMaxLength(7)
+    ),
+    asked: Schema.Literals(["path", "edge"]),
+  })
+);
+
+/** A rule program over the graph that ends in a query of `asked`. */
+const programOf = ({
+  asked,
+  edges,
+}: {
+  readonly asked: string;
+  readonly edges: readonly (readonly [string, string])[];
+}) => [
+  "begin",
+  ["relation", "edge", ["from", "to"]],
+  ["relation", "path", ["from", "to"]],
+  ["fact", ...edges.map(([from, to]) => ["edge", from, to])],
+  ["rule", ["path", "?x", "?y"], ["edge", "?x", "?y"]],
+  ["rule", ["path", "?x", "?z"], ["path", "?x", "?y"], ["edge", "?y", "?z"]],
+  ["query", [asked, "?x", "?y"]],
+];
+
+const isElement = (child: unknown): child is DomElementVNode =>
+  typeof child === "object" && child !== null && "tag" in child;
+
+/** A rendered element: the view of a why tree is always one. */
+const asElement = (child: unknown): DomElementVNode => {
+  expect(isElement(child)).toBe(true);
+  return child as DomElementVNode;
+};
+
+const elementsOf = (child: unknown): readonly DomElementVNode[] =>
+  isElement(child)
+    ? [child, ...(child.children ?? []).flatMap(elementsOf)]
+    : [];
+
+const textOf = (child: DomVChild | undefined): string => {
+  if (typeof child === "string") {
+    return child;
+  }
+  return isElement(child) ? (child.children ?? []).map(textOf).join(" ") : "";
+};
+
+/** The rendered leaves, in document order, as their tag and fact. */
+const renderedLeaves = (tree: unknown) =>
+  elementsOf(lowerWhyTree(tree))
+    .filter((el) => el.dataset?.whyLeaf !== undefined)
+    .map((el) => ({
+      atom: JSON.parse(el.dataset?.whyAtom ?? "null") as unknown,
+      tag: el.dataset?.whyLeaf,
+    }));
+
+/** The facts a why tree marks as given, walked without the renderer. */
+const givenFacts = (tree: unknown): readonly unknown[] => {
+  if (typeof tree !== "object" || tree === null) {
+    return [];
+  }
+  if (Array.isArray(tree)) {
+    return tree.flatMap(givenFacts);
+  }
+  const rec = tree as Record<string, unknown>;
+  if (rec.given === true) {
+    return [rec.fact];
+  }
+  return [rec.because, rec.matches, rec.but].flatMap(givenFacts);
+};
+
+const explain = (program: unknown) =>
+  Effect.gen(function* () {
+    const asking = whyProgram(program);
+    expect(asking).toBeDefined();
+    return whyAnswersOf(yield* run(asking, stdlib));
+  });
+
+describe("ui/why: the derivation view", () => {
+  it.effect.prop(
+    "the rendered leaves are exactly the given facts why returns, all of them added by the program, chained from the answer's start to its end",
+    { g: graph },
+    ({ g }) =>
+      Effect.gen(function* () {
+        const program = programOf(g);
+        const answers = yield* explain(program);
+        const added = new Set(
+          g.edges.map(([from, to]) => JSON.stringify(["edge", from, to]))
+        );
+        for (const { answer, tree } of answers) {
+          const leaves = renderedLeaves(tree);
+          expect(leaves.every((leaf) => leaf.tag === "given")).toBe(true);
+          expect(leaves.map((leaf) => leaf.atom)).toEqual(givenFacts(tree));
+          for (const leaf of leaves) {
+            expect(added.has(JSON.stringify(leaf.atom))).toBe(true);
+          }
+          const chain = leaves.map((leaf) => leaf.atom as string[]);
+          expect(chain[0]?.[1]).toBe(answer.x);
+          expect(chain.at(-1)?.[2]).toBe(answer.y);
+          for (const [at, link] of chain.slice(1).entries()) {
+            expect(link[1]).toBe(chain[at]?.[2]);
+          }
+        }
+      })
+  );
+
+  it.effect.prop(
+    "a fact the program added renders as one leaf that says given, with nothing to open",
+    { g: graph },
+    ({ g }) =>
+      Effect.gen(function* () {
+        const answers = yield* explain(programOf({ ...g, asked: "edge" }));
+        expect(answers.length).toBeGreaterThan(0);
+        for (const { answer, tree } of answers) {
+          const view = asElement(lowerWhyTree(tree));
+          expect(view.tag).toBe("div");
+          expect(view.dataset?.whyLeaf).toBe("given");
+          expect(elementsOf(view).some((el) => el.tag === "details")).toBe(
+            false
+          );
+          expect(textOf(view)).toContain("given");
+          expect(JSON.parse(view.dataset?.whyAtom ?? "null")).toEqual([
+            "edge",
+            answer.x,
+            answer.y,
+          ]);
+        }
+      })
+  );
+
+  it.effect.prop(
+    "explaining a program's query gives the answers the program gives, in its order, each with the tree of its own fact",
+    { g: graph },
+    ({ g }) =>
+      Effect.gen(function* () {
+        const program = programOf(g);
+        const given = (yield* run(program, stdlib)) as readonly Record<
+          string,
+          unknown
+        >[];
+        const answers = yield* explain(program);
+        expect(answers.map(({ answer }) => answer)).toEqual(given);
+        for (const { answer, tree } of answers) {
+          expect((tree as { fact: unknown }).fact).toEqual([
+            g.asked,
+            answer.x,
+            answer.y,
+          ]);
+        }
+      })
+  );
+
+  it.effect.prop(
+    "each answer opens its derivation: a disclosure whose summary is the answer, operable from the keyboard",
+    { g: graph },
+    ({ g }) =>
+      Effect.gen(function* () {
+        const answers = yield* explain(programOf(g));
+        for (const [at, ui] of whyAnswerNodes(answers).entries()) {
+          const label = `answer ${at}`;
+          const view = asElement(
+            lowerWhy(ui, "lion-ui-why", `k${at}`, [label])
+          );
+          const [summary, panel] = view.children ?? [];
+          expect(view.tag).toBe("details");
+          expect(summary).toMatchObject({ tag: "summary" });
+          expect(textOf(summary)).toContain(label);
+          expect(elementsOf(panel)).toContainEqual(
+            lowerWhyTree(answers[at]?.tree)
+          );
+          const alone = asElement(lowerWhy(ui, "lion-ui-why", `k${at}`));
+          expect(alone.tag).toBe("div");
+        }
+      })
+  );
+
+  it.prop(
+    "only a program ending in a query of one relation call is explained",
+    {
+      last: Arbitrary.schema(
+        Schema.Literals(["sum", "and", "hidden", "plain", "bare"])
+      ),
+    },
+    ({ last }) => {
+      const tail = (() => {
+        switch (last) {
+          case "sum":
+            return ["number/add", 1, 2];
+          case "and":
+            return [
+              "query",
+              ["and", ["edge", "?x", "?y"], ["edge", "?y", "?z"]],
+            ];
+          case "hidden":
+            return ["query", ["edge", "?x", "?_"]];
+          case "plain":
+            return ["query", ["edge", "?x", "?y"]];
+          default:
+            return ["query", ["edge", "a", "b"]];
+        }
+      })();
+      const explained = whyProgram([
+        "begin",
+        ["fact", ["edge", "a", "b"]],
+        tail,
+      ]);
+      expect(explained !== undefined).toBe(last === "plain" || last === "bare");
+    }
+  );
+});

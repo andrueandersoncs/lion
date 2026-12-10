@@ -1,6 +1,11 @@
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { readJson } from "@lionlang/core/evaluation/reading";
-import { Effect } from "effect";
+import {
+  type WhyAnswer,
+  whyAnswersOf,
+  whyProgram,
+} from "@lionlang/ui/why-answers";
+import { Effect, Exit } from "effect";
 import {
   CanonicalDocument,
   InvalidEditError,
@@ -122,6 +127,8 @@ export type EvaluationStatus =
   | "canceled";
 
 export interface EvaluationState {
+  /** The answers of the program's last query, each with why it holds. */
+  readonly derivations: readonly WhyAnswer[];
   readonly error: string | null;
   readonly holeReport?: TypedHolePreviewReport | null;
   readonly rendered: string;
@@ -201,6 +208,7 @@ export interface EditorController extends EditorStateSnapshot {
 }
 
 const INITIAL_EVALUATION: EvaluationState = {
+  derivations: [],
   error: null,
   holeReport: null,
   rendered: "",
@@ -210,6 +218,25 @@ const INITIAL_EVALUATION: EvaluationState = {
   status: "idle",
   target: null,
   transcript: [],
+};
+
+/**
+ * Asks `why` of each answer of the program's last query by running the
+ * program again with each answer asked of `why`. A program that uses Jev, or
+ * does not end in such a query, or whose explanation fails, has none.
+ */
+const explainAnswers = async (
+  value: unknown,
+  usesJev: boolean
+): Promise<readonly WhyAnswer[]> => {
+  const asking = usesJev ? undefined : whyProgram(value);
+  if (asking === undefined) {
+    return [];
+  }
+  const exit = await Effect.runPromiseExit(
+    run(asking, makeEvaluationEnvironment(false, null, []))
+  );
+  return Exit.isSuccess(exit) ? whyAnswersOf(exit.value) : [];
 };
 
 const assertRunnableProjection = (
@@ -475,6 +502,7 @@ export function createEditorController(
       ? { label: target.label, pointer: target.pointer }
       : null;
     evaluation = {
+      derivations: [],
       error: null,
       holeReport: null,
       rendered: "",
@@ -503,10 +531,12 @@ export function createEditorController(
           environment,
           invalidPointers
         );
+        const holeDerivations = await explainAnswers(value, evaluationUsesJev);
         if (evaluationId !== evaluationIdSeq) {
           return;
         }
         evaluation = {
+          derivations: holeDerivations,
           error: null,
           holeReport: report,
           rendered: renderResult(report.partialResult),
@@ -521,10 +551,12 @@ export function createEditorController(
         return;
       }
       const result = await Effect.runPromise(run(value, environment));
+      const derivations = await explainAnswers(value, evaluationUsesJev);
       if (evaluationId !== evaluationIdSeq) {
         return;
       }
       evaluation = {
+        derivations,
         error: null,
         holeReport: null,
         rendered: renderResult(result),
@@ -541,6 +573,7 @@ export function createEditorController(
         return;
       }
       evaluation = {
+        derivations: [],
         error: errorMessage(error),
         holeReport: null,
         rendered: "",

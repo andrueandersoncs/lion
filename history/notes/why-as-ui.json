@@ -1,0 +1,91 @@
+{
+  "title": "why is the UI",
+  "context": "Lion's why tells how a fact was derived, but every surface showed results as bare JSON: the REPL, Mission Control and the docs examples never let a reader see a derivation (HIGH-GENIUS-REVIEW #6). The ui/why node existed but drew only part of a why tree and could not be opened from a value.",
+  "decision": "Every derived value Lion's UI shows can be opened to its derivation tree, which comes from why on the fact that produced it. ui/why draws every node why returns, given facts as leaves marked given, derived facts, aggregate matches, checks, absent goals and undecided ones, as disclosures opened with the keyboard. A ui/why node with children shows them as the value, and activating it opens the derivation. whyProgram in @lionlang/ui rewrites a program ending in a query so it asks why of each answer, and the REPL and the docs examples run it. In the REPL, each answer of a query opens its derivation. In the docs, each answer of a runnable example's query opens its derivation. In Mission Control, each proof row's result opens why of its ops/proof_ok fact. An import that names nothing compiles to a side-effect import, import \"./styles.css\";, so the REPL loads its stylesheets again.",
+  "consequences": "A REPL query answer, a docs example's answer and a Mission Control proof row each open the same derivation view. Explaining a query's answers runs the program a second time.",
+  "alternatives": [
+    {
+      "option": "Three renderers, one per surface",
+      "rejected": "Three renderers drift apart; the review asked for one."
+    },
+    {
+      "option": "Record provenance on every value during evaluation",
+      "rejected": "A change to core evaluation for a UI need; re-asking why of each answer gives the same tree with no core change."
+    },
+    {
+      "option": "Explain answers lazily on click through a host round trip",
+      "rejected": "Needs a channel back to the evaluator on every surface; the trees of a page of answers are cheap to compute up front."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Every derived value Lion's UI shows can be opened to its derivation tree, which comes from why on the fact that produced it.",
+      "says": {
+        "area": "editor",
+        "decision": "why-as-ui-design",
+        "chose": "one-why-renderer-on-every-surface",
+        "over": [
+          "renderer-per-surface",
+          "provenance-in-evaluation"
+        ],
+        "because": "why is Lion's distinctive feature and should be the first thing a reader sees (HIGH-GENIUS-REVIEW #6)"
+      }
+    },
+    {
+      "quote": "ui/why draws every node why returns, given facts as leaves marked given, derived facts, aggregate matches, checks, absent goals and undecided ones, as disclosures opened with the keyboard",
+      "says": {
+        "area": "editor",
+        "behavior": "why-view-renders-every-node",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "A ui/why node with children shows them as the value, and activating it opens the derivation",
+      "says": {
+        "area": "editor",
+        "behavior": "why-view-opens-from-a-value",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "whyProgram in @lionlang/ui rewrites a program ending in a query so it asks why of each answer, and the REPL and the docs examples run it",
+      "says": {
+        "area": "editor",
+        "behavior": "why-answers-shared",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "In the REPL, each answer of a query opens its derivation",
+      "says": {
+        "area": "editor",
+        "behavior": "repl-answers-open-why",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "In the docs, each answer of a runnable example's query opens its derivation",
+      "says": {
+        "area": "editor",
+        "behavior": "docs-examples-open-why",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "In Mission Control, each proof row's result opens why of its ops/proof_ok fact",
+      "says": {
+        "area": "editor",
+        "behavior": "ops-proof-rows-open-why",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "An import that names nothing compiles to a side-effect import, import \"./styles.css\";, so the REPL loads its stylesheets again",
+      "says": {
+        "area": "build",
+        "behavior": "spec-side-effect-imports",
+        "is": "supported"
+      }
+    }
+  ]
+}

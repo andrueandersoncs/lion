@@ -1375,48 +1375,72 @@
                             ],
                             "name": "pname",
                             "status": [
-                              "ui/badge",
+                              "ui/why",
                               {
                                 "id": [
                                   "string/concat",
                                   [
                                     "quote",
-                                    "pr-s-"
+                                    "pr-why-"
                                   ],
                                   "pname"
                                 ],
-                                "tone": [
+                                "title": [
+                                  "quote",
+                                  "Derivation"
+                                ]
+                              },
+                              [
+                                "why",
+                                [
+                                  "ops/proof_ok",
+                                  "pname"
+                                ]
+                              ],
+                              [
+                                "ui/badge",
+                                {
+                                  "id": [
+                                    "string/concat",
+                                    [
+                                      "quote",
+                                      "pr-s-"
+                                    ],
+                                    "pname"
+                                  ],
+                                  "tone": [
+                                    "cond",
+                                    [
+                                      "ok",
+                                      [
+                                        "quote",
+                                        "ok"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "quote",
+                                        "error"
+                                      ]
+                                    ]
+                                  ]
+                                },
+                                [
                                   "cond",
                                   [
                                     "ok",
                                     [
                                       "quote",
-                                      "ok"
+                                      "verified"
                                     ]
                                   ],
                                   [
                                     "else",
                                     [
                                       "quote",
-                                      "error"
+                                      "failed"
                                     ]
-                                  ]
-                                ]
-                              },
-                              [
-                                "cond",
-                                [
-                                  "ok",
-                                  [
-                                    "quote",
-                                    "verified"
-                                  ]
-                                ],
-                                [
-                                  "else",
-                                  [
-                                    "quote",
-                                    "failed"
                                   ]
                                 ]
                               ]

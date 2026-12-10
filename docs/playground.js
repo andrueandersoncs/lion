@@ -129,7 +129,8 @@ const buildOutput = (output, initialResult) => {
       </span>
     </div>
     <div class="playground-logs" data-logs hidden></div>
-    <pre class="playground-result${failed ? " is-error" : ""}"><code data-result>${failed ? escapeHtml(initialResult) : highlight(initialResult)}</code></pre>`;
+    <pre class="playground-result${failed ? " is-error" : ""}"><code data-result>${failed ? escapeHtml(initialResult) : highlight(initialResult)}</code></pre>
+    <div class="playground-why" data-why hidden></div>`;
   output.setAttribute("aria-live", "polite");
   return {
     status: output.querySelector("[data-status]"),
@@ -139,6 +140,7 @@ const buildOutput = (output, initialResult) => {
     logs: output.querySelector("[data-logs]"),
     result: output.querySelector(".playground-result"),
     resultCode: output.querySelector("[data-result]"),
+    why: output.querySelector("[data-why]"),
   };
 };
 
@@ -184,6 +186,13 @@ const setupPlayground = (root, evaluate) => {
     ui.resultCode.innerHTML = response.ok
       ? highlight(response.value)
       : escapeHtml(response.error);
+    // Each answer of a query opens its derivation: the worker draws the same
+    // ui/why view as the REPL and Mission Control, from Lion's own values.
+    const derivations = response.ok ? (response.derivationsHtml ?? "") : "";
+    ui.why.hidden = derivations === "";
+    ui.why.innerHTML = derivations
+      ? `<div class="playground-why-head">Why each answer holds</div>${derivations}`
+      : "";
     ui.result.classList.remove("is-flash");
     // Restart the flash animation.
     ui.result.getBoundingClientRect();

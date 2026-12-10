@@ -7122,6 +7122,15 @@
             [
               "keyOf",
               "node"
+            ],
+            [
+              "lowerChildren",
+              [
+                ".",
+                "node",
+                "children"
+              ],
+              "ctx"
             ]
           ]
         ]

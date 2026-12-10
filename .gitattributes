@@ -861,5 +861,6 @@ packages/ui/src/verify-stylesheet.ts merge=lion-generated
 packages/ui/src/verify.ts merge=lion-generated
 packages/ui/src/viewport-controller.ts merge=lion-generated
 packages/ui/src/viewport-kernel.ts merge=lion-generated
+packages/ui/src/why-answers.ts merge=lion-generated
 packages/ui/src/worker-rpc.ts merge=lion-generated
 # END LION-SPEC-TARGETS

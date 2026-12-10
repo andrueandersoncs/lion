@@ -604,6 +604,157 @@
       "runtimeOnly": true
     },
     {
+      "name": "explainAnswersHtml",
+      "export": false,
+      "async": true,
+      "params": [
+        [
+          "program",
+          "unknown"
+        ]
+      ],
+      "returns": "Promise<string>",
+      "runtimeOnly": true,
+      "doc": "The derivation view of each answer of the program's last query, as HTML: the same ui/why view the REPL and Mission Control show. Empty when the program does not end in a query `why` can be asked about.",
+      "body": [
+        "begin",
+        [
+          "define",
+          "asking",
+          [
+            "whyProgram",
+            "program"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "asking",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "exit",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromiseExit",
+              [
+                ".call",
+                [
+                  "run",
+                  "asking",
+                  "stdlib"
+                ],
+                "pipe",
+                [
+                  ".call",
+                  "Effect",
+                  "provideService",
+                  [
+                    ".",
+                    "Console",
+                    "Console"
+                  ],
+                  [
+                    "makeConsole",
+                    [
+                      "as",
+                      [
+                        "array/make"
+                      ],
+                      "string[]"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "Effect",
+                  "provideService",
+                  [
+                    ".",
+                    "Scheduler",
+                    "PreventSchedulerYield"
+                  ],
+                  true
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                "Exit",
+                "isSuccess",
+                "exit"
+              ],
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "whyAnswerNodes",
+                    [
+                      "whyAnswersOf",
+                      [
+                        ".",
+                        "exit",
+                        "value"
+                      ]
+                    ]
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "node",
+                        ""
+                      ]
+                    ],
+                    [
+                      "renderUiToHtml",
+                      "node"
+                    ]
+                  ]
+                ],
+                "join",
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "body": [
         "begin",
         [
@@ -873,25 +1024,59 @@
           [
             "block",
             [
+              "define",
+              "derivationsHtml",
+              [
+                "ts/await",
+                [
+                  "explainAnswersHtml",
+                  "program"
+                ]
+              ]
+            ],
+            [
               "try",
               [
                 "block",
                 [
                   "return",
-                  {
-                    "id": "id",
-                    "ok": true,
-                    "value": [
-                      "formatValue",
+                  [
+                    "object/spread",
+                    {
+                      "id": "id",
+                      "ok": true,
+                      "value": [
+                        "formatValue",
+                        [
+                          ".",
+                          "exit",
+                          "value"
+                        ]
+                      ],
+                      "logs": "logs",
+                      "ms": "ms"
+                    },
+                    [
+                      "...",
                       [
-                        ".",
-                        "exit",
-                        "value"
+                        "cond",
+                        [
+                          [
+                            "=",
+                            "derivationsHtml",
+                            ""
+                          ],
+                          {}
+                        ],
+                        [
+                          "else",
+                          {
+                            "derivationsHtml": "derivationsHtml"
+                          }
+                        ]
                       ]
-                    ],
-                    "logs": "logs",
-                    "ms": "ms"
-                  }
+                    ]
+                  ]
                 ]
               ],
               "error",
@@ -1010,13 +1195,27 @@
       "names": [
         "formatLionValue"
       ]
+    },
+    {
+      "from": "@lionlang/ui/ssr",
+      "names": [
+        "renderUiToHtml"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/why-answers",
+      "names": [
+        "whyAnswerNodes",
+        "whyAnswersOf",
+        "whyProgram"
+      ]
     }
   ],
   "interfaces": {
     "EvaluateRequest": "{\n  readonly id: number;\n  readonly incomplete?: boolean;\n  readonly source: string;\n}"
   },
   "types": {
-    "EvaluateResponse": "| {\n      readonly id: number;\n      readonly ok: true;\n      readonly value: string;\n      readonly logs: readonly string[];\n      readonly ms: number;\n      readonly holeReport?: IncompleteEvalReport;\n    }\n  | {\n      readonly id: number;\n      readonly ok: false;\n      readonly error: string;\n      readonly logs: readonly string[];\n      /** How long the program ran. A program that did not run has no time. */\n      readonly ms?: number;\n    }"
+    "EvaluateResponse": "| {\n      readonly id: number;\n      readonly ok: true;\n      readonly value: string;\n      readonly logs: readonly string[];\n      readonly ms: number;\n      readonly holeReport?: IncompleteEvalReport;\n      /** Each answer of the program's last query, drawn as the ui/why view that opens its derivation. */\n      readonly derivationsHtml?: string;\n    }\n  | {\n      readonly id: number;\n      readonly ok: false;\n      readonly error: string;\n      readonly logs: readonly string[];\n      /** How long the program ran. A program that did not run has no time. */\n      readonly ms?: number;\n    }"
   },
   "constants": [
     {

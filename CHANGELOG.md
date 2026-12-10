@@ -398,6 +398,13 @@
 - research/universes/dogfooding.json derives the dogfooding scope from disk with repo/files and never reads research/probes/ (`dogfooding-universe-built-from-disk` is `supported`)
 - policy_hint facts in policy/invariants/ are the only source of policy hints; the 75 unreachable PolicyExtensionSpec.formatHint functions are deleted (`policy-hint-single-source` is `supported`)
 - property tests show a hand-picked universe missing an item makes the proof invalid (`universe-property-tests` is `supported`)
+- In the docs, each answer of a runnable example's query opens its derivation (`docs-examples-open-why` is `supported`)
+- In Mission Control, each proof row's result opens why of its ops/proof_ok fact (`ops-proof-rows-open-why` is `supported`)
+- In the REPL, each answer of a query opens its derivation (`repl-answers-open-why` is `supported`)
+- An import that names nothing compiles to a side-effect import, import "./styles.css";, so the REPL loads its stylesheets again (`spec-side-effect-imports` is `supported`)
+- whyProgram in @lionlang/ui rewrites a program ending in a query so it asks why of each answer, and the REPL and the docs examples run it (`why-answers-shared` is `supported`)
+- A ui/why node with children shows them as the value, and activating it opens the derivation (`why-view-opens-from-a-value` is `supported`)
+- ui/why draws every node why returns, given facts as leaves marked given, derived facts, aggregate matches, checks, absent goals and undecided ones, as disclosures opened with the keyboard (`why-view-renders-every-node` is `supported`)
 
 ### Documentation
 
@@ -620,6 +627,7 @@
 - Write the miner as a Lion program, `packages/metrics/src/invariant-mining.lion.json`, loaded beside the facts it reads, not as a standard-library function in `@lionlang/core`. (`invariant-mining-placement`: `lion-library-in-metrics` over `core-stdlib-function`, `typescript-miner`)
 - Have a separate agent, one that never saw the proof, build the scope universe, and only count the proof if it still holds against that universe. (`adversarial-proof-universes-design`: `independent-universe-file` over `self-defined-universe-only`, `second-agent-reviews-proof`)
 - formatPolicyHint returned the invariant's policy_hint whenever one existed, and every kind any formatHint handled had one (`pay-tooling-budget-by-deleting-dead-hints`: `policy-hint-single-source` over `raise-tooling-overhead-ceiling`, `delete-a-research-tool`)
+- Every derived value Lion's UI shows can be opened to its derivation tree, which comes from why on the fact that produced it. (`why-as-ui-design`: `one-why-renderer-on-every-surface` over `renderer-per-surface`, `provenance-in-evaluation`)
 
 ### Rules
 

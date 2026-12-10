@@ -42,6 +42,7 @@
     "./verify": "./dist/verify.mjs",
     "./viewport-controller": "./dist/viewport-controller.mjs",
     "./viewport-kernel": "./dist/viewport-kernel.mjs",
+    "./why-answers": "./dist/why-answers.mjs",
     "./worker-rpc": "./dist/worker-rpc.mjs",
     "./package.json": "./package.json",
     "./styles.css": "./src/styles.css",

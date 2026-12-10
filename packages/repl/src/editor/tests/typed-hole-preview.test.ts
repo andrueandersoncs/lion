@@ -70,6 +70,7 @@ const makeEditorSnapshot = (
   const projection = analyzeSource(STARTER_SOURCE, 1);
   return {
     evaluation: {
+      derivations: [],
       error: null,
       holeReport: report,
       rendered: JSON.stringify(report.partialResult, null, 2),
