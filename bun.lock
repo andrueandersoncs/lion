@@ -141,26 +141,6 @@
         "typescript": "catalog:",
       },
     },
-    "packages/rex": {
-      "name": "@lionlang/rex",
-      "version": "0.1.0",
-      "dependencies": {
-        "@lionlang/core": "workspace:*",
-        "@lionlang/ui": "workspace:*",
-        "@xterm/addon-fit": "^0.11.0",
-        "@xterm/xterm": "^6.0.0",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@effect/vitest": "4.1.2",
-        "@types/bun": "latest",
-        "tsdown": "^0.21.10",
-        "vitest": "^5.0.1",
-      },
-      "peerDependencies": {
-        "typescript": "catalog:",
-      },
-    },
     "packages/server": {
       "name": "@lionlang/server",
       "version": "0.1.0",
@@ -390,8 +370,6 @@
 
     "@lionlang/repl": ["@lionlang/repl@workspace:packages/repl"],
 
-    "@lionlang/rex": ["@lionlang/rex@workspace:packages/rex"],
-
     "@lionlang/server": ["@lionlang/server@workspace:packages/server"],
 
     "@lionlang/site-runtime": ["@lionlang/site-runtime@workspace:packages/site-runtime"],
@@ -537,10 +515,6 @@
     "@vitest/mocker": ["@vitest/mocker@5.0.1", "", { "dependencies": { "@jridgewell/trace-mapping": "0.3.31", "@vitest/spy": "5.0.1", "estree-walker": "^3.0.3", "magic-string": "^1.2.3" }, "peerDependencies": { "msw": "^2.4.9", "vite": "^6.0.0 || ^7.0.0 || ^8.0.0" }, "optionalPeers": ["msw", "vite"] }, "sha512-6K1DoBNAPGvuOcSsGA4D6x+5zEEff/KmOOP3uetT2TrGpVfI+HRHRnJJfKi5ib/g1vx8IYHQD8s0pbJz8WQI7Q=="],
 
     "@vitest/spy": ["@vitest/spy@5.0.1", "", {}, "sha512-rbto/mF/SGERxEgYOek7Xm6B9b+y+mVoo+f4b2LymYO8zM1b7uB5nHuhVMTP2hxdzgxvGiZYGxGIaMvL5y180Q=="],
-
-    "@xterm/addon-fit": ["@xterm/addon-fit@0.11.0", "", {}, "sha512-jYcgT6xtVYhnhgxh3QgYDnnNMYTcf8ElbxxFzX0IZo+vabQqSPAjC3c1wJrKB5E19VwQei89QCiZZP86DCPF7g=="],
-
-    "@xterm/xterm": ["@xterm/xterm@6.0.0", "", {}, "sha512-TQwDdQGtwwDt+2cgKDLn0IRaSxYu1tSUjgKarSDkUM0ZNiSRXFpjxEsvc/Zgc5kq5omJ+V0a8/kIM2WD3sMOYg=="],
 
     "agent-base": ["agent-base@7.1.4", "", {}, "sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ=="],
 

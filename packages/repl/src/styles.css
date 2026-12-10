@@ -464,29 +464,6 @@ lion-semantic-graph.lion-ui-island,
   background: var(--lion-ui-bg);
 }
 
-.rex-canvas-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 10px;
-  background: var(--lion-ui-surface-elevated);
-  border: 1px solid var(--lion-ui-border-strong);
-  border-radius: 8px;
-}
-
-lion-rex-canvas.lion-ui-island,
-.repl-rex-canvas-island {
-  position: relative;
-  display: block;
-  flex: 1 1 auto;
-  width: 100%;
-  height: 100%;
-  min-height: 460px;
-  padding: 0;
-  border: 0;
-}
-
 .graph-pane {
   position: relative;
   width: 100%;

@@ -2,7 +2,7 @@
   "module": "ui-viewport-kernel",
   "target": "packages/ui/src/viewport-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Single-source formally verified pure 2D pan/zoom camera, coordinate transform, fit-to-bounds, and bounding-box geometry kernel shared by @lionlang/ui, @lionlang/rex, and @lionlang/repl.",
+  "description": "Single-source formally verified pure 2D pan/zoom camera, coordinate transform, fit-to-bounds, and bounding-box geometry kernel shared by @lionlang/ui and @lionlang/repl.",
   "functions": [
     {
       "name": "clampNumber",
@@ -348,85 +348,6 @@
       ]
     },
     {
-      "name": "rectsIntersect",
-      "export": true,
-      "doc": "Exact axis-aligned bounding-box intersection check for canvas marquee selection and visibility culling.",
-      "params": [
-        [
-          "ax",
-          "number"
-        ],
-        [
-          "ay",
-          "number"
-        ],
-        [
-          "aw",
-          "number"
-        ],
-        [
-          "ah",
-          "number"
-        ],
-        [
-          "bx",
-          "number"
-        ],
-        [
-          "by",
-          "number"
-        ],
-        [
-          "bw",
-          "number"
-        ],
-        [
-          "bh",
-          "number"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "and",
-        [
-          "number/lessThanOrEqualTo",
-          "ax",
-          [
-            "number/add",
-            "bx",
-            "bw"
-          ]
-        ],
-        [
-          "number/greaterThanOrEqualTo",
-          [
-            "number/add",
-            "ax",
-            "aw"
-          ],
-          "bx"
-        ],
-        [
-          "number/lessThanOrEqualTo",
-          "ay",
-          [
-            "number/add",
-            "by",
-            "bh"
-          ]
-        ],
-        [
-          "number/greaterThanOrEqualTo",
-          [
-            "number/add",
-            "ay",
-            "ah"
-          ],
-          "by"
-        ]
-      ]
-    },
-    {
       "name": "boxContainsBox",
       "export": true,
       "doc": "Returns true iff outer box (ox, oy, ow, oh) fully encloses inner box (ix, iy, iw, ih).",
@@ -712,7 +633,7 @@
       ]
     },
     {
-      "name": "rectsIntersect and boxContainsBox are reflexive for all non-negative boxes",
+      "name": "boxContainsBox is reflexive for all non-negative boxes",
       "goal": [
         "not",
         [
@@ -756,42 +677,21 @@
               0
             ],
             [
-              "or",
+              "not",
               [
-                "not",
+                "=",
                 [
-                  "=",
-                  [
-                    "rectsIntersect",
-                    "?x",
-                    "?y",
-                    "?w",
-                    "?h",
-                    "?x",
-                    "?y",
-                    "?w",
-                    "?h"
-                  ],
-                  true
-                ]
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    "boxContainsBox",
-                    "?x",
-                    "?y",
-                    "?w",
-                    "?h",
-                    "?x",
-                    "?y",
-                    "?w",
-                    "?h"
-                  ],
-                  true
-                ]
+                  "boxContainsBox",
+                  "?x",
+                  "?y",
+                  "?w",
+                  "?h",
+                  "?x",
+                  "?y",
+                  "?w",
+                  "?h"
+                ],
+                true
               ]
             ]
           ]

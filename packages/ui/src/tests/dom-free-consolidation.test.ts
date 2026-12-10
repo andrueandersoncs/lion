@@ -37,7 +37,6 @@ import {
   boxContainsBox,
   clampZoom,
   computeFitScale,
-  rectsIntersect,
   screenToWorldCoord,
   worldToScreenCoord,
   zoomPanAroundAnchor,
@@ -223,7 +222,7 @@ describe("@lionlang/ui/viewport-kernel & viewport-controller properties and TLA+
   );
 
   it.prop(
-    "rectsIntersect and boxContainsBox satisfy reflexivity and monotonicity",
+    "boxContainsBox satisfies reflexivity and monotonicity",
     {
       x: intBetween(-200, 200),
       y: intBetween(-200, 200),
@@ -232,7 +231,6 @@ describe("@lionlang/ui/viewport-kernel & viewport-controller properties and TLA+
       pad: intBetween(0, 40),
     },
     ({ x, y, w, hVal, pad }) => {
-      expect(rectsIntersect(x, y, w, hVal, x, y, w, hVal)).toBe(true);
       expect(boxContainsBox(x, y, w, hVal, x, y, w, hVal)).toBe(true);
       expect(
         boxContainsBox(

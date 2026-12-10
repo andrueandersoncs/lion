@@ -8,9 +8,9 @@
       [
         "quote",
         [
-          "- **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries",
+          "- **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` Custom Element inside opaque `ui/island` boundaries",
           "",
-          "It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, **@lionlang/metrics** (verified-kernel extraction, complexity/speed/mutation/oracle/capability instruments, policy checker, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.",
+          "It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, **@lionlang/metrics** (verified-kernel extraction, complexity/speed/mutation/oracle/capability instruments, policy checker, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.",
           "",
           "## Goals for Every Change",
           "",

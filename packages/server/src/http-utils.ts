@@ -1,6 +1,6 @@
 /**
  * Self-contained Node HTTP, SSE, loopback-admission, and machine-readable error
- * utilities for `@lionlang/cli` (with zero dependency on `@lionlang/rex`).
+ * utilities for `@lionlang/cli`.
  */
 
 import { timingSafeEqual } from "node:crypto";

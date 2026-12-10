@@ -50,7 +50,6 @@ export const NODE_ONLY_PACKAGES: readonly string[] = [
   "core",
   "cli",
   "metrics",
-  "rex",
   "site-runtime",
   "typesafe-ai",
 ];

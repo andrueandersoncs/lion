@@ -88,7 +88,6 @@ packages/
   server/       @lionlang/server — HTTP/SSE/Streamable MCP host and client SDK
   ui/           @lionlang/ui — declarative ui/* primitives, DOM renderer & formal UI/UX verification
   repl/         @lionlang/repl — local-first Vite + @lionlang/ui fold-map graph IDE
-  rex/          @lionlang/rex — Superlogical Rex bridge, Lua workflows, Datalog conductor & canvas
   typesafe-ai/  @lionlang/typesafe-ai — TypeSafe AI Jev bindings & shadow proxy
   examples/     runnable Lion JSON studios & unified billing/contracts blueprint
   site-runtime/ Diátaxis docs compiler & Web Worker playground (lionlang.dev)

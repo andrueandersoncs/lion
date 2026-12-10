@@ -273,38 +273,6 @@
       "target": "packages/repl/src/editor/parse-kernel.ts"
     },
     {
-      "spec": "specs/rex/cli-contract-kernel.lion.json",
-      "target": "packages/rex/src/cli-contract-kernel.ts"
-    },
-    {
-      "spec": "specs/rex/loopback-http-kernel.lion.json",
-      "target": "packages/rex/src/loopback-http-kernel.ts"
-    },
-    {
-      "spec": "specs/rex/lua-kernel.lion.json",
-      "target": "packages/rex/src/lua-kernel.ts"
-    },
-    {
-      "spec": "specs/rex/osc-kernel.lion.json",
-      "target": "packages/rex/src/osc-kernel.ts"
-    },
-    {
-      "spec": "specs/rex/protocol-kernel.lion.json",
-      "target": "packages/rex/src/protocol-kernel.ts"
-    },
-    {
-      "spec": "specs/rex/pty-stream-kernel.lion.json",
-      "target": "packages/rex/src/pty-stream-kernel.ts"
-    },
-    {
-      "spec": "specs/rex/supervision-kernel.lion.json",
-      "target": "packages/rex/src/supervision-kernel.ts"
-    },
-    {
-      "spec": "specs/rex/vt-kernel.lion.json",
-      "target": "packages/rex/src/vt-kernel.ts"
-    },
-    {
       "spec": "specs/server/client-kernel.lion.json",
       "target": "packages/server/src/client-kernel.ts"
     },
@@ -462,14 +430,6 @@
     "packages/repl/src/editor/fixtures-kernel.ts",
     "packages/repl/src/editor/moldable-views-kernel.ts",
     "packages/repl/src/editor/parse-kernel.ts",
-    "packages/rex/src/cli-contract-kernel.ts",
-    "packages/rex/src/loopback-http-kernel.ts",
-    "packages/rex/src/lua-kernel.ts",
-    "packages/rex/src/osc-kernel.ts",
-    "packages/rex/src/protocol-kernel.ts",
-    "packages/rex/src/pty-stream-kernel.ts",
-    "packages/rex/src/supervision-kernel.ts",
-    "packages/rex/src/vt-kernel.ts",
     "packages/server/src/client-kernel.ts",
     "packages/server/src/projections-kernel.ts",
     "packages/site-runtime/src/evaluate-kernel.ts",

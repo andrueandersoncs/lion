@@ -72,7 +72,6 @@
     "@lionlang/cli#test": {
       "dependsOn": [
         "@lionlang/core#build",
-        "@lionlang/rex#build",
         "@lionlang/typesafe-ai#build",
         "@lionlang/ui#build"
       ]

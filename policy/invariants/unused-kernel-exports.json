@@ -79,41 +79,6 @@
     ],
     [
       "grandfathered_unused_kernel_export",
-      "packages/rex/src/cli-contract-kernel.ts",
-      "isDeclaredRexApiMethod"
-    ],
-    [
-      "grandfathered_unused_kernel_export",
-      "packages/rex/src/cli-contract-kernel.ts",
-      "isDeclaredRexTerminalFormat"
-    ],
-    [
-      "grandfathered_unused_kernel_export",
-      "packages/rex/src/cli-contract-kernel.ts",
-      "normalizeCliFlagToken"
-    ],
-    [
-      "grandfathered_unused_kernel_export",
-      "packages/rex/src/cli-contract-kernel.ts",
-      "validateRexApiParams"
-    ],
-    [
-      "grandfathered_unused_kernel_export",
-      "packages/rex/src/cli-contract-kernel.ts",
-      "validateRexCliFlags"
-    ],
-    [
-      "grandfathered_unused_kernel_export",
-      "packages/rex/src/protocol-kernel.ts",
-      "clampCanvasZoom"
-    ],
-    [
-      "grandfathered_unused_kernel_export",
-      "packages/rex/src/vt-kernel.ts",
-      "isVtPayloadWithinCap"
-    ],
-    [
-      "grandfathered_unused_kernel_export",
       "packages/site-runtime/src/evaluate-kernel.ts",
       "canAppendLogLine"
     ],
