@@ -44,7 +44,7 @@ const ANCHORS = { ...KEPT, ...LEFT, ...INSIDE };
 const TITLES = [...Object.keys(KEPT), ...Object.keys(LEFT)];
 const HEADINGS = Object.keys(INSIDE);
 const anchorOf = (title: string) => ANCHORS[title] as string;
-const FILES = ["CHANGELOG.md", "packages/agent/src/agent.json", "history/"];
+const FILES = ["CHANGELOG.md", "packages/core/package.json", "specs/"];
 const ADDRESSES = ["https://lionlang.dev", "mailto:lion@example.com"];
 
 type Part =

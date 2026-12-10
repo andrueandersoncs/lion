@@ -20,12 +20,10 @@
         "!src/**/tests/**",
         "../../docs-model/**",
         "../../history/releases/**",
-        "../../improvement/notes/**",
         "../../packages/cli/src/**",
         "../../packages/examples/**",
         "../../policy/invariants/**",
         "../../policy/spec-targets.json",
-        "../../research/**",
         "../../specs/**",
         "../../packages/*/package.json"
       ],
@@ -35,14 +33,10 @@
         "../../docs/blog.html",
         "../../docs/blog/**",
         "../../docs/docs.html",
-        "../../docs/improvement.html",
         "../../docs/llms.txt",
         "../../docs/llms-full.txt",
         "../../docs/index.html",
         "../../docs/playground.html",
-        "../../docs/research.html",
-        "../../docs/research-shards/**",
-        "../../docs/updates.html",
         "../../docs/view.html",
         "../../docs/artifacts/**",
         "../../packages/examples/capability-atlas.json"
@@ -56,7 +50,7 @@
       "dependsOn": ["^typecheck", "^build"]
     },
     "@lionlang/metrics#build": {
-      "dependsOn": ["^build", "@lionlang/ui#build", "@lionlang/rex#build"],
+      "dependsOn": ["^build"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!src/**/*.test.ts",
@@ -66,12 +60,7 @@
       "outputs": []
     },
     "@lionlang/metrics#typecheck": {
-      "dependsOn": [
-        "^typecheck",
-        "^build",
-        "@lionlang/ui#build",
-        "@lionlang/rex#build"
-      ]
+      "dependsOn": ["^typecheck", "^build"]
     },
     "dev": {
       "persistent": true,
@@ -79,10 +68,6 @@
     },
     "test": {
       "dependsOn": ["^build"]
-    },
-    "@lionlang/history#test": {
-      "dependsOn": ["^build"],
-      "cache": false
     },
     "@lionlang/cli#test": {
       "dependsOn": [

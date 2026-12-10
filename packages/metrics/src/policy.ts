@@ -2,7 +2,7 @@
  * Declarative repository architecture and release policy gate evaluated in Lion. Extracts structural facts from the monorepo (workspace packages, package dependencies, `@lionlang/core` source files and imports, package.json exports, CLI version constants, and stdlib arity specs), loads `policy/repo-invariants.json` into a Lion `LogicDatabase`, derives `policy_violation(kind, subject, detail)`, and runs `why` + `proof/valid?` on every violation for verifiable provenance.
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import {
@@ -10,31 +10,21 @@ import {
   type SigningKeyPair,
 } from "@lionlang/core/logic/envelope";
 import { Effect } from "effect";
-import { parseJsonWithTrailingCommas as parseJsonWithTrailingCommasImpl } from "./affected-root-scope.ts";
-import {
-  GENERATED_ARTIFACTS_MANIFEST_FILE,
-  readGeneratedArtifactsManifest,
-} from "./generated-paths.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
-import { SEMANTIC_MERGE_RULES } from "./merge-driver.ts";
+import { parseJsonWithTrailingCommas as parseJsonWithTrailingCommasImpl } from "./lockfile-workspace-versions.ts";
 import { factsToLionAtoms, q } from "./policy-atoms.ts";
 import {
   collectCliVersionSources,
   collectCoreSourceData,
   collectDocsCoverageData,
-  collectGitattributeMergeData,
   collectGuaranteeData,
   collectLockfileSyncData,
   collectMutationCatalog,
-  collectRawTestTimeouts,
-  collectRawWallClockAssertions,
   collectReadMessages,
-  collectScopeOwnerOverlaps,
   collectSpecVerificationData,
   collectWorkspacePackageData,
   collectWorkspaceRuntimeImports,
   extractTakesKeys,
-  findDuplicateJsonKeys,
   readJsonFile,
 } from "./policy-collectors.ts";
 import { POLICY_EXTENSIONS } from "./policy-extensions.ts";
@@ -45,16 +35,6 @@ import {
   type WrittenAttestationFiles,
   writeAndCheckAttestationBundle,
 } from "./proof-envelope-attestation.ts";
-import {
-  findReachIsolationViolations,
-  type ReachIsolationViolation,
-  type ReachMapLike,
-} from "./reach-health.ts";
-import { isFrictionGateVerified as isGateVerified } from "./repo-helpers.ts";
-import {
-  getDefaultRepoScanContext,
-  parseGitattributesEntries,
-} from "./repo-scan-context.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export { factsToLionAtoms } from "./policy-atoms.ts";
@@ -63,12 +43,8 @@ export {
   extractModuleImports,
   extractReleaseGuidesFromModel,
   extractStdlibEntriesFromModel,
-  findAffectedScopeOverlaps,
   findDuplicateJsonKeys,
-  findRawTestTimeouts,
-  findRawWallClockAssertions,
   parseDocGuarantees,
-  parseGitattributesMerges,
 } from "./policy-collectors.ts";
 
 export interface WorkspacePackageFact {
@@ -151,78 +127,9 @@ export interface WorkspaceDepRangeFact {
   readonly section: string;
 }
 
-export interface FrictionLessonFact {
-  readonly category: string;
-  readonly gateRef: string;
-  readonly id: string;
-  readonly source: string;
-  readonly status: string;
-  readonly surface: string;
-}
-
-export interface FrictionSurfaceCountFact {
-  readonly count: number;
-  readonly surface: string;
-}
-
-export interface ArtifactDriverFact {
-  readonly driver: string;
-  readonly pattern: string;
-}
-
 export interface RuntimeImportFact {
   readonly from: string;
   readonly to: string;
-}
-
-export interface WorkspaceTestConfigFact {
-  readonly dir: string;
-  readonly hasTests: boolean;
-  readonly hasVitestConfig: boolean;
-  readonly pkg: string;
-  readonly testScript: string;
-}
-
-export interface TurboBuildTaskFact {
-  readonly excludesTests: boolean;
-  readonly task: string;
-}
-
-export interface SemanticUnionPatternFact {
-  readonly id: string;
-  readonly pattern: string;
-}
-
-export interface GitattributeMergeFact {
-  readonly driver: string;
-  readonly pattern: string;
-}
-
-export interface ManifestDuplicateKeyFact {
-  readonly file: string;
-  readonly key: string;
-}
-
-export interface RawTestTimeoutFact {
-  readonly file: string;
-  readonly line: number;
-  readonly ms: number;
-}
-
-export interface GitattributesMergeDriverFact {
-  readonly driver: string;
-  readonly pattern: string;
-}
-
-export interface ScopeOwnerOverlapFact {
-  readonly check: string;
-  readonly foreignPath: string;
-  readonly scope: string;
-}
-
-export interface RawWallClockAssertionFact {
-  readonly detail: string;
-  readonly path: string;
 }
 
 export interface RepoFacts {
@@ -239,42 +146,23 @@ export interface RepoFacts {
   readonly docGuaranteeLimits?: readonly GuaranteeLimitFact[];
   readonly docReleaseGuides?: readonly (readonly [string, string])[];
   readonly docStdlibEntries?: readonly string[];
-  readonly duplicateFrictionLessons?: readonly string[];
   readonly extraAtoms?: readonly unknown[];
   readonly fileImports: readonly FileImportFact[];
-  readonly frictionLessons?: readonly FrictionLessonFact[];
-  readonly frictionSurfaceCounts?: readonly FrictionSurfaceCountFact[];
-  readonly gitattributeMerges?: readonly GitattributeMergeFact[];
-  readonly gitattributesDrivers?: readonly ArtifactDriverFact[];
-  readonly gitattributesMergeDrivers?: readonly GitattributesMergeDriverFact[];
   readonly httpRoutes?: readonly string[];
-  readonly legacyFrictionCount?: number;
   readonly lockfileWorkspaceDeps?: readonly WorkspaceDepRangeFact[];
-  readonly manifestArtifacts?: readonly ArtifactDriverFact[];
-  readonly manifestDuplicateKeys?: readonly ManifestDuplicateKeyFact[];
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
-  readonly rawTestTimeouts?: readonly RawTestTimeoutFact[];
-  readonly rawWallClockAssertions?: readonly RawWallClockAssertionFact[];
-  readonly reachIsolationViolations?: readonly ReachIsolationViolation[];
   readonly readMessages?: readonly string[];
   readonly runtimeImports?: readonly RuntimeImportFact[];
-  readonly scopeOwnerOverlaps?: readonly ScopeOwnerOverlapFact[];
-  readonly semanticMergeTargets?: readonly string[];
-  readonly semanticUnionPatterns?: readonly SemanticUnionPatternFact[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
   readonly specTheorems?: readonly SpecTheoremFact[];
   readonly specTotals?: SpecTotalsFact;
   readonly stdlibFns: readonly string[];
-  readonly turboBuildTasks?: readonly TurboBuildTaskFact[];
-  readonly turboDuplicateKeys?: readonly string[];
-  readonly verifiedGates?: readonly string[];
   readonly versionSources: readonly VersionSourceFact[];
   readonly workspaceDeclaredDeps?: readonly WorkspaceDepRangeFact[];
   readonly workspaceDeps: readonly (readonly [string, string])[];
   readonly workspacePkgs: readonly WorkspacePackageFact[];
-  readonly workspaceTestConfigs?: readonly WorkspaceTestConfigFact[];
 }
 
 export interface PolicyViolation {
@@ -324,82 +212,6 @@ export const parseJsonWithTrailingCommas = parseJsonWithTrailingCommasImpl;
 
 let cachedDefaultPolicyHints: ReadonlyMap<string, string> | undefined;
 
-const REQUIRED_BUILD_TEST_EXCLUSIONS = [
-  "$TURBO_DEFAULT$",
-  "!src/**/*.test.ts",
-  "!src/**/*.test.tsx",
-  "!src/**/tests/**",
-] as const;
-
-const turboTaskExcludesTests = (task: unknown): boolean => {
-  if (typeof task !== "object" || task === null || Array.isArray(task)) {
-    return false;
-  }
-  const inputs = (task as Record<string, unknown>).inputs;
-  if (!Array.isArray(inputs)) {
-    return false;
-  }
-  return REQUIRED_BUILD_TEST_EXCLUSIONS.every((item) => inputs.includes(item));
-};
-
-const collectTurboConfigData = (repoRoot: string) => {
-  const turboPath = join(repoRoot, "turbo.json");
-  if (!existsSync(turboPath)) {
-    return {
-      turboBuildTasks: [] as TurboBuildTaskFact[],
-      turboDuplicateKeys: [] as readonly string[],
-    };
-  }
-  const raw = readFileSync(turboPath, "utf8");
-  const turboDuplicateKeys = findDuplicateJsonKeys(raw);
-  const parsed = JSON.parse(raw) as {
-    readonly tasks?: Readonly<Record<string, unknown>>;
-  };
-  const turboBuildTasks = [] as TurboBuildTaskFact[];
-  for (const __item5 of Object.entries(parsed.tasks ?? {})) {
-    const task = __item5[0];
-    const config = __item5[1];
-    if (task === "build" || task.endsWith("#build")) {
-      turboBuildTasks.push({
-        excludesTests: turboTaskExcludesTests(config),
-        task,
-      });
-    }
-  }
-  return { turboBuildTasks, turboDuplicateKeys };
-};
-
-export const collectManifestDuplicateKeys = (
-  repoRoot: string
-): readonly ManifestDuplicateKeyFact[] => {
-  const relPaths = [] as string[];
-  if (existsSync(join(repoRoot, "package.json"))) {
-    relPaths.push("package.json");
-  }
-  const packagesDir = join(repoRoot, "packages");
-  if (existsSync(packagesDir)) {
-    const entries = readdirSync(packagesDir, { withFileTypes: true }).sort(
-      (a, b) => a.name.localeCompare(b.name)
-    );
-    for (const entry of entries) {
-      const rel = `packages/${entry.name}/package.json`;
-      if (entry.isDirectory() && existsSync(join(repoRoot, rel))) {
-        relPaths.push(rel);
-      }
-    }
-  }
-  const out = [] as ManifestDuplicateKeyFact[];
-  for (const file of relPaths) {
-    const dups = findDuplicateJsonKeys(
-      readFileSync(join(repoRoot, file), "utf8")
-    );
-    for (const key of dups) {
-      out.push({ file, key });
-    }
-  }
-  return out;
-};
-
 export const collectPolicyProgramFiles = (
   repoRoot: string
 ): readonly string[] => {
@@ -433,301 +245,6 @@ export const mergePolicyPrograms = (
   return ["begin", ...forms];
 };
 
-const collectPolicyViolationKinds = (repoRoot: string): Set<string> => {
-  const kinds = new Set<string>();
-  const merged = loadPolicyProgram(repoRoot);
-  if (!Array.isArray(merged)) {
-    return kinds;
-  }
-  for (const stmt of merged.slice(1)) {
-    if (
-      Array.isArray(stmt) &&
-      stmt[0] === "rule" &&
-      Array.isArray(stmt[1]) &&
-      stmt[1][0] === "policy_violation" &&
-      typeof stmt[1][1] === "string"
-    ) {
-      kinds.add(stmt[1][1]);
-    }
-  }
-  return kinds;
-};
-
-const collectHistoryProbeIds = (repoRoot: string): Set<string> => {
-  const ids = new Set<string>();
-  const dir = join(repoRoot, "history/research/probes");
-  if (!existsSync(dir)) {
-    return ids;
-  }
-  for (const name of readdirSync(dir)) {
-    if (!name.endsWith(".json")) {
-      continue;
-    }
-    const entries = readJsonFile<unknown>(join(dir, name));
-    if (!Array.isArray(entries)) {
-      continue;
-    }
-    for (const entry of entries) {
-      if (typeof entry !== "object" || entry === null) {
-        continue;
-      }
-      const rec = entry as Record<string, unknown>;
-      if (typeof rec.case === "string") {
-        ids.add(rec.case);
-      }
-      if (typeof rec.feature === "string") {
-        ids.add(rec.feature);
-      }
-    }
-  }
-  return ids;
-};
-
-const parseFrictionLessonAtom = (
-  atom: unknown
-): FrictionLessonFact | undefined => {
-  if (
-    !Array.isArray(atom) ||
-    atom[0] !== "friction_lesson" ||
-    atom.length < 7
-  ) {
-    return undefined;
-  }
-  const __d3 = atom;
-  const id = __d3[1];
-  const source = __d3[2];
-  const category = __d3[3];
-  const status = __d3[4];
-  const surface = __d3[5];
-  const gateRef = __d3[6];
-  if (
-    typeof id === "string" &&
-    typeof source === "string" &&
-    typeof category === "string" &&
-    typeof status === "string" &&
-    typeof surface === "string" &&
-    typeof gateRef === "string"
-  ) {
-    return { category, gateRef, id, source, status, surface };
-  }
-  return undefined;
-};
-
-const readFrictionLessons = (program: unknown): FrictionLessonFact[] => {
-  if (!Array.isArray(program)) {
-    return [];
-  }
-  const lessons = [] as FrictionLessonFact[];
-  for (const stmt of program.slice(1)) {
-    if (!Array.isArray(stmt) || stmt[0] !== "fact") {
-      continue;
-    }
-    for (const atom of stmt.slice(1)) {
-      const parsed = parseFrictionLessonAtom(atom);
-      if (parsed !== undefined) {
-        lessons.push(parsed);
-      }
-    }
-  }
-  return lessons;
-};
-
-export const collectFrictionLedgerFiles = (
-  repoRoot: string
-): readonly string[] => {
-  const files = [] as string[];
-  const legacyPath = join(repoRoot, "policy/friction.json");
-  if (existsSync(legacyPath)) {
-    files.push(legacyPath);
-  }
-  const dirPath = join(repoRoot, "policy/friction");
-  if (existsSync(dirPath)) {
-    const entries = readdirSync(dirPath, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
-      .map((entry) => entry.name)
-      .sort();
-    for (const name of entries) {
-      files.push(join(dirPath, name));
-    }
-  }
-  return files;
-};
-
-export const mergeFrictionLessonSources = (
-  sources: readonly (readonly FrictionLessonFact[])[]
-): {
-  readonly duplicates: readonly string[];
-  readonly lessons: readonly FrictionLessonFact[];
-} => {
-  const byId = new Map<string, FrictionLessonFact>();
-  const duplicateSet = new Set<string>();
-  for (const source of sources) {
-    for (const lesson of source) {
-      if (byId.has(lesson.id)) {
-        duplicateSet.add(lesson.id);
-      } else {
-        byId.set(lesson.id, lesson);
-      }
-    }
-  }
-  const lessons = [...byId.values()].sort((a, b) => a.id.localeCompare(b.id));
-  const duplicates = [...duplicateSet].sort();
-  return { duplicates, lessons };
-};
-
-export const parseGitattributesDrivers = (
-  text: string
-): readonly ArtifactDriverFact[] => {
-  const drivers = new Map<string, string>();
-  for (const entry of parseGitattributesEntries(text)) {
-    drivers.set(entry.pattern, entry.driver);
-  }
-  return [...drivers.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map((e) => ({ driver: e[1], pattern: e[0] }));
-};
-
-export const countFrictionSurfaces = (
-  lessons: readonly Pick<FrictionLessonFact, "status" | "surface">[]
-): readonly FrictionSurfaceCountFact[] => {
-  const counts = new Map<string, number>();
-  for (const lesson of lessons) {
-    if (lesson.status !== "open") {
-      continue;
-    }
-    counts.set(lesson.surface, (counts.get(lesson.surface) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .sort((__p0, __p1) => {
-      const a = __p0[0];
-      const b = __p1[0];
-      return a.localeCompare(b);
-    })
-    .map((__p0) => {
-      const surface = __p0[0];
-      const count = __p0[1];
-      return { count, surface };
-    });
-};
-
-const collectArtifactDriverData = (
-  repoRoot: string
-): {
-  readonly gitattributesDrivers: readonly ArtifactDriverFact[];
-  readonly manifestArtifacts: readonly ArtifactDriverFact[];
-} => {
-  const manifestPath = join(repoRoot, GENERATED_ARTIFACTS_MANIFEST_FILE);
-  const manifestArtifacts = existsSync(manifestPath)
-    ? readGeneratedArtifactsManifest(repoRoot).gitattributes.map((__p0) => {
-        const driver = __p0.driver;
-        const pattern = __p0.pattern;
-        return { driver, pattern };
-      })
-    : [];
-  const gitattributesPath = join(repoRoot, ".gitattributes");
-  const gitattributesDrivers = existsSync(gitattributesPath)
-    ? parseGitattributesDrivers(readFileSync(gitattributesPath, "utf8"))
-    : [];
-  return { gitattributesDrivers, manifestArtifacts };
-};
-
-const collectFrictionLedgerData = (repoRoot: string) => {
-  const ledgerFiles = collectFrictionLedgerFiles(repoRoot);
-  if (ledgerFiles.length === 0) {
-    return {
-      duplicateFrictionLessons: [],
-      frictionLessons: [],
-      frictionSurfaceCounts: [],
-      legacyFrictionCount: 0,
-      verifiedGates: [],
-    };
-  }
-  const legacyPath = join(repoRoot, "policy/friction.json");
-  let legacyFrictionCount = 0;
-  const sources = ledgerFiles.map((filePath) => {
-    const parsed = readFrictionLessons(readJsonFile<unknown>(filePath));
-    if (filePath === legacyPath) {
-      legacyFrictionCount = parsed.length;
-    }
-    return parsed;
-  });
-  const __d4 = mergeFrictionLessonSources(sources);
-  const duplicates = __d4.duplicates;
-  const lessons = __d4.lessons;
-  const policyKinds = collectPolicyViolationKinds(repoRoot);
-  const probeIds = collectHistoryProbeIds(repoRoot);
-  const verifiedSet = new Set<string>();
-  for (const lesson of lessons) {
-    if (isGateVerified(lesson.gateRef, repoRoot, policyKinds, probeIds)) {
-      verifiedSet.add(lesson.gateRef);
-    }
-  }
-  return {
-    duplicateFrictionLessons: duplicates,
-    frictionLessons: lessons,
-    frictionSurfaceCounts: countFrictionSurfaces(lessons),
-    legacyFrictionCount,
-    verifiedGates: [...verifiedSet].sort(),
-  };
-};
-
-const hasTestFilesUnder = (dir: string): boolean => {
-  if (!existsSync(dir)) {
-    return false;
-  }
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (hasTestFilesUnder(full)) {
-        return true;
-      }
-    } else if (
-      entry.isFile() &&
-      (entry.name.endsWith(".test.ts") || entry.name.endsWith(".test.tsx"))
-    ) {
-      return true;
-    }
-  }
-  return false;
-};
-
-export const collectWorkspaceTestConfigs = (
-  repoRoot: string,
-  workspacePkgs: readonly WorkspacePackageFact[]
-): WorkspaceTestConfigFact[] =>
-  workspacePkgs.map((pkg) => {
-    const pkgDir = join(repoRoot, pkg.dir);
-    const manifestPath = join(pkgDir, "package.json");
-    const manifest = existsSync(manifestPath)
-      ? readJsonFile<{ scripts?: Record<string, string> }>(manifestPath)
-      : {};
-    return {
-      dir: pkg.dir,
-      hasTests: hasTestFilesUnder(join(pkgDir, "src")),
-      hasVitestConfig: existsSync(join(pkgDir, "vitest.config.ts")),
-      pkg: pkg.name,
-      testScript: manifest.scripts?.test ?? "",
-    };
-  });
-
-const readReachMapForPolicy = (repoRoot: string): ReachMapLike | undefined => {
-  const localPath = join(repoRoot, "out/reach/map.json");
-  if (!existsSync(localPath)) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(readFileSync(localPath, "utf8")) as ReachMapLike;
-  } catch (_err) {
-    return undefined;
-  }
-};
-
-const collectGitattributesMergeDrivers = (
-  repoRoot: string
-): GitattributesMergeDriverFact[] => [
-  ...getDefaultRepoScanContext(repoRoot).parseGitattributes(),
-];
-
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
   const srcData = collectCoreSourceData(repoRoot);
@@ -736,25 +253,6 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const guaranteeData = collectGuaranteeData(repoRoot);
   const mutationCatalog = collectMutationCatalog(repoRoot);
   const lockData = collectLockfileSyncData(repoRoot);
-  const frictionData = collectFrictionLedgerData(repoRoot);
-  const artifactData = collectArtifactDriverData(repoRoot);
-  const rawReachMap = readReachMapForPolicy(repoRoot);
-  const reachIsolationViolations =
-    rawReachMap === undefined ? [] : findReachIsolationViolations(rawReachMap);
-  const workspaceTestConfigs = collectWorkspaceTestConfigs(
-    repoRoot,
-    pkgData.workspacePkgs
-  );
-  const turboData = collectTurboConfigData(repoRoot);
-  const mergeAttrData = collectGitattributeMergeData(repoRoot);
-  const manifestDuplicateKeys = collectManifestDuplicateKeys(repoRoot);
-  const rawTestTimeouts = collectRawTestTimeouts(repoRoot);
-  const gitattributesMergeDrivers = collectGitattributesMergeDrivers(repoRoot);
-  const semanticMergeTargets = SEMANTIC_MERGE_RULES.flatMap(
-    (rule) => rule.gitattributesPatterns
-  );
-  const scopeOwnerOverlaps = collectScopeOwnerOverlaps(repoRoot);
-  const rawWallClockAssertions = collectRawWallClockAssertions(repoRoot);
   const extraAtoms = POLICY_EXTENSIONS.flatMap((ext) =>
     ext.collectAtoms(repoRoot, pkgData.workspacePkgs)
   );
@@ -775,29 +273,14 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     docGuaranteeLimits: guaranteeData.docGuaranteeLimits,
     docReleaseGuides: docsData.docReleaseGuides,
     docStdlibEntries: docsData.docStdlibEntries,
-    duplicateFrictionLessons: frictionData.duplicateFrictionLessons,
     extraAtoms,
     fileImports: srcData.fileImports,
-    frictionLessons: frictionData.frictionLessons,
-    frictionSurfaceCounts: frictionData.frictionSurfaceCounts,
-    gitattributeMerges: mergeAttrData.gitattributeMerges,
-    gitattributesDrivers: artifactData.gitattributesDrivers,
-    gitattributesMergeDrivers,
     httpRoutes: docsData.httpRoutes,
-    legacyFrictionCount: frictionData.legacyFrictionCount,
     lockfileWorkspaceDeps: lockData.lockfileWorkspaceDeps,
-    manifestArtifacts: artifactData.manifestArtifacts,
-    manifestDuplicateKeys,
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
-    rawTestTimeouts,
-    rawWallClockAssertions,
-    reachIsolationViolations,
     readMessages: collectReadMessages(repoRoot),
     runtimeImports: collectWorkspaceRuntimeImports(repoRoot),
-    scopeOwnerOverlaps,
-    semanticMergeTargets,
-    semanticUnionPatterns: mergeAttrData.semanticUnionPatterns,
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
     specTheorems: specData.specTheorems,
@@ -805,9 +288,6 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
       ? {}
       : { specTotals: specData.specTotals }),
     stdlibFns,
-    turboBuildTasks: turboData.turboBuildTasks,
-    turboDuplicateKeys: turboData.turboDuplicateKeys,
-    verifiedGates: frictionData.verifiedGates,
     versionSources: [
       ...pkgData.versionSources,
       ...collectCliVersionSources(repoRoot),
@@ -815,7 +295,6 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     workspaceDeclaredDeps: lockData.workspaceDeclaredDeps,
     workspaceDeps: pkgData.workspaceDeps,
     workspacePkgs: pkgData.workspacePkgs,
-    workspaceTestConfigs,
   };
 };
 

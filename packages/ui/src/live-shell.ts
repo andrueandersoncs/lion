@@ -95,7 +95,7 @@ export const liveBannerStatusAttr = (
   state: "live" | "offline" | "auth-required"
 ): string => LIVE_BANNER_STATUS_ATTR_TABLE[state] ?? "live";
 
-/** Formats the live-shell status banner text: empty when live, token re-auth guidance on HTTP 401 (without 'bun run ops'), and reconnect instructions on network disconnect. */
+/** Formats the live-shell status banner text: empty when live, token re-auth guidance on HTTP 401, and reconnect instructions on network disconnect. */
 export const formatLiveDisconnectBanner = (
   state: "live" | "offline" | "auth-required",
   reason: string
@@ -104,9 +104,9 @@ export const formatLiveDisconnectBanner = (
     return "";
   }
   if (state === "auth-required") {
-    return "Authentication required (HTTP 401) — session token is missing or expired. Re-open the authenticated launch URL (?token=...) or reload with the active bearer token from .cache/ops-server/token-<port>.";
+    return "Authentication required (HTTP 401) — session token is missing or expired. Re-open the authenticated launch URL (?token=...) or reload with the active bearer token.";
   }
-  return `${"Disconnected from local server ("}${reason}${") — start `bun run ops` to reconnect (auto-reconnecting…)."}`;
+  return `Disconnected from local server (${reason}) — restart the local server to reconnect (auto-reconnecting…).`;
 };
 
 /** Returns true iff a live-shell action type should suppress duplicate concurrent in-flight requests until the active POST settles. */

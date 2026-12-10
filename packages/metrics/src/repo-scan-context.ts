@@ -1,5 +1,5 @@
 /**
- * Shared stat-validated repository scanning context caching file text, TypeScript SourceFiles, and canonical .gitattributes merge-driver entries across @lionlang/metrics and @lionlang/history scanners.
+ * Shared stat-validated repository scanning context caching file text, TypeScript SourceFiles, and canonical .gitattributes merge-driver entries for @lionlang/metrics.
  */
 
 import { existsSync, readFileSync, statSync } from "node:fs";

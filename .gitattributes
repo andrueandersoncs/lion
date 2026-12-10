@@ -1,10 +1,7 @@
-# Deterministic generated history, docs, and site outputs: resolved cleanly on
-# merge/rebase by the `lion-generated` merge driver (`bun run prepare`) and
-# regenerated automatically by `.husky/post-merge` and `.husky/post-rewrite`.
-# BEGIN LION-GENERATED-ARTIFACTS (managed by `bun run regen` from policy/generated-artifacts.json)
+# Deterministic generated docs and site outputs: resolved cleanly on merge/rebase
+# by the `lion-generated` merge driver.
 CHANGELOG.md merge=lion-generated
 DECISIONS.md merge=lion-generated
-docs/changelog.html merge=lion-generated
 AGENTS.md merge=lion-generated
 CLAUDE.md merge=lion-generated
 README.md merge=lion-generated
@@ -14,31 +11,16 @@ docs/index.html merge=lion-generated
 docs/docs.html merge=lion-generated
 docs/blog.html merge=lion-generated
 docs/blog/*.html merge=lion-generated
-docs/improvement.html merge=lion-generated
-docs/updates.html merge=lion-generated
 docs/llms.txt merge=lion-generated
 docs/llms-full.txt merge=lion-generated
 docs/playground.html merge=lion-generated
-docs/research.html merge=lion-generated
 docs/view.html merge=lion-generated
 docs/artifacts/*.html merge=lion-generated
 docs/lion-worker.js merge=lion-generated
 docs/lion-artifact-runtime.js merge=lion-generated
 packages/examples/capability-atlas.json merge=lion-generated
-# END LION-GENERATED-ARTIFACTS
 
-# Append-only hand-authored research run index: semantically 3-way union-merged
-# by run id in the `## Runs` Markdown table via `lion-generated` (concurrent
-# additions and single-side row updates merge cleanly; same-run edits conflict).
-research/README.md merge=lion-generated
-
-# Append-only friction lesson ledgers: semantically union-merged by lesson id
-# via `lion-generated` (concurrent additions merge cleanly; same-id edits still conflict).
-policy/friction.json merge=lion-generated
-policy/friction/*.json merge=lion-generated
-
-# Append-only error-message rule catalog: semantically 3-way union-merged by
-# stated/kept rule name and reads message text via `lion-generated`.
+# Error-message rule catalog: semantically 3-way union-merged
 packages/metrics/src/message-rules.json merge=lion-generated
 
 # Declarative Lion program registries and policy invariants: semantically 3-way
@@ -47,13 +29,9 @@ packages/metrics/src/message-rules.json merge=lion-generated
 # same relation, key, or ratchet threshold fail safely).
 policy/repo-invariants.json merge=lion-generated
 policy/invariants/*.json merge=lion-generated
-packages/metrics/src/affected.json merge=lion-generated
-history/core.json merge=lion-generated
 docs-model/repo/*.json merge=lion-generated
 docs-model/pages/**/*.json merge=lion-generated
 packages/*/package.json merge=lion-generated
-packages/metrics/ops/formal-spec.lion.json merge=lion-generated
-packages/metrics/ops/tla-model.lion.json merge=lion-generated
 
 # Universal structural 3-way AST semantic merge for all Lion specs, formal/TLA+
 # models, modular proof shards, and handwritten JSON registries (commutative
@@ -67,10 +45,8 @@ tsconfig.json !merge
 tsconfig.*.json !merge
 **/tsconfig.*.json !merge
 
-# Structural 3-way Lion JSON-AST merge driver (`lion merge-file %O %A %B --out %A`,
-# configured as `merge.lion-merge-file.driver` by `bun run prepare`) for pure Lion
-# `["begin", ...]` programs; generated TS targets and artifacts stay on `merge=lion-generated`.
-packages/agent/src/harness.json merge=lion-merge-file
+# Structural 3-way Lion JSON-AST merge driver (`lion ast merge-file %O %A %B --out %A`)
+# for pure Lion `["begin", ...]` programs; generated TS targets stay on `merge=lion-generated`.
 packages/examples/*.json merge=lion-merge-file
 packages/examples/capability-atlas.json merge=lion-generated
 
@@ -78,20 +54,6 @@ packages/examples/capability-atlas.json merge=lion-generated
 .gitattributes merge=lion-generated
 biome.jsonc merge=lion-generated
 policy/spec-targets.json merge=lion-generated
-packages/agent/src/agy-session-kernel.ts merge=lion-generated
-packages/agent/src/board-kernel.ts merge=lion-generated
-packages/agent/src/constrained-schema-kernel.ts merge=lion-generated
-packages/agent/src/equilibrium-auditor-kernel.ts merge=lion-generated
-packages/agent/src/governance-kernel.ts merge=lion-generated
-packages/agent/src/guardrail-utility-kernel.ts merge=lion-generated
-packages/agent/src/harness-permissions-kernel.ts merge=lion-generated
-packages/agent/src/polynomial-tool-interface-kernel.ts merge=lion-generated
-packages/agent/src/runtime-kernel.ts merge=lion-generated
-packages/agent/src/structural-ast-kernel.ts merge=lion-generated
-packages/agent/src/tool-batch-kernel.ts merge=lion-generated
-packages/agent/src/trace-memory-kernel.ts merge=lion-generated
-packages/agent/src/workflow-compiler-kernel.ts merge=lion-generated
-packages/agent/src/workflow-optics-kernel.ts merge=lion-generated
 packages/cli/src/admission-kernel.ts merge=lion-generated
 packages/cli/src/agent-coord-kernel.ts merge=lion-generated
 packages/cli/src/arch-diff-kernel.ts merge=lion-generated
@@ -160,74 +122,26 @@ packages/core/src/modules/quantity-kernel.ts merge=lion-generated
 packages/core/src/numbers/calendar-kernel.ts merge=lion-generated
 packages/core/src/numbers/exact-math.ts merge=lion-generated
 packages/examples/cloudflare-do-kernel.ts merge=lion-generated
-packages/history/src/changelog.ts merge=lion-generated
-packages/history/src/plan-kernel.ts merge=lion-generated
-packages/metrics/src/affected-test-cache-kernel.ts merge=lion-generated
 packages/metrics/src/bundled-asset-path-kernel.ts merge=lion-generated
 packages/metrics/src/cli-args-kernel.ts merge=lion-generated
-packages/metrics/src/codelet-credit-kernel.ts merge=lion-generated
-packages/metrics/src/command-surface-kernel.ts merge=lion-generated
 packages/metrics/src/component-boundaries-kernel.ts merge=lion-generated
-packages/metrics/src/consolidator-kernel.ts merge=lion-generated
-packages/metrics/src/efficacy-kernel.ts merge=lion-generated
 packages/metrics/src/extract-bootstrap-kernel.ts merge=lion-generated
-packages/metrics/src/fleet-orchestrator-kernel.ts merge=lion-generated
 packages/metrics/src/git-spawn-env-kernel.ts merge=lion-generated
 packages/metrics/src/grammar-mcp-exhaustiveness-kernel.ts merge=lion-generated
-packages/metrics/src/harness-stats-kernel.ts merge=lion-generated
-packages/metrics/src/infinite-retry-kernel.ts merge=lion-generated
-packages/metrics/src/iteration-speed-kernel.ts merge=lion-generated
-packages/metrics/src/jaz-eval-kernel.ts merge=lion-generated
 packages/metrics/src/lion-compiler.ts merge=lion-generated
-packages/metrics/src/merge-queue-lock-kernel.ts merge=lion-generated
-packages/metrics/src/metrics-component-acyclicity-kernel.ts merge=lion-generated
 packages/metrics/src/mirrors-kernel.ts merge=lion-generated
-packages/metrics/src/ops-async-verify-kernel.ts merge=lion-generated
-packages/metrics/src/ops-autonomy-kernel.ts merge=lion-generated
-packages/metrics/src/ops-kernel.ts merge=lion-generated
-packages/metrics/src/outer-boundary-kernel.ts merge=lion-generated
 packages/metrics/src/paired-bench-kernel.ts merge=lion-generated
 packages/metrics/src/profiler-autofix-kernel.ts merge=lion-generated
 packages/metrics/src/proof-envelope-attestation-kernel.ts merge=lion-generated
-packages/metrics/src/qa-video-kernel.ts merge=lion-generated
 packages/metrics/src/quality-metrics-kernel.ts merge=lion-generated
-packages/metrics/src/ratchet-floor-kernel.ts merge=lion-generated
-packages/metrics/src/reach-health-kernel.ts merge=lion-generated
-packages/metrics/src/reach-map-merge-kernel.ts merge=lion-generated
-packages/metrics/src/reactive-journal-kernel.ts merge=lion-generated
 packages/metrics/src/release-kernel.ts merge=lion-generated
-packages/metrics/src/repo-search-ann-kernel.ts merge=lion-generated
-packages/metrics/src/research-autonomy-kernel.ts merge=lion-generated
-packages/metrics/src/research-budget-kernel.ts merge=lion-generated
-packages/metrics/src/research-core-parity-kernel.ts merge=lion-generated
-packages/metrics/src/research-frontier-kernel.ts merge=lion-generated
-packages/metrics/src/research-ledger-kernel.ts merge=lion-generated
-packages/metrics/src/research-promote-kernel.ts merge=lion-generated
-packages/metrics/src/research-pull-kernel.ts merge=lion-generated
-packages/metrics/src/research-quality-kernel.ts merge=lion-generated
-packages/metrics/src/research-runner-kernel.ts merge=lion-generated
-packages/metrics/src/research-scout-kernel.ts merge=lion-generated
-packages/metrics/src/research-triage-kernel.ts merge=lion-generated
-packages/metrics/src/research-yield-kernel.ts merge=lion-generated
-packages/metrics/src/salesworlds-kernel.ts merge=lion-generated
-packages/metrics/src/skill-router-kernel.ts merge=lion-generated
 packages/metrics/src/spec-dsl-hints.ts merge=lion-generated
 packages/metrics/src/spec-unresolved-constant-kernel.ts merge=lion-generated
-packages/metrics/src/spec-unused-private-types-kernel.ts merge=lion-generated
 packages/metrics/src/spec-unused-symbols-kernel.ts merge=lion-generated
 packages/metrics/src/tooling-spine-kernel.ts merge=lion-generated
 packages/metrics/src/tsdown-asset-exports-kernel.ts merge=lion-generated
-packages/metrics/src/turbo-test-deps-kernel.ts merge=lion-generated
-packages/metrics/src/universal-json-merge-kernel.ts merge=lion-generated
 packages/metrics/src/unused-kernel-exports-kernel.ts merge=lion-generated
-packages/metrics/src/verification-overlays-kernel.ts merge=lion-generated
 packages/metrics/src/vocabulary-kernel.ts merge=lion-generated
-packages/metrics/src/wal-schema-evolution-kernel.ts merge=lion-generated
-packages/metrics/src/work-queue-kernel.ts merge=lion-generated
-packages/metrics/src/worker-memory-loop-kernel.ts merge=lion-generated
-packages/metrics/src/worker-procedure-kernel.ts merge=lion-generated
-packages/metrics/src/worker-verifier-kernel.ts merge=lion-generated
-packages/metrics/src/worktree-lifecycle-kernel.ts merge=lion-generated
 packages/metrics/src/yardstick-fidelity-kernel.ts merge=lion-generated
 packages/repl/src/editor/fixtures-kernel.ts merge=lion-generated
 packages/repl/src/editor/moldable-views-kernel.ts merge=lion-generated
@@ -242,7 +156,6 @@ packages/rex/src/supervision-kernel.ts merge=lion-generated
 packages/rex/src/vt-kernel.ts merge=lion-generated
 packages/site-runtime/src/evaluate-kernel.ts merge=lion-generated
 packages/site-runtime/src/example-speed-kernel.ts merge=lion-generated
-packages/site-runtime/src/research-viewer-shards-kernel.ts merge=lion-generated
 packages/site-runtime/src/static-bm25-kernel.ts merge=lion-generated
 packages/typesafe-ai/src/binding-kernel.ts merge=lion-generated
 packages/typesafe-ai/src/shadow-kernel.ts merge=lion-generated

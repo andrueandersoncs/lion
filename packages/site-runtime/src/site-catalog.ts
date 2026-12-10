@@ -308,15 +308,15 @@ export const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
   {
     category: "Capability Atlas",
     description:
-      "Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 182 verified-kernel specs / 999 theorems, 29 special forms, 216 stdlib functions, 28 proof certificate kinds, 24 CLI subcommands, 45 UI primitives, 36 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.",
+      "Interactive, zero-loss capability sweep of the Lion monorepo across all 9 workspace packages + Python SDK, verified-kernel specs, special forms, stdlib functions, proof certificates, CLI subcommands, UI primitives, modular policy invariants, and showcase apps running live in @lionlang/ui.",
     exampleFile: "capability-atlas.json",
     group: "demos",
     id: "capability-atlas",
     shortTitle: "Lion Capability Atlas",
     slug: "capability-atlas.html",
     summary:
-      "16 capability families, 182 verified specs, 216 stdlib fns & complete reference",
-    title: "Lion Capability Atlas — Full Sweep Across All 11 Packages",
+      "15 capability families, verified specs, stdlib fns & complete reference",
+    title: "Lion Capability Atlas — Full Sweep Across All 9 Packages",
   },
 ];
 
@@ -324,15 +324,7 @@ export const countUiPrimitives = (): number =>
   Object.keys(makeUiBindings()).length;
 
 export const siteNavLinksFor = (
-  page:
-    | "blog"
-    | "changelog"
-    | "docs"
-    | "improvement"
-    | "index"
-    | "playground"
-    | "research"
-    | "updates",
+  page: "blog" | "docs" | "index" | "playground",
   basePrefix?: string
 ): readonly SiteNavLink[] => {
   const root = basePrefix ?? "";
@@ -344,11 +336,7 @@ export const siteNavLinksFor = (
     },
     { current: page === "docs", href: `${root}docs.html`, label: "Docs" },
     { href: `${root}artifacts/capability-atlas.html`, label: "Capabilities" },
-    {
-      current: page === "updates",
-      href: `${root}updates.html`,
-      label: "Updates",
-    },
+    { current: page === "blog", href: `${root}blog.html`, label: "Blog" },
     {
       ...(page === "index" ? { className: "nav-llms" } : {}),
       href: `${root}llms.txt`,
@@ -380,15 +368,7 @@ const renderNavLinkHtml = (link: SiteNavLink, mobile: boolean): string => {
 
 export const renderSiteNav = (options: {
   readonly basePrefix?: string;
-  readonly page:
-    | "blog"
-    | "changelog"
-    | "docs"
-    | "improvement"
-    | "index"
-    | "playground"
-    | "research"
-    | "updates";
+  readonly page: "blog" | "docs" | "index" | "playground";
   readonly scrolled?: boolean;
 }): string => {
   const root = options.basePrefix ?? "";
@@ -445,8 +425,8 @@ export const renderSiteFooter = (options: SiteFooterOptions = {}): string => {
   const base = options.basePrefix ?? "";
   const isIndex = (options.variant ?? "blog") === "index";
   const resourcesHtml = isIndex
-    ? `<a href="${base}playground.html">Lion Studio</a>\n            <a href="${base}artifacts/capability-atlas.html">Capabilities</a>\n            <a href="${base}docs.html">Documentation</a>\n            <a href="${base}updates.html">Updates</a>\n            <a href="${base}blog.html">Blog</a>\n            <a href="${base}research.html">Research</a>\n            <a href="${base}improvement.html">Improvement</a>\n            <a href="${base}llms.txt">llms.txt</a>\n            <a href="${base}llms-full.txt">llms-full.txt</a>\n            <a href="${base}changelog.html">Changelog</a>`
-    : `<a href="${base}playground.html">Lion Studio</a>\n            <a href="${base}docs.html">Documentation</a>\n            <a href="${base}updates.html">Updates</a>\n            <a href="${base}blog.html">Blog</a>\n            <a href="${base}research.html">Research</a>\n            <a href="${base}improvement.html">Improvement</a>\n            <a href="${base}llms.txt">llms.txt</a>\n            <a href="${base}changelog.html">Changelog</a>`;
+    ? `<a href="${base}playground.html">Lion Studio</a>\n            <a href="${base}artifacts/capability-atlas.html">Capabilities</a>\n            <a href="${base}docs.html">Documentation</a>\n            <a href="${base}blog.html">Blog</a>\n            <a href="${base}llms.txt">llms.txt</a>\n            <a href="${base}llms-full.txt">llms-full.txt</a>\n            <a href="${GITHUB_REPO_URL}/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>`
+    : `<a href="${base}playground.html">Lion Studio</a>\n            <a href="${base}docs.html">Documentation</a>\n            <a href="${base}blog.html">Blog</a>\n            <a href="${base}llms.txt">llms.txt</a>\n            <a href="${GITHUB_REPO_URL}/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>`;
   const packagesCol =
     options.includePackages === true
       ? `\n          <div class="footer-column">\n            <h4>Packages &amp; Skills</h4>\n            <a href="https://www.npmjs.com/package/@lionlang/core" target="_blank" rel="noopener">@lionlang/core</a>\n            <a href="https://www.npmjs.com/package/@lionlang/ui" target="_blank" rel="noopener">@lionlang/ui</a>\n            <a href="https://www.npmjs.com/package/@lionlang/cli" target="_blank" rel="noopener">@lionlang/cli</a>\n            <a href="https://www.npmjs.com/package/@lionlang/typesafe-ai" target="_blank" rel="noopener">@lionlang/typesafe-ai</a>\n            <a href="${GITHUB_REPO_URL}/tree/main/skills/lion-research" target="_blank" rel="noopener">lion-research skill</a>\n            <a href="${GITHUB_REPO_URL}/tree/main/skills/lion-reasoning" target="_blank" rel="noopener">lion-reasoning skill</a>\n          </div>`

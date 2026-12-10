@@ -16,30 +16,18 @@ import {
   ScriptKind,
   ScriptTarget,
 } from "typescript";
-import { parseJsonWithTrailingCommas } from "./affected-root-scope.ts";
 import { measureSource } from "./code.ts";
-import {
-  ARTIFACT_OUTPUT_FILES,
-  ARTIFACT_OUTPUT_PREFIXES,
-  DOCS_OUTPUT_FILES,
-  DOCS_OUTPUT_PREFIXES,
-  HISTORY_OUTPUT_FILES,
-} from "./generated-paths.ts";
-import { SEMANTIC_UNION_MERGERS } from "./merge-driver.ts";
+import { parseJsonWithTrailingCommas } from "./lockfile-workspace-versions.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
 import type {
   FileImportFact,
-  GitattributeMergeFact,
   GuaranteeErrorFact,
   GuaranteeLimitFact,
   HardestFunctionFact,
   ModuleImport,
   MutationCatalogFact,
-  RawTestTimeoutFact,
-  RawWallClockAssertionFact,
   RuntimeImportFact,
-  ScopeOwnerOverlapFact,
   SourceFileFact,
   SpecModuleFact,
   SpecTheoremFact,
@@ -48,18 +36,15 @@ import type {
   WorkspaceDepRangeFact,
   WorkspacePackageFact,
 } from "./policy.ts";
-import {
-  findNumericTimeoutProperties,
-  walkTestFiles,
-} from "./policy-ast-helpers.ts";
-import {
-  isCliSubcommandName,
-  readTextOrEmpty as readIfExists,
-} from "./repo-helpers.ts";
-import { parseGitattributesEntries } from "./repo-scan-context.ts";
 import type { Source } from "./sources.ts";
 import { listSpecFilesRecursive } from "./spec-manifest.ts";
 import { messagesIn } from "./vocabulary.ts";
+
+const isCliSubcommandName = (name: string): boolean =>
+  name !== "" && name !== "lion" && name !== "export" && name !== "import";
+
+const readIfExists = (absPath: string): string =>
+  existsSync(absPath) ? readFileSync(absPath, "utf8") : "";
 
 interface PkgJson {
   readonly dependencies?: Readonly<Record<string, string>>;
@@ -122,28 +107,6 @@ const DEP_SECTIONS = [
   "peerDependencies",
   "optionalDependencies",
 ] as const;
-
-const RAW_TIMEOUT_MIN_MS = 15_000;
-
-const TRAILING_SLASH_RE = /\/+$/;
-
-const RAW_WALL_CLOCK_RE =
-  /expect\(\s*(?:performance|Date)\.now\(\)\s*-\s*[^)]+\)\s*\.toBeLessThan(?:OrEqual)?\(\s*\d[\d_]*(?:\.\d+)?\s*\)/g;
-
-const LINE_COMMENT_RE = /^\s*\/\//;
-
-const GENERATOR_FOREIGN_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
-  "packages/site-runtime: bun run build-artifacts.ts --check": [
-    ...HISTORY_OUTPUT_FILES,
-    ...DOCS_OUTPUT_FILES,
-    ...DOCS_OUTPUT_PREFIXES,
-  ],
-  "packages/site-runtime: bun run build-docs.ts --check": [
-    ...HISTORY_OUTPUT_FILES,
-    ...ARTIFACT_OUTPUT_FILES,
-    ...ARTIFACT_OUTPUT_PREFIXES,
-  ],
-};
 
 const WHITESPACE_RE = /\s/;
 
@@ -1013,150 +976,6 @@ export const collectLockfileSyncData = (repoRoot: string) => {
     }
   }
   return { lockfileWorkspaceDeps, workspaceDeclaredDeps };
-};
-
-export const parseGitattributesMerges = (
-  text: string
-): readonly GitattributeMergeFact[] => parseGitattributesEntries(text);
-
-export const collectGitattributeMergeData = (repoRoot: string) => {
-  const attrsPath = join(repoRoot, ".gitattributes");
-  const gitattributeMerges = existsSync(attrsPath)
-    ? parseGitattributesMerges(readFileSync(attrsPath, "utf8"))
-    : [];
-  const semanticUnionPatterns = SEMANTIC_UNION_MERGERS.flatMap((merger) =>
-    merger.gitattributePatterns.map((pattern) => ({ id: merger.id, pattern }))
-  );
-  return { gitattributeMerges, semanticUnionPatterns };
-};
-
-export const findRawTestTimeouts = (
-  source: string
-): readonly { readonly line: number; readonly ms: number }[] =>
-  findNumericTimeoutProperties(source, RAW_TIMEOUT_MIN_MS);
-
-export const collectRawTestTimeouts = (
-  repoRoot: string
-): readonly RawTestTimeoutFact[] => {
-  const packagesDir = join(repoRoot, "packages");
-  if (!existsSync(packagesDir)) {
-    return [];
-  }
-  const files = [] as string[];
-  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      walkTestFiles(join(packagesDir, entry.name, "src"), files);
-    }
-  }
-  files.sort();
-  const out = [] as RawTestTimeoutFact[];
-  for (const full of files) {
-    const rel = relative(repoRoot, full).replaceAll("\\", "/");
-    for (const hit of findRawTestTimeouts(readFileSync(full, "utf8"))) {
-      out.push({ file: rel, line: hit.line, ms: hit.ms });
-    }
-  }
-  return out;
-};
-
-const normalizeScope = (path: string): string =>
-  path.replace(TRAILING_SLASH_RE, "");
-
-const pathsOverlap = (a: string, b: string): boolean => {
-  const na = normalizeScope(a);
-  const nb = normalizeScope(b);
-  return na === nb || nb.startsWith(`${na}/`) || na.startsWith(`${nb}/`);
-};
-
-const extractQuoteString = (node: unknown): string | undefined => {
-  if (typeof node === "string") {
-    return node;
-  }
-  if (
-    Array.isArray(node) &&
-    node[0] === "quote" &&
-    typeof node[1] === "string"
-  ) {
-    return node[1];
-  }
-  return undefined;
-};
-
-const overlapsForScopeRow = (
-  row: unknown
-): readonly ScopeOwnerOverlapFact[] => {
-  if (!Array.isArray(row) || row[0] !== "reads_scope") {
-    return [];
-  }
-  const check = extractQuoteString(row[1]);
-  const scope = extractQuoteString(row[2]);
-  const foreigns =
-    check === undefined ? undefined : GENERATOR_FOREIGN_OUTPUTS[check];
-  if (check === undefined || scope === undefined || foreigns === undefined) {
-    return [];
-  }
-  return foreigns
-    .filter((foreignPath) => pathsOverlap(scope, foreignPath))
-    .map((foreignPath) => ({ check, foreignPath, scope }));
-};
-
-export const findAffectedScopeOverlaps = (
-  affectedProgram: unknown
-): readonly ScopeOwnerOverlapFact[] => {
-  const forms = Array.isArray(affectedProgram) ? affectedProgram : [];
-  const out = [] as ScopeOwnerOverlapFact[];
-  for (const form of forms) {
-    if (!Array.isArray(form) || form[0] !== "fact") {
-      continue;
-    }
-    for (const row of form.slice(1)) {
-      out.push(...overlapsForScopeRow(row));
-    }
-  }
-  return out;
-};
-
-export const collectScopeOwnerOverlaps = (
-  repoRoot: string
-): readonly ScopeOwnerOverlapFact[] => {
-  const affectedPath = join(repoRoot, "packages/metrics/src/affected.json");
-  if (!existsSync(affectedPath)) {
-    return [];
-  }
-  return findAffectedScopeOverlaps(readJsonFile<unknown>(affectedPath));
-};
-
-export const findRawWallClockAssertions = (
-  sourceText: string
-): readonly string[] => {
-  const cleaned = sourceText
-    .split("\n")
-    .map((line) => (LINE_COMMENT_RE.test(line) ? "" : line))
-    .join("\n");
-  return [...cleaned.matchAll(RAW_WALL_CLOCK_RE)].map((match) =>
-    ((match ?? ([] as readonly (string | undefined)[]))[0] ?? "").replace(
-      /\s+/g,
-      " "
-    )
-  );
-};
-
-export const collectRawWallClockAssertions = (
-  repoRoot: string
-): readonly RawWallClockAssertionFact[] => {
-  const packagesDir = join(repoRoot, "packages");
-  if (!existsSync(packagesDir)) {
-    return [];
-  }
-  const out = [] as RawWallClockAssertionFact[];
-  for (const file of walkTsFiles(packagesDir)) {
-    const rel = relative(repoRoot, file).split("\\").join("/");
-    const matches = findRawWallClockAssertions(readFileSync(file, "utf8"));
-    for (const detail of matches) {
-      out.push({ detail, path: rel });
-    }
-  }
-  return out;
 };
 
 const skipJsonWs = (cursor: JsonScanCursor): void => {

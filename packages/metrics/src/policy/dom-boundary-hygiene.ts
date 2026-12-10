@@ -49,7 +49,6 @@ export interface DomGlobalViolation {
 export const NODE_ONLY_PACKAGES: readonly string[] = [
   "core",
   "cli",
-  "history",
   "metrics",
   "rex",
   "site-runtime",

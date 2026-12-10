@@ -10,13 +10,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@lionlang/agent": "workspace:*",
+    "@lionlang/cli": "workspace:*",
     "@lionlang/core": "workspace:*",
-    "@lionlang/rex": "workspace:*",
-    "@lionlang/ui": "workspace:*",
     "effect": "catalog:",
-    "typescript": "catalog:",
-    "@lionlang/cli": "workspace:*"
+    "typescript": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.2",

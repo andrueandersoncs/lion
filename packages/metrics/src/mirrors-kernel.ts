@@ -6,9 +6,7 @@
  * - [prove] own-occurrence subtraction prevents copies from vouching for their own rarity and keeps effective counts >= prior >= 0 (proved: true, proof/valid?: true)
  * - [prove] Laplace IDF denominator is strictly positive (>= 0.5) for all non-negative counts (proved: true, proof/valid?: true)
  * - [prove] hand-list detector rejects any list with fewer than 3 items or fewer than 18 surprisal bits (proved: true, proof/valid?: true)
- * - [prove] raw heuristic and off-loop motif classes are never admitted into PreToolUse verified advice classes (proved: true, proof/valid?: true)
  * - [prove] symmetric or reverse-dominant git import swaps (forward <= reverse) can never produce an accepted migration arrow (proved: true, proof/valid?: true)
- * - [prove] shouldEmitAdviceForFamily suppresses advice whenever already advised, canonical home, excluded path, unsupported version, or unverified class (proved: true, proof/valid?: true)
  */
 
 export type VerifiedAdviceClass = "hand-list" | "exact-rule" | "structured-scalar" | "json-parser" | "migration-arrow";
@@ -54,10 +52,6 @@ export const laplaceDenominator = (projectTotal: number, priorTotal: number, uni
   return (pTot + prTot) + (0.5 * uniq);
 };
 
-/** Returns true iff an advice class is one of the 4 verified PreToolUse restatement classes or scoped migration arrows (rejecting raw heuristics, Tailwind literals, story fixtures, and off-loop motifs). */
-export const isVerifiedAdviceClass = (cls: string): boolean =>
-  (cls === "hand-list") || (cls === "exact-rule") || (cls === "structured-scalar") || (cls === "json-parser") || (cls === "migration-arrow");
-
 /** Returns true iff a repeated string hand-list has at least 3 distinct rare non-platform items and at least 18 bits of Laplace-smoothed IDF surprisal. */
 export const isHandListCandidate = (itemCount: number, totalBits: number): boolean =>
   (itemCount >= 3) && (totalBits >= 18);
@@ -78,11 +72,3 @@ export const isAcceptedMigrationArrow = (forwardCount: number, reverseCount: num
   const dirBps = migrationDirectionalityBps(forwardCount, reverseCount);
   return (dirBps >= 8500) && ((sameSymbol && (distinctFiles >= 3)) || (externalWrap && (distinctFiles >= 2)) || ((distinctFiles >= 4) && (distinctCommits >= 2)));
 };
-
-/** Returns true iff a precomputed .lion/advice.json snapshot matches supported schema version 2. */
-export const isSupportedAdviceVersion = (version: number): boolean =>
-  version === 2;
-
-/** Returns true iff write-time advice may be emitted: supported snapshot version, verified advice class, non-excluded path, not already the canonical home, and not yet advised for this family in the session. */
-export const shouldEmitAdviceForFamily = (version: number, adviceClass: string, alreadyAdvisedInSession: boolean, isCanonicalHome: boolean, isExcludedPath: boolean): boolean =>
-  isSupportedAdviceVersion(version) && isVerifiedAdviceClass(adviceClass) && !(alreadyAdvisedInSession) && !(isCanonicalHome) && !(isExcludedPath);

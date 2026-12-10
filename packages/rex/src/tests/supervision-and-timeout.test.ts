@@ -8,13 +8,11 @@ import { Arbitrary, Effect, Schema } from "effect";
 import {
   clampRexShellTimeoutS,
   computeRexCommandTimeoutMs,
-  computeSupervisionProgress,
   createRexClient,
   createRexShellAdapter,
   filterRexSafeEnv,
   matchesRexEnvAllowlistEntry,
   REX_DEFAULT_MAX_TIMEOUT_S,
-  shouldEnableRexSupervision,
 } from "../index.ts";
 
 const int = (minimum: number, maximum: number) =>
@@ -169,41 +167,18 @@ describe("@lionlang/rex timeout forwarding, env allowlist, and Lion formal/TLA+ 
   );
 
   it.prop(
-    "supervision kernel clamping, progress bounds, and headless-CI gating invariants hold universally",
+    "supervision kernel clamping and timeout forwarding invariants hold universally",
     {
-      completed: int(-10, 50),
       maxS: int(-5, 900),
       reqS: int(-20, 1000),
-      rexBlock: pick(["", "blk-1"]),
-      rexFlag: pick([true, false]),
-      rexServer: pick(["", "/tmp/rex.sock"]),
-      total: int(-5, 40),
     },
-    ({ completed, maxS, reqS, rexBlock, rexFlag, rexServer, total }) => {
+    ({ maxS, reqS }) => {
       const clamped = clampRexShellTimeoutS(reqS, maxS);
       const effectiveMax = Math.max(1, maxS);
       expect(clamped).toBeGreaterThanOrEqual(1);
       expect(clamped).toBeLessThanOrEqual(effectiveMax);
       expect(clampRexShellTimeoutS(clamped, maxS)).toBe(clamped);
       expect(computeRexCommandTimeoutMs(reqS, maxS)).toBe(clamped * 1000);
-
-      const pct = computeSupervisionProgress(completed, total);
-      expect(pct).toBeGreaterThanOrEqual(0);
-      expect(pct).toBeLessThanOrEqual(100);
-      expect(Number.isInteger(pct)).toBe(true);
-      if (total <= 0 || completed <= 0) {
-        expect(pct).toBe(0);
-      } else if (completed >= total) {
-        expect(pct).toBe(100);
-      }
-
-      const enabled = shouldEnableRexSupervision(rexFlag, rexBlock, rexServer);
-      expect(enabled).toBe(
-        rexFlag || rexBlock.length > 0 || rexServer.length > 0
-      );
-      if (!rexFlag && rexBlock === "" && rexServer === "") {
-        expect(enabled).toBe(false);
-      }
     },
     { arbitrary: { runs: 60 } }
   );

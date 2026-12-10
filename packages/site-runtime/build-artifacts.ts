@@ -19,12 +19,6 @@ import {
   syncCapabilityAtlasProgram,
 } from "./src/capability-atlas-sync.ts";
 import {
-  buildResearchArtifactOutputs,
-  buildResearchViewerProgram,
-  loadResearchCorpus,
-} from "./src/research-viewer.ts";
-import { shouldShardResearchCorpus } from "./src/research-viewer-shards-kernel.ts";
-import {
   ARTIFACT_SPECS,
   type ArtifactSpec,
   GITHUB_REPO_URL,
@@ -378,11 +372,6 @@ const buildPlaygroundHtml = (
             },
             {
               $ui: "link",
-              children: ["Updates"],
-              props: { href: "./updates.html" },
-            },
-            {
-              $ui: "link",
               children: ["llms.txt"],
               props: { href: "./llms.txt" },
             },
@@ -715,26 +704,6 @@ for (const preset of presets) {
   }
 }
 
-const researchCorpus = await loadResearchCorpus(REPOSITORY);
-const researchProgram = buildResearchViewerProgram(researchCorpus);
-const { verification: researchVerification } = await Effect.runPromise(
-  verifyUiProgram(researchProgram, {
-    id: "research-runs-viewer",
-    title: "Lion Research Runs",
-  })
-);
-if (!researchVerification.hardPassed) {
-  verificationFailures += 1;
-  console.error(
-    `UI/UX verification failed for research runs viewer (${researchVerification.violations.length} violation(s)):`
-  );
-  for (const violation of researchVerification.violations) {
-    console.error(
-      `  - [${violation.rule}] ${violation.nodeId}: ${violation.message}`
-    );
-  }
-}
-
 if (verificationFailures > 0) {
   console.error(
     `${verificationFailures} artifact(s) failed formal UI/UX verification.`
@@ -742,10 +711,6 @@ if (verificationFailures > 0) {
   process.exit(1);
 }
 
-const researchSharded = shouldShardResearchCorpus(
-  researchCorpus.runs.length,
-  process.argv.includes("--shard") ? 0 : 60
-);
 const outputs: { readonly content: string; readonly path: string }[] = [
   ...presets.map((preset) => {
     const summary = verifications.get(preset.id);
@@ -778,20 +743,6 @@ const outputs: { readonly content: string; readonly path: string }[] = [
     content: buildPlaygroundHtml(uiCss, presets),
     path: join(DOCS_DIR, "playground.html"),
   },
-  ...buildResearchArtifactOutputs(
-    {
-      corpus: researchCorpus,
-      css: uiCss,
-      program: researchProgram,
-      verification: {
-        passed: researchVerification.hardPassed,
-        skillLabel: "unified-craft",
-        violationCount: researchVerification.violations.length,
-      },
-    },
-    DOCS_DIR,
-    researchSharded
-  ),
   {
     content: buildHostedFragmentViewerHtml({
       inlineViewerJs: readFileSync(STATIC_VIEWER_JS_PATH, "utf8"),
@@ -805,9 +756,6 @@ const outputs: { readonly content: string; readonly path: string }[] = [
 let stale = 0;
 if (!checkOnly) {
   mkdirSync(ARTIFACTS_DIR, { recursive: true });
-  if (researchSharded) {
-    mkdirSync(join(DOCS_DIR, "research-shards"), { recursive: true });
-  }
 }
 
 for (const out of outputs) {

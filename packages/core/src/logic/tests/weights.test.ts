@@ -46,8 +46,7 @@ import { attempt, element, exactSum, oneOf } from "./programs";
 type Form = readonly unknown[];
 
 /**
- * How many programs each property runs: 1,000, or what `LION_RUNS` says, as
- * `research/probes/weights-model` does to run several thousand.
+ * How many programs each property runs: 1,000, or what `LION_RUNS` says.
  */
 const RUNS = Number(process.env.LION_RUNS ?? 1000);
 // A tenth of a second a run on an idle host (100 seconds at the default),

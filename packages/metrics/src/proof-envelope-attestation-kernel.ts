@@ -7,7 +7,6 @@
  * - [prove] shouldPersistKeyMaterial strictly forbids writing private key material (proved: true, proof/valid?: true)
  * - [prove] decideAttestationGate never accepts invalid envelopes, invalid certificates, or missing required signatures (proved: true, proof/valid?: true)
  * - [prove] decideAttestationGate accepts whenever envelope and certificate verify and signing requirement holds (proved: true, proof/valid?: true)
- * - [prove] decideIngestCollectVerdict fails closed on any positive lossCount and on positive rejects when allowRejects is false (proved: true, proof/valid?: true)
  */
 
 /** Selects signing key source: prefers env-supplied JWK, falls back to runtime ephemeral Ed25519 keygen when allowed, and uses unsigned only when both are disabled (never loads committed private key files). */
@@ -37,18 +36,4 @@ export const decideAttestationGate = (envelopeValid: boolean, certValid: boolean
     return "reject-certificate";
   }
   return "accept";
-};
-
-/** Classifies typed lion ingest collector runs: fails closed on any silent data loss (lossCount > 0), rejects malformed rows when allowRejects is false, and accepts non-aborting queryable ingest_reject rows when allowRejects is true. */
-export const decideIngestCollectVerdict = (lossCount: number, rejectCount: number, allowRejects: boolean): "clean" | "accepted-with-rejects" | "failed-loss" | "failed-rejects" => {
-  if (lossCount > 0) {
-    return "failed-loss";
-  }
-  if ((rejectCount > 0) && !(allowRejects)) {
-    return "failed-rejects";
-  }
-  if (rejectCount > 0) {
-    return "accepted-with-rejects";
-  }
-  return "clean";
 };

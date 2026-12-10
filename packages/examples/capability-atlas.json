@@ -1138,14 +1138,13 @@
       "Superlogical Rex Terminal",
       "Superlogical Rex Terminal & Workspace Integration",
       "OSC 7501/7577 protocols, Lua workflow plugin, Datalog safety conductor, human-interruptible subagent panes, Rex MCP tools, loopback canvas bridge, and VT100/xterm.js <lion-rex-canvas>.",
-      "@lionlang/rex · @lionlang/cli · @lionlang/repl · @lionlang/agent",
+      "@lionlang/rex · @lionlang/cli · @lionlang/repl",
       [
         "quote",
         [
           "@lionlang/rex",
           "@lionlang/cli",
-          "@lionlang/repl",
-          "@lionlang/agent"
+          "@lionlang/repl"
         ]
       ],
       [
@@ -1206,7 +1205,7 @@
           }
         ]
       ],
-      "11 superlogical-rex superlogical rex terminal superlogical rex terminal & workspace integration osc 7501/7577 protocols, lua workflow plugin, datalog safety conductor, human-interruptible subagent panes, rex mcp tools, loopback canvas bridge, and vt100/xterm.js <lion-rex-canvas>. ui, rex & ai @lionlang/rex @lionlang/cli @lionlang/repl @lionlang/agent osc 7501 & 7577 datalog conductor vt100 xterm.js tiles 3 rex mcp tools packages/rex/src/osc.ts packages/rex/src/lua-kernel.ts packages/rex/src/conductor.json packages/rex/src/shell-adapter.ts packages/rex/src/bridge.ts packages/rex/src/canvas-element.ts packages/rex/src/vt-kernel.ts packages/rex/src/cli-contract-kernel.ts protocols, lua workflows & datalog workspace conductor osc 7501 & osc 7577 (osc.ts, osc-kernel.ts): structured agent/subagent phase & progress telemetry (osc 7501) and hmac-authenticated, timestamp-fresh, secret-screened resume sequences (osc 7577). lua workflow plugin (lua-kernel.ts): idempotent marker-delimited init.lua patching (lion rex setup|remove|lua). datalog workspace conductor (conductor.json, conductor.ts): models sessions, windows, blocks, canvas tiles/edges, and proposed writes in lion; blocks unapproved writes to non-lion panes, unknown blocks, or ssh/mosh/sudo processes; derives priority-ranked attention_queue. formatosc7501sequence verifyosc7577sequence patchrexinitlua rexworkspaceconductor unsafe_rex_write attention_queue shell adapter, mcp tools, canvas bridge & interactive vt100 tiles rexshelladapter (shell-adapter.ts): watchable, human-interruptible rex pane execution (--shell=none, /usr/bin/env -i secret-free env) with bounded concurrent subagent panes. rex mcp & contract auditing (mcp-kernel.ts, cli-contract-kernel.ts): 3 mcp tools (lion_rex_status, lion_rex_attention, lion_rex_propose_write) plus live rex 1.0.1 api/cli contract auditing (lion rex verify-contracts). infinite-canvas bridge & <lion-rex-canvas> (bridge.ts, canvas-element.ts, vt-kernel.ts): loopback bearer-authenticated http+sse bridge, shadow dom infinite canvas with pan/zoom/marquee/edges, counterfactual assuming approval preview, and lazy @xterm/xterm terminal tiles hardened by verified vt-kernel (128 kib cap, osc-52 clipboard-injection stripping, unsafe_rex_write-aligned keystroke gating). createrexshelladapter startrexbridge <lion-rex-canvas> stripunsafeosc52 verifyrexlivecontracts"
+      "11 superlogical-rex superlogical rex terminal superlogical rex terminal & workspace integration osc 7501/7577 protocols, lua workflow plugin, datalog safety conductor, human-interruptible subagent panes, rex mcp tools, loopback canvas bridge, and vt100/xterm.js <lion-rex-canvas>. ui, rex & ai @lionlang/rex @lionlang/cli @lionlang/repl osc 7501 & 7577 datalog conductor vt100 xterm.js tiles 3 rex mcp tools packages/rex/src/osc.ts packages/rex/src/lua-kernel.ts packages/rex/src/conductor.json packages/rex/src/shell-adapter.ts packages/rex/src/bridge.ts packages/rex/src/canvas-element.ts packages/rex/src/vt-kernel.ts packages/rex/src/cli-contract-kernel.ts protocols, lua workflows & datalog workspace conductor osc 7501 & osc 7577 (osc.ts, osc-kernel.ts): structured agent/subagent phase & progress telemetry (osc 7501) and hmac-authenticated, timestamp-fresh, secret-screened resume sequences (osc 7577). lua workflow plugin (lua-kernel.ts): idempotent marker-delimited init.lua patching (lion rex setup|remove|lua). datalog workspace conductor (conductor.json, conductor.ts): models sessions, windows, blocks, canvas tiles/edges, and proposed writes in lion; blocks unapproved writes to non-lion panes, unknown blocks, or ssh/mosh/sudo processes; derives priority-ranked attention_queue. formatosc7501sequence verifyosc7577sequence patchrexinitlua rexworkspaceconductor unsafe_rex_write attention_queue shell adapter, mcp tools, canvas bridge & interactive vt100 tiles rexshelladapter (shell-adapter.ts): watchable, human-interruptible rex pane execution (--shell=none, /usr/bin/env -i secret-free env) with bounded concurrent subagent panes. rex mcp & contract auditing (mcp-kernel.ts, cli-contract-kernel.ts): 3 mcp tools (lion_rex_status, lion_rex_attention, lion_rex_propose_write) plus live rex 1.0.1 api/cli contract auditing (lion rex verify-contracts). infinite-canvas bridge & <lion-rex-canvas> (bridge.ts, canvas-element.ts, vt-kernel.ts): loopback bearer-authenticated http+sse bridge, shadow dom infinite canvas with pan/zoom/marquee/edges, counterfactual assuming approval preview, and lazy @xterm/xterm terminal tiles hardened by verified vt-kernel (128 kib cap, osc-52 clipboard-injection stripping, unsafe_rex_write-aligned keystroke gating). createrexshelladapter startrexbridge <lion-rex-canvas> stripunsafeosc52 verifyrexlivecontracts"
     ],
     [
       "cap_family",
@@ -1215,77 +1214,37 @@
       "ui-rex-ai",
       "UI, Rex & AI",
       "warn",
-      "JAZ Harness / TypeSafe AI / AlexNot",
-      "Declarative AI Agent Harness, Neurosymbolic AI & Grounding",
-      "JAZ recursive/parallel CoW subagents, ATIF replay, budgets/hooks/governance, SubQ Savant 4M & Fireworks AI SDK v7, TypeSafe Jev + Understudy shadow proxy, code-attached citations, sentence grounding, and AlexNot synthesis.",
-      "@lionlang/agent · @lionlang/typesafe-ai · @lionlang/cli · @lionlang/metrics",
+      "TypeSafe AI / Grounding",
+      "Neurosymbolic AI Shadow Distillation & Citation Grounding",
+      "TypeSafe AI Jev System-One bindings, Understudy shadow distillation proxy with Wilson 95% graduation, and code-attached prose citation ingest.",
+      "@lionlang/typesafe-ai · @lionlang/cli",
       [
         "quote",
         [
-          "@lionlang/agent",
           "@lionlang/typesafe-ai",
-          "@lionlang/cli",
-          "@lionlang/metrics"
+          "@lionlang/cli"
         ]
       ],
       [
         "quote",
         [
-          "JAZ CoW Subagents",
-          "ATIF-v1.6 Replay",
           "Understudy Proxy",
-          "6-Axis Citations"
+          "Wilson 95% Gate",
+          "6-Axis Citations",
+          "Shadow Distillation"
         ]
       ],
       [
         "quote",
         [
-          "packages/agent/src/agent.json",
-          "packages/agent/src/harness.json",
-          "packages/agent/src/runtime.ts",
-          "packages/agent/src/governance.ts",
-          "packages/agent/src/replay.ts",
-          "packages/agent/src/grounding.ts",
-          "packages/agent/src/models.ts",
+          "packages/typesafe-ai/src/index.ts",
           "packages/typesafe-ai/src/shadow-proxy.ts",
-          "packages/cli/src/citation-ingest.ts",
-          "packages/metrics/src/bongard-induce.ts"
+          "packages/cli/src/citation-ingest.ts"
         ]
       ],
       [
         "quote",
         [
-          {
-            "title": "JAZ 'Harness as a Language' Runtime (@lionlang/agent)",
-            "bullets": [
-              "Declarative Lion JSON Specs: agent.json (reactive OpenTUI with /pause, /resume, /approval, /approve, /skip, /steer, /diagnostics, /helpers, /subagents, /replay), harness.json (Datalog KV-cache-safe epoch system prompts, append-only L2 messages, L0 working memory, fulltext tool spill, compaction), and contract-refinement.json (formal state-machine spec).",
-              "Recursive & Parallel CoW Subagents (runtime.ts): CoW journal forks with depth caps, returnSchemaJson validation + retry feedback, least-privilege tool blocking, bounded parallel fan-out, and persisted helper discovery.",
-              "Governance, ATIF-v1.6 Replay & Self-Improvement (governance.ts, replay.ts, meta-optimize.ts): tree-wide BudgetPool (call/USD caps), order-independent lifecycle hooks, daily micro-USD spend caps, human-gated curation queues, secret-redacting diagnostics, request-fingerprinted deterministic ATIF replay + diffing, and held-out CoW metaOptimize.",
-              "AI SDK v7 Models (models.ts): SubQ Savant (subq-savant-1.4, 4M context, encrypted reasoning traces, concurrency/token semaphores) and Fireworks (kimi-k2p5-turbo) with frontier-minimal vs. guided-scaffold tier profiles."
-            ],
-            "symbols": [
-              "createAgentHost",
-              "forkSubagent",
-              "runSubagentsParallel",
-              "BudgetPool",
-              "createReplayModelAdapter",
-              "metaOptimize",
-              "createSubqModelAdapter"
-            ]
-          },
-          {
-            "title": "Code-Attached Citation Ingest & Sentence Grounding Audit",
-            "bullets": [
-              "Code-Attached Prose Citation Ingest (cli/citation-ingest.ts): deterministic passage segmentation, non-splitting chunking with overlap, 6-axis conjunctive DecisionFloors (atomic, attribution, distinct, grounded, selfContained, useful), verbatim code-quote hydration, withdrawDocument, and facts_since_written delta invalidation.",
-              "Sentence Grounding Audit (agent/grounding.ts): zero-cost-first sentence-level grounding classifier (grounded, unsupported, unscored-*) with inline Markdown annotation."
-            ],
-            "symbols": [
-              "evaluateDecisionFloors",
-              "attachCodeQuotes",
-              "facts_since_written",
-              "auditSentenceGrounding"
-            ]
-          },
           {
             "title": "TypeSafe AI System-One & Understudy Shadow Distillation Proxy (@lionlang/typesafe-ai)",
             "bullets": [
@@ -1301,141 +1260,45 @@
             ]
           },
           {
-            "title": "AlexNot Neurosymbolic Synthesis & Memory Consolidation",
+            "title": "Code-Attached Citation Ingest (@lionlang/cli)",
             "bullets": [
-              "Spec-generated synthesis modules in @lionlang/metrics + @lionlang/agent: Bongard/Popper relational separator synthesis emitting Lion rules + proof/prove OOD witnesses (bongard-induce.ts), approximate Bayesian pooling with Knightian abstention (bayesian-posterior.ts), island evolutionary AST search (evolution-search.ts), frequent pure subtree condensation (ast-condense.ts), paired counterfactual codelet credit assignment (codelet-credit.ts), and CoW L0/L2 memory consolidation."
+              "Code-Attached Prose Citation Ingest (cli/citation-ingest.ts): deterministic passage segmentation, non-splitting chunking with overlap, 6-axis conjunctive DecisionFloors (atomic, attribution, distinct, grounded, selfContained, useful), verbatim code-quote hydration, withdrawDocument, and facts_since_written delta invalidation."
             ],
             "symbols": [
-              "bongard-induce",
-              "bayesian-posterior",
-              "evolution-search",
-              "ast-condense",
-              "codelet-credit",
-              "runConsolidateMemory"
+              "evaluateDecisionFloors",
+              "attachCodeQuotes",
+              "facts_since_written"
             ]
           }
         ]
       ],
-      "12 agent-ai-grounding jaz harness / typesafe ai / alexnot declarative ai agent harness, neurosymbolic ai & grounding jaz recursive/parallel cow subagents, atif replay, budgets/hooks/governance, subq savant 4m & fireworks ai sdk v7, typesafe jev + understudy shadow proxy, code-attached citations, sentence grounding, and alexnot synthesis. ui, rex & ai @lionlang/agent @lionlang/typesafe-ai @lionlang/cli @lionlang/metrics jaz cow subagents atif-v1.6 replay understudy proxy 6-axis citations packages/agent/src/agent.json packages/agent/src/harness.json packages/agent/src/runtime.ts packages/agent/src/governance.ts packages/agent/src/replay.ts packages/agent/src/grounding.ts packages/agent/src/models.ts packages/typesafe-ai/src/shadow-proxy.ts packages/cli/src/citation-ingest.ts packages/metrics/src/bongard-induce.ts jaz 'harness as a language' runtime (@lionlang/agent) declarative lion json specs: agent.json (reactive opentui with /pause, /resume, /approval, /approve, /skip, /steer, /diagnostics, /helpers, /subagents, /replay), harness.json (datalog kv-cache-safe epoch system prompts, append-only l2 messages, l0 working memory, fulltext tool spill, compaction), and contract-refinement.json (formal state-machine spec). recursive & parallel cow subagents (runtime.ts): cow journal forks with depth caps, returnschemajson validation + retry feedback, least-privilege tool blocking, bounded parallel fan-out, and persisted helper discovery. governance, atif-v1.6 replay & self-improvement (governance.ts, replay.ts, meta-optimize.ts): tree-wide budgetpool (call/usd caps), order-independent lifecycle hooks, daily micro-usd spend caps, human-gated curation queues, secret-redacting diagnostics, request-fingerprinted deterministic atif replay + diffing, and held-out cow metaoptimize. ai sdk v7 models (models.ts): subq savant (subq-savant-1.4, 4m context, encrypted reasoning traces, concurrency/token semaphores) and fireworks (kimi-k2p5-turbo) with frontier-minimal vs. guided-scaffold tier profiles. createagenthost forksubagent runsubagentsparallel budgetpool createreplaymodeladapter metaoptimize createsubqmodeladapter code-attached citation ingest & sentence grounding audit code-attached prose citation ingest (cli/citation-ingest.ts): deterministic passage segmentation, non-splitting chunking with overlap, 6-axis conjunctive decisionfloors (atomic, attribution, distinct, grounded, selfcontained, useful), verbatim code-quote hydration, withdrawdocument, and facts_since_written delta invalidation. sentence grounding audit (agent/grounding.ts): zero-cost-first sentence-level grounding classifier (grounded, unsupported, unscored-*) with inline markdown annotation. evaluatedecisionfloors attachcodequotes facts_since_written auditsentencegrounding typesafe ai system-one & understudy shadow distillation proxy (@lionlang/typesafe-ai) typesafe/* jev bindings (index.ts, binding-kernel.ts): effect-wrapped typesafe/noul, choice, score, system-one, models separating pure prompt builders from network calls. understudy shadow proxy (shadow-proxy.ts, shadow-kernel.ts): shadow-observes teacher calls, graduates to a local exact-rule + cpu token classifier upon clearing a 95% wilson score lower bound, enforces calibrated confidence abstention, runs continuous drift audits with demotion, provides outage fallback snapshots, and exports unanimous rules as deterministic lion datalog (exportgraduatedlionrules). typesafe/system-one createunderstudyproxy wilsonlowerbound meetsgraduationgate exportgraduatedlionrules alexnot neurosymbolic synthesis & memory consolidation spec-generated synthesis modules in @lionlang/metrics + @lionlang/agent: bongard/popper relational separator synthesis emitting lion rules + proof/prove ood witnesses (bongard-induce.ts), approximate bayesian pooling with knightian abstention (bayesian-posterior.ts), island evolutionary ast search (evolution-search.ts), frequent pure subtree condensation (ast-condense.ts), paired counterfactual codelet credit assignment (codelet-credit.ts), and cow l0/l2 memory consolidation. bongard-induce bayesian-posterior evolution-search ast-condense codelet-credit runconsolidatememory"
-    ],
-    [
-      "cap_family",
-      "multi-agent-ops",
-      13,
-      "meta-ops",
-      "Self-Hosting, Ops & Quality",
-      "muted",
-      "Project DB / Zuul / Mission Control",
-      "Multi-Agent Engineering Infrastructure, Project DB & Mission Control",
-      "Shared SQLite WAL Unified Project DB (8 namespaces), Kleppmann fenced leases, CALM work queue, parallel worktree worker pool, TCP-AIMD speculative merge queue, Mission Control UI, and nonstop autonomous research pipeline.",
-      "@lionlang/metrics · policy/",
-      [
-        "quote",
-        [
-          "@lionlang/metrics",
-          "policy/"
-        ]
-      ],
-      [
-        "quote",
-        [
-          "8 DB Namespaces",
-          "1-16 Worktree Workers",
-          "TCP-AIMD Merge Queue",
-          "7-Channel Research"
-        ]
-      ],
-      [
-        "quote",
-        [
-          "policy/project-db.json",
-          "policy/work-queue.json",
-          "packages/metrics/src/mcp-repo.ts",
-          "packages/metrics/src/work-queue.ts",
-          "packages/metrics/src/worker-cli.ts",
-          "packages/metrics/src/merge-queue.ts",
-          "packages/metrics/src/ops-server.ts",
-          "packages/metrics/src/research-scout.ts",
-          "packages/metrics/src/research-runner.ts"
-        ]
-      ],
-      [
-        "quote",
-        [
-          {
-            "title": "Unified Project Database & Workspace MCP Brain",
-            "bullets": [
-              "bun run project:prime & bun run mcp:repo (.mcp.json): shared SQLite WAL database unifying 8 collision-free namespaces (code/*, hist/*, res/*, pol/*, doc/*, imp/*, work/*, eval/*) keyed by git-tree SHA + schema digest.",
-              "Derived Datalog Intelligence: work/preflight joins spec-generated files, standing rules, friction traps, active peer scope locks, and reached tests in one query; work/stale_observation flags file hash drift; Kleppmann was-fenced monotonic lease epochs prevent split-brain writes; graph/cycles enforces DAG acyclicity."
-            ],
-            "symbols": [
-              "bun run project:prime",
-              "bun run mcp:repo",
-              "work/preflight",
-              "work/stale_observation",
-              "work/lease"
-            ]
-          },
-          {
-            "title": "CALM Work Queue, Parallel Worker Pool, Speculative Merge Queue & Mission Control",
-            "bullets": [
-              "Live Work Queue (bun run queue): enqueue/claim/renew/complete/release/status/watch with path-prefix overlap detection and OCC retries.",
-              "Parallel Worktree Worker Pool (bun run worker): spawns 1..16 isolated git-worktree agy/claude/cmd workers with TTL heartbeats, --watch daemon mode, --strict-procedure deliverable gates, AFI/token/cost telemetry, and --drain-merge-queue.",
-              "Speculative Batch Merge Queue (bun run merge-queue) & Worktree-Safe Landing (bun run merge-main): Zuul-style temporary-worktree batching with TCP-AIMD adaptive window (1..8), pairwise path-disjoint selection, zombie stale-epoch rejection, binary bisection on failure, and auto-regen fast-forward landing.",
-              "Lion Mission Control (bun run ops): loopback-only HTTP+SSE @lionlang/ui live-shell dashboard polling the shared SQLite WAL read-only, dispatching queue/inbox/roadmap mutations, and supervising up to 20 local worker/scout/digest/merge-queue child processes."
-            ],
-            "symbols": [
-              "bun run queue",
-              "bun run worker",
-              "bun run merge-queue",
-              "bun run merge-main",
-              "bun run ops"
-            ]
-          },
-          {
-            "title": "Autonomous Nonstop Research Pipeline",
-            "bullets": [
-              "Governed by human-editable research/charter.json (branch_isolated_hitl, hard cent caps, allowAutoMergeToMain: false, 6 isolated abstraction-level pools).",
-              "bun run research-scout & research-runner & research-audit: 7-channel discovery (OpenAlex, arXiv, Semantic Scholar, GitHub, HN, Lobsters, ux-catalog + inbox.json), MAP-Elites (domain, level) frontier scheduler, 3-tier anti-slop funnel, level-isolated Beta(1,1) yield calibration, demand-pull signal routing, research/auto/<date>-<slug> branch isolation, and Research-to-Queue promotion bridge."
-            ],
-            "symbols": [
-              "bun run research-scout",
-              "bun run research-runner",
-              "bun run research-audit",
-              "research-frontier-kernel",
-              "research-promote"
-            ]
-          }
-        ]
-      ],
-      "13 multi-agent-ops project db / zuul / mission control multi-agent engineering infrastructure, project db & mission control shared sqlite wal unified project db (8 namespaces), kleppmann fenced leases, calm work queue, parallel worktree worker pool, tcp-aimd speculative merge queue, mission control ui, and nonstop autonomous research pipeline. self-hosting, ops & quality @lionlang/metrics policy/ 8 db namespaces 1-16 worktree workers tcp-aimd merge queue 7-channel research policy/project-db.json policy/work-queue.json packages/metrics/src/mcp-repo.ts packages/metrics/src/work-queue.ts packages/metrics/src/worker-cli.ts packages/metrics/src/merge-queue.ts packages/metrics/src/ops-server.ts packages/metrics/src/research-scout.ts packages/metrics/src/research-runner.ts unified project database & workspace mcp brain bun run project:prime & bun run mcp:repo (.mcp.json): shared sqlite wal database unifying 8 collision-free namespaces (code/*, hist/*, res/*, pol/*, doc/*, imp/*, work/*, eval/*) keyed by git-tree sha + schema digest. derived datalog intelligence: work/preflight joins spec-generated files, standing rules, friction traps, active peer scope locks, and reached tests in one query; work/stale_observation flags file hash drift; kleppmann was-fenced monotonic lease epochs prevent split-brain writes; graph/cycles enforces dag acyclicity. bun run project:prime bun run mcp:repo work/preflight work/stale_observation work/lease calm work queue, parallel worker pool, speculative merge queue & mission control live work queue (bun run queue): enqueue/claim/renew/complete/release/status/watch with path-prefix overlap detection and occ retries. parallel worktree worker pool (bun run worker): spawns 1..16 isolated git-worktree agy/claude/cmd workers with ttl heartbeats, --watch daemon mode, --strict-procedure deliverable gates, afi/token/cost telemetry, and --drain-merge-queue. speculative batch merge queue (bun run merge-queue) & worktree-safe landing (bun run merge-main): zuul-style temporary-worktree batching with tcp-aimd adaptive window (1..8), pairwise path-disjoint selection, zombie stale-epoch rejection, binary bisection on failure, and auto-regen fast-forward landing. lion mission control (bun run ops): loopback-only http+sse @lionlang/ui live-shell dashboard polling the shared sqlite wal read-only, dispatching queue/inbox/roadmap mutations, and supervising up to 20 local worker/scout/digest/merge-queue child processes. bun run queue bun run worker bun run merge-queue bun run merge-main bun run ops autonomous nonstop research pipeline governed by human-editable research/charter.json (branch_isolated_hitl, hard cent caps, allowautomergetomain: false, 6 isolated abstraction-level pools). bun run research-scout & research-runner & research-audit: 7-channel discovery (openalex, arxiv, semantic scholar, github, hn, lobsters, ux-catalog + inbox.json), map-elites (domain, level) frontier scheduler, 3-tier anti-slop funnel, level-isolated beta(1,1) yield calibration, demand-pull signal routing, research/auto/<date>-<slug> branch isolation, and research-to-queue promotion bridge. bun run research-scout bun run research-runner bun run research-audit research-frontier-kernel research-promote"
+      "12 agent-ai-grounding typesafe ai / grounding neurosymbolic ai shadow distillation & citation grounding @lionlang/typesafe-ai @lionlang/cli understudy proxy wilson 95% gate 6-axis citations exportgraduatedlionrules evaluatedecisionfloors"
     ],
     [
       "cap_family",
       "docs-history-skills",
-      14,
+      13,
       "meta-ops",
       "Self-Hosting, Ops & Quality",
       "muted",
-      "Executable Docs / History / Agent Skills",
-      "Executable Documentation, Project History & Formal Agent Skills",
-      "Diátaxis docs-as-Lion-code (50 pages, 11 blog posts), live Web Worker examples, executable history & reified plan_complete plans (457 notes), and 3 formal agent skills (lion-arch, lion-reasoning, lion-research).",
-      "@lionlang/site-runtime · @lionlang/history · skills/",
+      "Executable Docs / Agent Skills",
+      "Executable Diátaxis Documentation & Formal Agent Skills",
+      "Diátaxis docs-as-Lion-code (pages + blog posts), live Web Worker examples, artifact gallery, and 3 formal agent skills (lion-arch, lion-reasoning, lion-research).",
+      "@lionlang/site-runtime · skills/",
       [
         "quote",
         [
           "@lionlang/site-runtime",
-          "@lionlang/history",
           "skills/"
         ]
       ],
       [
         "quote",
         [
-          "50 Diátaxis Pages",
-          "457 History Notes",
-          "3 Formal Skills",
-          "745 Archived Sources"
+          "Diátaxis Docs",
+          "Live Web Worker",
+          "Blog Publishing",
+          "3 Formal Skills"
         ]
       ],
       [
@@ -1443,10 +1306,6 @@
         [
           "packages/site-runtime/build-docs.ts",
           "packages/site-runtime/src/render-blog.ts",
-          "packages/site-runtime/src/research-viewer.ts",
-          "packages/history/history.ts",
-          "packages/history/src/plan.ts",
-          "packages/history/src/repo.ts",
           "skills/lion-arch/SKILL.md",
           "skills/lion-reasoning/SKILL.md",
           "skills/lion-research/SKILL.md"
@@ -1458,89 +1317,68 @@
           {
             "title": "Diátaxis Docs-as-Lion-Code & Site Runtime (@lionlang/site-runtime)",
             "bullets": [
-              "Compiles docs-model/ (50 Diátaxis pages, 11 blog posts, 3 repo doc models) into docs/docs.html, docs/index.html, docs/blog/*.html, docs/llms.txt, docs/llms-full.txt, README.md, packages/core/README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md.",
-              "Evaluates every doc example and ui block live against @lionlang/core with load-adjusted latency budgets, enforces Datalog coverage invariants, stamps SHA-256 asset URLs, builds the sharded interactive Research Runs Viewer + live HEAD capability probes, and verifies/bundles the 19-app Artifact Gallery."
+              "Compiles docs-model/ into docs/docs.html, docs/index.html, docs/blog/*.html, docs/llms.txt, docs/llms-full.txt, README.md, packages/core/README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md.",
+              "Evaluates every doc example and UI block live against @lionlang/core, enforces Datalog coverage invariants, stamps SHA-256 asset URLs, and builds the Artifact Gallery."
             ],
             "symbols": [
               "bun run docs",
               "loadDocsModel",
               "renderBlogFiles",
-              "renderLlmsTxt",
-              "buildResearchViewerProgram"
-            ]
-          },
-          {
-            "title": "Executable Project History & Reified Plans (@lionlang/history)",
-            "bullets": [
-              "Models 457 notes, 33 releases, and 176 probes in Lion (history/core.json, outputs.json) to deterministically render CHANGELOG.md, DECISIONS.md, and docs/changelog.html.",
-              "history new-note & history plan reify multi-step plans as executable Lion assertions (plan_complete); history at-risk & unclaimed gate commits; 8 sandboxed repo/* primitives (repo/exports, repo/read-closure, repo/files, repo/json, repo/read, repo/includes-normalized?, repo/includes-tokens?, allowlisted repo/run) execute with content-addressed caching and auto-fresh dist rebuild + re-exec."
-            ],
-            "symbols": [
-              "bun run history plan",
-              "bun run history write",
-              "bun run history check",
-              "repo/read-closure",
-              "repo/exports"
+              "renderLlmsTxt"
             ]
           },
           {
             "title": "3 Formal Agent Skills (skills/)",
             "bullets": [
-              "lion-arch: separated .lion/model.json + .lion/evidence.json living architecture models, symlink-safe verbatim anchors (<= 120 chars), two-sided static Reflexion (lion anchor check --reflexion), counterfactual assuming PR diffs, and zero-server share links.",
-              "lion-reasoning: checked agent working memory with content-hashed file-staleness invalidation, evidence-tier hierarchy (ran/read over told/recalled), contradiction checking, user-decision tracking, and worst-run experiment loops.",
-              "lion-research: proof-building multi-source deep research ontology (37 runs, 745 archived sources, 248 probes) with OWASP/Spotlighting quarantined-reader.mjs, verbatim quote & number checks, bun run stale live capability probes, 6 frozen eval suites, and zero-server offline explorer.html builds."
+              "lion-arch: separated .lion/model.json + .lion/evidence.json living architecture models, symlink-safe verbatim anchors, two-sided static Reflexion (lion anchor check --reflexion), and counterfactual assuming PR diffs.",
+              "lion-reasoning: checked agent working memory with content-hashed file-staleness invalidation, evidence-tier hierarchy, and contradiction checking.",
+              "lion-research: proof-building multi-source deep research ontology with quarantined reading, verbatim quote & number checks, and offline explorer builds."
             ],
             "symbols": [
               "skills/lion-arch",
               "skills/lion-reasoning",
-              "skills/lion-research",
-              "quarantined-reader.mjs",
-              "bun run stale"
+              "skills/lion-research"
             ]
           }
         ]
       ],
-      "14 docs-history-skills executable docs / history / agent skills executable documentation, project history & formal agent skills diátaxis docs-as-lion-code (50 pages, 11 blog posts), live web worker examples, executable history & reified plan_complete plans (457 notes), and 3 formal agent skills (lion-arch, lion-reasoning, lion-research). self-hosting, ops & quality @lionlang/site-runtime @lionlang/history skills/ 50 diátaxis pages 457 history notes 3 formal skills 745 archived sources packages/site-runtime/build-docs.ts packages/site-runtime/src/render-blog.ts packages/site-runtime/src/research-viewer.ts packages/history/history.ts packages/history/src/plan.ts packages/history/src/repo.ts skills/lion-arch/skill.md skills/lion-reasoning/skill.md skills/lion-research/skill.md diátaxis docs-as-lion-code & site runtime (@lionlang/site-runtime) compiles docs-model/ (50 diátaxis pages, 11 blog posts, 3 repo doc models) into docs/docs.html, docs/index.html, docs/blog/*.html, docs/llms.txt, docs/llms-full.txt, readme.md, packages/core/readme.md, agents.md, claude.md, and guidelines/*.md. evaluates every doc example and ui block live against @lionlang/core with load-adjusted latency budgets, enforces datalog coverage invariants, stamps sha-256 asset urls, builds the sharded interactive research runs viewer + live head capability probes, and verifies/bundles the 19-app artifact gallery. bun run docs loaddocsmodel renderblogfiles renderllmstxt buildresearchviewerprogram executable project history & reified plans (@lionlang/history) models 457 notes, 33 releases, and 176 probes in lion (history/core.json, outputs.json) to deterministically render changelog.md, decisions.md, and docs/changelog.html. history new-note & history plan reify multi-step plans as executable lion assertions (plan_complete); history at-risk & unclaimed gate commits; 8 sandboxed repo/* primitives (repo/exports, repo/read-closure, repo/files, repo/json, repo/read, repo/includes-normalized?, repo/includes-tokens?, allowlisted repo/run) execute with content-addressed caching and auto-fresh dist rebuild + re-exec. bun run history plan bun run history write bun run history check repo/read-closure repo/exports 3 formal agent skills (skills/) lion-arch: separated .lion/model.json + .lion/evidence.json living architecture models, symlink-safe verbatim anchors (<= 120 chars), two-sided static reflexion (lion anchor check --reflexion), counterfactual assuming pr diffs, and zero-server share links. lion-reasoning: checked agent working memory with content-hashed file-staleness invalidation, evidence-tier hierarchy (ran/read over told/recalled), contradiction checking, user-decision tracking, and worst-run experiment loops. lion-research: proof-building multi-source deep research ontology (37 runs, 745 archived sources, 248 probes) with owasp/spotlighting quarantined-reader.mjs, verbatim quote & number checks, bun run stale live capability probes, 6 frozen eval suites, and zero-server offline explorer.html builds. skills/lion-arch skills/lion-reasoning skills/lion-research quarantined-reader.mjs bun run stale"
+      "13 docs-history-skills executable docs / agent skills @lionlang/site-runtime skills/ diátaxis docs live web worker blog publishing 3 formal skills loaddocsmodel renderblogfiles renderllmstxt"
     ],
     [
       "cap_family",
       "quality-evals-policy",
-      15,
+      14,
       "meta-ops",
       "Self-Hosting, Ops & Quality",
       "muted",
-      "Formal Quality / Mutation / GEPA / Policy",
-      "Quality Proofs, Benchmarks, Mutation, Evals, Policy & Semantic Git",
-      "Grounded 6-cell quality proof, LsmSpine incremental test selection, 813-mutant AST-reanchoring mutation testing, 6 external verification suites, GEPA & paired statistical harness evals, 37+69 policy invariants, and 3-way semantic git merge drivers.",
-      "@lionlang/metrics · policy/ · improvement/",
+      "Quality / Benchmarks / Mutation / Policy",
+      "Quality Proofs, Benchmarks, Mutation, Evals, Policy & Release",
+      "Grounded quality checks, complexity/microbench/scaling suites, AST-reanchoring mutation testing, verification suites, language scoreboard, modular policy invariants, and release automation.",
+      "@lionlang/metrics · policy/",
       [
         "quote",
         [
           "@lionlang/metrics",
-          "policy/",
-          "improvement/"
+          "policy/"
         ]
       ],
       [
         "quote",
         [
           "6-Cell Quality Proof",
-          "813 Mutants",
-          "6 External Suites",
-          "37+69 Invariants"
+          "Mutation Testing",
+          "Verification Suites",
+          "15 Policy Invariants"
         ]
       ],
       [
         "quote",
         [
           "packages/metrics/src/quality.ts",
-          "packages/metrics/src/affected.ts",
           "packages/metrics/src/mutation.ts",
-          "packages/metrics/src/gepa-procedure.ts",
-          "packages/metrics/src/harness-stats.ts",
           "packages/metrics/src/policy.ts",
-          "packages/metrics/src/semantic-merge-engines.ts",
           "packages/metrics/src/release.ts",
+          "packages/metrics/scoreboard.ts",
           "policy/repo-invariants.json"
         ]
       ],
@@ -1548,62 +1386,42 @@
         "quote",
         [
           {
-            "title": "Formal Quality Proof, Telemetry, Incremental Affected & Mutation Testing",
+            "title": "Quality Proofs, Telemetry, Mutation & Verification Suites",
             "bullets": [
-              "bun run quality --proof: 6-cell formal quality proof in Lion proving coverageCompletenessGap = 0, boundedness/monotonicity of redundancy, consistency, cohesion, and locality; ratchets <= 20% unextracted surface, 0 cross-spec clones, 0 TS clones, 0 circular runtime imports.",
-              "bun run measure / bench / scale / scaling / compare: core complexity + 629 unified message rules + interop grid exceptions, 21 subprocess microbenchmarks, 39 empirical n^k scaling workloads, and Prolly/WAL/CALM/LsmSpine benchmarks.",
-              "bun run affected: AST + runtime reach tracing into a persistent Prolly-backed LsmSpine reach-map queried via semi-join pushdown without hydrating spilled spines, scoping tests, checks, mutations, and at-risk history rules to changed functions.",
-              "bun run mutate: 813 tracked mutations run in parallel isolated copies with --affected scoping and AST/tuple drift re-anchoring (--reanchor --suggest --write).",
-              "bun run oracle / variants / pairs: differential numeric oracle (solver vs. plain code), repo-wide Datalog lint sweep, and pairwise interop grid composition surprise detector."
+              "quality.ts --proof: 6-cell formal quality proof in Lion proving coverageCompletenessGap = 0 and tracking redundancy, consistency, cohesion, and locality.",
+              "measure.ts / bench.ts / scale.ts / compare.ts: core complexity, unified message rules, microbenchmarks, empirical scaling workloads, and baseline comparisons.",
+              "mutate.ts / oracle.ts / variants.ts / pairs.ts / capability.ts / scoreboard.ts: AST-reanchoring mutation testing, differential numeric oracle, repo-wide Datalog lint sweep, pairwise interop grid checks, external capability suites, and unified language scoreboard."
             ],
             "symbols": [
-              "bun run quality --proof",
-              "bun run affected",
-              "bun run mutate",
-              "bun run oracle",
-              "bun run variants",
-              "bun run pairs"
+              "quality.ts",
+              "measure.ts",
+              "bench.ts",
+              "mutate.ts",
+              "oracle.ts",
+              "capability.ts",
+              "scoreboard.ts"
             ]
           },
           {
-            "title": "Verification Suites, Agent/Harness Evals & Pinned Improvement Judge",
+            "title": "Declarative Policy Engine & Release Automation",
             "bullets": [
-              "bun run capability: 61 public computation/logic/proof tasks + 6 external suites (25 tasks: openrulebench, smt-comp, sv-comp, tla-plus, tptp, ontology) + headless agent mode.",
-              "bun run efficacy (research KB efficacy), bun run skill-eval (isolated multi-session skill evals), bun run proc-eval (magnitude-stratified GEPA multi-objective Pareto hill-climbing + AutoFA Fisher-exact failure analysis), bun run jaz-eval (multi-seed paired harness eval with cluster bootstrap, sign-flip permutation, Wilcoxon signed-rank, Holm-Bonferroni, TOST equivalence, ATIF replay diff), and salesworlds (contradictory-CRM citation governance eval).",
-              "Isolated Improvement Judge (bun run loop, improvement/): judged strictly by pinned published @lionlang/cli@0.14.0 across 16+ composite metrics so experiments can never weaken their own judge."
-            ],
-            "symbols": [
-              "bun run capability",
-              "bun run proc-eval",
-              "bun run jaz-eval",
-              "bun run loop",
-              "failure-analysis",
-              "salesworlds"
-            ]
-          },
-          {
-            "title": "Declarative Policy Engine, Semantic 3-Way Git Merge Drivers & Release Automation",
-            "bullets": [
-              "bun run policy: 69 core Datalog invariants (policy/repo-invariants.json) + 37 auto-discovered modular PolicyExtension invariants (policy/invariants/*.json) + 261 structured agent/human friction lessons (214/215 active lessons promoted to mechanical gates).",
-              "Semantic 3-Way Git Merge Drivers (lion-generated): pure union, LCS, and formally proved commutative/idempotent/monotone lattice-ratchet mergers for Lion fact docs, programs, docs-model/repo, friction/invariant ledgers, message-rules, research/README, and marker blocks.",
-              "bun run release: lockfile workspace version sync, npm pack tarball manifest validation, topological wave publishing, async registry propagation polling, and npm-gated git tagging."
+              "bun run policy: Core Datalog invariants (policy/repo-invariants.json) + 15 auto-discovered modular PolicyExtension invariants (policy/invariants/*.json).",
+              "bun run release: Lockfile workspace version sync, npm pack tarball manifest validation, topological wave publishing, async registry propagation polling, and npm-gated git tagging."
             ],
             "symbols": [
               "bun run policy",
               "PolicyExtension",
-              "lion-generated",
-              "latticeJoinNumber",
               "bun run release"
             ]
           }
         ]
       ],
-      "15 quality-evals-policy formal quality / mutation / gepa / policy quality proofs, benchmarks, mutation, evals, policy & semantic git grounded 6-cell quality proof, lsmspine incremental test selection, 813-mutant ast-reanchoring mutation testing, 6 external verification suites, gepa & paired statistical harness evals, 37+69 policy invariants, and 3-way semantic git merge drivers. self-hosting, ops & quality @lionlang/metrics policy/ improvement/ 6-cell quality proof 813 mutants 6 external suites 37+69 invariants packages/metrics/src/quality.ts packages/metrics/src/affected.ts packages/metrics/src/mutation.ts packages/metrics/src/gepa-procedure.ts packages/metrics/src/harness-stats.ts packages/metrics/src/policy.ts packages/metrics/src/semantic-merge-engines.ts packages/metrics/src/release.ts policy/repo-invariants.json formal quality proof, telemetry, incremental affected & mutation testing bun run quality --proof: 6-cell formal quality proof in lion proving coveragecompletenessgap = 0, boundedness/monotonicity of redundancy, consistency, cohesion, and locality; ratchets <= 20% unextracted surface, 0 cross-spec clones, 0 ts clones, 0 circular runtime imports. bun run measure / bench / scale / scaling / compare: core complexity + 629 unified message rules + interop grid exceptions, 21 subprocess microbenchmarks, 39 empirical n^k scaling workloads, and prolly/wal/calm/lsmspine benchmarks. bun run affected: ast + runtime reach tracing into a persistent prolly-backed lsmspine reach-map queried via semi-join pushdown without hydrating spilled spines, scoping tests, checks, mutations, and at-risk history rules to changed functions. bun run mutate: 813 tracked mutations run in parallel isolated copies with --affected scoping and ast/tuple drift re-anchoring (--reanchor --suggest --write). bun run oracle / variants / pairs: differential numeric oracle (solver vs. plain code), repo-wide datalog lint sweep, and pairwise interop grid composition surprise detector. bun run quality --proof bun run affected bun run mutate bun run oracle bun run variants bun run pairs verification suites, agent/harness evals & pinned improvement judge bun run capability: 61 public computation/logic/proof tasks + 6 external suites (25 tasks: openrulebench, smt-comp, sv-comp, tla-plus, tptp, ontology) + headless agent mode. bun run efficacy (research kb efficacy), bun run skill-eval (isolated multi-session skill evals), bun run proc-eval (magnitude-stratified gepa multi-objective pareto hill-climbing + autofa fisher-exact failure analysis), bun run jaz-eval (multi-seed paired harness eval with cluster bootstrap, sign-flip permutation, wilcoxon signed-rank, holm-bonferroni, tost equivalence, atif replay diff), and salesworlds (contradictory-crm citation governance eval). isolated improvement judge (bun run loop, improvement/): judged strictly by pinned published @lionlang/cli@0.14.0 across 16+ composite metrics so experiments can never weaken their own judge. bun run capability bun run proc-eval bun run jaz-eval bun run loop failure-analysis salesworlds declarative policy engine, semantic 3-way git merge drivers & release automation bun run policy: 69 core datalog invariants (policy/repo-invariants.json) + 37 auto-discovered modular policyextension invariants (policy/invariants/*.json) + 261 structured agent/human friction lessons (214/215 active lessons promoted to mechanical gates). semantic 3-way git merge drivers (lion-generated): pure union, lcs, and formally proved commutative/idempotent/monotone lattice-ratchet mergers for lion fact docs, programs, docs-model/repo, friction/invariant ledgers, message-rules, research/readme, and marker blocks. bun run release: lockfile workspace version sync, npm pack tarball manifest validation, topological wave publishing, async registry propagation polling, and npm-gated git tagging. bun run policy policyextension lion-generated latticejoinnumber bun run release"
+      "14 quality-evals-policy quality benchmarks mutation policy @lionlang/metrics policy/ quality.ts measure.ts bench.ts scale.ts mutate.ts oracle.ts capability.ts scoreboard.ts policy.ts release.ts"
     ],
     [
       "cap_family",
       "showcase-examples",
-      16,
+      15,
       "ui-rex-ai",
       "UI, Rex & AI",
       "warn",
@@ -1669,25 +1487,23 @@
           }
         ]
       ],
-      "16 showcase-examples flagship interactive studios showcase domain applications & edge hosts 24 runnable lion json programs and 6 typescript hosts demonstrating formal proof studios, enterprise graph-as-code blueprints, neural circuit diagrams, policy apps, and cloudflare durable objects. ui, rex & ai packages/examples 8 proof studios 9 graph-as-code 2 neural circuits cloudflare do host packages/examples/cloudflare-do.ts packages/examples/verified-escrow-protocol.json packages/examples/verified-ui-ux-studio.json packages/examples/amazon-ergo-ncd.json packages/examples/consensus-liveness-refinement.json formal verification & proof studios (8 interactive @lionlang/ui apps) cloud-cost-sla-optimizer (proof/optimize duality), cloud-iam-spof-auditor (zero-trust iam + proof/sat), consensus-liveness-refinement (proof/liveness + proof/refines), pricing-margin-guardrail (proof/smt + proof/optimize), regulatory-compliance-prover (policy deadlock proof/sat), treasury-ledger-conservation (double-entry proof/invariant + smt + bmc), verified-escrow-protocol (qf_auflia arrays + k-induction + bmc), verified-ui-ux-studio (formal ux proof studio). verified-escrow-protocol treasury-ledger-conservation consensus-liveness-refinement verified-ui-ux-studio graph-as-code, neural circuit diagrams, policy demos & edge host 9 enterprise graph-as-code blueprints: agent-work-queue, company-brain, engineering-dev-graph, governed-enterprise-ontology, graph-as-code-agent-memory, hardware-program, research-graph, research-stream, service-graph. 2 neural circuit diagrams: amazon-ergo-circuit (ui/graph + smt) and amazon-ergo-ncd (<lion-circuit-diagram> island + smt). policy, hypergraph & core demos: booking-rules, deploy-policy, hypergraph-schedule, logic, schemas, jev, index.ts. serverless edge host: cloudflare-do.ts + verified cloudflare-do-kernel.ts (liontenantactor over durableobjectobjectstore). amazon-ergo-ncd company-brain governed-enterprise-ontology hypergraph-schedule liontenantactor"
+      "15 showcase-examples flagship interactive studios showcase domain applications & edge hosts 24 runnable lion json programs and 6 typescript hosts demonstrating formal proof studios, enterprise graph-as-code blueprints, neural circuit diagrams, policy apps, and cloudflare durable objects. ui, rex & ai packages/examples 8 proof studios 9 graph-as-code 2 neural circuits cloudflare do host packages/examples/cloudflare-do.ts packages/examples/verified-escrow-protocol.json packages/examples/verified-ui-ux-studio.json packages/examples/amazon-ergo-ncd.json packages/examples/consensus-liveness-refinement.json formal verification & proof studios (8 interactive @lionlang/ui apps) cloud-cost-sla-optimizer (proof/optimize duality), cloud-iam-spof-auditor (zero-trust iam + proof/sat), consensus-liveness-refinement (proof/liveness + proof/refines), pricing-margin-guardrail (proof/smt + proof/optimize), regulatory-compliance-prover (policy deadlock proof/sat), treasury-ledger-conservation (double-entry proof/invariant + smt + bmc), verified-escrow-protocol (qf_auflia arrays + k-induction + bmc), verified-ui-ux-studio (formal ux proof studio). verified-escrow-protocol treasury-ledger-conservation consensus-liveness-refinement verified-ui-ux-studio graph-as-code, neural circuit diagrams, policy demos & edge host 9 enterprise graph-as-code blueprints: agent-work-queue, company-brain, engineering-dev-graph, governed-enterprise-ontology, graph-as-code-agent-memory, hardware-program, research-graph, research-stream, service-graph. 2 neural circuit diagrams: amazon-ergo-circuit (ui/graph + smt) and amazon-ergo-ncd (<lion-circuit-diagram> island + smt). policy, hypergraph & core demos: booking-rules, deploy-policy, hypergraph-schedule, logic, schemas, jev, index.ts. serverless edge host: cloudflare-do.ts + verified cloudflare-do-kernel.ts (liontenantactor over durableobjectobjectstore). amazon-ergo-ncd company-brain governed-enterprise-ontology hypergraph-schedule liontenantactor"
     ],
     [
       "pkg_row",
       "@lionlang/metrics",
       0,
-      67,
-      "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
-      "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
+      21,
+      "Self-hosted compiler extraction, quality proofs, complexity/scaling/microbenchmarks, mutation testing, verification suites, language scoreboard, policy, release",
+      "#9 Coq Extraction / Self-Hosted Compiler · #14 Quality / Benchmarks / Mutation / Policy",
       [
         "quote",
         [
           "self-hosting-meta",
-          "agent-ai-grounding",
-          "multi-agent-ops",
           "quality-evals-policy"
         ]
       ],
-      "@lionlang/metrics self-hosted compiler, extraction, project db, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release #9 coq extraction / self-hosted compiler #12 jaz harness / typesafe ai / alexnot #13 project db / zuul / mission control #15 formal quality / mutation / gepa / policy"
+      "@lionlang/metrics self-hosted compiler extraction, quality proofs, complexity/scaling/microbenchmarks, mutation testing, verification suites, language scoreboard, policy, release #9 coq extraction / self-hosted compiler · #14 quality / benchmarks / mutation / policy"
     ],
     [
       "pkg_row",
@@ -1733,7 +1549,7 @@
       3,
       16,
       "29 CLI subcommands, HTTP/SSE/MCP server, S3/SQLite ObjectStores, multi-tenant hibernation, FairSemaphore, SPANN/RaBitQ ANN, OSSIE YAML, citation ingest, AST refactoring, anchor/Reflexion, LionClient",
-      "#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 JAZ Harness / TypeSafe AI / AlexNot · #14 Executable Docs / History / Agent Skills",
+      "#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 TypeSafe AI / Grounding · #13 Executable Docs / Agent Skills",
       [
         "quote",
         [
@@ -1769,52 +1585,21 @@
       "pkg_row",
       "@lionlang/site-runtime",
       5,
-      4,
-      "Diátaxis docs compiler, live blog publishing, Web Worker playground, doc probes & speed budgets, llms.txt, sharded Research Viewer, live HEAD capability probes, artifact gallery",
-      "#14 Executable Docs / History / Agent Skills",
+      3,
+      "Diátaxis docs compiler, live blog publishing, Web Worker playground, doc probes & speed budgets, llms.txt, artifact gallery",
+      "#13 Executable Docs / Agent Skills",
       [
         "quote",
         [
           "docs-history-skills"
         ]
       ],
-      "@lionlang/site-runtime diátaxis docs compiler, live blog publishing, web worker playground, doc probes & speed budgets, llms.txt, sharded research viewer, live head capability probes, artifact gallery #14 executable docs / history / agent skills"
-    ],
-    [
-      "pkg_row",
-      "@lionlang/history",
-      6,
-      2,
-      "Executable project history (457 notes, 33 releases, 176 probes), reified plan_complete plans, 8 sandboxed repo/* probes, CHANGELOG/DECISIONS rendering, auto-fresh dist",
-      "#14 Executable Docs / History / Agent Skills",
-      [
-        "quote",
-        [
-          "docs-history-skills"
-        ]
-      ],
-      "@lionlang/history executable project history (457 notes, 33 releases, 176 probes), reified plan_complete plans, 8 sandboxed repo/* probes, changelog/decisions rendering, auto-fresh dist #14 executable docs / history / agent skills"
-    ],
-    [
-      "pkg_row",
-      "@lionlang/agent",
-      7,
-      14,
-      "JAZ declarative harness, recursive/parallel CoW subagents, BudgetPool, hooks, ATIF-v1.6 replay, metaOptimize, sentence grounding, AlexNot codelets/consolidation, SubQ Savant & Fireworks AI SDK v7",
-      "#12 JAZ Harness / TypeSafe AI / AlexNot · #11 Superlogical Rex Terminal",
-      [
-        "quote",
-        [
-          "agent-ai-grounding",
-          "superlogical-rex"
-        ]
-      ],
-      "@lionlang/agent jaz declarative harness, recursive/parallel cow subagents, budgetpool, hooks, atif-v1.6 replay, metaoptimize, sentence grounding, alexnot codelets/consolidation, subq savant & fireworks ai sdk v7 #12 jaz harness / typesafe ai / alexnot #11 superlogical rex terminal"
+      "@lionlang/site-runtime diátaxis docs compiler, live blog publishing, web worker playground, doc probes & speed budgets, llms.txt, artifact gallery"
     ],
     [
       "pkg_row",
       "@lionlang/rex",
-      8,
+      6,
       8,
       "Superlogical Rex OSC 7501/7577, Lua plugin, Datalog workspace conductor, RexShellAdapter, Rex MCP, loopback canvas bridge, <lion-rex-canvas>, verified VT100 kernel",
       "#11 Superlogical Rex Terminal",
@@ -1829,7 +1614,7 @@
     [
       "pkg_row",
       "@lionlang/typesafe-ai",
-      9,
+      7,
       2,
       "TypeSafe AI Jev typesafe/* System-One bindings + Understudy shadow distillation proxy (Wilson 95% graduation, drift audit, Datalog rule export)",
       "#12 JAZ Harness / TypeSafe AI / AlexNot",
@@ -1844,7 +1629,7 @@
     [
       "pkg_row",
       "packages/examples",
-      10,
+      8,
       1,
       "24 flagship Lion JSON studios/blueprints + 6 TS scripts including Cloudflare Durable Objects LionTenantActor",
       "#8 SlateDB / Prolly / Raft / CALM / Vector ANN · #16 Flagship Interactive Studios",
@@ -1860,7 +1645,7 @@
     [
       "pkg_row",
       "clients/python",
-      11,
+      9,
       0,
       "Zero-dependency Python 3 lion_client HTTP+SSE SDK with exact fractions.Fraction lossless wire codec",
       "#8 SlateDB / Prolly / Raft / CALM / Vector ANN",
@@ -1875,7 +1660,7 @@
     [
       "pkg_row",
       "skills/",
-      12,
+      10,
       0,
       "3 formal agent skills with scripts & frozen eval suites: lion-arch, lion-reasoning, lion-research",
       "#14 Executable Docs / History / Agent Skills",
@@ -1892,7 +1677,7 @@
       "special-forms",
       "All 29 Special Forms (schemas/evaluation.ts)",
       "9 core functional Scheme/Racket special forms (+ general call dispatch) and 20 logic/database special forms. Unshadowed heads dispatch special forms; lexically shadowed heads call bindings normally.",
-      30,
+      29,
       [
         "quote",
         [
@@ -1950,12 +1735,6 @@
                 "desc": "Validates, hoists, compiles & runs dynamic Lion AST in current lexical scope.",
                 "name": "eval",
                 "searchText": "eval validates, hoists, compiles & runs dynamic lion ast in current lexical scope.  functional / scheme-racket forms (9 special forms + call dispatch)",
-                "tag": ""
-              },
-              {
-                "desc": "General call dispatch (direct-style closures, Effect host fns, relations, waiting suspension).",
-                "name": "[fn ...args]",
-                "searchText": "[fn ...args] general call dispatch (direct-style closures, effect host fns, relations, waiting suspension).  functional / scheme-racket forms (9 special forms + call dispatch)",
                 "tag": ""
               }
             ],
@@ -2094,7 +1873,7 @@
       "stdlib",
       "All 216 Standard Library Functions (15 Namespaces)",
       "Verified from packages/core/src/modules/. Badges mark unsafe host I/O (excluded from safeStdlib) and join-semilattice aggregates usable inside recursion.",
-      218,
+      216,
       [
         "quote",
         [
@@ -3176,18 +2955,6 @@
               },
               {
                 "desc": "Unicode-aware string operation.",
-                "name": "string/toLower",
-                "searchText": "string/tolower unicode-aware string operation.  string/* (29)",
-                "tag": ""
-              },
-              {
-                "desc": "Unicode-aware string operation.",
-                "name": "string/toUpper",
-                "searchText": "string/toupper unicode-aware string operation.  string/* (29)",
-                "tag": ""
-              },
-              {
-                "desc": "Unicode-aware string operation.",
                 "name": "string/replaceAll",
                 "searchText": "string/replaceall unicode-aware string operation.  string/* (29)",
                 "tag": ""
@@ -3418,83 +3185,73 @@
           {
             "items": [
               {
-                "desc": "Standard library function in string/*",
-                "name": "string/toLowerCase",
-                "searchText": "string/tolowercase standard library function in string/*  additional stdlib functions (2)",
-                "tag": ""
-              },
-              {
-                "desc": "Standard library function in string/*",
-                "name": "string/toUpperCase",
-                "searchText": "string/touppercase standard library function in string/*  additional stdlib functions (2)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Stdlib Functions (2)"
-          },
-          {
-            "items": [
-              {
                 "desc": "Standard library function in aggregate/*",
                 "name": "aggregate/binnedHistogram",
-                "searchText": "aggregate/binnedhistogram standard library function in aggregate/*  additional stdlib functions (8)",
+                "searchText": "aggregate/binnedhistogram standard library function in aggregate/*  additional stdlib functions (11)",
                 "tag": ""
               },
               {
                 "desc": "Standard library function in aggregate/*",
                 "name": "aggregate/covar",
-                "searchText": "aggregate/covar standard library function in aggregate/*  additional stdlib functions (8)",
+                "searchText": "aggregate/covar standard library function in aggregate/*  additional stdlib functions (11)",
                 "tag": ""
               },
               {
                 "desc": "Standard library function in aggregate/*",
                 "name": "aggregate/covarSample",
-                "searchText": "aggregate/covarsample standard library function in aggregate/*  additional stdlib functions (8)",
+                "searchText": "aggregate/covarsample standard library function in aggregate/*  additional stdlib functions (11)",
                 "tag": ""
               },
               {
                 "desc": "Standard library function in aggregate/*",
                 "name": "aggregate/histogram",
-                "searchText": "aggregate/histogram standard library function in aggregate/*  additional stdlib functions (8)",
+                "searchText": "aggregate/histogram standard library function in aggregate/*  additional stdlib functions (11)",
                 "tag": ""
               },
               {
                 "desc": "Standard library function in aggregate/*",
                 "name": "aggregate/lttb",
-                "searchText": "aggregate/lttb standard library function in aggregate/*  additional stdlib functions (8)",
+                "searchText": "aggregate/lttb standard library function in aggregate/*  additional stdlib functions (11)",
                 "tag": ""
               },
               {
                 "desc": "Standard library function in aggregate/*",
                 "name": "aggregate/quantile",
-                "searchText": "aggregate/quantile standard library function in aggregate/*  additional stdlib functions (8)",
+                "searchText": "aggregate/quantile standard library function in aggregate/*  additional stdlib functions (11)",
                 "tag": ""
               },
               {
                 "desc": "Standard library function in aggregate/*",
                 "name": "aggregate/variance",
-                "searchText": "aggregate/variance standard library function in aggregate/*  additional stdlib functions (8)",
+                "searchText": "aggregate/variance standard library function in aggregate/*  additional stdlib functions (11)",
                 "tag": ""
               },
               {
                 "desc": "Standard library function in aggregate/*",
                 "name": "aggregate/varianceSample",
-                "searchText": "aggregate/variancesample standard library function in aggregate/*  additional stdlib functions (8)",
+                "searchText": "aggregate/variancesample standard library function in aggregate/*  additional stdlib functions (11)",
                 "tag": ""
-              }
-            ],
-            "name": "Additional Stdlib Functions (8)"
-          },
-          {
-            "items": [
+              },
               {
                 "desc": "Standard library function in proof/*",
                 "name": "proof/bisim",
-                "searchText": "proof/bisim standard library function in proof/*  additional stdlib functions (1)",
+                "searchText": "proof/bisim standard library function in proof/*  additional stdlib functions (11)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in string/*",
+                "name": "string/toLowerCase",
+                "searchText": "string/tolowercase standard library function in string/*  additional stdlib functions (11)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in string/*",
+                "name": "string/toUpperCase",
+                "searchText": "string/touppercase standard library function in string/*  additional stdlib functions (11)",
                 "tag": ""
               }
             ],
-            "name": "Additional Stdlib Functions (1)"
+            "name": "Additional Stdlib Functions (11)"
           }
         ]
       ]
@@ -3705,7 +3462,7 @@
       "cli",
       "All 24 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
       "Plus root lion [files|-|--eval] [--database --read-only --bind --bind-file]. Verified from packages/cli/src/index.ts.",
-      36,
+      24,
       [
         "quote",
         [
@@ -3783,75 +3540,15 @@
                 "tag": ""
               },
               {
-                "desc": "Progressive disclosure AST viewer (--level 0|1|2, --select, --proofs).",
-                "name": "lion view",
-                "searchText": "lion view progressive disclosure ast viewer (--level 0|1|2, --select, --proofs).  ast refactoring, linting & graduated verification (14)",
-                "tag": ""
-              },
-              {
                 "desc": "Lists all typed / pending / conflict func/hole nodes.",
                 "name": "lion holes",
                 "searchText": "lion holes lists all typed / pending / conflict func/hole nodes.  ast refactoring, linting & graduated verification (14)",
                 "tag": ""
               },
               {
-                "desc": "Atomic checked def edit (--pending converts broken calls to holes; rejects archived).",
-                "name": "lion edit",
-                "searchText": "lion edit atomic checked def edit (--pending converts broken calls to holes; rejects archived).  ast refactoring, linting & graduated verification (14)",
-                "tag": ""
-              },
-              {
-                "desc": "Finalizes a pending multi-step refactoring session.",
-                "name": "lion done",
-                "searchText": "lion done finalizes a pending multi-step refactoring session.  ast refactoring, linting & graduated verification (14)",
-                "tag": ""
-              },
-              {
-                "desc": "Rolls back pending refactoring edits.",
-                "name": "lion abort",
-                "searchText": "lion abort rolls back pending refactoring edits.  ast refactoring, linting & graduated verification (14)",
-                "tag": ""
-              },
-              {
-                "desc": "Lexical & quote-aware semantic symbol rename.",
-                "name": "lion rename",
-                "searchText": "lion rename lexical & quote-aware semantic symbol rename.  ast refactoring, linting & graduated verification (14)",
-                "tag": ""
-              },
-              {
-                "desc": "Moves a top-level definition cleanly across files.",
-                "name": "lion move",
-                "searchText": "lion move moves a top-level definition cleanly across files.  ast refactoring, linting & graduated verification (14)",
-                "tag": ""
-              },
-              {
-                "desc": "Hash-stamped semantic definition search.",
-                "name": "lion find",
-                "searchText": "lion find hash-stamped semantic definition search.  ast refactoring, linting & graduated verification (14)",
-                "tag": ""
-              },
-              {
-                "desc": "Hash-stamped semantic reference search.",
-                "name": "lion refs",
-                "searchText": "lion refs hash-stamped semantic reference search.  ast refactoring, linting & graduated verification (14)",
-                "tag": ""
-              },
-              {
-                "desc": "3-way structural JSON-AST merge encoding conflicts as typed func/holes.",
-                "name": "lion merge-file",
-                "searchText": "lion merge-file 3-way structural json-ast merge encoding conflicts as typed func/holes.  ast refactoring, linting & graduated verification (14)",
-                "tag": ""
-              },
-              {
                 "desc": "Interface-split cached graduated verification (--require-proven, --certify, OSC 7501).",
                 "name": "lion verify",
                 "searchText": "lion verify interface-split cached graduated verification (--require-proven, --certify, osc 7501).  ast refactoring, linting & graduated verification (14)",
-                "tag": ""
-              },
-              {
-                "desc": "Independently replays & verifies standalone release proof certificates.",
-                "name": "lion check-certificate",
-                "searchText": "lion check-certificate independently replays & verifies standalone release proof certificates.  ast refactoring, linting & graduated verification (14)",
                 "tag": ""
               }
             ],
@@ -3902,14 +3599,14 @@
             "items": [
               {
                 "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion contract-diff",
-                "searchText": "lion contract-diff registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "name": "lion ast",
+                "searchText": "lion ast registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
                 "tag": ""
               },
               {
                 "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion trace",
-                "searchText": "lion trace registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "name": "lion contract-diff",
+                "searchText": "lion contract-diff registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
                 "tag": ""
               },
               {
@@ -3920,40 +3617,18 @@
               },
               {
                 "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion hook",
-                "searchText": "lion hook registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "name": "lion summarize",
+                "searchText": "lion summarize registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
                 "tag": ""
               },
               {
                 "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion hooks",
-                "searchText": "lion hooks registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "name": "lion hook",
+                "searchText": "lion hook registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
                 "tag": ""
               }
             ],
             "name": "Additional CLI Subcommands (5)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion summarize",
-                "searchText": "lion summarize registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional CLI Subcommands (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion ast",
-                "searchText": "lion ast registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional CLI Subcommands (1)"
           }
         ]
       ]
@@ -4327,39 +4002,29 @@
               {
                 "desc": "Registered @lionlang/ui primitive in UI_KINDS.",
                 "name": "ui/prose",
-                "searchText": "ui/prose registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (2)",
+                "searchText": "ui/prose registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (4)",
+                "tag": ""
+              },
+              {
+                "desc": "Registered @lionlang/ui primitive in UI_KINDS.",
+                "name": "ui/pagination",
+                "searchText": "ui/pagination registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (4)",
                 "tag": ""
               },
               {
                 "desc": "Registered @lionlang/ui primitive in UI_KINDS.",
                 "name": "ui/playground",
-                "searchText": "ui/playground registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (2)",
+                "searchText": "ui/playground registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (4)",
                 "tag": ""
-              }
-            ],
-            "name": "Additional UI Primitives & Skills (2)"
-          },
-          {
-            "items": [
+              },
               {
                 "desc": "Registered @lionlang/ui primitive in UI_KINDS.",
                 "name": "ui/media",
-                "searchText": "ui/media registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (1)",
+                "searchText": "ui/media registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (4)",
                 "tag": ""
               }
             ],
-            "name": "Additional UI Primitives & Skills (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Registered @lionlang/ui primitive in UI_KINDS.",
-                "name": "ui/pagination",
-                "searchText": "ui/pagination registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional UI Primitives & Skills (1)"
+            "name": "Additional UI Primitives & Skills (4)"
           }
         ]
       ]
@@ -4456,9 +4121,9 @@
     [
       "ref_section",
       "policy",
-      "75 Modular Policy Invariants + 69 Core Invariants",
+      "15 Modular Policy Invariants",
       "Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.",
-      75,
+      15,
       [
         "quote",
         [
@@ -4466,38 +4131,8 @@
             "items": [
               {
                 "desc": "Enforces Stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.",
-                "name": "extract-bootstrap-safety",
-                "searchText": "extract-bootstrap-safety enforces stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.  compiler, extraction & host boundary (6)",
-                "tag": ""
-              },
-              {
-                "desc": "Enforces Stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.",
-                "name": "outer-host-boundary",
-                "searchText": "outer-host-boundary enforces stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.  compiler, extraction & host boundary (6)",
-                "tag": ""
-              },
-              {
-                "desc": "Enforces Stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.",
-                "name": "spec-native-policy",
-                "searchText": "spec-native-policy enforces stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.  compiler, extraction & host boundary (6)",
-                "tag": ""
-              },
-              {
-                "desc": "Enforces Stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.",
                 "name": "spec-proof-trust",
                 "searchText": "spec-proof-trust enforces stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.  compiler, extraction & host boundary (6)",
-                "tag": ""
-              },
-              {
-                "desc": "Enforces Stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.",
-                "name": "quality-ratchet",
-                "searchText": "quality-ratchet enforces stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.  compiler, extraction & host boundary (6)",
-                "tag": ""
-              },
-              {
-                "desc": "Enforces Stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.",
-                "name": "tooling-file-size-ceiling",
-                "searchText": "tooling-file-size-ceiling enforces stage-0/1 safety, <=20% unextracted surface, 0 clones/cycles, proof trust, size ceilings.  compiler, extraction & host boundary (6)",
                 "tag": ""
               }
             ],
@@ -4513,18 +4148,6 @@
               },
               {
                 "desc": "Prevents stale dist, missing bundled assets, lockfile drift, and turbo cache bugs.",
-                "name": "composite-vitest-tsconfig",
-                "searchText": "composite-vitest-tsconfig prevents stale dist, missing bundled assets, lockfile drift, and turbo cache bugs.  build, packaging, turbo & release hygiene (7)",
-                "tag": ""
-              },
-              {
-                "desc": "Prevents stale dist, missing bundled assets, lockfile drift, and turbo cache bugs.",
-                "name": "generated-artifacts-sync",
-                "searchText": "generated-artifacts-sync prevents stale dist, missing bundled assets, lockfile drift, and turbo cache bugs.  build, packaging, turbo & release hygiene (7)",
-                "tag": ""
-              },
-              {
-                "desc": "Prevents stale dist, missing bundled assets, lockfile drift, and turbo cache bugs.",
                 "name": "lockfile-workspace-version-sync",
                 "searchText": "lockfile-workspace-version-sync prevents stale dist, missing bundled assets, lockfile drift, and turbo cache bugs.  build, packaging, turbo & release hygiene (7)",
                 "tag": ""
@@ -4534,77 +4157,12 @@
                 "name": "tsdown-asset-exports",
                 "searchText": "tsdown-asset-exports prevents stale dist, missing bundled assets, lockfile drift, and turbo cache bugs.  build, packaging, turbo & release hygiene (7)",
                 "tag": ""
-              },
-              {
-                "desc": "Prevents stale dist, missing bundled assets, lockfile drift, and turbo cache bugs.",
-                "name": "turbo-docs-cache",
-                "searchText": "turbo-docs-cache prevents stale dist, missing bundled assets, lockfile drift, and turbo cache bugs.  build, packaging, turbo & release hygiene (7)",
-                "tag": ""
-              },
-              {
-                "desc": "Prevents stale dist, missing bundled assets, lockfile drift, and turbo cache bugs.",
-                "name": "turbo-test-deps",
-                "searchText": "turbo-test-deps prevents stale dist, missing bundled assets, lockfile drift, and turbo cache bugs.  build, packaging, turbo & release hygiene (7)",
-                "tag": ""
               }
             ],
             "name": "Build, Packaging, Turbo & Release Hygiene (7)"
           },
           {
             "items": [
-              {
-                "desc": "Protects research source immutability, probe soundness, and live HEAD capability probes.",
-                "name": "immutable-research-sources",
-                "searchText": "immutable-research-sources protects research source immutability, probe soundness, and live head capability probes.  probes, history & research governance (7)",
-                "tag": ""
-              },
-              {
-                "desc": "Protects research source immutability, probe soundness, and live HEAD capability probes.",
-                "name": "probe-brittle-patterns",
-                "searchText": "probe-brittle-patterns protects research source immutability, probe soundness, and live head capability probes.  probes, history & research governance (7)",
-                "tag": ""
-              },
-              {
-                "desc": "Protects research source immutability, probe soundness, and live HEAD capability probes.",
-                "name": "probe-path-existence",
-                "searchText": "probe-path-existence protects research source immutability, probe soundness, and live head capability probes.  probes, history & research governance (7)",
-                "tag": ""
-              },
-              {
-                "desc": "Protects research source immutability, probe soundness, and live HEAD capability probes.",
-                "name": "probe-strict-boolean-guard",
-                "searchText": "probe-strict-boolean-guard protects research source immutability, probe soundness, and live head capability probes.  probes, history & research governance (7)",
-                "tag": ""
-              },
-              {
-                "desc": "Protects research source immutability, probe soundness, and live HEAD capability probes.",
-                "name": "repo-probe-ops-parity",
-                "searchText": "repo-probe-ops-parity protects research source immutability, probe soundness, and live head capability probes.  probes, history & research governance (7)",
-                "tag": ""
-              },
-              {
-                "desc": "Protects research source immutability, probe soundness, and live HEAD capability probes.",
-                "name": "research-core-parity",
-                "searchText": "research-core-parity protects research source immutability, probe soundness, and live head capability probes.  probes, history & research governance (7)",
-                "tag": ""
-              },
-              {
-                "desc": "Protects research source immutability, probe soundness, and live HEAD capability probes.",
-                "name": "research-live-probes",
-                "searchText": "research-live-probes protects research source immutability, probe soundness, and live head capability probes.  probes, history & research governance (7)",
-                "tag": ""
-              }
-            ],
-            "name": "Probes, History & Research Governance (7)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Enforces load-scaled timeouts, deterministic tests, and isolated globals.",
-                "name": "policy-test-fixtures",
-                "searchText": "policy-test-fixtures enforces load-scaled timeouts, deterministic tests, and isolated globals.  testing, determinism & isolation (5)",
-                "tag": ""
-              },
               {
                 "desc": "Enforces load-scaled timeouts, deterministic tests, and isolated globals.",
                 "name": "test-determinism-guards",
@@ -4622,12 +4180,6 @@
                 "name": "unscaled-test-timeout",
                 "searchText": "unscaled-test-timeout enforces load-scaled timeouts, deterministic tests, and isolated globals.  testing, determinism & isolation (5)",
                 "tag": ""
-              },
-              {
-                "desc": "Enforces load-scaled timeouts, deterministic tests, and isolated globals.",
-                "name": "vitest-shared-config",
-                "searchText": "vitest-shared-config enforces load-scaled timeouts, deterministic tests, and isolated globals.  testing, determinism & isolation (5)",
-                "tag": ""
               }
             ],
             "name": "Testing, Determinism & Isolation (5)"
@@ -4642,50 +4194,14 @@
               },
               {
                 "desc": "Guards CLI/doc sync, DOM boundary, git spawn env, and merge driver parity.",
-                "name": "docs-model-merge-safety",
-                "searchText": "docs-model-merge-safety guards cli/doc sync, dom boundary, git spawn env, and merge driver parity.  cli, docs, ui & merge safety (10)",
-                "tag": ""
-              },
-              {
-                "desc": "Guards CLI/doc sync, DOM boundary, git spawn env, and merge driver parity.",
                 "name": "dom-boundary-hygiene",
                 "searchText": "dom-boundary-hygiene guards cli/doc sync, dom boundary, git spawn env, and merge driver parity.  cli, docs, ui & merge safety (10)",
                 "tag": ""
               },
               {
                 "desc": "Guards CLI/doc sync, DOM boundary, git spawn env, and merge driver parity.",
-                "name": "duplicate-tooling-exports",
-                "searchText": "duplicate-tooling-exports guards cli/doc sync, dom boundary, git spawn env, and merge driver parity.  cli, docs, ui & merge safety (10)",
-                "tag": ""
-              },
-              {
-                "desc": "Guards CLI/doc sync, DOM boundary, git spawn env, and merge driver parity.",
-                "name": "external-cli-contracts",
-                "searchText": "external-cli-contracts guards cli/doc sync, dom boundary, git spawn env, and merge driver parity.  cli, docs, ui & merge safety (10)",
-                "tag": ""
-              },
-              {
-                "desc": "Guards CLI/doc sync, DOM boundary, git spawn env, and merge driver parity.",
                 "name": "living-arch-and-hook-hygiene",
                 "searchText": "living-arch-and-hook-hygiene guards cli/doc sync, dom boundary, git spawn env, and merge driver parity.  cli, docs, ui & merge safety (10)",
-                "tag": ""
-              },
-              {
-                "desc": "Guards CLI/doc sync, DOM boundary, git spawn env, and merge driver parity.",
-                "name": "metrics-cli-flag-validation",
-                "searchText": "metrics-cli-flag-validation guards cli/doc sync, dom boundary, git spawn env, and merge driver parity.  cli, docs, ui & merge safety (10)",
-                "tag": ""
-              },
-              {
-                "desc": "Guards CLI/doc sync, DOM boundary, git spawn env, and merge driver parity.",
-                "name": "no-inline-js-strings",
-                "searchText": "no-inline-js-strings guards cli/doc sync, dom boundary, git spawn env, and merge driver parity.  cli, docs, ui & merge safety (10)",
-                "tag": ""
-              },
-              {
-                "desc": "Guards CLI/doc sync, DOM boundary, git spawn env, and merge driver parity.",
-                "name": "site-catalog-sync",
-                "searchText": "site-catalog-sync guards cli/doc sync, dom boundary, git spawn env, and merge driver parity.  cli, docs, ui & merge safety (10)",
                 "tag": ""
               },
               {
@@ -4700,402 +4216,31 @@
           {
             "items": [
               {
-                "desc": "Enforces PolicyExtension registry modularity and prevents monolithic policy drift.",
-                "name": "policy-extension-exports",
-                "searchText": "policy-extension-exports enforces policyextension registry modularity and prevents monolithic policy drift.  meta-policy governance (2)",
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "component-boundaries",
+                "searchText": "component-boundaries auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
                 "tag": ""
               },
               {
-                "desc": "Enforces PolicyExtension registry modularity and prevents monolithic policy drift.",
-                "name": "policy-modularity",
-                "searchText": "policy-modularity enforces policyextension registry modularity and prevents monolithic policy drift.  meta-policy governance (2)",
-                "tag": ""
-              }
-            ],
-            "name": "Meta-Policy Governance (2)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "research-comprehensiveness-proof",
-                "searchText": "research-comprehensiveness-proof auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "lion-app-formal-artifacts",
-                "searchText": "lion-app-formal-artifacts auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "worker-autonomy-guards",
-                "searchText": "worker-autonomy-guards auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "spec-default-call",
-                "searchText": "spec-default-call auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "spec-lambda-return",
-                "searchText": "spec-lambda-return auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "component-boundaries",
-                "searchText": "component-boundaries auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "metrics-component-acyclicity",
-                "searchText": "metrics-component-acyclicity auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "docs-model-declarative-ui",
-                "searchText": "docs-model-declarative-ui auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "mutated-source-parse-errors",
-                "searchText": "mutated-source-parse-errors auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "spec-unused-imports-constants",
-                "searchText": "spec-unused-imports-constants auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "spec-unused-symbols",
-                "searchText": "spec-unused-symbols auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "spec-unused-private-types",
-                "searchText": "spec-unused-private-types auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "wal-relation-arity-evolution",
-                "searchText": "wal-relation-arity-evolution auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "spec-unresolved-constants",
-                "searchText": "spec-unresolved-constants auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "agent-hook-schema",
-                "searchText": "agent-hook-schema auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "grammar-mcp-exhaustiveness",
-                "searchText": "grammar-mcp-exhaustiveness auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (2)",
+                "searchText": "grammar-mcp-exhaustiveness auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "unified-smt-proof-spine",
+                "searchText": "unified-smt-proof-spine auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "unused-kernel-exports",
-                "searchText": "unused-kernel-exports auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (2)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (2)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "cli-flag-and-default-hygiene",
-                "searchText": "cli-flag-and-default-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)",
-                "tag": ""
-              },
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "feature-dogfood-and-provenance",
-                "searchText": "feature-dogfood-and-provenance auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)",
-                "tag": ""
-              },
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "site-nav-hygiene",
-                "searchText": "site-nav-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (3)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "autonomous-memory-storage",
-                "searchText": "autonomous-memory-storage auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "iteration-speed-telemetry",
-                "searchText": "iteration-speed-telemetry auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "universal-post-landing-closure",
-                "searchText": "universal-post-landing-closure auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "zero-click-autonomy",
-                "searchText": "zero-click-autonomy auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "lion-cli-gates",
-                "searchText": "lion-cli-gates auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (2)",
-                "tag": ""
-              },
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "session-bottleneck-autonomy",
-                "searchText": "session-bottleneck-autonomy auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (2)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (2)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "research-autonomy-pipeline",
-                "searchText": "research-autonomy-pipeline auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "research-loop-resilience",
-                "searchText": "research-loop-resilience auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "continuous-consolidation",
-                "searchText": "continuous-consolidation auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "unified-smt-proof-spine",
-                "searchText": "unified-smt-proof-spine auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "structural-lion-editing-merge-skills",
-                "searchText": "structural-lion-editing-merge-skills auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "async-verification",
-                "searchText": "async-verification auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
-                "tag": ""
-              },
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "command-surface-parsimony",
-                "searchText": "command-surface-parsimony auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
-                "tag": ""
-              },
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "infinite-agent-retry-loop",
-                "searchText": "infinite-agent-retry-loop auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
-                "tag": ""
-              },
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "worker-worktree-and-parser-safety",
-                "searchText": "worker-worktree-and-parser-safety auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
+                "searchText": "unused-kernel-exports auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
                 "tag": ""
               }
             ],
             "name": "Additional Policy Invariants (4)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "skill-progressive-disclosure",
-                "searchText": "skill-progressive-disclosure auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "verification-bug-model",
-                "searchText": "verification-bug-model auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "schema-form-reconcile",
-                "searchText": "schema-form-reconcile auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (1)"
           }
         ]
       ]
@@ -5105,7 +4250,7 @@
       "examples",
       "All 24 Showcase Lion Apps & 6 TS Hosts (packages/examples/)",
       "Executable end-to-end programs combining Datalog, SMT/SAT/TLA+ proofs, @lionlang/ui, Neural Circuit Diagrams, TypeSafe AI, and Cloudflare Durable Objects.",
-      25,
+      21,
       [
         "quote",
         [
@@ -5224,12 +4369,6 @@
           {
             "items": [
               {
-                "desc": "Amazon Ergo Neural Circuit Graph (ui/graph + Datalog + proof/smt).",
-                "name": "amazon-ergo-circuit.json",
-                "searchText": "amazon-ergo-circuit.json amazon ergo neural circuit graph (ui/graph + datalog + proof/smt).  neural circuit diagrams, policy, core & edge host (7 json + 6 ts)",
-                "tag": ""
-              },
-              {
                 "desc": "Interactive Neural Circuit Diagram inside <lion-circuit-diagram> island + SMT.",
                 "name": "amazon-ergo-ncd.json",
                 "searchText": "amazon-ergo-ncd.json interactive neural circuit diagram inside <lion-circuit-diagram> island + smt.  neural circuit diagrams, policy, core & edge host (7 json + 6 ts)",
@@ -5245,24 +4384,6 @@
                 "desc": "RBAC deployment policy studio with why provenance & proof/prove spend invariants.",
                 "name": "deploy-policy.json",
                 "searchText": "deploy-policy.json rbac deployment policy studio with why provenance & proof/prove spend invariants.  neural circuit diagrams, policy, core & edge host (7 json + 6 ts)",
-                "tag": ""
-              },
-              {
-                "desc": "Partial-hypergraph chain scheduling & drop/grab cut verification (proof/prove).",
-                "name": "hypergraph-schedule.json",
-                "searchText": "hypergraph-schedule.json partial-hypergraph chain scheduling & drop/grab cut verification (proof/prove).  neural circuit diagrams, policy, core & edge host (7 json + 6 ts)",
-                "tag": ""
-              },
-              {
-                "desc": "Core logic, schemas & TypeSafe AI Jev ticket triage (paired with .ts runners + index.ts).",
-                "name": "logic.json / schemas.json / jev.json",
-                "searchText": "logic.json / schemas.json / jev.json core logic, schemas & typesafe ai jev ticket triage (paired with .ts runners + index.ts).  neural circuit diagrams, policy, core & edge host (7 json + 6 ts)",
-                "tag": ""
-              },
-              {
-                "desc": "LionTenantActor Cloudflare Workers Durable Object + verified cloudflare-do-kernel.ts.",
-                "name": "cloudflare-do.ts",
-                "searchText": "cloudflare-do.ts liontenantactor cloudflare workers durable object + verified cloudflare-do-kernel.ts.  neural circuit diagrams, policy, core & edge host (7 json + 6 ts)",
                 "tag": ""
               }
             ],
@@ -5373,14 +4494,14 @@
           },
           {
             "id": "agent-ai-grounding",
-            "title": "#12 Agents, Jev & Grounding",
-            "subtitle": "JAZ CoW subagents, ATIF, SubQ, Understudy Proxy, AlexNot",
+            "title": "#12 TypeSafe AI & Grounding",
+            "subtitle": "Jev System-One, Understudy Shadow Proxy, 6-Axis Citations",
             "badge": "AI",
             "tone": "warn"
           },
           {
             "id": "showcase-examples",
-            "title": "#16 24 Flagship Studios",
+            "title": "#15 Flagship Studios",
             "subtitle": "8 proof studios, 9 graph blueprints, 2 NCDs, Cloudflare DO",
             "badge": "Examples",
             "tone": "warn"
@@ -5392,35 +4513,28 @@
       "arch_layer",
       "meta",
       "03",
-      "Layer 3 — Self-Hosting Compiler, Multi-Agent Ops, History & Quality",
+      "Layer 3 — Self-Hosting Compiler, Docs, Quality & Policy",
       [
         "quote",
         [
           {
             "id": "self-hosting-meta",
             "title": "#9 Self-Hosting & Meta-Tooling",
-            "subtitle": "182 verified specs, 999 theorems, Stage 1 === Stage 2, 12 Datalog lints",
+            "subtitle": "Verified-kernel specs, Stage 1 === Stage 2, Datalog lints",
             "badge": "Compiler",
             "tone": "muted"
           },
           {
-            "id": "multi-agent-ops",
-            "title": "#13 Project DB, Swarm & Ops",
-            "subtitle": "SQLite WAL, Queue, Workers, AIMD Merge, Mission Control",
-            "badge": "Ops",
-            "tone": "muted"
-          },
-          {
             "id": "docs-history-skills",
-            "title": "#14 Docs, History & Skills",
-            "subtitle": "50 Diátaxis pages, 457 notes, lion-arch/reasoning/research",
+            "title": "#13 Docs & Skills",
+            "subtitle": "Diátaxis pages, live examples, lion-arch/reasoning/research",
             "badge": "Knowledge",
             "tone": "muted"
           },
           {
             "id": "quality-evals-policy",
-            "title": "#15 Quality, Evals & Policy",
-            "subtitle": "6-cell proof, 813 mutants, GEPA/JAZ, 37+69 invariants",
+            "title": "#14 Quality, Evals & Policy",
+            "subtitle": "6-cell proof, mutation, scoreboard, 15 policy invariants",
             "badge": "Quality",
             "tone": "muted"
           }
@@ -5540,10 +4654,10 @@
           "=",
           [
             "number/add",
-            182,
+            119,
             0
           ],
-          182
+          119
         ],
         [
           "=",
@@ -6410,15 +5524,15 @@
                 "quote",
                 [
                   {
-                    "label": "16 Capability Families",
+                    "label": "15 Capability Families",
                     "tone": "accent"
                   },
                   {
-                    "label": "182 Specs · 999 Theorems",
+                    "label": "119 Specs · 553 Theorems",
                     "tone": "ok"
                   },
                   {
-                    "label": "11 Packages + Python SDK",
+                    "label": "9 Packages + Python SDK",
                     "tone": "muted"
                   },
                   {
@@ -6427,7 +5541,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 182 SPECS · 999 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 119 SPECS · 553 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -6457,7 +5571,7 @@
             [
               "ui/metric",
               {
-                "caption": "182 verified-kernel · 999 theorems",
+                "caption": "119 verified-kernel · 553 theorems",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -6480,7 +5594,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "484"
+                "value": "405"
               }
             ]
           ],
@@ -6514,7 +5628,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "484",
+                    "badge": "405",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -6684,10 +5798,6 @@
                                   "value": "@lionlang/rex"
                                 },
                                 {
-                                  "label": "@lionlang/agent",
-                                  "value": "@lionlang/agent"
-                                },
-                                {
                                   "label": "@lionlang/typesafe-ai",
                                   "value": "@lionlang/typesafe-ai"
                                 },
@@ -6700,16 +5810,8 @@
                                   "value": "@lionlang/site-runtime"
                                 },
                                 {
-                                  "label": "@lionlang/history",
-                                  "value": "@lionlang/history"
-                                },
-                                {
                                   "label": "skills/",
                                   "value": "skills/"
-                                },
-                                {
-                                  "label": "improvement/",
-                                  "value": "improvement/"
                                 }
                               ]
                             ],
@@ -7247,7 +6349,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "182 verified-kernel Lion specs carrying 999 kernel-verified theorems across workspace packages.",
+                        "subtitle": "119 verified-kernel Lion specs carrying 553 kernel-verified theorems across workspace packages.",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -8867,7 +7969,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (182 + 0 = 182 specs, 51 + 129 = 180 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (119 + 0 = 119 specs, 51 + 129 = 180 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

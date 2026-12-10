@@ -3,11 +3,8 @@
  * Formally verified pure kernel for DuoDiscover Stage 1A/1B: Amdahl target-share speedup bounds, yardstick speedup ratio, pooled noise floor, noise-resolved pair filtering, fail-closed fidelity state transitions (untested -> validated -> invalidated), warmup bypass gating, Student-t critical table, and mandatory true-eval promotion safety.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] amdahlSpeedupCeiling matches exact rational ceilings 1.25 at w=0.2 and 2 at w=0.5 and stays >= 1 (proved: true, proof/valid?: true)
  * - [prove] isNoiseResolvedPair filters pairs within 2*sigmaHat*mean and resolves clear separations (proved: true, proof/valid?: true)
- * - [prove] canPromoteYardstickCandidate fails closed whenever trueEvalConfirmed, testsPassed, or sandboxClean is false (proved: true, proof/valid?: true)
  * - [prove] evaluateYardstickTransition validates faithful proxies, invalidates drifted proxies, and forces kind switch on negative tau (proved: true, proof/valid?: true)
- * - [prove] shouldBypassYardstickWarmup enforces the 8 true-eval equivalent gate (proved: true, proof/valid?: true)
  * - [prove] studentTCritical95 is strictly decreasing with df and exceeds normal limit 1.645 for small samples (proved: true, proof/valid?: true)
  */
 
@@ -31,16 +28,6 @@ export const DEFAULT_MIN_RESOLVED_STATES: number = 6;
 
 export const DEFAULT_WARMUP_BYPASS_EQUIVALENTS: number = 8;
 
-/** Computes the exact Amdahl end-to-end speedup ceiling 1 / (1 - w_T) for target share w_T clamped to [0, 0.99]. */
-export const amdahlSpeedupCeiling = (targetShare: number): number => {
-  const w = targetShare < 0 ? 0 : (targetShare > 0.99 ? 0.99 : targetShare);
-  return 1 / (1 - w);
-};
-
-/** Computes the measured cost speedup ratio r = c_f / c_g for a per-target yardstick; returns 0 when either duration is non-positive. */
-export const yardstickSpeedupRatio = (trueCostMs: number, yardstickCostMs: number): number =>
-  (trueCostMs > 0) && (yardstickCostMs > 0) ? (trueCostMs / yardstickCostMs) : 0;
-
 /** Enforces DuoDiscover's hard 1% relative noise floor max(sigmaHat, 0.01). */
 export const effectiveNoiseFloor = (sigmaHat: number): number =>
   sigmaHat > MIN_RELATIVE_NOISE_FLOOR ? sigmaHat : MIN_RELATIVE_NOISE_FLOOR;
@@ -57,14 +44,6 @@ export const isNoiseResolvedPair = (f1: number, f2: number, sigmaHat: number): b
   const threshold = sig * scale;
   return diff > threshold;
 };
-
-/** Bypasses yardstick warmup when total search budget is below minEquivalents (default 8) true-evaluation equivalents. */
-export const shouldBypassYardstickWarmup = (budgetTrueEvalEquivalents: number, minEquivalents: number): boolean =>
-  budgetTrueEvalEquivalents < minEquivalents;
-
-/** Fail-closed promotion guard: a candidate may promote iff true-evaluation confirmation succeeded, full correctness tests passed, and sandbox isolation stayed clean. */
-export const canPromoteYardstickCandidate = (trueEvalConfirmed: boolean, testsPassed: boolean, sandboxClean: boolean): boolean =>
-  trueEvalConfirmed && testsPassed && sandboxClean;
 
 /** Fail-closed yardstick lifecycle transition (untested -> validated -> invalidated) enforcing noise measurement, minimum resolved states, Kendall tau >= tauMin, one-sided p <= alpha, continuous post-true-eval drift invalidation, and forced yardstick-kind switch on significantly negative tau. */
 export const evaluateYardstickTransition = (currentStatus: YardstickFidelityState, noiseMeasured: boolean, resolvedStates: number, minStates: number, tau: number, pValue: number, tauMin: number, alpha: number): YardstickTransitionDecision => {

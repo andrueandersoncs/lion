@@ -52,7 +52,9 @@ describe("packages/metrics/extract.ts mutation anchors", () => {
         collectMutatedParseDiagnostics(broken as string, anchor.file)
       ).toEqual([]);
       expect(anchor.package).toBe("metrics");
-      expect(anchor.tests).toContain("src/tests/metrics-cli.test.ts");
+      expect(anchor.tests).toContain(
+        "src/tests/extract-mutation-anchors.test.ts"
+      );
     }
   );
 });

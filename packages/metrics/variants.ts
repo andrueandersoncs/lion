@@ -19,10 +19,7 @@ const main = Effect.gen(function* () {
     ) => Effect.Effect<readonly { at: string; warning: string }[]>;
   };
   const lint = __d1.lint;
-  const programs = programsOf(
-    REPOSITORY,
-    join(REPOSITORY, "out", "capability", "agents")
-  );
+  const programs = programsOf(REPOSITORY);
   const found = yield* Effect.forEach(programs, (__p0) => {
     const program = __p0.program;
     const where = __p0.where;

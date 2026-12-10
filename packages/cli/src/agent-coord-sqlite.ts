@@ -985,7 +985,7 @@ export const readCoordIterationTimings = (
   }
 };
 
-/** Counts one `bun run policy` run in the durable, never-pruned lion_policy_fires ledger: the `*` row counts runs, and each distinct violation kind the run reported gains one fire, so invariants that never catch anything can be found and deleted (HIGH-GENIUS-REVIEW.md #2). */
+/** Counts one `bun run policy` run in the durable, never-pruned lion_policy_fires ledger: the `*` row counts runs, and each distinct violation kind the run reported gains one fire. */
 export const recordCoordPolicyRun = (
   storePath: string,
   kinds: readonly string[],

@@ -11,15 +11,12 @@ const HASHED = [
   "highlight.js",
   "pure.js",
   "docs.js",
-  "updates.js",
   "styles.css",
 ];
 
 export const PAGES: Readonly<Record<string, readonly string[]>> = {
   "index.html": ["styles.css", "script.js"],
   "docs.html": ["styles.css", "script.js", "playground.js", "docs.js"],
-  "improvement.html": ["styles.css", "script.js"],
-  "updates.html": ["styles.css", "script.js", "updates.js"],
 };
 
 export const assetVersion = () => {

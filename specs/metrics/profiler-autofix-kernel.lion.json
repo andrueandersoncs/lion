@@ -8,202 +8,22 @@
       "name": "shouldCollectEvaluationProfile",
       "doc": "Returns true iff opt-in --profile collection was requested, preserving zero hot-path overhead when disabled.",
       "params": [
-        ["profileFlag", "boolean"]
+        [
+          "profileFlag",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": "profileFlag"
-    },
-    {
-      "name": "shouldCollectQueryStats",
-      "doc": "Returns true iff opt-in --stats query diagnostics collection was requested, preserving zero hot-path overhead when disabled.",
-      "params": [
-        ["statsFlag", "boolean"]
-      ],
-      "returns": "boolean",
-      "body": "statsFlag"
-    },
-    {
-      "name": "clampSlowQueryThresholdMs",
-      "doc": "Clamps slow-query diagnostic latency threshold into [1, 60000] ms, defaulting to 25 ms when requested <= 0.",
-      "params": [
-        ["requestedMs", "number"]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        [["number/lessThanOrEqualTo", "requestedMs", 0], 25],
-        [["number/lessThan", "requestedMs", 1], 1],
-        [["number/greaterThan", "requestedMs", 60000], 60000],
-        ["else", "requestedMs"]
-      ]
-    },
-    {
-      "name": "isSlowQueryReport",
-      "doc": "Returns true iff a QueryStatsReport has any Cartesian/unbound-vars warnings or meets/exceeds the clamped slow-query latency threshold.",
-      "params": [
-        ["totalMs", "number"],
-        ["warningCount", "number"],
-        ["thresholdMs", "number"]
-      ],
-      "returns": "boolean",
-      "body": [
-        "or",
-        ["number/greaterThan", "warningCount", 0],
-        [
-          "number/greaterThanOrEqualTo",
-          "totalMs",
-          ["clampSlowQueryThresholdMs", "thresholdMs"]
-        ]
-      ]
-    },
-    {
-      "name": "computeAutofixIssueDelta",
-      "doc": "Computes postIssueCount minus preIssueCount so negative or zero deltas indicate non-regressive RFC 6902 patches.",
-      "params": [
-        ["preIssueCount", "number"],
-        ["postIssueCount", "number"]
-      ],
-      "returns": "number",
-      "body": ["number/subtract", "postIssueCount", "preIssueCount"]
-    },
-    {
-      "name": "decideAutofixApplyAction",
-      "doc": "Fail-closed RFC 6902 autofix gate: returns noop on zero patches, dry_run in dry-run mode, reject if pre/post lion check fails or introduces new issues, and apply strictly when verified safe.",
-      "params": [
-        ["patchCount", "number"],
-        ["dryRun", "boolean"],
-        ["preCheckOk", "boolean"],
-        ["postCheckOk", "boolean"],
-        ["postIssueDelta", "number"]
-      ],
-      "returns": "\"noop\" | \"dry_run\" | \"apply\" | \"reject\"",
-      "body": [
-        "cond",
-        [["number/lessThanOrEqualTo", "patchCount", 0], ["quote", "noop"]],
-        ["dryRun", ["quote", "dry_run"]],
-        [
-          [
-            "or",
-            ["not", "preCheckOk"],
-            ["not", "postCheckOk"],
-            ["number/greaterThan", "postIssueDelta", 0]
-          ],
-          ["quote", "reject"]
-        ],
-        ["else", ["quote", "apply"]]
-      ]
     }
   ],
   "theorems": [
     {
-      "name": "opt-in profile and stats gates are strictly disabled when flags are false",
-      "kind": "prove",
+      "name": "shouldCollectEvaluationProfile gates --profile strictly on profileFlag",
       "goal": [
         "and",
         ["=", ["shouldCollectEvaluationProfile", false], false],
-        ["=", ["shouldCollectEvaluationProfile", true], true],
-        ["=", ["shouldCollectQueryStats", false], false],
-        ["=", ["shouldCollectQueryStats", true], true]
-      ]
-    },
-    {
-      "name": "clampSlowQueryThresholdMs always produces a threshold strictly within [1, 60000]",
-      "kind": "prove",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [["?ms", "value/integer?"]],
-          [
-            "or",
-            ["number/lessThan", ["clampSlowQueryThresholdMs", "?ms"], 1],
-            ["number/greaterThan", ["clampSlowQueryThresholdMs", "?ms"], 60000]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "isSlowQueryReport always flags positive warning counts or latency at/above threshold",
-      "kind": "prove",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [
-            ["?total", "value/integer?"],
-            ["?warns", "value/integer?"],
-            ["?thresh", "value/integer?"]
-          ],
-          [
-            "or",
-            [
-              "and",
-              ["number/greaterThan", "?warns", 0],
-              ["not", ["=", ["isSlowQueryReport", "?total", "?warns", "?thresh"], true]]
-            ],
-            [
-              "and",
-              ["number/greaterThanOrEqualTo", "?total", ["clampSlowQueryThresholdMs", "?thresh"]],
-              ["not", ["=", ["isSlowQueryReport", "?total", "?warns", "?thresh"], true]]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "decideAutofixApplyAction never applies patches on dry-run, zero patches, failed check, or regressive delta",
-      "kind": "prove",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [
-            ["?n", "value/integer?"],
-            ["?dry", "value/boolean?"],
-            ["?pre", "value/boolean?"],
-            ["?post", "value/boolean?"],
-            ["?delta", "value/integer?"]
-          ],
-          [
-            "and",
-            ["=", ["decideAutofixApplyAction", "?n", "?dry", "?pre", "?post", "?delta"], ["quote", "apply"]],
-            [
-              "or",
-              ["number/lessThanOrEqualTo", "?n", 0],
-              "?dry",
-              ["not", "?pre"],
-              ["not", "?post"],
-              ["number/greaterThan", "?delta", 0]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "decideAutofixApplyAction applies iff patches are positive, not dry-run, checks pass, and delta <= 0",
-      "kind": "prove",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [
-            ["?n", "value/integer?"],
-            ["?delta", "value/integer?"]
-          ],
-          [
-            "and",
-            ["number/greaterThan", "?n", 0],
-            ["number/lessThanOrEqualTo", "?delta", 0],
-            [
-              "not",
-              [
-                "=",
-                ["decideAutofixApplyAction", "?n", false, true, true, "?delta"],
-                ["quote", "apply"]
-              ]
-            ]
-          ]
-        ]
+        ["=", ["shouldCollectEvaluationProfile", true], true]
       ]
     }
   ]

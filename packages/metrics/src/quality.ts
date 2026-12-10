@@ -311,16 +311,8 @@ export const measureQuality = (
     const docsFiles = walkRepoFiles(repoRoot, "docs-model").filter((p) =>
       p.endsWith(".json")
     );
-    const historyFiles = walkRepoFiles(repoRoot, "history/notes").filter((p) =>
-      p.endsWith(".json")
-    );
-    const capProbeFiles = walkRepoFiles(
-      repoRoot,
-      "research/probes/capabilities"
-    ).filter((p) => p.endsWith(".json"));
-    const allRecords = [...docsFiles, ...historyFiles];
+    const allRecords = docsFiles;
     const validRecords = countValidJsonFiles(repoRoot, allRecords);
-    const validCapProbes = countValidJsonFiles(repoRoot, capProbeFiles);
     const policyFiles = collectPolicyProgramFiles(repoRoot);
     const langSymbols: (readonly [string, string])[] = [];
     for (const entry of Object.entries(lion.stdlib)) {
@@ -378,14 +370,11 @@ export const measureQuality = (
                   policyFiles.length,
                   violatingKinds
                 );
-                const syncTotal =
-                  liveMsgs + (msgModel.gone.length + capProbeFiles.length);
+                const syncTotal = liveMsgs + msgModel.gone.length;
                 const syncFlagged =
                   msgModel.unread.length +
                   (msgModel.gone.length +
-                    (msgModel.unstated.length +
-                      (msgModel.toUnify.length +
-                        (capProbeFiles.length - validCapProbes))));
+                    (msgModel.unstated.length + msgModel.toUnify.length));
                 const syncFlaggedClamped = Math.min(syncTotal, syncFlagged);
                 const stdlibFlagged = Math.min(
                   conceptual.stdlibFunctionsTotal,
@@ -477,7 +466,7 @@ export const measureQuality = (
                   },
                   {
                     axis: "literal",
-                    id: "history-and-docs-conformance-rate",
+                    id: "docs-conformance-rate",
                     quality: "consistency",
                     value: consistencyRatio(validRecords, allRecords.length),
                   },
@@ -498,7 +487,7 @@ export const measureQuality = (
                   },
                   {
                     axis: "conceptual",
-                    id: "message-and-research-sync-rate",
+                    id: "message-sync-rate",
                     quality: "consistency",
                     value: consistencyRatio(
                       syncTotal - syncFlaggedClamped,
@@ -760,7 +749,7 @@ export const formatQualityReport = (
     );
   }
   lines.push(
-    `  JS/MJS script clones (skills/history/research): ${report.auxiliary.scriptCloneGroups.length} groups (${report.auxiliary.redundantScriptFunctions} redundant functions), Python defs: ${report.auxiliary.pythonFunctions}`
+    `  JS/MJS script clones (skills): ${report.auxiliary.scriptCloneGroups.length} groups (${report.auxiliary.redundantScriptFunctions} redundant functions), Python defs: ${report.auxiliary.pythonFunctions}`
   );
   for (const g of report.auxiliary.scriptCloneGroups.slice(0, top)) {
     lines.push(

@@ -1,5 +1,5 @@
 /**
- * Canonical TypeScript module-graph utilities shared across @lionlang/metrics and @lionlang/history: relative TS/TSX import resolution, local import closure traversal, star re-export collection, and alpha-normalized AST function-clone collection.
+ * Canonical TypeScript module-graph utilities for @lionlang/metrics: relative TS/TSX import resolution, local import closure traversal, star re-export collection, and alpha-normalized AST function-clone collection.
  */
 
 import { existsSync, statSync } from "node:fs";

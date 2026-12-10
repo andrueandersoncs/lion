@@ -1,6 +1,0 @@
-[
-  "begin",
-  ["relation", "attempt", ["task", "try", "message"]],
-  ["fact", ["attempt", "t1", 1, "Unsafe goal"]],
-  ["relation", "attempt", ["task", "try", "message", "reward"]]
-]

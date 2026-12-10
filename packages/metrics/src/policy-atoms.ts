@@ -19,67 +19,7 @@ const pushUnary = (
   }
 };
 
-const pushArtifactAndWorkspaceAtoms = (
-  atoms: unknown[],
-  facts: RepoFacts
-): void => {
-  for (const entry of facts.manifestArtifacts ?? []) {
-    atoms.push(["manifest_artifact", q(entry.pattern), q(entry.driver)]);
-  }
-  for (const entry of facts.gitattributesDrivers ?? []) {
-    atoms.push(["gitattributes_driver", q(entry.pattern), q(entry.driver)]);
-  }
-  for (const entry of facts.reachIsolationViolations ?? []) {
-    atoms.push(["reach_isolation_violation", q(entry.test), q(entry.reached)]);
-  }
-  for (const tc of facts.workspaceTestConfigs ?? []) {
-    atoms.push([
-      "workspace_test_config",
-      q(tc.pkg),
-      q(tc.dir),
-      tc.hasTests,
-      tc.hasVitestConfig,
-      q(tc.testScript),
-    ]);
-  }
-  pushUnary(atoms, "turbo_duplicate_key", facts.turboDuplicateKeys);
-  for (const dup of facts.manifestDuplicateKeys ?? []) {
-    atoms.push(["manifest_duplicate_key", q(dup.file), q(dup.key)]);
-  }
-  for (const task of facts.turboBuildTasks ?? []) {
-    atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
-  }
-};
-
-const pushGovernanceAtoms = (atoms: unknown[], facts: RepoFacts): void => {
-  pushUnary(atoms, "semantic_merge_target", facts.semanticMergeTargets);
-  for (const entry of facts.gitattributesMergeDrivers ?? []) {
-    atoms.push([
-      "gitattributes_merge_driver",
-      q(entry.pattern),
-      q(entry.driver),
-    ]);
-  }
-  for (const overlap of facts.scopeOwnerOverlaps ?? []) {
-    atoms.push([
-      "scope_owner_overlap",
-      q(overlap.check),
-      q(overlap.scope),
-      q(overlap.foreignPath),
-    ]);
-  }
-  for (const raw of facts.rawWallClockAssertions ?? []) {
-    atoms.push(["raw_wall_clock_assertion", q(raw.path), q(raw.detail)]);
-  }
-  for (const entry of facts.semanticUnionPatterns ?? []) {
-    atoms.push(["semantic_union_pattern", q(entry.id), q(entry.pattern)]);
-  }
-  for (const attr of facts.gitattributeMerges ?? []) {
-    atoms.push(["gitattribute_merge", q(attr.pattern), q(attr.driver)]);
-  }
-};
-
-const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
+const pushLockAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   for (const dep of facts.workspaceDeclaredDeps ?? []) {
     atoms.push([
       "workspace_declared_dep",
@@ -98,30 +38,6 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
       q(dep.range),
     ]);
   }
-  for (const lesson of facts.frictionLessons ?? []) {
-    atoms.push([
-      "friction_lesson",
-      q(lesson.id),
-      q(lesson.source),
-      q(lesson.category),
-      q(lesson.status),
-      q(lesson.surface),
-      q(lesson.gateRef),
-    ]);
-  }
-  pushUnary(atoms, "verified_gate", facts.verifiedGates);
-  pushUnary(atoms, "duplicate_friction_lesson", facts.duplicateFrictionLessons);
-  if (facts.legacyFrictionCount !== undefined) {
-    atoms.push(["legacy_friction_count", facts.legacyFrictionCount]);
-  }
-  for (const entry of facts.frictionSurfaceCounts ?? []) {
-    atoms.push(["friction_surface_count", q(entry.surface), entry.count]);
-  }
-  for (const hit of facts.rawTestTimeouts ?? []) {
-    atoms.push(["raw_test_timeout", q(hit.file), hit.line, hit.ms]);
-  }
-  pushArtifactAndWorkspaceAtoms(atoms, facts);
-  pushGovernanceAtoms(atoms, facts);
 };
 
 const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {
@@ -244,7 +160,7 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
     ]);
   }
   pushGuaranteeAtoms(atoms, facts);
-  pushLockAndFrictionAtoms(atoms, facts);
+  pushLockAtoms(atoms, facts);
   pushMutationAndExtraAtoms(atoms, facts);
   return atoms;
 };

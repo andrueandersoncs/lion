@@ -8,7 +8,6 @@ From the repository root:
 
 ```bash
 bun install
-bun run prepare
 turbo dev --filter=@lionlang/repl
 ```
 

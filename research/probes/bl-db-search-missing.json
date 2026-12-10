@@ -1,6 +1,0 @@
-[
-  "begin",
-  ["relation", "msg", ["seq", "content"], { "key": ["seq"] }],
-  ["fact", ["msg", 1, "Still doing Blue Bottle if out early enough"]],
-  ["db/search", "msg", "Blue Bottle"]
-]

@@ -8,53 +8,101 @@
       "name": "isDistPackageStale",
       "doc": "Returns true iff a compiled package needs rebuilding: missing dist or entry is always stale, contentFreshCode 1 (fresh) overrides mtime, contentFreshCode -1 (stale) overrides mtime, and 0 falls back to srcMtimeMs > distMtimeMs.",
       "params": [
-        ["hasDist", "boolean"],
-        ["hasMissingEntry", "boolean"],
-        ["contentFreshCode", "number"],
-        ["srcMtimeMs", "number"],
-        ["distMtimeMs", "number"]
+        [
+          "hasDist",
+          "boolean"
+        ],
+        [
+          "hasMissingEntry",
+          "boolean"
+        ],
+        [
+          "contentFreshCode",
+          "number"
+        ],
+        [
+          "srcMtimeMs",
+          "number"
+        ],
+        [
+          "distMtimeMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["or", ["not", "hasDist"], "hasMissingEntry"], true],
-        [["=", "contentFreshCode", 1], false],
-        [["=", "contentFreshCode", -1], true],
-        ["else", ["number/greaterThan", "srcMtimeMs", "distMtimeMs"]]
+        [
+          [
+            "or",
+            [
+              "not",
+              "hasDist"
+            ],
+            "hasMissingEntry"
+          ],
+          true
+        ],
+        [
+          [
+            "=",
+            "contentFreshCode",
+            1
+          ],
+          false
+        ],
+        [
+          [
+            "=",
+            "contentFreshCode",
+            -1
+          ],
+          true
+        ],
+        [
+          "else",
+          [
+            "number/greaterThan",
+            "srcMtimeMs",
+            "distMtimeMs"
+          ]
+        ]
       ]
     },
     {
       "name": "isCacheHitFresh",
       "doc": "Returns true iff a cached file or AST entry matches the live stat mtimeMs and byte size.",
       "params": [
-        ["cachedMtimeMs", "number"],
-        ["currentMtimeMs", "number"],
-        ["cachedSize", "number"],
-        ["currentSize", "number"]
+        [
+          "cachedMtimeMs",
+          "number"
+        ],
+        [
+          "currentMtimeMs",
+          "number"
+        ],
+        [
+          "cachedSize",
+          "number"
+        ],
+        [
+          "currentSize",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["=", "cachedMtimeMs", "currentMtimeMs"],
-        ["=", "cachedSize", "currentSize"]
-      ]
-    },
-    {
-      "name": "classifyThreeWayMergeConflict",
-      "doc": "Returns deterministic 3-way merge action code: 0 = keep ours (ours==theirs or theirs==base), 1 = keep theirs (ours==base), 2 = try conflict hook, 3 = fail closed.",
-      "params": [
-        ["oursEqTheirs", "boolean"],
-        ["theirsEqBase", "boolean"],
-        ["oursEqBase", "boolean"],
-        ["hasConflictHook", "boolean"]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        [["or", "oursEqTheirs", "theirsEqBase"], 0],
-        ["oursEqBase", 1],
-        ["hasConflictHook", 2],
-        ["else", 3]
+        [
+          "=",
+          "cachedMtimeMs",
+          "currentMtimeMs"
+        ],
+        [
+          "=",
+          "cachedSize",
+          "currentSize"
+        ]
       ]
     }
   ],
@@ -65,44 +113,167 @@
         "not",
         [
           "exists",
-          ["?hasDist", "?missing", "?code", "?src", "?dist"],
+          [
+            "?hasDist",
+            "?missing",
+            "?code",
+            "?src",
+            "?dist"
+          ],
           [
             "and",
-            ["in", "?hasDist", ["quote", [true, false]]],
-            ["in", "?missing", ["quote", [true, false]]],
-            ["in", "?code", ["quote", [-1, 0, 1]]],
-            ["in", "?src", ["quote", [10, 20]]],
-            ["in", "?dist", ["quote", [10, 20]]],
+            [
+              "in",
+              "?hasDist",
+              [
+                "quote",
+                [
+                  true,
+                  false
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?missing",
+              [
+                "quote",
+                [
+                  true,
+                  false
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?code",
+              [
+                "quote",
+                [
+                  -1,
+                  0,
+                  1
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?src",
+              [
+                "quote",
+                [
+                  10,
+                  20
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?dist",
+              [
+                "quote",
+                [
+                  10,
+                  20
+                ]
+              ]
+            ],
             [
               "or",
               [
                 "and",
-                ["or", ["not", "?hasDist"], "?missing"],
-                ["not", ["isDistPackageStale", "?hasDist", "?missing", "?code", "?src", "?dist"]]
+                [
+                  "or",
+                  [
+                    "not",
+                    "?hasDist"
+                  ],
+                  "?missing"
+                ],
+                [
+                  "not",
+                  [
+                    "isDistPackageStale",
+                    "?hasDist",
+                    "?missing",
+                    "?code",
+                    "?src",
+                    "?dist"
+                  ]
+                ]
               ],
               [
                 "and",
                 "?hasDist",
-                ["not", "?missing"],
-                ["=", "?code", 1],
-                ["isDistPackageStale", "?hasDist", "?missing", "?code", "?src", "?dist"]
+                [
+                  "not",
+                  "?missing"
+                ],
+                [
+                  "=",
+                  "?code",
+                  1
+                ],
+                [
+                  "isDistPackageStale",
+                  "?hasDist",
+                  "?missing",
+                  "?code",
+                  "?src",
+                  "?dist"
+                ]
               ],
               [
                 "and",
                 "?hasDist",
-                ["not", "?missing"],
-                ["=", "?code", -1],
-                ["not", ["isDistPackageStale", "?hasDist", "?missing", "?code", "?src", "?dist"]]
+                [
+                  "not",
+                  "?missing"
+                ],
+                [
+                  "=",
+                  "?code",
+                  -1
+                ],
+                [
+                  "not",
+                  [
+                    "isDistPackageStale",
+                    "?hasDist",
+                    "?missing",
+                    "?code",
+                    "?src",
+                    "?dist"
+                  ]
+                ]
               ],
               [
                 "and",
                 "?hasDist",
-                ["not", "?missing"],
-                ["=", "?code", 0],
+                [
+                  "not",
+                  "?missing"
+                ],
+                [
+                  "=",
+                  "?code",
+                  0
+                ],
                 [
                   "!=",
-                  ["isDistPackageStale", "?hasDist", "?missing", "?code", "?src", "?dist"],
-                  ["number/greaterThan", "?src", "?dist"]
+                  [
+                    "isDistPackageStale",
+                    "?hasDist",
+                    "?missing",
+                    "?code",
+                    "?src",
+                    "?dist"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?src",
+                    "?dist"
+                  ]
                 ]
               ]
             ]
@@ -117,61 +288,43 @@
         [
           "exists",
           [
-            ["?cm", "value/integer?"],
-            ["?m", "value/integer?"],
-            ["?cs", "value/integer?"],
-            ["?s", "value/integer?"]
+            [
+              "?cm",
+              "value/integer?"
+            ],
+            [
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "?cs",
+              "value/integer?"
+            ],
+            [
+              "?s",
+              "value/integer?"
+            ]
           ],
           [
             "!=",
-            ["isCacheHitFresh", "?cm", "?m", "?cs", "?s"],
-            ["and", ["=", "?cm", "?m"], ["=", "?cs", "?s"]]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "classifyThreeWayMergeConflict resolves single-side edits cleanly and routes divergent edits to hook or fail-closed",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?ot", "?tb", "?ob", "?hook"],
-          [
-            "and",
-            ["in", "?ot", ["quote", [true, false]]],
-            ["in", "?tb", ["quote", [true, false]]],
-            ["in", "?ob", ["quote", [true, false]]],
-            ["in", "?hook", ["quote", [true, false]]],
             [
-              "or",
+              "isCacheHitFresh",
+              "?cm",
+              "?m",
+              "?cs",
+              "?s"
+            ],
+            [
+              "and",
               [
-                "and",
-                ["or", "?ot", "?tb"],
-                ["!=", ["classifyThreeWayMergeConflict", "?ot", "?tb", "?ob", "?hook"], 0]
+                "=",
+                "?cm",
+                "?m"
               ],
               [
-                "and",
-                ["not", "?ot"],
-                ["not", "?tb"],
-                "?ob",
-                ["!=", ["classifyThreeWayMergeConflict", "?ot", "?tb", "?ob", "?hook"], 1]
-              ],
-              [
-                "and",
-                ["not", "?ot"],
-                ["not", "?tb"],
-                ["not", "?ob"],
-                "?hook",
-                ["!=", ["classifyThreeWayMergeConflict", "?ot", "?tb", "?ob", "?hook"], 2]
-              ],
-              [
-                "and",
-                ["not", "?ot"],
-                ["not", "?tb"],
-                ["not", "?ob"],
-                ["not", "?hook"],
-                ["!=", ["classifyThreeWayMergeConflict", "?ot", "?tb", "?ob", "?hook"], 3]
+                "=",
+                "?cs",
+                "?s"
               ]
             ]
           ]

@@ -8,7 +8,6 @@ import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import { cleanGitEnv } from "./git-env.ts";
 import { REPOSITORY } from "./sources.ts";
-import { removeWorktreeCleanly } from "./worktree-lifecycle.ts";
 
 const git = (...args: string[]): Buffer =>
   execFileSync("git", args, {
@@ -17,8 +16,19 @@ const git = (...args: string[]): Buffer =>
     stdio: "pipe",
   });
 
-export const removeCheckout = (directory: string): void =>
-  removeWorktreeCleanly(REPOSITORY, directory, { prune: true });
+export const removeCheckout = (directory: string): void => {
+  try {
+    git("worktree", "remove", "--force", directory);
+  } catch {
+    // Fall back to direct directory removal if worktree metadata is already detached.
+  }
+  rmSync(directory, { force: true, recursive: true });
+  try {
+    git("worktree", "prune");
+  } catch {
+    // Best-effort prune.
+  }
+};
 
 export const withCheckout = <A, E, R>(
   commit: string,

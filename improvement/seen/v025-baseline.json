@@ -1,7 +1,0 @@
-{
- "hashes": {
-  ".": "27b2708dcf3e545f73c652f1982b0a610d3a43f3"
- },
- "kind": "ran",
- "what": "bun run loop scores \"--skip\" \"bench,scale,replay,mutations,tests\""
-}

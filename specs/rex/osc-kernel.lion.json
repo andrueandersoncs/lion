@@ -33,7 +33,7 @@
     },
     {
       "name": "agentPhaseToOsc7501State",
-      "doc": "Maps @lionlang/agent reactive phases to canonical OSC 7501 states preserving ready<->busy and permission-blocked refinement.",
+      "doc": "Maps reactive agent phases to canonical OSC 7501 states preserving ready<->busy and permission-blocked refinement.",
       "params": [["phase", "string"]],
       "returns": "string",
       "body": [
@@ -52,7 +52,7 @@
     },
     {
       "name": "agentPhaseToOsc7501Kind",
-      "doc": "Maps blocked @lionlang/agent phases to canonical OSC 7501 kind values, returning empty string otherwise.",
+      "doc": "Maps blocked reactive agent phases to canonical OSC 7501 kind values, returning empty string otherwise.",
       "params": [["phase", "string"]],
       "returns": "string",
       "body": [

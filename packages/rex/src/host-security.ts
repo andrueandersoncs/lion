@@ -1,5 +1,5 @@
 /**
- * Unified secret-environment and credential scrubbing primitives shared across @lionlang/rex, @lionlang/agent, and @lionlang/cli (replacing 5 divergent secret-env and credential scrubbers).
+ * Unified secret-environment and credential scrubbing primitives shared across @lionlang/rex and @lionlang/cli.
  */
 
 import { matchesRexEnvAllowlistEntry } from "./supervision-kernel.ts";

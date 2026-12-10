@@ -50,13 +50,10 @@ const forbiddenPairArb = Arbitrary.schema(
     "@lionlang/core->@lionlang/cli",
     "@lionlang/core->@lionlang/ui",
     "@lionlang/core->@lionlang/metrics",
-    "@lionlang/core->@lionlang/agent",
     "@lionlang/ui->@lionlang/cli",
     "@lionlang/ui->@lionlang/metrics",
     "@lionlang/typesafe-ai->@lionlang/repl",
     "@lionlang/cli->@lionlang/metrics",
-    "@lionlang/repl->@lionlang/history",
-    "@lionlang/agent->@lionlang/metrics",
   ])
 );
 
@@ -122,8 +119,8 @@ describe("Lion living architecture model (.lion/) & monorepo Reflexion", () => {
         });
         expect(anchor.problems).toEqual([]);
         expect(anchor.ok).toBe(true);
-        expect(anchor.checkedAnchors).toBeGreaterThanOrEqual(27);
-        expect(anchor.reflexion.length).toBeGreaterThanOrEqual(17);
+        expect(anchor.checkedAnchors).toBeGreaterThanOrEqual(25);
+        expect(anchor.reflexion.length).toBeGreaterThanOrEqual(16);
         expect(anchor.reflexion.every((r) => r.status === "convergent")).toBe(
           true
         );
@@ -152,11 +149,11 @@ describe("Lion living architecture model (.lion/) & monorepo Reflexion", () => {
         );
         expect(
           (graph.nodes as readonly unknown[]).length
-        ).toBeGreaterThanOrEqual(11);
+        ).toBeGreaterThanOrEqual(9);
         expect((graph.groups as readonly unknown[]).length).toBe(6);
         expect(
           (graph.edges as readonly unknown[]).length
-        ).toBeGreaterThanOrEqual(17);
+        ).toBeGreaterThanOrEqual(16);
 
         const share = encodeShareFragment(
           graph,

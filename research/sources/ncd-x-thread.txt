@@ -1,7 +1,0 @@
-Vincent Abbott (@vtabbott_) on X, 2026-12-03 12:25:45 UTC
-Root post: https://x.com/vtabbott_/status/2128465713882972315
-My hot take is that mathematics should be the universal abstraction layer for DL models, not PyTorch or smth. Here's LeanNCD, which provides a representation of all the weird features of models in a formal framework; randomness, backpropagation, broadcasting, etc.
-
-Reply post: https://x.com/vtabbott_/status/2128465718517944612 (2026-12-03 12:25:46 UTC)
-Paper: https://arxiv.org/abs/2612.04311v1
-Repo: https://github.com/mit-zardini-lab/leanncd

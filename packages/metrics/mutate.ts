@@ -1,10 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Effect } from "effect";
-import { checkedOf, pick } from "./src/affected.ts";
 import { copyWorkingTree, removeCheckout } from "./src/checkout.ts";
-import { load } from "./src/lion.ts";
 import {
   applyReanchorsToMutationsSpec,
   applyReanchorsToSource,
@@ -20,13 +17,10 @@ import {
   type Verdict,
 } from "./src/mutation.ts";
 import { MUTATIONS } from "./src/mutations.ts";
-import { readMap } from "./src/reach.ts";
 import { readArguments } from "./src/report.ts";
-import { CORE, gitLines as git, REPOSITORY } from "./src/sources.ts";
+import { REPOSITORY } from "./src/sources.ts";
 
 export interface MutateCliOptions {
-  readonly affected: boolean;
-  readonly against: string | undefined;
   readonly file: string | undefined;
   readonly find: string | undefined;
   readonly ignoreStale: boolean;
@@ -43,7 +37,6 @@ export interface MutateCliOptions {
 }
 
 const KNOWN_MUTATE_FLAGS = [
-  "affected",
   "ignore-stale",
   "list",
   "reanchor",
@@ -59,7 +52,6 @@ const HINTS: Readonly<Record<Verdict, string>> = {
 
 export const parseMutateArgs = (argv: readonly string[]): MutateCliOptions => {
   const parsed = readArguments(argv, [
-    "against",
     "file",
     "find",
     "in",
@@ -69,8 +61,6 @@ export const parseMutateArgs = (argv: readonly string[]): MutateCliOptions => {
   ]);
   const inValues = parsed.optionAll("in");
   return {
-    affected: parsed.flag("affected"),
-    against: parsed.option("against"),
     file: parsed.option("file"),
     find: parsed.option("find"),
     ignoreStale: parsed.flag("ignore-stale"),
@@ -163,32 +153,6 @@ const ownMutation = (options: MutateCliOptions): Mutation | undefined => {
   return { file, find, name: `${find} becomes ${replace}`, replace, tests };
 };
 
-const affected = async (
-  options: MutateCliOptions
-): Promise<Set<string> | undefined> => {
-  if (!options.affected) {
-    return;
-  }
-  const map = readMap();
-  if (map === undefined) {
-    throw new Error(
-      "There is no reach map. Make one with: bun run affected --map"
-    );
-  }
-  const ref = options.against ?? "HEAD";
-  const files = [
-    ...new Set([
-      ...git("diff", "--name-only", ref),
-      ...git("ls-files", "--others", "--exclude-standard"),
-    ]),
-  ];
-  const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
-  const picked = await Effect.runPromise(
-    pick(lion, map, [{ files, id: "now" }], MUTATIONS.map(checkedOf))
-  );
-  return new Set(picked.mutations.now ?? []);
-};
-
 const applies = (mutation: Mutation) =>
   mutated(readFileSync(join(REPOSITORY, mutation.file), "utf8"), mutation) !==
   undefined;
@@ -205,9 +169,7 @@ const run = async (chosen: readonly Mutation[], options: MutateCliOptions) => {
     1,
     Math.min(Number(options.jobs ?? "4"), chosen.length)
   );
-  const build = chosen.some(
-    (mutation) => mutation.package === "history" || mutation.package === "cli"
-  )
+  const build = chosen.some((mutation) => mutation.package === "cli")
     ? ["@lionlang/core"]
     : [];
   const copies: string[] = [] as string[];
@@ -322,14 +284,12 @@ const main = async (options: MutateCliOptions) => {
     return;
   }
   const own = ownMutation(options);
-  const reached = await affected(options);
   const chosen =
     own === undefined
       ? MUTATIONS.filter((__p0) => {
           const file = __p0.file;
           const name = __p0.name;
           return (
-            (reached === undefined || reached.has(name)) &&
             (options.rest.length === 0 ||
               options.rest.some((word) => name.includes(word))) &&
             (options.inFiles?.split(",") ?? [""]).some((word) =>

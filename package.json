@@ -5,22 +5,16 @@
     "packages/*"
   ],
   "scripts": {
-    "ops": "bun run packages/metrics/ops.ts",
     "test": "turbo test --concurrency=2",
     "build": "turbo build && bun run packages/metrics/stamp-dist.ts",
     "typecheck": "turbo typecheck",
     "check": "ultracite check",
     "fix": "ultracite fix",
-    "prepare": "bun run packages/metrics/merge-generated.ts --install",
     "extract": "bun run packages/metrics/extract.ts",
     "policy": "bun run packages/metrics/policy.ts",
     "docs": "turbo run docs --filter=@lionlang/site-runtime --",
-    "history": "bun run --cwd packages/history history",
-    "affected": "bun run packages/metrics/affected.ts",
     "release": "bun run packages/metrics/release.ts",
-    "mcp:repo": "bun run packages/metrics/mcp-repo.ts",
-    "merge-main": "bun run packages/metrics/merge-main.ts",
-    "regen": "bun run packages/metrics/regen.ts"
+    "scoreboard": "bun run packages/metrics/scoreboard.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.7",

@@ -316,7 +316,7 @@ describe("@lionlang/ui live-shell disconnect banner and monotonic revision order
           );
           expect(banner).toBeDefined();
           expect(banner?.attrs.role).toBe("alert");
-          expect(banner?.textContent).toContain("bun run ops");
+          expect(banner?.textContent).toContain("restart the local server");
 
           // Reconnect ("open") clears banner and resets rev floor for restarted server
           emitSse("open");

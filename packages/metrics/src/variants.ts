@@ -1,10 +1,9 @@
 /**
- * Collects Lion example and agent-run program variants from docs-model and run folders.
+ * Collects Lion example program variants from corpus solutions and docs-model pages.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { attemptsOf } from "./corpus-agents.ts";
 
 export interface Found {
   readonly program: unknown;
@@ -84,7 +83,7 @@ export const docModelExamplesIn = (text: string): unknown[] => {
   return out;
 };
 
-export const programsOf = (root: string, agents?: string): Found[] => {
+export const programsOf = (root: string): Found[] => {
   const where = (file: string) => relative(root, file);
   const json = (folder: string) =>
     filesUnder(join(root, folder), (name) => name.endsWith(".json")).flatMap(
@@ -101,60 +100,5 @@ export const programsOf = (root: string, agents?: string): Found[] => {
       where: `${where(file)}, example ${at + 1}`,
     }))
   );
-  const probeFiles = [
-    ...filesUnder(join(root, "history/research/probes"), (name) =>
-      name.endsWith(".json")
-    ),
-    ...(existsSync(join(root, "history/research/probes.json"))
-      ? [join(root, "history/research/probes.json")]
-      : []),
-  ];
-  const probes = probeFiles.flatMap((file) =>
-    (
-      (parsed(readFileSync(file, "utf8")) as {
-        case?: string;
-        feature?: string;
-        program: unknown;
-      }[]) ?? []
-    ).map((probe) => ({
-      program: probe.program,
-      where: `${where(file)}, ${probe.case ?? probe.feature}`,
-    }))
-  );
-  const ran =
-    agents === undefined
-      ? []
-      : filesUnder(agents, (name) => name.endsWith(".json"))
-          .filter((file) => file.split("/").at(-2) === "solutions")
-          .flatMap((file) => {
-            const program = parsed(readFileSync(file, "utf8"));
-            return program === undefined
-              ? []
-              : [{ program, where: relative(root, file) }];
-          });
-  const tried =
-    agents === undefined
-      ? []
-      : filesUnder(agents, (name) => name.endsWith(".jsonl")).flatMap((file) =>
-          attemptsOf(readFileSync(file, "utf8")).flatMap((attempt, at) =>
-            attempt.program === undefined
-              ? []
-              : [
-                  {
-                    program: attempt.program,
-                    where: `${relative(root, file)}, try ${at + 1}`,
-                  },
-                ]
-          )
-        );
-  return [
-    ...json("packages/metrics/corpus/solutions"),
-    ...examples,
-    ...probes,
-    ...json("research/probes").filter(
-      (found) => !found.where.endsWith("package.json")
-    ),
-    ...ran,
-    ...tried,
-  ];
+  return [...json("packages/metrics/corpus/solutions"), ...examples];
 };

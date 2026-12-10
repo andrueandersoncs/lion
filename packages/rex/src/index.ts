@@ -332,12 +332,9 @@ export {
 export {
   clampRexShellTimeoutS,
   computeRexCommandTimeoutMs,
-  computeSupervisionProgress,
-  isRexRuntimeEnvActive,
   matchesRexEnvAllowlistEntry,
   REX_DEFAULT_MAX_TIMEOUT_S,
   REX_MIN_TIMEOUT_S,
-  shouldEnableRexSupervision,
 } from "./supervision-kernel.ts";
 export {
   capVtChunk,

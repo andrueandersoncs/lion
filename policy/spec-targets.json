@@ -1,62 +1,6 @@
 {
   "entries": [
     {
-      "spec": "specs/agent/agy-session-kernel.lion.json",
-      "target": "packages/agent/src/agy-session-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/board-kernel.lion.json",
-      "target": "packages/agent/src/board-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/constrained-schema-kernel.lion.json",
-      "target": "packages/agent/src/constrained-schema-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/equilibrium-auditor-kernel.lion.json",
-      "target": "packages/agent/src/equilibrium-auditor-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/governance-kernel.lion.json",
-      "target": "packages/agent/src/governance-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/guardrail-utility-kernel.lion.json",
-      "target": "packages/agent/src/guardrail-utility-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/harness-permissions-kernel.lion.json",
-      "target": "packages/agent/src/harness-permissions-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/polynomial-tool-interface-kernel.lion.json",
-      "target": "packages/agent/src/polynomial-tool-interface-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/runtime-kernel.lion.json",
-      "target": "packages/agent/src/runtime-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/structural-ast-kernel.lion.json",
-      "target": "packages/agent/src/structural-ast-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/tool-batch-kernel.lion.json",
-      "target": "packages/agent/src/tool-batch-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/trace-memory-kernel.lion.json",
-      "target": "packages/agent/src/trace-memory-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/workflow-compiler-kernel.lion.json",
-      "target": "packages/agent/src/workflow-compiler-kernel.ts"
-    },
-    {
-      "spec": "specs/agent/workflow-optics-kernel.lion.json",
-      "target": "packages/agent/src/workflow-optics-kernel.ts"
-    },
-    {
       "spec": "specs/cli/admission-kernel.lion.json",
       "target": "packages/cli/src/admission-kernel.ts"
     },
@@ -329,18 +273,6 @@
       "target": "packages/examples/cloudflare-do-kernel.ts"
     },
     {
-      "spec": "specs/history/changelog.lion.json",
-      "target": "packages/history/src/changelog.ts"
-    },
-    {
-      "spec": "specs/history/plan-kernel.lion.json",
-      "target": "packages/history/src/plan-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/affected-test-cache-kernel.lion.json",
-      "target": "packages/metrics/src/affected-test-cache-kernel.ts"
-    },
-    {
       "spec": "specs/metrics/bundled-asset-path-kernel.lion.json",
       "target": "packages/metrics/src/bundled-asset-path-kernel.ts"
     },
@@ -349,32 +281,12 @@
       "target": "packages/metrics/src/cli-args-kernel.ts"
     },
     {
-      "spec": "specs/metrics/codelet-credit-kernel.lion.json",
-      "target": "packages/metrics/src/codelet-credit-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/command-surface-kernel.lion.json",
-      "target": "packages/metrics/src/command-surface-kernel.ts"
-    },
-    {
       "spec": "specs/metrics/component-boundaries-kernel.lion.json",
       "target": "packages/metrics/src/component-boundaries-kernel.ts"
     },
     {
-      "spec": "specs/metrics/consolidator-kernel.lion.json",
-      "target": "packages/metrics/src/consolidator-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/efficacy-kernel.lion.json",
-      "target": "packages/metrics/src/efficacy-kernel.ts"
-    },
-    {
       "spec": "specs/metrics/extract-bootstrap-kernel.lion.json",
       "target": "packages/metrics/src/extract-bootstrap-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/fleet-orchestrator-kernel.lion.json",
-      "target": "packages/metrics/src/fleet-orchestrator-kernel.ts"
     },
     {
       "spec": "specs/metrics/git-spawn-env-kernel.lion.json",
@@ -385,52 +297,12 @@
       "target": "packages/metrics/src/grammar-mcp-exhaustiveness-kernel.ts"
     },
     {
-      "spec": "specs/metrics/harness-stats-kernel.lion.json",
-      "target": "packages/metrics/src/harness-stats-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/infinite-retry-kernel.lion.json",
-      "target": "packages/metrics/src/infinite-retry-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/iteration-speed-kernel.lion.json",
-      "target": "packages/metrics/src/iteration-speed-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/jaz-eval-kernel.lion.json",
-      "target": "packages/metrics/src/jaz-eval-kernel.ts"
-    },
-    {
       "spec": "specs/lion-compiler.lion.json",
       "target": "packages/metrics/src/lion-compiler.ts"
     },
     {
-      "spec": "specs/metrics/merge-queue-lock-kernel.lion.json",
-      "target": "packages/metrics/src/merge-queue-lock-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/metrics-component-acyclicity-kernel.lion.json",
-      "target": "packages/metrics/src/metrics-component-acyclicity-kernel.ts"
-    },
-    {
       "spec": "specs/metrics/mirrors-kernel.lion.json",
       "target": "packages/metrics/src/mirrors-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/ops-async-verify-kernel.lion.json",
-      "target": "packages/metrics/src/ops-async-verify-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/ops-autonomy-kernel.lion.json",
-      "target": "packages/metrics/src/ops-autonomy-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/ops-kernel.lion.json",
-      "target": "packages/metrics/src/ops-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/outer-boundary-kernel.lion.json",
-      "target": "packages/metrics/src/outer-boundary-kernel.ts"
     },
     {
       "spec": "specs/metrics/paired-bench-kernel.lion.json",
@@ -445,92 +317,12 @@
       "target": "packages/metrics/src/proof-envelope-attestation-kernel.ts"
     },
     {
-      "spec": "specs/metrics/qa-video-kernel.lion.json",
-      "target": "packages/metrics/src/qa-video-kernel.ts"
-    },
-    {
       "spec": "specs/metrics/quality-metrics-kernel.lion.json",
       "target": "packages/metrics/src/quality-metrics-kernel.ts"
     },
     {
-      "spec": "specs/metrics/ratchet-floor-kernel.lion.json",
-      "target": "packages/metrics/src/ratchet-floor-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/reach-health-kernel.lion.json",
-      "target": "packages/metrics/src/reach-health-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/reach-map-merge-kernel.lion.json",
-      "target": "packages/metrics/src/reach-map-merge-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/reactive-journal-kernel.lion.json",
-      "target": "packages/metrics/src/reactive-journal-kernel.ts"
-    },
-    {
       "spec": "specs/metrics/release-kernel.lion.json",
       "target": "packages/metrics/src/release-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/repo-search-ann-kernel.lion.json",
-      "target": "packages/metrics/src/repo-search-ann-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/research-autonomy-kernel.lion.json",
-      "target": "packages/metrics/src/research-autonomy-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/research-budget-kernel.lion.json",
-      "target": "packages/metrics/src/research-budget-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/policy-research-core-parity-kernel.lion.json",
-      "target": "packages/metrics/src/research-core-parity-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/research-frontier-kernel.lion.json",
-      "target": "packages/metrics/src/research-frontier-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/research-ledger-kernel.lion.json",
-      "target": "packages/metrics/src/research-ledger-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/research-promote-kernel.lion.json",
-      "target": "packages/metrics/src/research-promote-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/research-pull-kernel.lion.json",
-      "target": "packages/metrics/src/research-pull-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/research-quality-kernel.lion.json",
-      "target": "packages/metrics/src/research-quality-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/research-runner-kernel.lion.json",
-      "target": "packages/metrics/src/research-runner-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/research-scout-kernel.lion.json",
-      "target": "packages/metrics/src/research-scout-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/research-triage-kernel.lion.json",
-      "target": "packages/metrics/src/research-triage-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/research-yield-kernel.lion.json",
-      "target": "packages/metrics/src/research-yield-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/salesworlds-kernel.lion.json",
-      "target": "packages/metrics/src/salesworlds-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/skill-router-kernel.lion.json",
-      "target": "packages/metrics/src/skill-router-kernel.ts"
     },
     {
       "spec": "specs/metrics/spec-dsl-hints.lion.json",
@@ -539,10 +331,6 @@
     {
       "spec": "specs/metrics/spec-unresolved-constant-kernel.lion.json",
       "target": "packages/metrics/src/spec-unresolved-constant-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/spec-unused-private-types-kernel.lion.json",
-      "target": "packages/metrics/src/spec-unused-private-types-kernel.ts"
     },
     {
       "spec": "specs/metrics/spec-unused-symbols-kernel.lion.json",
@@ -557,48 +345,12 @@
       "target": "packages/metrics/src/tsdown-asset-exports-kernel.ts"
     },
     {
-      "spec": "specs/metrics/turbo-test-deps-kernel.lion.json",
-      "target": "packages/metrics/src/turbo-test-deps-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/universal-json-merge-kernel.lion.json",
-      "target": "packages/metrics/src/universal-json-merge-kernel.ts"
-    },
-    {
       "spec": "specs/metrics/unused-kernel-exports-kernel.lion.json",
       "target": "packages/metrics/src/unused-kernel-exports-kernel.ts"
     },
     {
-      "spec": "specs/metrics/verification-overlays-kernel.lion.json",
-      "target": "packages/metrics/src/verification-overlays-kernel.ts"
-    },
-    {
       "spec": "specs/metrics/vocabulary-kernel.lion.json",
       "target": "packages/metrics/src/vocabulary-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/wal-schema-evolution-kernel.lion.json",
-      "target": "packages/metrics/src/wal-schema-evolution-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/work-queue-kernel.lion.json",
-      "target": "packages/metrics/src/work-queue-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/worker-memory-loop-kernel.lion.json",
-      "target": "packages/metrics/src/worker-memory-loop-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/worker-procedure-kernel.lion.json",
-      "target": "packages/metrics/src/worker-procedure-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/worker-verifier-kernel.lion.json",
-      "target": "packages/metrics/src/worker-verifier-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/worktree-lifecycle-kernel.lion.json",
-      "target": "packages/metrics/src/worktree-lifecycle-kernel.ts"
     },
     {
       "spec": "specs/metrics/yardstick-fidelity-kernel.lion.json",
@@ -655,10 +407,6 @@
     {
       "spec": "specs/site-runtime/example-speed-kernel.lion.json",
       "target": "packages/site-runtime/src/example-speed-kernel.ts"
-    },
-    {
-      "spec": "specs/site-runtime/research-viewer-shards-kernel.lion.json",
-      "target": "packages/site-runtime/src/research-viewer-shards-kernel.ts"
     },
     {
       "spec": "specs/site-runtime/static-bm25-kernel.lion.json",
@@ -730,20 +478,6 @@
     }
   ],
   "targets": [
-    "packages/agent/src/agy-session-kernel.ts",
-    "packages/agent/src/board-kernel.ts",
-    "packages/agent/src/constrained-schema-kernel.ts",
-    "packages/agent/src/equilibrium-auditor-kernel.ts",
-    "packages/agent/src/governance-kernel.ts",
-    "packages/agent/src/guardrail-utility-kernel.ts",
-    "packages/agent/src/harness-permissions-kernel.ts",
-    "packages/agent/src/polynomial-tool-interface-kernel.ts",
-    "packages/agent/src/runtime-kernel.ts",
-    "packages/agent/src/structural-ast-kernel.ts",
-    "packages/agent/src/tool-batch-kernel.ts",
-    "packages/agent/src/trace-memory-kernel.ts",
-    "packages/agent/src/workflow-compiler-kernel.ts",
-    "packages/agent/src/workflow-optics-kernel.ts",
     "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/agent-coord-kernel.ts",
     "packages/cli/src/arch-diff-kernel.ts",
@@ -812,74 +546,26 @@
     "packages/core/src/numbers/calendar-kernel.ts",
     "packages/core/src/numbers/exact-math.ts",
     "packages/examples/cloudflare-do-kernel.ts",
-    "packages/history/src/changelog.ts",
-    "packages/history/src/plan-kernel.ts",
-    "packages/metrics/src/affected-test-cache-kernel.ts",
     "packages/metrics/src/bundled-asset-path-kernel.ts",
     "packages/metrics/src/cli-args-kernel.ts",
-    "packages/metrics/src/codelet-credit-kernel.ts",
-    "packages/metrics/src/command-surface-kernel.ts",
     "packages/metrics/src/component-boundaries-kernel.ts",
-    "packages/metrics/src/consolidator-kernel.ts",
-    "packages/metrics/src/efficacy-kernel.ts",
     "packages/metrics/src/extract-bootstrap-kernel.ts",
-    "packages/metrics/src/fleet-orchestrator-kernel.ts",
     "packages/metrics/src/git-spawn-env-kernel.ts",
     "packages/metrics/src/grammar-mcp-exhaustiveness-kernel.ts",
-    "packages/metrics/src/harness-stats-kernel.ts",
-    "packages/metrics/src/infinite-retry-kernel.ts",
-    "packages/metrics/src/iteration-speed-kernel.ts",
-    "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/lion-compiler.ts",
-    "packages/metrics/src/merge-queue-lock-kernel.ts",
-    "packages/metrics/src/metrics-component-acyclicity-kernel.ts",
     "packages/metrics/src/mirrors-kernel.ts",
-    "packages/metrics/src/ops-async-verify-kernel.ts",
-    "packages/metrics/src/ops-autonomy-kernel.ts",
-    "packages/metrics/src/ops-kernel.ts",
-    "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/paired-bench-kernel.ts",
     "packages/metrics/src/profiler-autofix-kernel.ts",
     "packages/metrics/src/proof-envelope-attestation-kernel.ts",
-    "packages/metrics/src/qa-video-kernel.ts",
     "packages/metrics/src/quality-metrics-kernel.ts",
-    "packages/metrics/src/ratchet-floor-kernel.ts",
-    "packages/metrics/src/reach-health-kernel.ts",
-    "packages/metrics/src/reach-map-merge-kernel.ts",
-    "packages/metrics/src/reactive-journal-kernel.ts",
     "packages/metrics/src/release-kernel.ts",
-    "packages/metrics/src/repo-search-ann-kernel.ts",
-    "packages/metrics/src/research-autonomy-kernel.ts",
-    "packages/metrics/src/research-budget-kernel.ts",
-    "packages/metrics/src/research-core-parity-kernel.ts",
-    "packages/metrics/src/research-frontier-kernel.ts",
-    "packages/metrics/src/research-ledger-kernel.ts",
-    "packages/metrics/src/research-promote-kernel.ts",
-    "packages/metrics/src/research-pull-kernel.ts",
-    "packages/metrics/src/research-quality-kernel.ts",
-    "packages/metrics/src/research-runner-kernel.ts",
-    "packages/metrics/src/research-scout-kernel.ts",
-    "packages/metrics/src/research-triage-kernel.ts",
-    "packages/metrics/src/research-yield-kernel.ts",
-    "packages/metrics/src/salesworlds-kernel.ts",
-    "packages/metrics/src/skill-router-kernel.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
     "packages/metrics/src/spec-unresolved-constant-kernel.ts",
-    "packages/metrics/src/spec-unused-private-types-kernel.ts",
     "packages/metrics/src/spec-unused-symbols-kernel.ts",
     "packages/metrics/src/tooling-spine-kernel.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
-    "packages/metrics/src/turbo-test-deps-kernel.ts",
-    "packages/metrics/src/universal-json-merge-kernel.ts",
     "packages/metrics/src/unused-kernel-exports-kernel.ts",
-    "packages/metrics/src/verification-overlays-kernel.ts",
     "packages/metrics/src/vocabulary-kernel.ts",
-    "packages/metrics/src/wal-schema-evolution-kernel.ts",
-    "packages/metrics/src/work-queue-kernel.ts",
-    "packages/metrics/src/worker-memory-loop-kernel.ts",
-    "packages/metrics/src/worker-procedure-kernel.ts",
-    "packages/metrics/src/worker-verifier-kernel.ts",
-    "packages/metrics/src/worktree-lifecycle-kernel.ts",
     "packages/metrics/src/yardstick-fidelity-kernel.ts",
     "packages/repl/src/editor/fixtures-kernel.ts",
     "packages/repl/src/editor/moldable-views-kernel.ts",
@@ -894,7 +580,6 @@
     "packages/rex/src/vt-kernel.ts",
     "packages/site-runtime/src/evaluate-kernel.ts",
     "packages/site-runtime/src/example-speed-kernel.ts",
-    "packages/site-runtime/src/research-viewer-shards-kernel.ts",
     "packages/site-runtime/src/static-bm25-kernel.ts",
     "packages/typesafe-ai/src/binding-kernel.ts",
     "packages/typesafe-ai/src/shadow-kernel.ts",

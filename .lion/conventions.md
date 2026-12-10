@@ -16,8 +16,8 @@ These repo-owned rules govern Lion's living architecture model in `.lion/model.j
 | `foundation` | `platform` | Core Foundation | `@lionlang/core` |
 | `runtime-libs` | `platform` | Runtime Libraries | `@lionlang/ui`, `@lionlang/typesafe-ai`, `@lionlang/rex` |
 | `surfaces` | `""` | User Surfaces | `@lionlang/cli`, `@lionlang/repl`, `@lionlang/site-runtime` |
-| `applications` | `""` | Agent & Examples | `@lionlang/agent`, `@lionlang/examples` |
-| `tooling` | `""` | Repo Tooling | `@lionlang/metrics`, `@lionlang/history` |
+| `applications` | `""` | Examples | `@lionlang/examples` |
+| `tooling` | `""` | Repo Tooling | `@lionlang/metrics` |
 
 ## 3. Team-Owned Architectural Invariants (Immutable)
 
@@ -26,14 +26,14 @@ The following invariants are enforced as executable Lion Datalog rules (`in_cycl
 1. **Acyclic workspace graph:** `in_cycle` MUST be empty across all packages.
 2. **Core purity:** `foundation` (`@lionlang/core`) MUST NEVER import `runtime-libs`, `surfaces`, `applications`, or `tooling` (core evaluates strictly in memory with zero outer-package dependencies).
 3. **Runtime library isolation:** `runtime-libs` (`@lionlang/ui`, `@lionlang/typesafe-ai`) MUST NEVER depend on `surfaces`, `applications`, or `tooling`.
-4. **Surface / Application boundary:** Neither `surfaces` nor `applications` may import private repo `tooling` (`@lionlang/metrics`, `@lionlang/history`).
+4. **Surface / Application boundary:** Neither `surfaces` nor `applications` may import private repo `tooling` (`@lionlang/metrics`).
 
 ## 4. Judgment-Call Promotion Loop
 
 Whenever a PR adds a new package, moves a dependency across layers, or refactors an anchored file:
 1. Surgically update only the affected facts in `.lion/model.json` and anchors in `.lion/evidence.json`.
 2. Run `lion fmt .lion/model.json .lion/evidence.json` and `lion anchor check --root . --reflexion`.
-3. Never weaken or remove a `forbidden_edge` invariant to silence a failing check — fix the violating import or record an explicit design decision in `history/notes/` first.
+3. Never weaken or remove a `forbidden_edge` invariant to silence a failing check — fix the violating import or record an explicit design decision in `DECISIONS.md` first.
 
 ## 5. Component-Level `file_exposed` Surfaces, Cycle Baseline & Advisory Cohesion
 

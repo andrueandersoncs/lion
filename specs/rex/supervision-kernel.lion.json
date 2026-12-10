@@ -22,107 +22,131 @@
       "name": "clampRexShellTimeoutS",
       "doc": "Clamps a requested command timeout in seconds into [1, max(1, maxTimeoutS)].",
       "params": [
-        ["timeoutS", "number"],
-        ["maxTimeoutS", "number"]
+        [
+          "timeoutS",
+          "number"
+        ],
+        [
+          "maxTimeoutS",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThan", "maxTimeoutS", 1], 1],
-        [["number/lessThan", "timeoutS", 1], 1],
-        [["number/greaterThan", "timeoutS", "maxTimeoutS"], "maxTimeoutS"],
-        ["else", "timeoutS"]
+        [
+          [
+            "number/lessThan",
+            "maxTimeoutS",
+            1
+          ],
+          1
+        ],
+        [
+          [
+            "number/lessThan",
+            "timeoutS",
+            1
+          ],
+          1
+        ],
+        [
+          [
+            "number/greaterThan",
+            "timeoutS",
+            "maxTimeoutS"
+          ],
+          "maxTimeoutS"
+        ],
+        [
+          "else",
+          "timeoutS"
+        ]
       ]
     },
     {
       "name": "computeRexCommandTimeoutMs",
       "doc": "Computes the exact per-command timeout in milliseconds forwarded to RexClient.runCommand without 15s truncation.",
       "params": [
-        ["timeoutS", "number"],
-        ["maxTimeoutS", "number"]
+        [
+          "timeoutS",
+          "number"
+        ],
+        [
+          "maxTimeoutS",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "number/multiply",
-        ["clampRexShellTimeoutS", "timeoutS", "maxTimeoutS"],
-        1000
-      ]
-    },
-    {
-      "name": "computeSupervisionProgress",
-      "doc": "Computes integer OSC 7501 progress percentage in [0, 100] from completed and total counts.",
-      "params": [
-        ["completed", "number"],
-        ["total", "number"]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        [["number/lessThanOrEqualTo", "total", 0], 0],
-        [["number/lessThanOrEqualTo", "completed", 0], 0],
-        [["number/greaterThanOrEqualTo", "completed", "total"], 100],
         [
-          "else",
-          [
-            "number/floor",
-            [
-              "number/divide",
-              ["number/multiply", "completed", 100],
-              "total"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "isRexRuntimeEnvActive",
-      "doc": "True iff $REX_BLOCK or $REX_SERVER is non-empty, signaling an active Superlogical Rex terminal/server environment.",
-      "params": [
-        ["rexBlock", "string"],
-        ["rexServer", "string"]
-      ],
-      "returns": "boolean",
-      "body": [
-        "or",
-        ["number/greaterThan", ["string/length", "rexBlock"], 0],
-        ["number/greaterThan", ["string/length", "rexServer"], 0]
-      ]
-    },
-    {
-      "name": "shouldEnableRexSupervision",
-      "doc": "Gates Rex supervision strictly behind explicit --rex flag or active $REX_BLOCK/$REX_SERVER so headless CI stays a silent zero-cost no-op.",
-      "params": [
-        ["rexFlag", "boolean"],
-        ["rexBlock", "string"],
-        ["rexServer", "string"]
-      ],
-      "returns": "boolean",
-      "body": [
-        "or",
-        "rexFlag",
-        ["isRexRuntimeEnvActive", "rexBlock", "rexServer"]
+          "clampRexShellTimeoutS",
+          "timeoutS",
+          "maxTimeoutS"
+        ],
+        1000
       ]
     },
     {
       "name": "matchesRexEnvAllowlistEntry",
       "doc": "Matches an environment variable name against an exact key or trailing-* prefix allowlist pattern (e.g. \"LION_*\").",
       "params": [
-        ["key", "string"],
-        ["pattern", "string"]
+        [
+          "key",
+          "string"
+        ],
+        [
+          "pattern",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["=", ["string/length", "pattern"], 0], false],
         [
-          ["string/endsWith", "pattern", "*"],
+          [
+            "=",
+            [
+              "string/length",
+              "pattern"
+            ],
+            0
+          ],
+          false
+        ],
+        [
+          [
+            "string/endsWith",
+            "pattern",
+            "*"
+          ],
           [
             "string/startsWith",
             "key",
-            ["string/slice", "pattern", 0, ["number/subtract", ["string/length", "pattern"], 1]]
+            [
+              "string/slice",
+              "pattern",
+              0,
+              [
+                "number/subtract",
+                [
+                  "string/length",
+                  "pattern"
+                ],
+                1
+              ]
+            ]
           ]
         ],
-        ["else", ["=", "key", "pattern"]]
+        [
+          "else",
+          [
+            "=",
+            "key",
+            "pattern"
+          ]
+        ]
       ]
     }
   ],
@@ -133,22 +157,65 @@
         "not",
         [
           "exists",
-          ["?t", "?m"],
+          [
+            "?t",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?t", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?m", 1],
+            [
+              "schema/fits?",
+              "?t",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?m",
+              1
+            ],
             [
               "or",
-              ["number/lessThan", ["clampRexShellTimeoutS", "?t", "?m"], 1],
-              ["number/greaterThan", ["clampRexShellTimeoutS", "?t", "?m"], "?m"],
+              [
+                "number/lessThan",
+                [
+                  "clampRexShellTimeoutS",
+                  "?t",
+                  "?m"
+                ],
+                1
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "clampRexShellTimeoutS",
+                  "?t",
+                  "?m"
+                ],
+                "?m"
+              ],
               [
                 "not",
                 [
                   "=",
-                  ["clampRexShellTimeoutS", ["clampRexShellTimeoutS", "?t", "?m"], "?m"],
-                  ["clampRexShellTimeoutS", "?t", "?m"]
+                  [
+                    "clampRexShellTimeoutS",
+                    [
+                      "clampRexShellTimeoutS",
+                      "?t",
+                      "?m"
+                    ],
+                    "?m"
+                  ],
+                  [
+                    "clampRexShellTimeoutS",
+                    "?t",
+                    "?m"
+                  ]
                 ]
               ]
             ]
@@ -162,18 +229,40 @@
         "not",
         [
           "exists",
-          ["?t"],
+          [
+            "?t"
+          ],
           [
             "and",
-            ["schema/fits?", "?t", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?t", 1],
-            ["number/lessThanOrEqualTo", "?t", 600],
+            [
+              "schema/fits?",
+              "?t",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?t",
+              1
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?t",
+              600
+            ],
             [
               "not",
               [
                 "=",
-                ["computeRexCommandTimeoutMs", "?t", 600],
-                ["number/multiply", "?t", 1000]
+                [
+                  "computeRexCommandTimeoutMs",
+                  "?t",
+                  600
+                ],
+                [
+                  "number/multiply",
+                  "?t",
+                  1000
+                ]
               ]
             ]
           ]
@@ -181,23 +270,45 @@
       ]
     },
     {
-      "name": "shouldEnableRexSupervision is false in headless CI when --rex, $REX_BLOCK, and $REX_SERVER are unset",
-      "goal": [
-        "and",
-        ["=", ["shouldEnableRexSupervision", false, "", ""], false],
-        ["=", ["shouldEnableRexSupervision", true, "", ""], true],
-        ["=", ["shouldEnableRexSupervision", false, "blk-1", ""], true],
-        ["=", ["shouldEnableRexSupervision", false, "", "/tmp/rex.sock"], true]
-      ]
-    },
-    {
       "name": "matchesRexEnvAllowlistEntry matches exact keys and wildcard prefixes",
       "goal": [
         "and",
-        ["=", ["matchesRexEnvAllowlistEntry", "LION_TASK_ID", "LION_*"], true],
-        ["=", ["matchesRexEnvAllowlistEntry", "CI", "CI"], true],
-        ["=", ["matchesRexEnvAllowlistEntry", "OTHER", "LION_*"], false],
-        ["=", ["matchesRexEnvAllowlistEntry", "ANY", ""], false]
+        [
+          "=",
+          [
+            "matchesRexEnvAllowlistEntry",
+            "LION_TASK_ID",
+            "LION_*"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "matchesRexEnvAllowlistEntry",
+            "CI",
+            "CI"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "matchesRexEnvAllowlistEntry",
+            "OTHER",
+            "LION_*"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "matchesRexEnvAllowlistEntry",
+            "ANY",
+            ""
+          ],
+          false
+        ]
       ]
     }
   ]

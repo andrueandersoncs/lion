@@ -4,10 +4,76 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { extractRegisteredCliSubcommands } from "../command-surface.ts";
+import {
+  createSourceFile,
+  type Expression,
+  forEachChild,
+  isArrayLiteralExpression,
+  isAsExpression,
+  isIdentifier,
+  isObjectLiteralExpression,
+  isParenthesizedExpression,
+  isPropertyAssignment,
+  isStringLiteral,
+  isVariableDeclaration,
+  type Node,
+  ScriptKind,
+  ScriptTarget,
+} from "typescript";
 import type { PolicyExtensionSpec } from "./types.ts";
 
-export { extractRegisteredCliSubcommands } from "../command-surface.ts";
+/** Extracts sorted subcommand names declared in CLI_SUBCOMMAND_REGISTRY from packages/cli/src/index.ts using the TypeScript compiler AST. */
+export const extractRegisteredCliSubcommands = (
+  sourceText: string
+): readonly string[] => {
+  const sf = createSourceFile(
+    "packages/cli/src/index.ts",
+    sourceText,
+    ScriptTarget.Latest,
+    true,
+    ScriptKind.TS
+  );
+  const names = new Set<string>();
+  const stack = [sf] as Node[];
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (node === undefined) {
+      continue;
+    }
+    if (
+      isVariableDeclaration(node) &&
+      isIdentifier(node.name) &&
+      node.name.text === "CLI_SUBCOMMAND_REGISTRY" &&
+      node.initializer !== undefined
+    ) {
+      let init = node.initializer as Expression;
+      while (isAsExpression(init) || isParenthesizedExpression(init)) {
+        init = init.expression;
+      }
+      if (isArrayLiteralExpression(init)) {
+        for (const el of init.elements) {
+          if (isObjectLiteralExpression(el)) {
+            for (const prop of el.properties) {
+              if (
+                isPropertyAssignment(prop) &&
+                (isIdentifier(prop.name) || isStringLiteral(prop.name)) &&
+                prop.name.text === "name" &&
+                isStringLiteral(prop.initializer)
+              ) {
+                names.add(prop.initializer.text);
+              }
+            }
+          }
+        }
+      }
+    }
+    forEachChild(node, (child: Node) => {
+      stack.push(child);
+      return;
+    });
+  }
+  return Array.from(names).sort();
+};
 
 export interface CliSubcommandParity {
   readonly documented: boolean;

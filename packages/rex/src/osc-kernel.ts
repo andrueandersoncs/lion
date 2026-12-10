@@ -31,7 +31,7 @@ const AGENT_PHASE_TO_OSC7501_STATE_TABLE: Readonly<Record<string, string>> = {
   "ready": "idle",
 };
 
-/** Maps @lionlang/agent reactive phases to canonical OSC 7501 states preserving ready<->busy and permission-blocked refinement. */
+/** Maps reactive agent phases to canonical OSC 7501 states preserving ready<->busy and permission-blocked refinement. */
 export const agentPhaseToOsc7501State = (phase: string): string =>
   AGENT_PHASE_TO_OSC7501_STATE_TABLE[phase] ?? "working";
 
@@ -41,7 +41,7 @@ const AGENT_PHASE_TO_OSC7501_KIND_TABLE: Readonly<Record<string, string>> = {
   "blocked_question": "question",
 };
 
-/** Maps blocked @lionlang/agent phases to canonical OSC 7501 kind values, returning empty string otherwise. */
+/** Maps blocked reactive agent phases to canonical OSC 7501 kind values, returning empty string otherwise. */
 export const agentPhaseToOsc7501Kind = (phase: string): string =>
   AGENT_PHASE_TO_OSC7501_KIND_TABLE[phase] ?? "";
 

@@ -63,7 +63,7 @@ describe("policy/invariants/unified-smt-proof-spine", () => {
           );
         }
         const atoms = UNIFIED_SMT_PROOF_SPINE_EXTENSION.collectAtoms(dir, []);
-        expect(atoms.length).toBeGreaterThanOrEqual(8);
+        expect(atoms.length).toBeGreaterThanOrEqual(7);
       } finally {
         rmSync(dir, { force: true, recursive: true });
       }

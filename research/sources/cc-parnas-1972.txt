@@ -1,7 +1,0 @@
-Title: On the Criteria To Be Used in Decomposing Systems into Modules
-Author: David L. Parnas
-Journal: Communications of the ACM (CACM), Vol. 15, No. 12, pp. 1053-1058, December 1972 (DOI: 10.1145/361598.361623)
-
-Key Concepts:
-Parnas established information hiding as the primary criterion for modular decomposition: every module should be characterized by its knowledge of a design decision that it hides from all others.
-A module is a responsibility assignment encapsulating a design decision (secret). If a single design decision or semantic rule is scattered across many modules, changing that decision requires coordinated edits across every module; conversely, bundling unrelated design decisions into one module degrades comprehensibility and product flexibility.

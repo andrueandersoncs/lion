@@ -20,15 +20,15 @@ The result is a small homoiconic language that can describe both computation and
 
 ```text
 packages/
-  core/         evaluator, special forms, stdlib
-  cli/          Effect CLI executable for evaluating Lion JSON programs
-  typesafe-ai/  TypeSafe AI and Jev expression bindings
-  repl/         interactive graph editor
-  agent/        real-world Lion program driving an OpenTUI + AI agent
-  examples/     example Lion programs and the hosts that run them
-  site-runtime/ in-browser evaluator (Web Worker) for the live examples on lionlang.dev
-  metrics/      private tools that measure Lion's complexity, speed, and tests
-  history/      the project record and the research model of Lion's development
+  core/         evaluator, special forms, stdlib, Datalog±, proofs, Prolly/WAL/CALM
+  cli/          Effect CLI executable & HTTP/SSE/MCP server for Lion JSON programs
+  ui/           declarative ui/* VDOM primitives & formal UI/UX verification
+  repl/         interactive Vite + @lionlang/ui fold-map graph IDE
+  rex/          Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor & canvas
+  typesafe-ai/  TypeSafe AI Jev expression bindings & Understudy shadow proxy
+  examples/     runnable Lion JSON studios, blueprints, and edge hosts
+  site-runtime/ Diátaxis docs compiler & in-browser Web Worker playground (lionlang.dev)
+  metrics/      verified-kernel extraction, benchmarks, mutation, policy, and release tools
 ```
 
 ## Graph Editor
@@ -37,7 +37,6 @@ packages/
 
 ```bash
 bun install
-bun run prepare
 turbo dev --filter=@lionlang/repl
 ```
 
@@ -1823,24 +1822,7 @@ Deterministic proleptic Gregorian UTC calendar and timestamp functions with zero
 
 Lion works well as a configuration and orchestration layer over ordinary JavaScript objects and functions.
 
-The `packages/agent` package is the clearest example. It injects:
-
-- `OpenTUI` classes and enums
-- AI SDK helpers
-- a model instance
-- Node `fs`
-- Zod constructors
-- a renderer instance
-
-Then Lion code in [`packages/agent/src/agent.json`](packages/agent/src/agent.json) uses:
-
-- `object/get-path` to traverse host APIs
-- `object/new` to construct classes
-- `object/call-method` via aliases such as `"()"`
-- `func/callback` to hand Lion lambdas to promise and event APIs
-- `match`, `cond`, `begin`, and `define` to orchestrate application flow
-
-That lets Lion drive a non-trivial terminal UI agent entirely from JSON.
+Host integrations inject JS/TS classes, functions, and SDK clients into the evaluation environment, while Lion programs compose `object/get-path`, `object/new`, `object/call-method` (`"()"`), `func/callback`, `match`, `cond`, `begin`, and `define` directly from JSON.
 
 ### Host values
 
@@ -1947,8 +1929,6 @@ Its scripts do the mechanical parts: `record.mjs` turns notes on what sources sa
 
 The explorer page runs the Lion of the `lion` command that checks it: `build-explorer.mjs` asks that command, the one the replay runs, for [`lion worker`](#command-line) and puts what it prints in the page. So the page and `page-check.json` give the same answers, and a page built in this repository runs the Lion in it once the CLI is built with `bunx turbo build --filter=@lionlang/cli`.
 
-The properties in `packages/metrics/src/tests/research-skill.test.ts` check the core program against a plain model of provenance and restatement, its figure check against the numbers written into a quote, its readings against a plain model of senses and choices, its two time functions against JavaScript's clock, and its scripts: the explorer page against the model, plan, saved texts, and engine it was given, the engine against what the `lion` command that checks the page gives for `lion worker`, a reader's choice in a lookup against the data it stands for, the wording functions against plain ones, the recorder against the notes it was given, the page reader against what a reader sees, the quote check against quotes that are and are not in a source's text, where a quote stands against the text it was found in, the page check against every text and query of a plan, and each script started through a link, as an installed skill starts it. The properties in `packages/cli/src/tests/worker.test.ts` check that `lion worker` answers every program as the `lion` command does, against the same saved database.
-
 The skill has two evals. `researches-recent-outage` researches a live event on the web. `verifies-company-figures` works from a frozen corpus of seven made-up sources about one company, written with the traps a financial analyst meets: a figure restated in a later filing, revenue in two senses and two periods, a figure in billions, a misquote, a chain of relays, a disputed count, and a margin to work out. Its known answers, in `answers.json`, are checks on a finished run, each for one stage: reading the sources, framing the model, its conclusions, the page, and the report. `grade.mjs` grades a run by stage, so a failure says which stage went wrong, and a property replays the case's reference run and checks that leaving out any one source fails exactly the checks that rest on it.
 
 ```bash
@@ -1975,64 +1955,9 @@ ln -s "$(pwd)/skills/lion-reasoning" ~/.claude/skills/lion-reasoning
 
 Its scripts do the mechanical parts, and run the published `@lionlang/cli`, so a project's own copy of Lion, even a broken one, never changes the checker: `start.mjs` makes a task folder under `.lion/` and keeps it out of git, `see.mjs` runs a command and keeps its output and exit status as evidence with the hashes of what it depended on, `record.mjs` turns notes into a step and refuses a quote that is not in its source's text, `replay.mjs` rebuilds the model from its steps, and `ask.mjs` asks the model a question against the project as it is now, on a copy, so a question never changes the model.
 
-The properties in `packages/metrics/src/tests/reasoning-skill.test.ts` check the core program against a plain model of versions, evidence, and beliefs, rival explanations against the law that an answer keeps exactly those that predicted it, the recorder against the notes it was given, a version's hashes against the files they were taken from, a path git ignores against the disk, the chain from files to the present answer on files that change, and each script started through a link. `bun run mutate` breaks each of these behaviors in turn; a mutation can now run the tests of another package than core, with `package`.
+## Changelog and Decisions
 
-## Project Record
-
-Lion keeps its own changelog and design decisions as a Lion model of its development, in [`history/`](history/): the record of changes, releases, and decisions that people write, the git history, and what each commit said. [`CHANGELOG.md`](CHANGELOG.md), [`DECISIONS.md`](DECISIONS.md), and the timeline at [lionlang.dev/changelog.html](https://lionlang.dev/changelog.html) are written from it, so change the record, not those files.
-
-What people write are plain JSON files, one piece of work per file:
-
-- `history/notes/<topic>.json` holds claims: `{"claims": [{"quote", "says"}]}`. The quote is a source's words and `says` is what they say, in one of five kinds: a feature that exists or was removed, a behavior and what Lion does in it, a rule with the behavior it predicts, a decision with what it chose over what and why, and a figure. A claim names the `"commits"` that made it, the `"decisions"` it follows, and the `"source"` it quotes, such as a commit; a claim with no source is said by its own file, in the words the changelog shows. A notes file with a `"title"`, `"context"`, `"decision"`, `"consequences"`, and `"alternatives"` is a decision record, and its claims quote that text: what it decides and what it asserts about Lion.
-- `history/releases/<date>-<name>.json` is one release: `{"ships": [{"name", "version"}]}`, with an optional `"summary"`, `"notes"` under a heading, and `"commit"`.
-
-A commit is named by the start of its hash, or as `{"commit", "quote"}` with words from its message, which must be there. A file renamed with nothing else changed keeps the commit that added it; a renamed and edited file counts as added anew, since git's renames by likeness would pair two different files that share most of their lines. Everything else is derived by the rules in [`history/core.json`](history/core.json) from those files and from git, which is read in as facts: every commit with its parents, time, and message, every tag, and the commit that added each file.
-
-- A claim is made by the commits it names, else by the commit it quotes, else by the commit that added its file. It shipped in the oldest release whose commit reaches every one of those commits, so no file says which release a change is in.
-- An item is a question with an answer, such as a behavior and what Lion does in it. It appears once, under the release that first shipped a claim giving that answer, in the words of the latest claim, with every claim that gives it as a source. A feature removed and added again, or a decision made one way and later another, is two items.
-- What a decision record asserts is checked: against Lion at HEAD where a probe runs the case, and otherwise against what the repository says now. A probe is a Lion program that can also read the repository's files and run a declared command, so a record can assert what the pre-commit hook runs or which version of a package is installed. Each assertion holds, is broken, is stated but not run, or was replaced by a later word.
-- `bun run history check` builds the model and fails on a `feat` or `fix` commit that no claim is made by, a commit named that no commit or more than one starts with, a quote that is not in its source, a decision followed that no record holds, a decision record with no decision claim, a version that does not rise from one release to the next, a tag on another commit than its release, a finding of the research that no list holds (see below), and a page that is not what the model writes. It lists releases that have no tag yet, and counts the rules in force that no probe checks, which nothing Lion does can break until a probe runs a case they predict. The record's tests run it, so the pre-commit hook and CI do too.
-
-The pages are Lion expressions in [`history/outputs.json`](history/outputs.json), evaluated against the model, so every heading, date, link, and quote in them comes from it. `CHANGELOG.md` lists each release's items by section: Breaking, Added, Removed, Changed, Fixed, Documentation, Decided, and Rules. `DECISIONS.md` lists every decided question, oldest first, with each answer it was given and every record that explains it, with what the record asserts and how each assertion checked. The timeline, `docs/changelog.html`, is HTML that Lion writes the same way: each release on a line through time, newest first, with its items by section, figures among them, and each item's sources, the records it follows, and the findings that wait for a decision above it. Lion turns Markdown in the claims into HTML itself, code spans and links included. `docs/changelog.css` and `docs/changelog.js` only style it and let a reader filter by section and search; without the script the page shows everything.
-
-```bash
-bun run history write    # build the model, and write CHANGELOG.md, DECISIONS.md, and docs/changelog.html
-bun run history check    # what in the record or the research needs fixing
-bun run history ask '["query", ["first_shipped", {"decision": "record-pattern-keys"}, "?chose", "?release"], {"order": "release"}]'
-```
-
-The last asks which release first shipped each answer to one question, a decision made one way and later another:
-
-```json
-[
-  {"chose": "pattern-keys-only", "release": "history/releases/2026-04-06-core-0.1.0.json"},
-  {"chose": "exact", "release": "history/releases/2026-11-12-core-0.7.0.json"}
-]
-```
-
-The record was backfilled from the git history: every entry of the hand-written changelog, tied to the commits that made it, lands by ancestry alone in the release it was written under, and every decision quotes the commit messages it rests on. Those entries and decisions were later turned into claims, each keeping its words and the commits that made it, beside the claims readers took from every commit, so one change said in a commit and in the changelog is one item. The tooling lives in `packages/history`, and runs on the workspace's own `@lionlang/core`. Its properties check the rules against a plain model of generated commit graphs, merges, releases, tags, and notes of claims, the pages against that model by reading them back, the facts from git against real repositories built step by step, and the repository's own record against `git rev-list`.
-
-### What every commit said
-
-The record says what changed and why. The rest of the model, in [`history/research/`](history/research/), is built with the [lion-research skill](skills/lion-research/): every statement each commit made, quoted word for word from its message and diff, what the README, AGENTS.md, the guidelines it points to, and CLAUDE.md say now, the claims of each recorded decision, and what Lion at HEAD does in each case a probe runs. Rules over those statements check the project against itself: rules in force that predict different behavior for one case, behavior that breaks a rule in force, a base form that follows a precedent other than Scheme, Racket, or JSON, a removal or breaking change in a commit that records no decision, a figure that does not start where the one before it ended, and documentation that says something other than what Lion does.
-
-A publisher's latest word counts, so a rule is in force while the repository's latest word on it says it holds, it predicts for a case what its latest statement naming the case predicts, and a decision decided again differently is reversed. A decision record in `history/notes/` holds claims, each a quote from its own words and what it says, so a new decision is checked against everything else as soon as it is written. Every finding waits in `history/research/known.json` for a decision, or is accepted with a reason in `accepted.json`; `bun run history check` fails on a finding in neither.
-
-```bash
-bun run history ask '["query", ["reversed", "?topic", "?before", "?after"], {"limit": 3}]'
-```
-
-The query asks which decisions the project made one way and later another:
-
-```json
-[
-  {"topic": "repl-surface", "before": "terminal-repl", "after": "graph-editor"},
-  {"topic": "library-function-arity", "before": "two-arguments", "after": "strict"},
-  {"topic": "evaluation-error-representation", "before": "tagged-errors", "after": "parse-error"}
-]
-```
-
-The timeline shows all of it to a reader who will not write a query: what waits for a decision first, then each release with what its commits decided and said, each statement linked to its commit, with filters and a search. `history/research/README.md` says how to read new commits into the model and how to settle a finding.
+Release history and architectural decisions are tracked in [`CHANGELOG.md`](CHANGELOG.md), [`DECISIONS.md`](DECISIONS.md), [`ROADMAP.md`](ROADMAP.md), and structured release metadata in [`history/releases/`](history/releases/).
 
 ## Development
 
@@ -2040,7 +1965,6 @@ From the repo root:
 
 ```bash
 bun install
-bun run prepare
 bun run test
 bun run build
 ```
@@ -2052,7 +1976,15 @@ turbo test --filter=@lionlang/core
 turbo dev --filter=@lionlang/repl
 ```
 
-To measure a change to the language, beside `main`: `bun run measure --against main` for how much code and how many rules it has, `bun run bench --against main` for speed, and `bun run scale --against main` for how time and memory grow as the facts grow from a thousand to a hundred thousand and more. `bun run capability` grades the capability corpus, tasks of general computation, logic programming, and formal proofs that Lion's reference programs must keep passing. [`packages/metrics`](packages/metrics/README.md) describes each.
+To measure a change to `@lionlang/core` against `main`:
+
+```bash
+bun run packages/metrics/measure.ts --against main
+bun run packages/metrics/bench.ts --against main
+bun run packages/metrics/scale.ts --against main
+bun run packages/metrics/capability.ts
+bun run scoreboard
+```
 
 ## Website
 
@@ -2069,8 +2001,6 @@ bun run docs
 ```
 
 Edit `docs-model/`, never the generated Markdown or HTML files. The build fails on an example that errors unexpectedly, on one too slow for the browser, on a link to an id the page lacks, or on any `doc_violation` derived by `docs-model/schema.json` (such as a special form or stdlib function missing an example or Reference entry, or a shipped release missing from `reference/releases.json`).
-
-[`docs/changelog.html`](https://lionlang.dev/changelog.html), the changelog as a timeline, is written by the project record with `bun run history write` (see [Project Record](#project-record)), and Biome leaves it alone, as it does `docs/docs.html`.
 
 GitHub Pages lets browsers cache every file for ten minutes, so `docs/index.html` and `docs/docs.html` load their scripts and stylesheet with a `?v=` hash of the site's assets, and the scripts pass it on to the worker and highlighter. A returning visitor therefore never runs new examples on a cached evaluator. The build above updates the hash. After editing only files in `docs/`, update it with:
 

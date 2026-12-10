@@ -10,12 +10,10 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { load } from "../lion.ts";
 import {
-  collectManifestDuplicateKeys,
   collectPolicyProgramFiles,
   collectRepoFacts,
   diffRepoPolicy,
   evaluateRepoPolicy,
-  findRawTestTimeouts,
   formatPolicyHint,
   loadPolicyProgram,
   mergePolicyPrograms,
@@ -487,68 +485,6 @@ describe("declarative Lion repo policy gate", () => {
     { arbitrary: { runs: 20 } }
   );
 
-  it.effect.prop(
-    "collectManifestDuplicateKeys scans root and workspace package.json manifests and manifest-duplicate-key emits kernel-verified why proofs",
-    {
-      dupKey: identArb,
-      hasDup: Schema.Boolean,
-      inWorkspace: Schema.Boolean,
-      pkgName: identArb,
-    },
-    ({ dupKey, hasDup, inWorkspace, pkgName }) =>
-      Effect.gen(function* () {
-        const root = mkdtempSync(join(tmpdir(), "lion-manifest-dups-"));
-        try {
-          const pkgDir = join(root, "packages", pkgName);
-          mkdirSync(pkgDir, { recursive: true });
-          const cleanJson = JSON.stringify({
-            name: `@lionlang/${pkgName}`,
-            scripts: { [dupKey]: "echo ok" },
-          });
-          const dupJson = `{"name":"@lionlang/${pkgName}","scripts":{"${dupKey}":"echo 1","${dupKey}":"echo 2"}}`;
-          writeFileSync(
-            join(root, "package.json"),
-            hasDup && !inWorkspace ? dupJson : cleanJson
-          );
-          writeFileSync(
-            join(pkgDir, "package.json"),
-            hasDup && inWorkspace ? dupJson : cleanJson
-          );
-
-          const found = collectManifestDuplicateKeys(root);
-          const expectedFile = inWorkspace
-            ? `packages/${pkgName}/package.json`
-            : "package.json";
-          expect(found).toEqual(
-            hasDup ? [{ file: expectedFile, key: dupKey }] : []
-          );
-
-          const lion = yield* load(join(REPOSITORY, CORE));
-          const report = yield* evaluateRepoPolicy(lion, policyProgram, {
-            ...emptyFacts(),
-            manifestDuplicateKeys: found,
-          });
-          const hit = report.violations.find(
-            (v) =>
-              v.kind === "manifest-duplicate-key" &&
-              v.subject === expectedFile &&
-              v.detail === dupKey
-          );
-          if (hasDup) {
-            expect(report.ok).toBe(false);
-            expect(hit).toBeDefined();
-            expect(hit?.proofValid).toBe(true);
-          } else {
-            expect(hit).toBeUndefined();
-            expect(report.ok).toBe(true);
-          }
-        } finally {
-          rmSync(root, { force: true, recursive: true });
-        }
-      }),
-    { arbitrary: { runs: 25 } }
-  );
-
   it.prop(
     "collectPolicyProgramFiles and mergePolicyPrograms load policy/repo-invariants.json followed by sorted policy/invariants/*.json only",
     {
@@ -604,74 +540,9 @@ describe("declarative Lion repo policy gate", () => {
         join(REPOSITORY, "policy/repo-invariants.json")
       );
       expect(liveFiles).toContain(
-        join(REPOSITORY, "policy/invariants/composite-vitest-tsconfig.json")
+        join(REPOSITORY, "policy/invariants/unused-kernel-exports.json")
       );
     },
-    { arbitrary: { runs: 25 } }
-  );
-
-  it.effect.prop(
-    "findRawTestTimeouts and raw-test-timeout-override catch raw numeric test timeouts >= 15_000 while ignoring comments, strings, short waits, and scaledVitestTimeout",
-    {
-      fileStem: identArb,
-      inComment: Schema.Boolean,
-      pkg: Arbitrary.schema(
-        Schema.Literals(["core", "history", "metrics", "cli"])
-      ),
-      timeoutMs: Arbitrary.schema(
-        Schema.Literals([5000, 10_000, 15_000, 30_000, 60_000, 300_000])
-      ),
-      useHelper: Schema.Boolean,
-      useUnderscore: Schema.Boolean,
-    },
-    ({ fileStem, inComment, pkg, timeoutMs, useHelper, useUnderscore }) =>
-      Effect.gen(function* () {
-        const lit = useUnderscore
-          ? timeoutMs.toLocaleString("en-US").replaceAll(",", "_")
-          : String(timeoutMs);
-        let snippet: string;
-        if (inComment) {
-          snippet = `// timeout: ${lit}\nconst s = "timeout: ${lit}";\n`;
-        } else if (useHelper) {
-          snippet = `it("runs", () => {}, { timeout: scaledVitestTimeout(${lit}) });\n`;
-        } else {
-          snippet = `it("runs", () => {}, { timeout: ${lit} });\n`;
-        }
-
-        const hits = findRawTestTimeouts(snippet);
-        const shouldFlag = !(inComment || useHelper) && timeoutMs >= 15_000;
-        expect(hits).toEqual(shouldFlag ? [{ line: 1, ms: timeoutMs }] : []);
-
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const filePath = `packages/${pkg}/src/tests/${fileStem}.test.ts`;
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          rawTestTimeouts: hits.map((hit) => ({
-            file: filePath,
-            line: hit.line,
-            ms: hit.ms,
-          })),
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const violation = report.violations.find(
-          (v) =>
-            v.kind === "raw-test-timeout-override" && v.subject === filePath
-        );
-        if (shouldFlag) {
-          expect(report.ok).toBe(false);
-          expect(violation).toBeDefined();
-          if (violation !== undefined) {
-            expect(violation.detail).toContain(String(timeoutMs));
-            expect(violation.proofValid).toBe(true);
-            expect(formatPolicyHint(violation)).toContain(
-              "scaledVitestTimeout"
-            );
-          }
-        } else {
-          expect(violation).toBeUndefined();
-          expect(report.ok).toBe(true);
-        }
-      }),
     { arbitrary: { runs: 25 } }
   );
 });

@@ -33,11 +33,9 @@ const forbiddenLayerEdgeArb = Arbitrary.schema(
     "@lionlang/core->@lionlang/cli",
     "@lionlang/core->@lionlang/ui",
     "@lionlang/core->@lionlang/metrics",
-    "@lionlang/core->@lionlang/agent",
     "@lionlang/ui->@lionlang/cli",
     "@lionlang/ui->@lionlang/metrics",
     "@lionlang/cli->@lionlang/metrics",
-    "@lionlang/agent->@lionlang/metrics",
   ] as const)
 );
 

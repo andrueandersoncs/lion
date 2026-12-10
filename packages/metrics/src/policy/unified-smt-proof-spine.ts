@@ -46,16 +46,6 @@ const REQUIRED_SMT_SPINE_MARKERS: readonly {
     label: "proof-smt-overflow-fallback",
     needle: "tryProveViaSmtFallback",
   },
-  {
-    file: "packages/metrics/ops/proofs/unified-smt-proof-spine.formal.lion.json",
-    label: "formal-proof-shard",
-    needle: "smt_spine:define_then_enumerate_callers",
-  },
-  {
-    file: "packages/metrics/ops/proofs/unified-smt-proof-spine.tla.lion.json",
-    label: "tla-unsplit-10var-8action",
-    needle: "tla:unsplit_10var_8action_three_tier_safety",
-  },
 ];
 
 /** Policy extension enforcing lazy DPLL(T) disequality splitting and CDCL-first proof obligation routing across @lionlang/core. */

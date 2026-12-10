@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "lion-workspace": {
-      "command": "bun",
-      "args": ["run", "mcp:repo"]
-    }
-  }
-}

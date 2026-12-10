@@ -108,7 +108,7 @@
         "else",
         [
           "string/concat",
-          "> **Read first:** [HIGH-GENIUS-REVIEW.md](HIGH-GENIUS-REVIEW.md) — a candid review of what Lion's process costs, and the work it started (`bun run history plan high-genius-review`).\n\n# AGENTS.md - Developer Guidelines for Lion Project\n\nThis document gives the essential rules, Unified Project Database procedure, commands, and guideline index for AI coding agents working on Lion.\n\n## Project Overview\n\nLion is a TypeScript monorepo. Its two main packages are:\n- **@lionlang/core**: Core library built with Effect v4 for functional programming; ",
+          "# AGENTS.md - Developer Guidelines for Lion Project\n\nThis document gives the essential rules, commands, and guideline index for coding agents working on Lion.\n\n## Project Overview\n\nLion is a TypeScript monorepo. Its two main packages are:\n- **@lionlang/core**: Core library built with Effect v4 for functional programming; ",
           "core-spec-summary",
           " (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))\n",
           ["prose-text", ["array/at", "overview-tail", 0]]

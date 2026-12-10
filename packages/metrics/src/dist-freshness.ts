@@ -1,5 +1,5 @@
 /**
- * Canonical zero-dependency freshness detector and filtered rebuilder for compiled workspace packages that emit `dist/` artifacts. Shared across git hooks (`packages/metrics/merge-generated.ts`, `.husky/post-checkout`), history caches (`packages/history/src/cache.ts`), history fail-fast guards (`packages/history/src/dist-freshness.ts`), and runtime CLI entrypoints (`packages/history/history.ts`) so there is one recursive mtime walker and one filtered rebuild path across the monorepo.
+ * Canonical zero-dependency freshness detector and filtered rebuilder for compiled workspace packages that emit `dist/` artifacts.
  */
 
 import { spawnSync } from "node:child_process";

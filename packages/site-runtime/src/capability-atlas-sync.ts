@@ -230,7 +230,14 @@ const mergeGroupItems = (
 ): readonly RefGroupEntry[] => {
   const seen = new Set<string>();
   const liveByName = new Map(liveItems.map((it) => [it.name, it]));
-  const updated = existingGroups.map((group) => ({
+  const liveRefGroups = existingGroups
+    .filter((group) => !group.name.startsWith("Additional "))
+    .map((group) => ({
+      items: group.items.filter((it) => liveByName.has(it.name)),
+      name: group.name,
+    }))
+    .filter((group) => group.items.length > 0);
+  const updated = liveRefGroups.map((group) => ({
     items: group.items.map((it) => {
       seen.add(it.name);
       const live = liveByName.get(it.name);
@@ -384,7 +391,7 @@ export const syncCapabilityAtlasProgram = (
                 })),
                 "Additional Policy Invariants"
               );
-              atom[2] = `${inventory.policyInvariants.length} Modular Policy Invariants + 69 Core Invariants`;
+              atom[2] = `${inventory.policyInvariants.length} Modular Policy Invariants`;
             } else if (sectionId === "examples") {
               groups = mergeGroupItems(
                 groups,
@@ -461,12 +468,12 @@ export const syncCapabilityAtlasProgram = (
           badges: [
             "quote",
             [
-              { label: "16 Capability Families", tone: "accent" },
+              { label: "15 Capability Families", tone: "accent" },
               {
                 label: `${inventory.totalSpecs} Specs · ${inventory.totalTheorems} Theorems`,
                 tone: "ok",
               },
-              { label: "11 Packages + Python SDK", tone: "muted" },
+              { label: "9 Packages + Python SDK", tone: "muted" },
               {
                 label: `${inventory.stdlibFunctions.length} Stdlib · ${inventory.cliCommands.length} CLI · ${inventory.uiKinds.length} UI`,
                 tone: "muted",

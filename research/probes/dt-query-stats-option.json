@@ -1,6 +1,0 @@
-[
-  "begin",
-  ["relation", "pokemon", ["name", "speed"], { "key": "name" }],
-  ["fact", ["pokemon", "pikachu", 90], ["pokemon", "electrode", 140]],
-  ["query", ["pokemon", "?name", "?speed"], { "stats": true }]
-]

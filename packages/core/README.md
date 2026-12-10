@@ -1648,24 +1648,7 @@ Deterministic proleptic Gregorian UTC calendar and timestamp functions with zero
 
 Lion works well as a configuration and orchestration layer over ordinary JavaScript objects and functions.
 
-The `packages/agent` package is the clearest example. It injects:
-
-- `OpenTUI` classes and enums
-- AI SDK helpers
-- a model instance
-- Node `fs`
-- Zod constructors
-- a renderer instance
-
-Then Lion code in [`packages/agent/src/agent.json`](https://github.com/andrueandersoncs/lion/blob/main/packages/agent/src/agent.json) uses:
-
-- `object/get-path` to traverse host APIs
-- `object/new` to construct classes
-- `object/call-method` via aliases such as `"()"`
-- `func/callback` to hand Lion lambdas to promise and event APIs
-- `match`, `cond`, `begin`, and `define` to orchestrate application flow
-
-That lets Lion drive a non-trivial terminal UI agent entirely from JSON.
+Host integrations inject JS/TS classes, functions, and SDK clients into the evaluation environment, while Lion programs compose `object/get-path`, `object/new`, `object/call-method` (`"()"`), `func/callback`, `match`, `cond`, `begin`, and `define` directly from JSON.
 
 ### Host values
 
@@ -1762,6 +1745,6 @@ This page is the language part of [the README of Lion's repository](https://gith
 - [TypeSafe AI and Jev](https://github.com/andrueandersoncs/lion#typesafe-ai-and-jev)
 - [Research Skill](https://github.com/andrueandersoncs/lion#research-skill)
 - [Reasoning Skill](https://github.com/andrueandersoncs/lion#reasoning-skill)
-- [Project Record](https://github.com/andrueandersoncs/lion#project-record)
+- [Changelog and Decisions](https://github.com/andrueandersoncs/lion#changelog-and-decisions)
 - [Development](https://github.com/andrueandersoncs/lion#development)
 - [Website](https://github.com/andrueandersoncs/lion#website)

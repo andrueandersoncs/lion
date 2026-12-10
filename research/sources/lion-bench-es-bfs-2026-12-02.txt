@@ -1,5 +1,0 @@
-Lion explicit-state proof/liveness BFS benchmark at commit 3e40cdf (@lionlang/core 0.25.0, @lionlang/cli 0.24.0), 2026-12-02.
-
-N=10: checkedStates=1000, checkedTransitions=3000, returnedEdges=3000, wall_ms=6623.2, states_per_sec=151, holds=true
-N=16: checkedStates=4096, checkedTransitions=12288, returnedEdges=12288, wall_ms=2078, states_per_sec=1971, holds=true
-N=20: checkedStates=8000, checkedTransitions=24000, returnedEdges=24000, wall_ms=2200.2, states_per_sec=3636, holds=true

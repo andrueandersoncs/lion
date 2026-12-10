@@ -258,43 +258,6 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
     expect(failures, failures).toBe("");
   });
 
-  it("has zero container or glyph overflows in docs/research.html across mobile (375px) and desktop (1280px)", async () => {
-    const page = await browser.newPage({
-      viewport: { height: 812, width: 375 },
-    });
-    const snapshots: BrowserSnapshot[] = [];
-    try {
-      for (const vp of [
-        { height: 812, name: "mobile-375", width: 375 },
-        { height: 900, name: "desktop-1280", width: 1280 },
-      ]) {
-        await page.setViewportSize({ height: vp.height, width: vp.width });
-        await page.goto(`${baseUrl}/research.html`, {
-          waitUntil: "networkidle",
-        });
-        await page.waitForSelector(".rv-runs-list .lion-ui-list-row", {
-          timeout: 10_000,
-        });
-        await page.waitForTimeout(120);
-        snapshots.push(
-          ...(await captureAcrossTabs(
-            page,
-            `research-${vp.name}`,
-            "#lion-research-root"
-          ))
-        );
-      }
-    } finally {
-      await page.close();
-    }
-
-    const report = await Effect.runPromise(
-      verifyBrowserSnapshots(ORACLE_SPEC, snapshots)
-    );
-    const failures = formatOverflowFailures(report.violations);
-    expect(failures, failures).toBe("");
-  });
-
   it("renders compiled single-source docs/view.html offline with zero console errors, zero external requests, zero layout movement, and zero SVG group-header/node/badge overlaps", async () => {
     const page = await browser.newPage({
       viewport: { height: 900, width: 1280 },
@@ -583,69 +546,6 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
           codeBlockCount
         );
       }
-    } finally {
-      await page.close();
-    }
-
-    expect(consoleErrors).toEqual([]);
-    expect(failedLocalAssets).toEqual([]);
-    const report = await Effect.runPromise(
-      verifyBrowserSnapshots(ORACLE_SPEC, snapshots)
-    );
-    const failures = formatOverflowFailures(report.violations);
-    expect(failures, failures).toBe("");
-  });
-
-  it("renders docs/improvement.html cleanly across mobile (375px) and desktop (1280px) with zero console errors, zero failed local assets, and zero horizontal overflow", async () => {
-    const page = await browser.newPage({
-      viewport: { height: 900, width: 1280 },
-    });
-    const consoleErrors: string[] = [];
-    const failedLocalAssets: string[] = [];
-    const snapshots: BrowserSnapshot[] = [];
-    page.on("pageerror", (err) => consoleErrors.push(err.message));
-    page.on("console", (msg) => {
-      if (msg.type() === "error") {
-        consoleErrors.push(msg.text());
-      }
-    });
-    page.on("response", (res) => {
-      if (res.url().startsWith(baseUrl) && res.status() >= 400) {
-        failedLocalAssets.push(`${res.status()} ${res.url()}`);
-      }
-    });
-
-    try {
-      for (const vp of [
-        { height: 812, name: "mobile-375", width: 375 },
-        { height: 900, name: "desktop-1280", width: 1280 },
-      ]) {
-        await page.setViewportSize({ height: vp.height, width: vp.width });
-        await page.goto(`${baseUrl}/improvement.html`, {
-          waitUntil: "domcontentloaded",
-        });
-        await page.waitForSelector("main.imp-main", { timeout: 10_000 });
-        await page.waitForTimeout(150);
-        snapshots.push(
-          await collectSnapshot(page, `improvement-${vp.name}`, "main")
-        );
-      }
-
-      // Verify end-to-end navigation from index.html slim site nav to unified updates.html and drill-down to improvement.html
-      await page.setViewportSize({ height: 900, width: 1280 });
-      await page.goto(`${baseUrl}/index.html`, {
-        waitUntil: "domcontentloaded",
-      });
-      const updatesLink = page.locator('.nav-links a[href="updates.html"]');
-      expect(await updatesLink.count()).toBe(1);
-      await updatesLink.click();
-      await page.waitForSelector("main.updates-shell", { timeout: 10_000 });
-      expect(page.url()).toContain("/updates.html");
-      snapshots.push(await collectSnapshot(page, "updates-desktop", "main"));
-      const impLink = page.locator('a[href="improvement.html"]').first();
-      await impLink.click();
-      await page.waitForSelector("main.imp-main", { timeout: 10_000 });
-      expect(page.url()).toContain("/improvement.html");
     } finally {
       await page.close();
     }

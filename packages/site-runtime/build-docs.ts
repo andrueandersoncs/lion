@@ -10,11 +10,6 @@ import {
 import { buildStaticPageHtml, renderUiToHtml } from "@lionlang/ui/ssr";
 import { assetVersion, stampPage } from "./site.ts";
 import {
-  findDocProbes,
-  formatDocProbeNotice,
-  readRepoDocProbes,
-} from "./src/doc-probes.ts";
-import {
   type DocBlock,
   type DocPage,
   type DocQuadrant,
@@ -41,16 +36,11 @@ import {
 } from "./src/llms-txt.ts";
 import { packageReadme } from "./src/package-readme.ts";
 import { renderBlogFiles } from "./src/render-blog.ts";
-import {
-  loadImprovementRecord,
-  renderImprovementHtml,
-} from "./src/render-improvement.ts";
 import { renderIndexHtml } from "./src/render-index.ts";
 import {
   renderUiNodeToHtml,
   renderUiNodeToMarkdown,
 } from "./src/render-ui-html.ts";
-import { loadUpdatesFeed, renderUpdatesHtml } from "./src/render-updates.ts";
 import {
   ARTIFACT_SPECS,
   countUiPrimitives,
@@ -618,30 +608,13 @@ const build = async () => {
   const llmsTxt = renderLlmsTxt(groups, packageVersions);
   const llmsFullTxt = renderLlmsFullTxt(llmsTxt, llmsDocs);
   const blogFiles = renderBlogFiles(model.blogPosts, version);
-  const improvementRecord = loadImprovementRecord(REPOSITORY);
-  const improvementHtml = stampPage(
-    "improvement.html",
-    renderImprovementHtml(improvementRecord),
-    version
-  );
-  checkLinks(improvementHtml);
-  const updatesHtml = stampPage(
-    "updates.html",
-    renderUpdatesHtml(
-      loadUpdatesFeed(REPOSITORY, model.blogPosts, improvementRecord)
-    ),
-    version
-  );
-  checkLinks(updatesHtml);
   return {
     blogFiles,
     html,
-    improvementHtml,
     indexHtml,
     llmsFullTxt,
     llmsTxt,
     repo: model.repo,
-    updatesHtml,
   };
 };
 
@@ -659,8 +632,6 @@ const written: readonly (readonly [path: string, text: string])[] = [
   ["docs/index.html", built.indexHtml],
   ["docs/docs.html", built.html],
   ...built.blogFiles,
-  ["docs/improvement.html", built.improvementHtml],
-  ["docs/updates.html", built.updatesHtml],
   ["docs/llms.txt", built.llmsTxt],
   ["docs/llms-full.txt", built.llmsFullTxt],
   ["README.md", built.repo.readme],
@@ -696,12 +667,5 @@ for (const __item0 of written) {
     writeFileSync(full, text);
     changedPaths.push(path);
     console.log(`Wrote ${path}.`);
-  }
-}
-
-if (changedPaths.length > 0) {
-  const affected = findDocProbes(readRepoDocProbes(REPOSITORY), changedPaths);
-  for (const line of formatDocProbeNotice(affected)) {
-    console.log(line);
   }
 }
