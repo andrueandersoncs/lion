@@ -4673,6 +4673,38 @@
         "goal, formula, relation, or proof spec"
       ],
       "proof-prove-goal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… at …: [\"import\", ...] is only allowed at the top level of a program or top-level begin."
+      ],
+      "module-bundle"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… at …: import takes a single non-empty string path, as in [\"import\", \"./rules.lion.json\"]."
+      ],
+      "module-bundle"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Circular import detected at …: …"
+      ],
+      "module-bundle"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Failed to load module \"…\" referenced at …: …"
+      ],
+      "module-bundle"
     ]
   ]
 ]

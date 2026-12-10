@@ -11,4 +11,14 @@ export type {
 } from "./analyze.ts";
 export { analyze, flattenAnalysis, pathToPointer } from "./analyze.ts";
 export { applyJsonPatches, suggestFixes } from "./autofix.ts";
+export {
+  BundleError,
+  type BundleErrorCode,
+  type BundleResult,
+  bundleProgram,
+  bundleProgramSync,
+  hasTopLevelImports,
+  type ModuleResolver,
+  type SyncModuleResolver,
+} from "./bundle.ts";
 export { extractHoles, lint } from "./lint.ts";

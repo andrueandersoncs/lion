@@ -2,17 +2,17 @@
 
 Focused priorities for making Lion simpler, sharper, and effortless to adopt outside this repository.
 
-## 1. Adoption & Developer Ergonomics
-- **Zero-friction `@lionlang/core` root entrypoint (`"."`)**: Expose `evaluate`, `createDb`, `check`, `why`, `assuming`, and `stdlib` directly with plain Promise ergonomics (alongside `@lionlang/core/effect`), and narrow the 181 internal subpath exports to a small semver-stable public API.
-- **Typed TypeScript authoring DSL**: Ship a lightweight typed builder (`l.rule(...)`, `l.query(...)`, `l.why(...)`, `l.assuming(...)`) that compiles to canonical Lion JSON with full IDE autocomplete, plus an optional human-editable surface syntax round-tripper.
-- **Multi-file module / import linker**: Deterministic imports or static bundling for reusable Lion rule libraries across files.
-- **Crisp 1-page landing README**: Lead with *why Lion* (vs. OPA/Rego, JSONLogic, Cedar, SQLite, Z3) and 3 runnable 10-line examples before deep architecture details.
+## 1. Adoption & Developer Ergonomics (Done)
+- [x] **Zero-friction `@lionlang/core` root entrypoint (`"."`)**: `createSession`, `evalLion`, `evalLionSync`, `query`, `find`, `why`, `assuming`, `prove`, `check`, `snapshot`, `loadDatabase`, unwrapped errors, and `safeStdlib` defaults alongside `@lionlang/core/effect`.
+- [x] **Typed TypeScript authoring DSL (`@lionlang/core/dsl`)**: Fluent `l.*` builder with `l.rel` compile-time relation arity checking, branded `LogicVar<Name>`, inferred `query()` row types, and canonical JSON output (no separate custom text surface syntax).
+- [x] **Multi-file static module linker**: Pure `bundleProgram` / `bundleProgramSync` in `@lionlang/core` + `lion bundle` CLI command and automatic import linking in `lion` / `lion check`.
+- [x] **Crisp 1-page landing README & npm README**: Category positioning vs. OPA/Rego, JSONLogic, Cedar, SQLite, and Z3 plus runnable `why`, `assuming`, and `proof/prove` examples.
 
 ## 2. Language & Proof Capabilities
-- **`why` as the primary UI**: Make every evaluated answer and absent query in `@lionlang/repl` and `@lionlang/ui` click-to-inspect its live derivation/refutation tree.
-- **Adversarial proof universes**: Verify `proof/prove` comprehensiveness claims against independently constructed scope universes so vacuous partitions cannot slip through.
-- **Time-travel `assuming` & specification mining**: Query counterfactuals over historical database snapshots and surface candidate invariants directly from observed facts for human confirmation.
-- **Progressive formalization & typed-hole live evaluation**: Deepen `incomplete` typed-hole (`func/hole`) workflows inside `@lionlang/repl`.
+- [x] **`why` as the primary UI**: Every evaluated answer and absent query in `@lionlang/repl` and `@lionlang/ui` opens its live derivation/refutation tree.
+- [x] **Adversarial proof universes & specification mining**: Independently built scope universes and candidate invariant mining.
+- [ ] **Progressive formalization & typed-hole live evaluation**: Deepen `incomplete` typed-hole (`func/hole`) workflows inside `@lionlang/repl`.
 
-## 3. External Validation
-- **One real, external-facing reference app + public benchmarks**: Build and test one real-world application (e.g., auditable pricing/compliance guardrails or verifiable agent policy engine) using *only* the published `@lionlang/core` + `@lionlang/cli` packages, paired with honest benchmarks against OPA/Rego, JSONLogic, and SQLite.
+## 3. External Validation (Active Focus)
+- [ ] **External Open Factory Spec (`warpdotdev/open-factory-spec`) software factory**: Build and ship a standalone external factory using *only* the published `@lionlang/core` + `@lionlang/cli` packages, letting real production friction drive `v0.29.0`.
+- [ ] **Honest public benchmarks**: Compare Lion head-to-head against OPA/Rego, JSONLogic, and SQLite on latency, exact-rational accuracy, `why` audit trails, `assuming` dry-runs, and static proofs.

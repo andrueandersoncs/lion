@@ -867,6 +867,13 @@
                         "Canonically formats declarative Lion JSON programs (idempotent, sorted commutative fact/relation/rule blocks while strictly preserving imperative `define`/`set!` order). Pass `--separate-evidence` to split `anchor`/`known_anchor` facts into a sibling `evidence.json` file."
                       ],
                       "entry": "lion fmt"
+                    },
+                    {
+                      "cells": [
+                        "`lion bundle <entry> [--out <path>] [--pretty]`",
+                        "Statically resolves top-level `[\"import\", ...]` forms across files into one self-contained Lion JSON program (preserving exact numbers and deduplicating diamond imports). `lion <file>` and `lion check <file>` also resolve top-level imports automatically."
+                      ],
+                      "entry": "lion bundle"
                     }
                   ],
                   "inline": true

@@ -11,6 +11,10 @@ interface Line {
 export const REPOSITORY = "https://github.com/andrueandersoncs/lion";
 
 export const LANGUAGE: readonly string[] = [
+  "Why Lion?",
+  "Quickstart",
+  "Three Things Lion Does Together",
+  "Curated `@lionlang/core` Entrypoints (10 Exports)",
   "Basic Usage",
   "Custom Environment",
   "Expression Model",

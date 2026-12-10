@@ -1,20 +1,8 @@
 # Examples
 
-Runnable examples for the current Lion evaluator and stdlib.
+Runnable examples for `@lionlang/core`, `@lionlang/core/dsl`, `@lionlang/ui`, and `@lionlang/typesafe-ai`.
 
-The example script demonstrates:
-
-- arithmetic with the `number` module
-- sequential evaluation with `begin` and `define`
-- branching with `cond`
-- collection transforms with `array/map`
-- structural pattern matching with `match`
-- host interop through injected JavaScript values and functions
-- nested lookup with `object/get-path`
-- TypeSafe AI Jev evaluation from a standalone Lion JSON program
-- relations, recursive rules, negation, queries, and `why` explanations in `logic.json`
-- schemas, patterns that take data apart, and a relation that refuses rows that do not fit in `schemas.json`
-- Cloudflare Workers Durable Object actor (`LionTenantActor`) backed by `DurableObjectObjectStore` and incremental Prolly checkpoints in `cloudflare-do.ts`
+All 30 JSON examples are statically verified in CI, and the 26 standalone `core` and `ui/*` studio JSON examples are evaluated end-to-end in `packages/examples/src/examples.test.ts` (including `unified-billing-and-contracts.json`, `pricing-margin-guardrail.json`, `regulatory-compliance-prover.json`, `treasury-ledger-conservation.json`, and `verified-escrow-protocol.json`).
 
 ## Run
 
@@ -24,25 +12,16 @@ From the repo root:
 bun run packages/examples/index.ts
 ```
 
-Run the logic example:
+Run individual TypeScript hosts or tests:
 
 ```bash
 bun run --cwd packages/examples logic
-```
-
-Run the schemas example:
-
-```bash
 bun run --cwd packages/examples schemas
-```
-
-Run the Cloudflare Durable Object actor example locally:
-
-```bash
 bun run --cwd packages/examples cloudflare-do
+bun run --cwd packages/examples test
 ```
 
-Run the Jev example with the API key stored in `packages/typesafe-ai/.env`:
+Run the TypeSafe AI Jev example with `TYPESAFE_API_KEY` stored in `packages/typesafe-ai/.env`:
 
 ```bash
 bun run --cwd packages/examples jev

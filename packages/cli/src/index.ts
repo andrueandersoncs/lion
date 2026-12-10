@@ -1,7 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { analyze, flattenAnalysis, lint } from "@lionlang/core/analysis";
+import {
+  analyze,
+  BundleError,
+  flattenAnalysis,
+  hasTopLevelImports,
+  lint,
+} from "@lionlang/core/analysis";
 import {
   readJson,
   run,
@@ -20,6 +26,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import cliPackageJson from "../package.json";
+import { bundleCommand, bundleFile } from "./bundle-command.ts";
 import {
   diffDatabases,
   formatDiffCliOutput,
@@ -554,7 +561,7 @@ const evaluateCommand = Command.make(
       for (const __item5 of sources) {
         const label = __item5[0];
         const text = __item5[1];
-        const program = yield* readJson(text).pipe(
+        const parsed = yield* readJson(text).pipe(
           Effect.mapError(
             (cause) =>
               new Error(
@@ -562,6 +569,13 @@ const evaluateCommand = Command.make(
               )
           )
         );
+        const program =
+          label !== undefined && label !== "-" && hasTopLevelImports(parsed)
+            ? (yield* Effect.tryPromise({
+                catch: (cause) => cause,
+                try: () => bundleFile(label),
+              })).program
+            : parsed;
         result = yield* (
           incompleteMode
             ? runIncomplete(
@@ -642,7 +656,7 @@ const checkCommand = Command.make(
       const bindings = yield* readBindings(bind, bindFile);
       const text = yield* readProgramSource(file, inline);
       const checkLabel = Option.getOrUndefined(file);
-      const program = yield* readJson(text).pipe(
+      const parsed = yield* readJson(text).pipe(
         Effect.mapError(
           (cause) =>
             new Error(
@@ -650,6 +664,26 @@ const checkCommand = Command.make(
             )
         )
       );
+      let program = parsed;
+      if (
+        checkLabel !== undefined &&
+        checkLabel !== "-" &&
+        hasTopLevelImports(parsed)
+      ) {
+        try {
+          program = (yield* Effect.promise(() => bundleFile(checkLabel)))
+            .program;
+        } catch (cause) {
+          if (cause instanceof BundleError) {
+            const bundleFindings = [
+              { at: cause.pointer, error: cause.message },
+            ];
+            yield* Console.log(JSON.stringify(bundleFindings, null, 2));
+            return yield* new CliError.UserError({ cause });
+          }
+          return yield* Effect.fail(cause);
+        }
+      }
       const environment = {
         ...stdlib,
         ...(store === undefined
@@ -834,6 +868,7 @@ export const CLI_SUBCOMMAND_REGISTRY = [
   { command: inspectCommand, name: "inspect" },
   { command: diffCommand, name: "diff" },
   { command: fmtCommand, name: "fmt" },
+  { command: bundleCommand, name: "bundle" },
   { command: replCommand, name: "repl" },
   { command: workerCommand, name: "worker" },
   { command: holesCommand, name: "holes" },

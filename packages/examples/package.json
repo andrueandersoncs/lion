@@ -19,6 +19,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@lionlang/ui": "workspace:*",
     "@types/bun": "latest"
   },
   "peerDependencies": {

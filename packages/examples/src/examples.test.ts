@@ -5,6 +5,7 @@ import { analyze, flattenAnalysis } from "@lionlang/core/analysis";
 import { readJson, run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas";
+import { makeUiBindings } from "@lionlang/ui";
 import { Arbitrary, Effect, Schema } from "effect";
 
 const EXAMPLES_DIR = join(import.meta.dirname, "..");
@@ -27,6 +28,30 @@ const RUNNABLE_CORE_EXAMPLES = [
   "schemas.json",
   "unified-billing-and-contracts.json",
 ] as const;
+
+const RUNNABLE_UI_EXAMPLES = [
+  "agent-work-queue.json",
+  "booking-rules.json",
+  "cloud-cost-sla-optimizer.json",
+  "cloud-iam-spof-auditor.json",
+  "company-brain.json",
+  "consensus-liveness-refinement.json",
+  "deploy-policy.json",
+  "engineering-dev-graph.json",
+  "governed-enterprise-ontology.json",
+  "graph-as-code-agent-memory.json",
+  "hardware-program.json",
+  "pricing-margin-guardrail.json",
+  "regulatory-compliance-prover.json",
+  "research-graph.json",
+  "research-stream.json",
+  "service-graph.json",
+  "treasury-ledger-conservation.json",
+  "verified-escrow-protocol.json",
+  "verified-ui-ux-studio.json",
+] as const;
+
+const uiEnv = { ...stdlib, ...makeUiBindings() };
 
 const intIndex = (length: number) =>
   Arbitrary.schema(
@@ -103,5 +128,39 @@ describe("packages/examples verification", () => {
         }
       }),
     { arbitrary: { runs: RUNNABLE_CORE_EXAMPLES.length * 2 } }
+  );
+
+  it.effect.prop(
+    "every standalone ui/* studio JSON example evaluates cleanly against stdlib + makeUiBindings()",
+    {
+      index: intIndex(RUNNABLE_UI_EXAMPLES.length),
+    },
+    ({ index }) =>
+      Effect.gen(function* () {
+        const file = RUNNABLE_UI_EXAMPLES[index];
+        if (!file) {
+          return;
+        }
+        const raw = readFileSync(join(EXAMPLES_DIR, file), "utf8");
+        const parsed = yield* readJson(raw);
+        const result = yield* run(parsed, uiEnv);
+        expect(result, file).toBeDefined();
+        expect(result, file).not.toBeNull();
+      }),
+    { arbitrary: { runs: RUNNABLE_UI_EXAMPLES.length * 2 } }
+  );
+
+  it.effect(
+    "all 19 ui/* studio JSON examples execute cleanly deterministically",
+    () =>
+      Effect.gen(function* () {
+        for (const file of RUNNABLE_UI_EXAMPLES) {
+          const raw = readFileSync(join(EXAMPLES_DIR, file), "utf8");
+          const parsed = yield* readJson(raw);
+          const result = yield* run(parsed, uiEnv);
+          expect(result, file).toBeDefined();
+          expect(result, file).not.toBeNull();
+        }
+      })
   );
 });

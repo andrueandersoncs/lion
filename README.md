@@ -2,61 +2,72 @@
 
 # Lion
 
-Lion is a JSON-based Lisp with a built-in Datalog logic database, an exact symbolic solver and proof kernel, and an Effect v4 runtime. Every Lion program is valid JSON — diffable in Git, verifiable statically with `lion check`, and evaluable in memory or in a browser Web Worker.
+Lion is a JSON-native Lisp with an in-memory Datalog logic database, exact rational arithmetic, counterfactual queries (`assuming`), causal explanations (`why`), and a zero-binary proof kernel (`proof/prove`). Every Lion program is valid JSON — diffable in Git, verifiable statically with `lion check`, and embeddable in Bun, Node, or any browser Web Worker.
+
+## Why Lion?
+
+| Capability | **Lion** | OPA / Rego | JSONLogic | Cedar | SQLite | Z3 |
+|---|---|---|---|---|---|---|
+| Valid JSON AST (zero custom parser) | Yes | No | Yes | No | No | No |
+| Recursive Datalog rules & aggregates | Yes | Partial | No | No | CTEs | No |
+| Exact rationals & integers (`1/3`, `2^53+1`) | Yes | No (float) | No (float) | Int64 | No | Yes |
+| Positive **and** negative `why` trees | Yes | No | No | No | No | Unsat core |
+| Non-mutating `assuming` counterfactuals | Yes | No | No | No | Savepoints | Push/Pop |
+| Zero-binary SMT / invariant proofs | Yes | No | No | Analyzer | No | Native C++ |
+| Runs in-memory in browser Web Workers | Yes | WASM | Yes | WASM | WASM | WASM |
 
 ## Quickstart
 
-Use `@lionlang/core` (Promise/sync facade), `@lionlang/core/dsl` (`l` fluent builder), or `@lionlang/core/effect` (Effect v4 API):
-
-```ts
-import { createDatabase, evalLion, query, why } from "@lionlang/core";
-import { l } from "@lionlang/core/dsl";
-
-const db = createDatabase();
-await evalLion(
-  l.begin(
-    l.relation("edge", ["from", "to"]),
-    l.relation("path", ["from", "to"]),
-    l.fact(l.atom("edge", "a", "b"), l.atom("edge", "b", "c")),
-    l.rule(l.atom("path", l.var("x"), l.var("y")), l.atom("edge", l.var("x"), l.var("y"))),
-    l.rule(l.atom("path", l.var("x"), l.var("z")), l.atom("path", l.var("x"), l.var("y")), l.atom("edge", l.var("y"), l.var("z")))
-  ),
-  { database: db }
-);
-
-const rows = await query(db, l.atom("path", "a", l.var("to")));
-// => [{ to: "b" }, { to: "c" }]
-const provenance = await why(db, l.atom("path", "a", "c"));
+```bash
+npm install @lionlang/core
 ```
 
-## Cohesive Logic & Verification Architecture
+Use `createSession()` with the typed TypeScript DSL (`@lionlang/core/dsl`) — no Effect imports required (`@lionlang/core/effect` is also exported for Effect v4 callers):
 
-Every feature in Lion composes uniformly in plain expressions, `rule`, `query`, `find`, `assuming`, `why`, and the 8 unified `proof/*` verbs (`proof/valid?`, `proof/prove`, `proof/liveness`, `proof/bounds`, `proof/optimize`, `proof/sensitivity`, `proof/facts`, `proof/assumptions`):
+```ts
+import { createSession } from "@lionlang/core";
+import { l } from "@lionlang/core/dsl";
 
-1. **Datomic Time-Travel Views x Provenance**: Compose `db/as-of`, `db/since`, and `db/filter` inside `assuming` with nested `db/pull` projections and `why` proof trees.
-2. **Ontology Diagnostics**: `probeEmptyQuery`, `searchOntology`, and `discoverForeignKeys` surface missing predicates, typo hints, and join paths directly in `lion inspect` and MCP `lion_query`.
-3. **CALM Stratification**: `analyzeCalm` classifies relations as coordination-free (monotonic / lattice-merged) or coordinated, exposed in `db/describe`, `lion inspect`, and MCP `lion_inspect`.
-4. **Durable Effect Reconciler**: `previewProposedActs`, `reconcileOnce`, and `reconcileUntilIdle` dry-run `want_act` effects under `assuming`, check invariants via `proof/prove`, and attach `why` provenance without mutating state.
-5. **Incremental Weights & Analytical Joins**: DBSP Z-set `weights` compose with sort-merge `asof-join` and interval `iejoin` pushdowns.
-6. **Contract Evolution & Blast Radius**: `@lionlang/contracts` (`diffContracts`) checks AsyncAPI, OpenAPI, Avro, and JSON Schema changes with `schema/includes?` and Datalog `why` service impact graphs.
-7. **Active Proof Spine**: `proof/prove` dispatches closed goals, SMT/SAT, inductive invariants (IC3/PDR), BMC, refinement, trace validation, algebraic laws, and rule induction; `proof/liveness` checks both lambda systems and direct Datalog `init`/`step` relations.
+const stage = l.rel("stage", ["id", "status"] as const, { key: ["id"] });
+const ready = l.rel("ready", ["id"] as const);
+const session = createSession();
+
+await session.eval(
+  l.begin(
+    stage.decl,
+    ready.decl,
+    l.fact(stage("task-1", "pending"), stage("task-2", "approved")),
+    l.rule(ready(l.var("id")), stage(l.var("id"), "approved"))
+  )
+);
+
+const rows = await session.query(ready(l.var("id"))); // [{ id: "task-2" }]
+const preview = await session.assuming([l.fact(stage("task-1", "approved"))], l.find(l.var("id"), ready(l.var("id")))); // ["task-1", "task-2"]
+const whyNo = await session.why(ready("task-1")); // { absent: ["ready", "task-1"], but: { ... } }
+```
+
+## Three Things Lion Does Together
+
+1. **Causal `why` for both true and false results**: `session.why(ready("task-2"))` returns the derivation tree down to base facts; `session.why(ready("task-1"))` explains exactly which rule premise failed.
+2. **Zero-mutation `assuming` dry-runs**: `session.assuming([l.fact(...), l.retract(...)], expr)` evaluates policies, queries, or `snapshot()` previews against a hypothetical database state without mutating the live database.
+3. **Exact-rational `proof/prove`**: Prove arithmetic bounds and transition invariants in pure JS with exact rationals (`["proof/prove", ["not", ["and", ["value/integer?", "?m"], ["number/greaterThan", "?m", 10], ["number/lessThan", "?m", 5]]]]`), returning machine-checkable proof certificates.
 
 ## Curated `@lionlang/core` Entrypoints (10 Exports)
 
 | Subpath | Purpose |
 |---|---|
-| `@lionlang/core` | Promise/sync facade (`evalLion`, `evalLionSync`, `query`, `find`, `why`, `prove`, `check`) |
+| `@lionlang/core` | Promise/sync facade (`createSession`, `evalLion`, `query`, `find`, `why`, `assuming`, `prove`, `check`, `snapshot`, `loadDatabase`, `bundleProgram`) |
 | `@lionlang/core/effect` | Effect v4 runtime (`run`, `runWithMetrics`, `watch`, journals, CALM, ontology, reconciler) |
-| `@lionlang/core/dsl` | Fluent typed `l` builder for JSON S-expressions, rules, Datomic views, and proofs |
+| `@lionlang/core/dsl` | Fluent typed `l` builder (`l.rel`, `l.var`, `l.rule`, `l.assuming`, `l.why`, `l.prove`) |
 | `@lionlang/core/logic` | `LogicDatabase`, Datomic views, Prolly trees, WAL, solvers, CALM, ontology, reconciler |
 | `@lionlang/core/evaluation` | Evaluator, JSON/wire codecs, incomplete hole execution, limits, profiler |
-| `@lionlang/core/analysis` | Static analyzer, pointer-indexed diagnostics, lint rules, RFC 6902 autofix |
+| `@lionlang/core/analysis` | Static analyzer, pointer diagnostics, lint rules, RFC 6902 autofix, static module bundler |
 | `@lionlang/core/modules` | Standard library registries (`stdlib`, `safeStdlib`, `UNSAFE_STDLIB_NAMES`) |
 | `@lionlang/core/numbers` | Exact rational/decimal math and `NotJson` guard |
 | `@lionlang/core/schemas` | Effect Schema AST validators and `SPECIAL_FORM_NAMES` |
 | `@lionlang/core/errors` | Typed error classes (`LogicError`, `PermissionError`, `ConflictError`) |
 
-## Command Line (10 Subcommands)
+## Command Line (11 Subcommands)
 
 ```bash
 bun add --dev @lionlang/cli
@@ -64,8 +75,9 @@ bun add --dev @lionlang/cli
 
 | Command | Purpose |
 |---|---|
-| `lion [files...]` | Evaluate files, `-e`/`--eval`, or `-` stdin against optional `--database` & `--bind` |
+| `lion [files...]` | Evaluate files (auto-linking top-level imports), `-e`/`--eval`, or `-` stdin against optional `--database` & `--bind` |
 | `lion check` | Static analyzer & Datalog lint with JSON-pointer diagnostics |
+| `lion bundle` | Link multi-file `["import", ...]` programs into one self-contained JSON artifact |
 | `lion inspect` | Summarize relations, schemas, foreign keys, and CALM stratification as JSON |
 | `lion diff` | Semantic database & counterfactual `--apply`/`--eval` diff (`--derived`) |
 | `lion fmt` | Canonical JSON formatting check & normalization |
@@ -81,7 +93,7 @@ bun add --dev @lionlang/cli
 ```text
 packages/
   core/         @lionlang/core — evaluator, Datalog±, proofs, Prolly/WAL/CALM, 10 public exports
-  cli/          @lionlang/cli — 10-subcommand Effect CLI, Web Worker emitter, and 5-tool MCP server
+  cli/          @lionlang/cli — 11-subcommand Effect CLI, Web Worker emitter, and 5-tool MCP server
   store/        @lionlang/store — file:// and sqlite:// object stores
   contracts/    @lionlang/contracts — AsyncAPI/OpenAPI/Avro ingestion & diffContracts blast radius
   arch/         @lionlang/arch — living architecture Reflexion, anchors, and GeometryScene projection
@@ -102,4 +114,4 @@ All documentation lives in `docs-model/` (Diátaxis: Tutorials, How-to guides, R
 - Standard library reference: [Standard Library](docs/docs.html#standard-library)
 - TypeScript API reference: [TypeScript API](docs/docs.html#typescript-api)
 - Agent/LLM text bundles: [`docs/llms.txt`](docs/llms.txt) and [`docs/llms-full.txt`](docs/llms-full.txt)
-- Development guide: [`AGENTS.md`](AGENTS.md) and [`guidelines/`](guidelines/)
+- Roadmap & development guide: [`ROADMAP.md`](ROADMAP.md), [`AGENTS.md`](AGENTS.md), and [`guidelines/`](guidelines/)

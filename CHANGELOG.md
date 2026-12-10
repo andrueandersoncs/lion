@@ -2,6 +2,26 @@
 
 Concise release history distilled from `history/releases/*.json`.
 
+## Unreleased — `v0.28.0`
+
+### Added
+- **Promise/sync `@lionlang/core` root API & session handle**: `createSession()`, `evalLion()`, `evalLionSync()`, `query()`, `find()`, `why()`, `assuming()`, `prove()`, `check()`, `snapshot()`, `formatSnapshot()`, `loadDatabase()`, and `zsetDelta()` with unwrapped runtime errors and `safeStdlib` defaults.
+- **Typed TypeScript authoring DSL (`@lionlang/core/dsl`)**: fluent `l.*` builder with `l.rel(name, cols)` compile-time relation arity checking, branded `LogicVar<Name>`, inferred `query()` row keys, `l.let` IIFE desugaring, and full special-form/aggregate/schema helpers.
+- **Static multi-file module bundler**: pure `bundleProgram` / `bundleProgramSync` / `hasTopLevelImports` in `@lionlang/core/analysis` + `lion bundle <entry> [--out <path>] [--pretty]` and automatic import linking in `lion` and `lion check`.
+- **Extracted sibling packages**: `@lionlang/store`, `@lionlang/server`, `@lionlang/contracts`, and `@lionlang/arch`.
+- **CI runtime coverage**: all 19 `ui/*` studio JSON examples now execute end-to-end in `packages/examples` alongside the 7 core JSON examples.
+
+### Changed
+- Unified the proof surface to 8 `proof/*` verbs (`proof/valid?`, `proof/prove`, `proof/liveness`, `proof/bounds`, `proof/optimize`, `proof/sensitivity`, `proof/facts`, `proof/assumptions`).
+- Distilled `README.md` and `packages/core/README.md` around external developer positioning (`Why Lion?` comparison vs. OPA/Rego, JSONLogic, Cedar, SQLite, and Z3) and runnable `why` / `assuming` / `proof/prove` examples.
+
+### Breaking
+- Narrowed `@lionlang/core` from 181 internal subpath exports to 10 curated entrypoints (`.`, `./effect`, `./dsl`, `./logic`, `./evaluation`, `./analysis`, `./modules`, `./numbers`, `./schemas`, `./errors`).
+- Trimmed `@lionlang/cli` to 11 focused commands (moving storage, server, contract-diff, and architecture commands to their dedicated packages).
+
+### Removed
+- Removed `@lionlang/rex` and all Rex integration, the internal autonomous software factory / research / hook bureaucracy, and committed `docs/` HTML artifacts (built on deploy in CI).
+
 ## 2026-12-04 — `@lionlang/rex@0.1.0`, `@lionlang/cli@0.26.0`, `@lionlang/ui@0.4.0`
 
 Ships `@lionlang/rex` 0.1.0, `@lionlang/cli` 0.26.0, and `@lionlang/ui` 0.4.0: introduces `@lionlang/rex` for Superlogical Rex integration (verified OSC 7501/7577 status & HMAC resume reporters, stateless Lua palette actions with backup and `rex config check` rollback, live Rex 1.0.1 API revision 31 `help.all`/`session.view`/`block.method` client, debounced `rex events` ingestion into `JournaledDatabase`, declarative Datalog conductor enforcing `unsafe_rex_write` invariants with kernel-verified `why` provenance, watchable `RexShellAdapter`, hardened loopback infinite-canvas bridge, and `<lion-rex-canvas>` Web Component); upgrades `@lionlang/cli` 0.26.0 with `lion rex [status|setup|remove|lua|bridge]`, `lion repl --rex [--open]`, `POST /rex/callback` with `$REX_BLOCK` attribution, three focused Rex MCP tools (`lion_rex_status`, `lion_rex_attention`, `lion_rex_propose_write`), `lion anchor`, `lion fmt`, `lion diff --format markdown --git-base --link`, `lion artifact --static-graph --link`, and the embedded dark-themed `<lion-rex-canvas>` workspace; and upgrades `@lionlang/ui` 0.4.0 with symmetric `[data-lion-theme="dark"]`/`[data-lion-theme="light"]` CSS tokens, universal `[hidden]` guards, formal stylesheet verification (`verifyUiStylesheet`), interactive graph diff / static viewer, and zero-server share contracts.
