@@ -566,6 +566,10 @@ describe("Post-session slowest-aspect auto-queueing", () => {
           });
           expect(resp?.status() ?? 200).toBeLessThan(400);
           await page.waitForTimeout(300);
+          // Secondary telemetry sits in collapsed accordions; open them as an operator would.
+          await page.evaluate(
+            'for (const d of document.querySelectorAll("details")) { d.open = true; }'
+          );
 
           const bodyText = await page.locator("body").innerText();
           expect(bodyText).toContain("qa-live-cli-session");

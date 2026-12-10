@@ -1,0 +1,85 @@
+[
+  {
+    "area": "site",
+    "case": "why-trigger-wraps",
+    "program": [
+      "begin",
+      [
+        "define",
+        "css",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/ui/src/styles.css"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "block",
+        [
+          "array/at",
+          [
+            "string/split",
+            [
+              "array/at",
+              [
+                "string/split",
+                "css",
+                [
+                  "quote",
+                  ".lion-ui-why-trigger {"
+                ]
+              ],
+              1
+            ],
+            [
+              "quote",
+              "}"
+            ]
+          ],
+          0
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "block",
+              [
+                "quote",
+                "flex-wrap: wrap"
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "block",
+                [
+                  "quote",
+                  "nowrap"
+                ]
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
+      ]
+    ]
+  }
+]
