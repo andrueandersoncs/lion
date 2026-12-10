@@ -429,6 +429,29 @@ export const collectWorkspaceRuntimeImports = (
   return edges;
 };
 
+const CURATED_CORE_ENTRYPOINTS: ReadonlySet<string> = new Set([
+  "index.ts",
+  "effect.ts",
+  "dsl.ts",
+  "analysis/index.ts",
+  "errors/index.ts",
+  "evaluation/index.ts",
+  "logic/index.ts",
+  "modules/index.ts",
+  "numbers/index.ts",
+  "schemas/index.ts",
+]);
+
+const coreSubpathForEntry = (sub: string): string => {
+  if (sub === "index.ts") {
+    return ".";
+  }
+  if (sub.endsWith("/index.ts")) {
+    return `./${sub.slice(0, -"/index.ts".length)}`;
+  }
+  return `./${sub.slice(0, -3)}`;
+};
+
 export const collectCoreSourceData = (repoRoot: string) => {
   const coreSrcRoot = join(repoRoot, "packages/core/src");
   const sourceFiles = [] as SourceFileFact[];
@@ -444,8 +467,9 @@ export const collectCoreSourceData = (repoRoot: string) => {
     sourceFiles.push({ isTest, layer, path: rel, pkg: "@lionlang/core" });
     const text = readFileSync(absPath, "utf8");
     if (!isTest && sub.endsWith(".ts")) {
-      const bare = sub.slice(0, -3);
-      coreModules.push(bare === "modules/index" ? "./modules" : `./${bare}`);
+      if (CURATED_CORE_ENTRYPOINTS.has(sub)) {
+        coreModules.push(coreSubpathForEntry(sub));
+      }
       nonTestSources.push({ path: sub, text });
       const metrics = measureSource(sub, text);
       if (metrics.worst.cyclomatic > 0) {

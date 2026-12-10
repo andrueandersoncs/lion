@@ -129,7 +129,7 @@
         ["array/make", "not", ["array/make", "killed", "v", "v"]]
       ]
     ],
-    ["define", "res", ["proof/smt", "formula"]],
+    ["define", "res", ["proof/prove", "formula"]],
     {
       "proved": ["object/get", "res", "proved"],
       "valid": ["proof/valid?", ["object/get", "res", "proof"]]

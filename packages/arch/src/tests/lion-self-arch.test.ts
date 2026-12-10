@@ -14,9 +14,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { readJson } from "@lionlang/core/evaluation/reading";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { readJson, run } from "@lionlang/core/evaluation";
+import { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import {
   extractGraphGeometryScene,

@@ -2,7 +2,7 @@
  * Formally verified pure kernel for CLI cooperative execution limits (maxSteps, maxMs -> maxDurationMs, maxFacts) validating positive integer budgets and assembling @lionlang/core ExecutionLimits without touching @lionlang/core.
  */
 
-import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
+import type { ExecutionLimits } from "@lionlang/core/evaluation";
 
 /** Returns true iff a cooperative limit value (maxSteps, maxMs, or maxFacts) is strictly positive. */
 export const isPositiveLimitValue = (value: number): boolean => value > 0;

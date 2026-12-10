@@ -188,7 +188,7 @@ describe("Adoption 1: schema/scalarset opaque types and symmetry soundness", () 
                   "lambda",
                   [],
                   [
-                    "proof/refines",
+                    "proof/prove",
                     {
                       abstract: {
                         init: ["array/make", { y: 0 }],

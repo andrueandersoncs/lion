@@ -378,7 +378,7 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
             "begin",
             ...COFIX_EXPR_PRELUDE,
             [
-              "proof/verify",
+              "proof/prove",
               {
                 allowAssumed,
                 eqUpto: {
@@ -444,7 +444,7 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
             ...COFIX_EXPR_PRELUDE,
             {
               byCheck: [
-                "proof/verify",
+                "proof/prove",
                 {
                   eqUpto: {
                     check: "exprEqUpto",
@@ -456,7 +456,7 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
                 },
               ],
               byLift: [
-                "proof/verify",
+                "proof/prove",
                 {
                   eqUpto: {
                     depth,
@@ -469,7 +469,7 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
                 },
               ],
               byZipEvery: [
-                "proof/verify",
+                "proof/prove",
                 {
                   eqUpto: {
                     depth,
@@ -520,7 +520,7 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
             ["define", "coindCert", ["proof/prove", COALGEBRA_MORPHISM_GOAL]],
             {
               crossCheckBug: [
-                "proof/verify",
+                "proof/prove",
                 {
                   eqUpto: {
                     depth,
@@ -532,7 +532,7 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
                 },
               ],
               forgedCert: [
-                "proof/verify",
+                "proof/prove",
                 {
                   coinductionProof: {
                     depth: 999,
@@ -552,7 +552,7 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
                 },
               ],
               provenByCert: [
-                "proof/verify",
+                "proof/prove",
                 {
                   coinductionProof: "coindCert",
                   eqUpto: {
@@ -564,7 +564,7 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
                 },
               ],
               provenByGoal: [
-                "proof/verify",
+                "proof/prove",
                 {
                   eqUpto: {
                     depth,
@@ -643,7 +643,7 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
             ["define", "badLoop", ["delay", ["value/force", "badLoop"]]],
             {
               assumedBlocked: [
-                "proof/verify",
+                "proof/prove",
                 {
                   allowAssumed: false,
                   assumed: true,
@@ -656,7 +656,7 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
                 },
               ],
               holed: [
-                "proof/verify",
+                "proof/prove",
                 {
                   eqUpto: {
                     depth: 3,
@@ -668,14 +668,14 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
                 },
               ],
               nonProductive: [
-                "proof/verify",
+                "proof/prove",
                 {
                   eqUpto: { depth: 2, left: "badLoop", right: ["mulChain", 1] },
                   name: "reentrant-cycle",
                 },
               ],
               zeroDepth: [
-                "proof/verify",
+                "proof/prove",
                 {
                   eqUpto: {
                     depth: 0,
@@ -715,7 +715,7 @@ describe("Graduated coinductive verification (bounded eq_upto refuter paired wit
         const badDepth = yield* Effect.result(
           run(
             [
-              "proof/verify",
+              "proof/prove",
               { eqUpto: { depth: -1, left: 1, right: 1 }, name: "neg-depth" },
             ],
             stdlib

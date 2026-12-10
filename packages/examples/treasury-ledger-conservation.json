@@ -51,7 +51,7 @@
           "define",
           "cons_inv",
           [
-            "proof/invariant",
+            "proof/prove",
             {
               "init": [
                 "lambda",
@@ -170,7 +170,7 @@
           "define",
           "array_frame",
           [
-            "proof/smt",
+            "proof/prove",
             [
               "array/make",
               "and",
@@ -211,7 +211,7 @@
           "define",
           "bmc_race",
           [
-            "proof/bmc",
+            "proof/prove",
             {
               "bound": 2,
               "init": [

@@ -6,12 +6,12 @@ import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LogicError } from "@lionlang/core/errors/evaluation";
+import { LogicError } from "@lionlang/core/errors";
 import {
   type ObjectStore,
   ObjectStoreJournalStore,
   openObjectStoreJournal,
-} from "@lionlang/core/logic/object-store";
+} from "@lionlang/core/logic";
 import { Effect } from "effect";
 import { FsObjectStore } from "./fs-object-store.ts";
 import { SqlObjectStore, type SqlStorageDriver } from "./sql-object-store.ts";

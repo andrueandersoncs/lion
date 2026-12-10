@@ -5,7 +5,7 @@
   "symbols": [
     {
       "name": "run",
-      "subpath": "./evaluation/evaluate",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.24.0",
       "lifecycle": "stable",
@@ -13,7 +13,7 @@
     },
     {
       "name": "readJson",
-      "subpath": "./evaluation/reading",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.24.0",
       "lifecycle": "stable",
@@ -21,7 +21,7 @@
     },
     {
       "name": "writeJson",
-      "subpath": "./evaluation/reading",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.24.0",
       "lifecycle": "stable",
@@ -29,7 +29,7 @@
     },
     {
       "name": "ExecutionMeter",
-      "subpath": "./evaluation/sandbox",
+      "subpath": "./evaluation",
       "kind": "class",
       "since": "0.25.0",
       "lifecycle": "stable",
@@ -37,7 +37,7 @@
     },
     {
       "name": "countBaseFacts",
-      "subpath": "./evaluation/sandbox",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.25.0",
       "lifecycle": "stable",

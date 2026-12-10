@@ -2,6 +2,7 @@
  * Declarative versioned public API lifecycle verifier validating api_spec/v1/ metadata, module symbol lifecycles and monotone transitions, and live @lionlang/core + @lionlang/cli exports.
  */
 
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
@@ -188,8 +189,17 @@ const verifyCoreExportLive = async (
   if (coreExports[sym.subpath] === undefined) {
     return `Missing @lionlang/core package export subpath ${sym.subpath} for ${sym.name}`;
   }
-  const relTs = sym.subpath.replace("./", "");
-  const srcPath = join(repoRoot, "packages", "core", "src", `${relTs}.ts`);
+  const relTs = sym.subpath === "." ? "index" : sym.subpath.replace("./", "");
+  const flatPath = join(repoRoot, "packages", "core", "src", `${relTs}.ts`);
+  const barrelPath = join(
+    repoRoot,
+    "packages",
+    "core",
+    "src",
+    relTs,
+    "index.ts"
+  );
+  const srcPath = existsSync(flatPath) ? flatPath : barrelPath;
   try {
     const text = await readFile(srcPath, "utf8");
     const declRe = new RegExp(

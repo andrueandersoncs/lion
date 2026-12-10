@@ -5,7 +5,7 @@
  * - Interactive `dispatch` and streaming `step` mutate one live `LogicDatabase` and re-derive the UI.
  */
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { buildPublicArtifactHtml } from "../artifact.ts";
@@ -486,7 +486,7 @@ describe("@lionlang/ui rich elements & public artifact builder", () => {
               "define",
               "satRes",
               [
-                "proof/smt",
+                "proof/prove",
                 [
                   "quote",
                   ["and", ["=", "p", price], ["<", "p", ["+", price, 10]]],
@@ -497,7 +497,7 @@ describe("@lionlang/ui rich elements & public artifact builder", () => {
               "define",
               "unsatRes",
               [
-                "proof/smt",
+                "proof/prove",
                 [
                   "quote",
                   [

@@ -116,7 +116,7 @@
           "define",
           "budget_proof",
           [
-            "proof/smt",
+            "proof/prove",
             [
               "array/make",
               "and",

@@ -5,12 +5,12 @@
 import type {
   DatabasePermissions,
   ExecutionLimits,
-} from "@lionlang/core/evaluation/sandbox";
+} from "@lionlang/core/evaluation";
 import type {
   JournalStore,
+  ObjectStoreJournalStore,
   ReadConsistency,
-} from "@lionlang/core/logic/journal";
-import type { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
+} from "@lionlang/core/logic";
 
 export interface JsonRpcRequest {
   readonly id?: number | string | null;

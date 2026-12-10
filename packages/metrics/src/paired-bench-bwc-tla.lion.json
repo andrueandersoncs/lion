@@ -30,7 +30,7 @@
     "define",
     "confirmation_batch_smt_proof",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",
@@ -79,7 +79,7 @@
     "define",
     "paired_bench_bwc_safety_invariant",
     [
-      "proof/invariant",
+      "proof/prove",
       {
         "vars": {
           "runs": "value/integer?",
@@ -173,7 +173,7 @@
     "define",
     "premature_regression_injected_bug_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "depth": 3,
         "vars": {
@@ -247,7 +247,7 @@
     "define",
     "paired_protocol_refines",
     [
-      "proof/refines",
+      "proof/prove",
       {
         "abstract": {
           "init": ["array/make", "idle"],

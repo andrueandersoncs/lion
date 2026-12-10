@@ -2,8 +2,8 @@
  * Post-Lowering HTML/ARIA Datalog Verification (`@lionlang/ui`). Verifies the *actual lowered `DomVNode` HTML/ARIA tree* produced by `lowerUiToVNode()` — closing the gap between abstract `UiNode` checks and the concrete HTML/ARIA elements that `patchDom` mounts and `vnodeToHtml` serializes.
  */
 
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { run } from "@lionlang/core/evaluation";
+import { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { type DomVChild, type DomVNode, isDomElementVNode } from "./vdom.ts";

@@ -4,25 +4,27 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { run } from "@lionlang/core/evaluation/evaluate";
 import {
   decodeWire,
   decodeWireDag,
   encodeWire,
   parseWire,
   parseWireDag,
+  run,
   stringifyWire,
   stringifyWireDag,
-} from "@lionlang/core/evaluation/wire";
-import { canonicalJson, sha256Hex } from "@lionlang/core/logic/envelope";
+} from "@lionlang/core/evaluation";
 import {
   buildProllyTree,
+  canonicalJson,
+  loadDatabase,
   MemoryBlockStore,
   type ProllyEntry,
   type ProllyLeafNode,
   readProllyEntries,
-} from "@lionlang/core/logic/prolly";
-import { loadDatabase, saveDatabase } from "@lionlang/core/logic/snapshot";
+  saveDatabase,
+  sha256Hex,
+} from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Cause, Effect, Exit } from "effect";
 import {

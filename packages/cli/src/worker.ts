@@ -3,9 +3,8 @@
 // program against it. The build writes it for a browser as dist/worker.js,
 // and `lion worker` prints it, so a page that embeds it runs the same Lion as
 // the lion command that checks the page.
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { LogicDatabase } from "@lionlang/core/logic/database";
-import { loadDatabase } from "@lionlang/core/logic/snapshot";
+import { run } from "@lionlang/core/evaluation";
+import { LogicDatabase, loadDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import {
   classifyWorkerRpcKind,

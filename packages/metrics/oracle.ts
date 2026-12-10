@@ -3,7 +3,7 @@
  */
 
 import { join } from "node:path";
-import { metaEval } from "@lionlang/core/evaluation/meta-eval";
+import { metaEval } from "@lionlang/core/evaluation";
 import { Effect } from "effect";
 import { load } from "./src/lion.ts";
 import { cases, caseText, judge } from "./src/oracle.ts";

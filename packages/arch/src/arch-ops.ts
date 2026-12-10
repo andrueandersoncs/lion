@@ -21,8 +21,7 @@ import {
   renderArchitectureDiffMarkdown,
   type SchemaCompatCheckResult,
 } from "@lionlang/contracts";
-import { sortCanonicalValue } from "@lionlang/core/logic/envelope-kernel";
-import { formatLionProgram } from "@lionlang/core/logic/snapshot";
+import { formatLionProgram, sortCanonicalValue } from "@lionlang/core/logic";
 import {
   buildShareEnvelopeJson,
   exceedsShareUrlBudget,

@@ -1,14 +1,14 @@
-import { stringifyWire } from "@lionlang/core/evaluation/wire";
-import type { CalmAnalysis } from "@lionlang/core/logic/calm";
-import type { ProgramSchemaMode } from "@lionlang/core/logic/json-schema";
+import { stringifyWire } from "@lionlang/core/evaluation";
 import type {
   AnswerabilityReport,
+  CalmAnalysis,
   EmptyFilterDiagnostic,
   ForeignKeyEdge,
   JoinHop,
   OntologySearchHit,
-} from "@lionlang/core/logic/ontology";
-import type { ProllyRoot } from "@lionlang/core/logic/prolly";
+  ProgramSchemaMode,
+  ProllyRoot,
+} from "@lionlang/core/logic";
 import {
   LionClient,
   LionClientError,

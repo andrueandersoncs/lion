@@ -267,7 +267,7 @@ describe("TLA+ temporal liveness, fairness, refinement, and symmetry reduction",
             "define",
             "good",
             [
-              "proof/refines",
+              "proof/prove",
               {
                 abstract: {
                   init: ["array/make", 0],
@@ -309,7 +309,7 @@ describe("TLA+ temporal liveness, fairness, refinement, and symmetry reduction",
             "define",
             "bad",
             [
-              "proof/refines",
+              "proof/prove",
               {
                 abstract: {
                   init: ["array/make", 0],

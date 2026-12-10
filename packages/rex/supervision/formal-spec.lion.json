@@ -180,7 +180,7 @@
     "define",
     "timeout_conservation_smt",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",
@@ -213,7 +213,7 @@
     "define",
     "progress_percentage_bounds_smt",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",
@@ -293,14 +293,14 @@
     {
       "detail": ["quote", "SMT proves forwarded_ms stays in [1000, 600000] and never drops below req_s * 1000 (UNSAT)"],
       "holds": ["=", ["object/get", "timeout_conservation_smt", "satisfiable"], false],
-      "kind": ["quote", "proof/smt"],
+      "kind": ["quote", "proof/prove"],
       "name": ["quote", "timeout_conservation_smt"],
       "valid": ["proof/valid?", ["object/get", "timeout_conservation_smt", "proof"]]
     },
     {
       "detail": ["quote", "SMT proves numerator completed*100 stays in [0, total*100] for 0 <= completed <= total (UNSAT)"],
       "holds": ["=", ["object/get", "progress_percentage_bounds_smt", "satisfiable"], false],
-      "kind": ["quote", "proof/smt"],
+      "kind": ["quote", "proof/prove"],
       "name": ["quote", "progress_percentage_bounds_smt"],
       "valid": ["proof/valid?", ["object/get", "progress_percentage_bounds_smt", "proof"]]
     },

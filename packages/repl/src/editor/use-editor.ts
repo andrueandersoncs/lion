@@ -1,5 +1,4 @@
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { readJson } from "@lionlang/core/evaluation/reading";
+import { readJson, run } from "@lionlang/core/evaluation";
 import {
   type WhyAnswer,
   whyAnswersOf,

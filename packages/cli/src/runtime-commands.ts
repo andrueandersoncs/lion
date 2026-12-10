@@ -8,14 +8,14 @@ import {
   relative as relativePath,
   resolve as resolvePath,
 } from "node:path";
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { readJson, writeJson } from "@lionlang/core/evaluation/reading";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { readJson, run, writeJson } from "@lionlang/core/evaluation";
 import {
+  LogicDatabase,
   lionProgramJsonSchema,
+  loadDatabase,
   type ProgramSchemaMode,
-} from "@lionlang/core/logic/json-schema";
-import { loadDatabase, saveDatabase } from "@lionlang/core/logic/snapshot";
+  saveDatabase,
+} from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";

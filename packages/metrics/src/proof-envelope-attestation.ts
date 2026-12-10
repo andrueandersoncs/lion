@@ -4,22 +4,20 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { LogicDatabase } from "@lionlang/core/logic/database";
 import {
   canonicalSortedJson,
   createProofEnvelope,
+  createReleaseCertificate,
   type EnvelopeVerification,
   generateSigningKeyPair,
+  type LogicDatabase,
   type ProofEnvelope,
   type PublicKeyJwk,
   type SigningKeyPair,
   sha256Hex,
   verifyProofEnvelope,
-} from "@lionlang/core/logic/envelope";
-import {
-  createReleaseCertificate,
   verifyReleaseCertificate,
-} from "@lionlang/core/logic/verify";
+} from "@lionlang/core/logic";
 import { Effect } from "effect";
 import {
   decideAttestationGate,

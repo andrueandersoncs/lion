@@ -41,7 +41,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
       Effect.gen(function* () {
         const nra = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             {
               formula: [
                 "quote",
@@ -64,7 +64,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         // Unrefuted group-like quantified formula must not return false SAT
         const grp = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -92,7 +92,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         // Satisfiable involution f(f(x)) = x & f(sym) != sym terminates quickly as unknown (no matching loop)
         const cyclic = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -110,7 +110,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         // Actual contradiction f(f(sym)) != sym is still proved with kernel-valid certificate
         const unsat = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -137,7 +137,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         const y = `${x}_2`;
         const cong = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             ["quote", ["and", ["=", x, y], [pred, x], ["not", [pred, y]]]],
           ],
           stdlib
@@ -148,7 +148,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
 
         // Without x = y, P(x) & !P(y) is genuinely satisfiable
         const sat = (yield* run(
-          ["proof/smt", ["quote", ["and", [pred, x], ["not", [pred, y]]]]],
+          ["proof/prove", ["quote", ["and", [pred, x], ["not", [pred, y]]]]],
           stdlib
         )) as SmtOutcome;
         expect(sat.satisfiable).toBe(true);
@@ -164,7 +164,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         // Direct negated form: forall y. exists x. (P(y) & !P(x))
         const direct = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -183,7 +183,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         // Negated existential form: not(exists y. forall x. (P(y) -> P(x)))
         const negated = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -216,7 +216,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         }
         const res = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -254,7 +254,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         const c = `charles_${tag}`;
         const res = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -387,7 +387,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         const v = `${u}_next`;
         const fnt = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -414,7 +414,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         // Adding a function symbol leaves the EPR fragment and stays soundly unknown
         const nonEpr = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -441,7 +441,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         const p2 = `${p1}_alt`;
         const res = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -471,7 +471,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         const e = `${a}_id`;
         const grp = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -500,7 +500,7 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         const e2 = `${a}_right`;
         const uniq = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [

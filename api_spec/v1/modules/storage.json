@@ -5,7 +5,7 @@
   "symbols": [
     {
       "name": "MemoryBlockStore",
-      "subpath": "./logic/prolly",
+      "subpath": "./logic",
       "kind": "class",
       "since": "0.25.0",
       "lifecycle": "stable",
@@ -13,7 +13,7 @@
     },
     {
       "name": "buildProllyTree",
-      "subpath": "./logic/prolly",
+      "subpath": "./logic",
       "kind": "function",
       "since": "0.25.0",
       "lifecycle": "stable",
@@ -21,7 +21,7 @@
     },
     {
       "name": "readProllyEntries",
-      "subpath": "./logic/prolly",
+      "subpath": "./logic",
       "kind": "function",
       "since": "0.25.0",
       "lifecycle": "stable",
@@ -29,7 +29,7 @@
     },
     {
       "name": "diffProllyTrees",
-      "subpath": "./logic/prolly",
+      "subpath": "./logic",
       "kind": "function",
       "since": "0.25.0",
       "lifecycle": "stable",

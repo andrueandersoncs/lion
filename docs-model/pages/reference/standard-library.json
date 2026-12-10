@@ -5058,7 +5058,7 @@
                     },
                     {
                       "label": "`proof/prove`",
-                      "value": "Proves a universal (`[\"not\", [\"exists\", ...]]`) or empirical goal, returning a kernel-verifiable proof (with `facts` and `assumptions` for database derivations) or a concrete `counterexample` witness when a universal claim fails. Flags tautological schema-only postconditions with `trivial: true`. Cost: Symbolic search bounded by solver limits."
+                      "value": "Unified prover entrypoint dispatching closed universal goals (`[\"not\", [\"exists\", ...]]`), empirical goals, rule induction (`\"rel\", schema` or relation-to-schema maps), CDCL SAT (`clauses` or `{ mode: \"sat\" }`), lazy DPLL(T) SMT (`formula` with LIA/LRA, SOS, EUF, arrays, BV, ADTs, EPR/Skolemization, deterministic `rlimit`), TLAPS inductive invariants with IC3/PDR strengthening (`invariant`, `vars`, `init`, `next`/`step`), bounded model checking (`depth`/`bound`, `property`), stuttering-invariant refinement (`concrete`, `abstract`, `map`), trace validation (`trace`), algebraic law bundles (`op`, `laws`), and graduated 5-state verification (`fn`/`eqUpto`), returning kernel-verifiable certificates for `proof/valid?`."
                     },
                     {
                       "label": "`proof/bounds`",
@@ -5073,10 +5073,6 @@
                       "value": "All-derivations epistemic fragility analysis for a closed goal: identifies single-point-of-failure `critical` facts, `redundant` facts backed by alternative derivations, `resilient` status, and minimal size-1/size-2 retraction cut-sets (`minimalCuts`)."
                     },
                     {
-                      "label": "`proof/rules`",
-                      "value": "Takes a relation and a target schema, or a record mapping mutually recursive relation names to schemas, and proves by rule induction that every derived row fits its schema across all databases whose base relations fit their declared schemas (including single-column schema invariants, nested pattern destructuring, and aggregate output domains)."
-                    },
-                    {
                       "label": "`proof/facts`",
                       "value": "Returns the sorted, deduplicated list of recorded (`given: true`) base facts that a `why` explanation rests on."
                     },
@@ -5086,39 +5082,7 @@
                     },
                     {
                       "label": "`proof/liveness`",
-                      "value": "Checks TLA+-style temporal liveness over finite or unbounded state systems: `p ~> q` under weak (`wf`) and strong (`sf`) fairness, general LTL formulas (`always`, `eventually`, `until`, `weak-until`, `leads-to`, `next`), `deadlockFree` checks, safety-only `symmetry` reduction, and unbounded symbolic `variant` ranking proofs."
-                    },
-                    {
-                      "label": "`proof/refines`",
-                      "value": "Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (`concrete.vars`)."
-                    },
-                    {
-                      "label": "`proof/invariant`",
-                      "value": "Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state `actionProperty`, and `enabled` deadlock freedom) over unbounded symbolic state spaces, with named `actions`/`invariant` attribution, automated `k`-induction, and frame-based IC3/PDR + Farkas interpolation (`strengthen: true`)."
-                    },
-                    {
-                      "label": "`proof/bmc`",
-                      "value": "Apalache-style symbolic bounded model checking up to `depth`, checking `property`, two-state `actionProperty`, `traceInvariant`, and `enabled` deadlock freedom, returning a kernel-verifiable `bmc` certificate or a minimal symbolic counterexample trace."
-                    },
-                    {
-                      "label": "`proof/sat`",
-                      "value": "CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP clause learning over DIMACS CNF or propositional formulas, returning a satisfying model, a kernel-verifiable RUP/LRAT UNSAT proof, or `unknown` on decision limit."
-                    },
-                    {
-                      "label": "`proof/smt`",
-                      "value": "Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates and bounded equality saturation (UEQ), McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR (certifying `satisfiable: true` predicate models on EPR non-theorems), and multi-trigger E-graph `forall` E-matching with claim- and axiom-bound `dpll-t` certificates (returning sound `unknown` whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open). Uses hash-consed arena accounting (`arenaNodes`) and deterministic `rlimit` budgets (`rlimitUsed`) instead of wall-clock timeouts. Cost: Bounded by deterministic `rlimit` (O(rlimit))."
-                    },
-                    {
-                      "label": "`proof/trace`",
-                      "value": "Validates concrete execution or WAL traces against a TLA+-style transition spec (`init`, `next` or named `actions`, optional `invariant`, `actionProperty`, and abstraction `map`), reconstructing firing actions and emitting a kernel-checked `trace` certificate."
-                    },
-                    {
-                      "label": "`proof/laws`",
-                      "value": "Verifies algebraic law bundles (`associative`, `commutative`, `idempotent`, `identity`, `reflexive`, `symmetric`, `transitive`, `antisymmetric`) for a binary operator over a domain, returning a kernel-checkable `law-bundle` certificate. Cost: O(k) solver checks for k laws."
-                    },
-                    {
-                      "label": "`proof/verify`",
-                      "value": "Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) combining symbolic solving, deterministic fallback fuzzing, cross-checking of proven functions, and `requireProven` policy enforcement. Cost: Solver attempt + O(k) deterministic fuzz/cross-check runs."
+                      "value": "Checks TLA+-style temporal liveness over finite or unbounded state systems or direct Datalog `init`/`step` relations: `p ~> q` under weak (`wf`) and strong (`sf`) fairness, general LTL formulas (`always`, `eventually`, `until`, `weak-until`, `leads-to`, `next`), `deadlockFree` checks, safety-only `symmetry` reduction, and unbounded symbolic `variant` ranking proofs."
                     }
                   ],
                   "variant": "ref"
@@ -5246,7 +5210,7 @@
               "define",
               "p",
               [
-                "proof/rules",
+                "proof/prove",
                 "reach",
                 "PosRow"
               ]
@@ -5451,7 +5415,7 @@
               "lawsProved": [
                 "object/get",
                 [
-                  "proof/laws",
+                  "proof/prove",
                   {
                     "op": [
                       "lambda",
@@ -5481,7 +5445,7 @@
               "verifyVerdict": [
                 "object/get",
                 [
-                  "proof/verify",
+                  "proof/prove",
                   {
                     "name": "inc",
                     "fn": [
@@ -5514,7 +5478,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"schema\", \"PosRow\", {\"id\": \"value/string?\", \"score\": [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThanOrEqualTo\", \"n\", 1]]]}],\n  [\"relation\", \"base\", [\"id\", \"score\"], {\"schema\": \"PosRow\"}],\n  [\"relation\", \"blocked\", [\"id\"]],\n  [\"relation\", \"reach\", [\"id\", \"score\"]],\n  [\"fact\", [\"base\", \"a\", 2]],\n  [\"rule\", [\"reach\", \"?x\", [\"aggregate/min\", \"?s\"]], [\"base\", \"?x\", \"?s\"], [\"not\", [\"blocked\", \"?x\"]]],\n  [\"rule\", [\"reach\", \"?x\", [\"aggregate/min\", [\"number/add\", \"?s\", 1]]], [\"reach\", \"?x\", \"?s\"]],\n  [\"define\", \"p\", [\"proof/rules\", \"reach\", \"PosRow\"]],\n  [\"define\", \"w\", [\"why\", [\"reach\", \"a\", 2]]],\n  [\"define\", \"b\", [\"proof/bounds\",\n    [\"number/divide\", [\"number/subtract\", \"?r\", \"?c\"], \"?r\"],\n    [\"and\",\n      [\"schema/fits?\", \"?r\", \"value/number?\"], [\"schema/fits?\", \"?c\", \"value/number?\"],\n      [\"number/greaterThanOrEqualTo\", \"?r\", 238], [\"number/lessThanOrEqualTo\", \"?r\", 242],\n      [\"number/greaterThanOrEqualTo\", \"?c\", 161], [\"number/lessThanOrEqualTo\", \"?c\", 165]]]],\n  [\"define\", \"cov\", [\"proof/prove\", [\"not\", [\"exists\", [\"?r\", \"?c\"],\n    [\"and\",\n      [\"schema/fits?\", \"?r\", \"value/number?\"], [\"schema/fits?\", \"?c\", \"value/number?\"],\n      [\"number/greaterThanOrEqualTo\", \"?r\", 238], [\"number/lessThanOrEqualTo\", \"?r\", 242],\n      [\"number/greaterThanOrEqualTo\", \"?c\", 161], [\"number/lessThanOrEqualTo\", \"?c\", 165],\n      [\"number/lessThan\", [\"number/divide\", [\"number/subtract\", \"?r\", \"?c\"], \"?r\"], 0.32]]]]]],\n  {\"rulesProved\": [\"object/get\", \"p\", \"proved\"],\n   \"rulesValid\": [\"proof/valid?\", \"p\"],\n   \"minPct\": [\"number/round\", [\"number/multiply\", 100, [\"object/get\", \"b\", \"min\"]], 2],\n   \"maxPct\": [\"number/round\", [\"number/multiply\", 100, [\"object/get\", \"b\", \"max\"]], 2],\n   \"boundsValid\": [\"proof/valid?\", \"b\"],\n   \"boundsClear30\": [\"proof/valid?\", \"b\", {\"atLeast\": 0.30}],\n   \"sensitivity\": [\"proof/sensitivity\", [\"reach\", \"a\", 2]],\n   \"covenantProved\": [\"object/get\", \"cov\", \"proved\"],\n   \"counterexample\": [\"object/get\", \"cov\", \"counterexample\"],\n   \"facts\": [\"proof/facts\", \"w\"],\n   \"assumptions\": [\"proof/assumptions\", \"w\"],\n   \"lawsProved\": [\"object/get\", [\"proof/laws\", {\"op\": [\"lambda\", [\"a\", \"b\"], [\"number/add\", \"a\", \"b\"]], \"domain\": \"value/integer?\", \"laws\": [\"quote\", [\"associative\", \"commutative\"]], \"identity\": 0}], \"proved\"],\n   \"verifyVerdict\": [\"object/get\", [\"proof/verify\", {\"name\": \"inc\", \"fn\": [\"lambda\", [\"x\"], [\"number/add\", \"x\", 1]], \"ensures\": [\"lambda\", [\"x\", \"r\"], [\"number/greaterThan\", \"r\", \"x\"]], \"fuzzCases\": 20}], \"verdict\"]}]"
+          "source": "[\"begin\",\n  [\"schema\", \"PosRow\", {\"id\": \"value/string?\", \"score\": [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThanOrEqualTo\", \"n\", 1]]]}],\n  [\"relation\", \"base\", [\"id\", \"score\"], {\"schema\": \"PosRow\"}],\n  [\"relation\", \"blocked\", [\"id\"]],\n  [\"relation\", \"reach\", [\"id\", \"score\"]],\n  [\"fact\", [\"base\", \"a\", 2]],\n  [\"rule\", [\"reach\", \"?x\", [\"aggregate/min\", \"?s\"]], [\"base\", \"?x\", \"?s\"], [\"not\", [\"blocked\", \"?x\"]]],\n  [\"rule\", [\"reach\", \"?x\", [\"aggregate/min\", [\"number/add\", \"?s\", 1]]], [\"reach\", \"?x\", \"?s\"]],\n  [\"define\", \"p\", [\"proof/prove\", \"reach\", \"PosRow\"]],\n  [\"define\", \"w\", [\"why\", [\"reach\", \"a\", 2]]],\n  [\"define\", \"b\", [\"proof/bounds\",\n    [\"number/divide\", [\"number/subtract\", \"?r\", \"?c\"], \"?r\"],\n    [\"and\",\n      [\"schema/fits?\", \"?r\", \"value/number?\"], [\"schema/fits?\", \"?c\", \"value/number?\"],\n      [\"number/greaterThanOrEqualTo\", \"?r\", 238], [\"number/lessThanOrEqualTo\", \"?r\", 242],\n      [\"number/greaterThanOrEqualTo\", \"?c\", 161], [\"number/lessThanOrEqualTo\", \"?c\", 165]]]],\n  [\"define\", \"cov\", [\"proof/prove\", [\"not\", [\"exists\", [\"?r\", \"?c\"],\n    [\"and\",\n      [\"schema/fits?\", \"?r\", \"value/number?\"], [\"schema/fits?\", \"?c\", \"value/number?\"],\n      [\"number/greaterThanOrEqualTo\", \"?r\", 238], [\"number/lessThanOrEqualTo\", \"?r\", 242],\n      [\"number/greaterThanOrEqualTo\", \"?c\", 161], [\"number/lessThanOrEqualTo\", \"?c\", 165],\n      [\"number/lessThan\", [\"number/divide\", [\"number/subtract\", \"?r\", \"?c\"], \"?r\"], 0.32]]]]]],\n  {\"rulesProved\": [\"object/get\", \"p\", \"proved\"],\n   \"rulesValid\": [\"proof/valid?\", \"p\"],\n   \"minPct\": [\"number/round\", [\"number/multiply\", 100, [\"object/get\", \"b\", \"min\"]], 2],\n   \"maxPct\": [\"number/round\", [\"number/multiply\", 100, [\"object/get\", \"b\", \"max\"]], 2],\n   \"boundsValid\": [\"proof/valid?\", \"b\"],\n   \"boundsClear30\": [\"proof/valid?\", \"b\", {\"atLeast\": 0.30}],\n   \"sensitivity\": [\"proof/sensitivity\", [\"reach\", \"a\", 2]],\n   \"covenantProved\": [\"object/get\", \"cov\", \"proved\"],\n   \"counterexample\": [\"object/get\", \"cov\", \"counterexample\"],\n   \"facts\": [\"proof/facts\", \"w\"],\n   \"assumptions\": [\"proof/assumptions\", \"w\"],\n   \"lawsProved\": [\"object/get\", [\"proof/prove\", {\"op\": [\"lambda\", [\"a\", \"b\"], [\"number/add\", \"a\", \"b\"]], \"domain\": \"value/integer?\", \"laws\": [\"quote\", [\"associative\", \"commutative\"]], \"identity\": 0}], \"proved\"],\n   \"verifyVerdict\": [\"object/get\", [\"proof/prove\", {\"name\": \"inc\", \"fn\": [\"lambda\", [\"x\"], [\"number/add\", \"x\", 1]], \"ensures\": [\"lambda\", [\"x\", \"r\"], [\"number/greaterThan\", \"r\", \"x\"]], \"fuzzCases\": 20}], \"verdict\"]}]"
         }
       ]
     ]

@@ -203,7 +203,7 @@ describe("Wave 1: kernel soundness, LRAT SAT, verified EUF, and symbolic refinem
       Effect.gen(function* () {
         const res = (yield* run(
           [
-            "proof/refines",
+            "proof/prove",
             {
               abstract: {
                 init: ["lambda", ["a"], ["=", "a", 0]],
@@ -316,7 +316,7 @@ describe("Wave 1: kernel soundness, LRAT SAT, verified EUF, and symbolic refinem
       Effect.gen(function* () {
         const res = (yield* run(
           [
-            "proof/refines",
+            "proof/prove",
             {
               abstract: {
                 init: ["array/make", 0],
@@ -386,7 +386,7 @@ describe("Wave 2: action attribution, actionProperty, traceInvariant, and deadlo
       Effect.gen(function* () {
         const res = (yield* run(
           [
-            "proof/invariant",
+            "proof/prove",
             {
               actions: {
                 badWithdraw: [
@@ -473,7 +473,7 @@ describe("Wave 2: action attribution, actionProperty, traceInvariant, and deadlo
       Effect.gen(function* () {
         const res = (yield* run(
           [
-            "proof/invariant",
+            "proof/prove",
             {
               actionProperty: [
                 "lambda",
@@ -547,7 +547,7 @@ describe("Wave 2: action attribution, actionProperty, traceInvariant, and deadlo
       Effect.gen(function* () {
         const res = (yield* run(
           [
-            "proof/bmc",
+            "proof/prove",
             {
               actionProperty: [
                 "lambda",
@@ -650,7 +650,7 @@ describe("Wave 3: IC3/PDR + Farkas interpolation, symbolic ranking liveness, and
       Effect.gen(function* () {
         const res = (yield* run(
           [
-            "proof/invariant",
+            "proof/prove",
             {
               init: [
                 "lambda",
@@ -776,7 +776,7 @@ describe("Wave 3: IC3/PDR + Farkas interpolation, symbolic ranking liveness, and
         const expected = (a + b) % 256;
         const satRes = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             {
               formula: [
                 "quote",
@@ -796,7 +796,7 @@ describe("Wave 3: IC3/PDR + Farkas interpolation, symbolic ranking liveness, and
 
         const unsatRes = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             {
               formula: [
                 "quote",
@@ -831,7 +831,7 @@ describe("Wave 3: IC3/PDR + Farkas interpolation, symbolic ranking liveness, and
     ({ v }) =>
       Effect.gen(function* () {
         const disjoint = (yield* run(
-          ["proof/smt", ["quote", ["=", ["nil"], ["cons", v, "xs"]]]],
+          ["proof/prove", ["quote", ["=", ["nil"], ["cons", v, "xs"]]]],
           stdlib
         )) as Record<string, unknown>;
         expect(disjoint.satisfiable).toBe(false);
@@ -839,7 +839,7 @@ describe("Wave 3: IC3/PDR + Farkas interpolation, symbolic ranking liveness, and
 
         const injective = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -855,7 +855,7 @@ describe("Wave 3: IC3/PDR + Farkas interpolation, symbolic ranking liveness, and
         expect(verifyProof(injective)).toBe(true);
 
         const acyclic = (yield* run(
-          ["proof/smt", ["quote", ["=", "xs", ["cons", v, "xs"]]]],
+          ["proof/prove", ["quote", ["=", "xs", ["cons", v, "xs"]]]],
           stdlib
         )) as Record<string, unknown>;
         expect(acyclic.satisfiable).toBe(false);
@@ -872,7 +872,7 @@ describe("Wave 3: IC3/PDR + Farkas interpolation, symbolic ranking liveness, and
         // Array extensionality: a != b and forall i. select(a, i) = select(b, i) is UNSAT
         const ext = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -895,7 +895,7 @@ describe("Wave 3: IC3/PDR + Farkas interpolation, symbolic ranking liveness, and
         // E-graph-modulo E-matching: a = b, f(a) = c, forall x. g(f(x)) = x, g(c) != b => UNSAT
         const ematch = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -914,7 +914,7 @@ describe("Wave 3: IC3/PDR + Farkas interpolation, symbolic ranking liveness, and
 
         // Existential Skolemization: exists x. x > v is SAT
         const ex = (yield* run(
-          ["proof/smt", ["quote", ["exists", ["x"], [">", "x", v]]]],
+          ["proof/prove", ["quote", ["exists", ["x"], [">", "x", v]]]],
           stdlib
         )) as Record<string, unknown>;
         expect(ex.satisfiable).toBe(true);
@@ -994,7 +994,7 @@ describe("Wave 5: general LTL model checking and runtime/WAL trace validation", 
         }));
         const ok = (yield* run(
           [
-            "proof/trace",
+            "proof/prove",
             {
               actionProperty: [
                 "lambda",
@@ -1042,7 +1042,7 @@ describe("Wave 5: general LTL model checking and runtime/WAL trace validation", 
         const badTrace = [...trace, { epoch: -1, leader: "n2" }];
         const bad = (yield* run(
           [
-            "proof/trace",
+            "proof/prove",
             {
               actions: {
                 advance: [

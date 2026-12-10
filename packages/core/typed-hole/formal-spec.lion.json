@@ -40,7 +40,7 @@
     "define",
     "core_proof_fail_closed_with_holes_smt",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",
@@ -67,7 +67,7 @@
     "define",
     "core_invalid_json_blocked_smt",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",
@@ -125,14 +125,14 @@
     {
       "detail": ["quote", "Fail-closed proof soundness: active_holes >= 1 implies proved_returned = 0"],
       "holds": ["object/get", "core_proof_fail_closed_with_holes_smt", "proved"],
-      "kind": ["quote", "proof/smt"],
+      "kind": ["quote", "proof/prove"],
       "name": ["quote", "core_proof_fail_closed_with_holes_smt"],
       "valid": ["proof/valid?", "core_proof_fail_closed_with_holes_smt"]
     },
     {
       "detail": ["quote", "Invalid JSON documents never enter incomplete evaluation"],
       "holds": ["object/get", "core_invalid_json_blocked_smt", "proved"],
-      "kind": ["quote", "proof/smt"],
+      "kind": ["quote", "proof/prove"],
       "name": ["quote", "core_invalid_json_blocked_smt"],
       "valid": ["proof/valid?", "core_invalid_json_blocked_smt"]
     },

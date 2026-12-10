@@ -45,7 +45,7 @@ describe("kernel and solver soundness properties", () => {
         const db = new LogicDatabase();
         const res = (yield* run(
           [
-            "proof/invariant",
+            "proof/prove",
             {
               init: [
                 "lambda",

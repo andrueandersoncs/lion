@@ -572,7 +572,7 @@
       [
         "quote",
         {
-          "code": "import { readFileSync, writeFileSync } from \"node:fs\";\nimport { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation/evaluate\";\nimport { loadDatabase, saveDatabase } from \"@lionlang/core/logic/snapshot\";\nimport { stdlib } from \"@lionlang/core/modules\";\n\nconst program = Effect.gen(function* () {\n  const database = yield* loadDatabase(JSON.parse(readFileSync(\"store.json\", \"utf8\")), stdlib);\n  yield* run([\"fact\", [\"edge\", \"c\", \"d\"]], stdlib, { database });\n  writeFileSync(\"store.json\", JSON.stringify(yield* saveDatabase(database)));\n});",
+          "code": "import { readFileSync, writeFileSync } from \"node:fs\";\nimport { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation\";\nimport { loadDatabase, saveDatabase } from \"@lionlang/core/logic\";\nimport { stdlib } from \"@lionlang/core/modules\";\n\nconst program = Effect.gen(function* () {\n  const database = yield* loadDatabase(JSON.parse(readFileSync(\"store.json\", \"utf8\")), stdlib);\n  yield* run([\"fact\", [\"edge\", \"c\", \"d\"]], stdlib, { database });\n  writeFileSync(\"store.json\", JSON.stringify(yield* saveDatabase(database)));\n});",
           "lang": "ts"
         }
       ]

@@ -1,4 +1,4 @@
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";

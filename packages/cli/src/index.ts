@@ -1,21 +1,21 @@
 import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
-import { lint } from "@lionlang/core/analysis/lint";
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { runIncomplete } from "@lionlang/core/evaluation/incomplete";
-import { readJson, writeJson } from "@lionlang/core/evaluation/reading";
+import { analyze, flattenAnalysis, lint } from "@lionlang/core/analysis";
+import {
+  readJson,
+  run,
+  runIncomplete,
+  writeJson,
+} from "@lionlang/core/evaluation";
 import {
   definitionBindings,
-  LogicDatabase,
-  relationBindings,
-} from "@lionlang/core/logic/database";
-import {
   formatSnapshot,
+  LogicDatabase,
   loadDatabase,
+  relationBindings,
   saveDatabase,
-} from "@lionlang/core/logic/snapshot";
+} from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";

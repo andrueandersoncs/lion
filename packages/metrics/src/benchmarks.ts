@@ -4,10 +4,10 @@
 
 import {
   type DatabasePlan,
+  type ExecutionMetrics,
   profileRun,
-} from "@lionlang/core/evaluation/profile";
-import type { ExecutionMetrics } from "@lionlang/core/evaluation/sandbox";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+} from "@lionlang/core/evaluation";
+import { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { evaluate, type Lion } from "./lion.ts";

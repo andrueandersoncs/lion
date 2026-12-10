@@ -2,9 +2,8 @@
  * DOM-free stateful and streaming UI session runtime (`createUiSession`) for `@lionlang/ui/session`.
  */
 
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { readJson } from "@lionlang/core/evaluation/reading";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { readJson, run } from "@lionlang/core/evaluation";
+import { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { makeUiBindings } from "./bindings.ts";

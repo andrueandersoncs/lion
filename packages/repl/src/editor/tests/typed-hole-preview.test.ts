@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";

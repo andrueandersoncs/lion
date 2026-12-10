@@ -45,7 +45,7 @@
           ]
         }
       ],
-      ["define", "p", ["proof/rules", "path", "target"]],
+      ["define", "p", ["proof/prove", "path", "target"]],
       ["boolean/and", ["object/get", "p", "proved"], ["proof/valid?", "p"]]
     ]
   ]

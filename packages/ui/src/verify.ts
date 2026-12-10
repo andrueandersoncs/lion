@@ -2,15 +2,15 @@
  * Formal UI/UX Verification Engine (`@lionlang/ui/verify`). Verifies a declarative, pure-JSON `UiUxSpec` across two strictly separated layers: 1. **Hard Formal Layer** (all proven inside Lion's Datalog + SMT + TLA+ proof kernel and independently checked with `proof/valid?`): - Structural, accessibility (WCAG 2.1 contrast, accessible names, heading order, safe links, dismissible dialogs), token discipline, and IA/cognitive-load budgets via Datalog rules with `why` provenance for every violation. - Symbolic responsive layout geometry over the entire viewport continuum `[viewportMin, viewportMax]` via `proof/smt` (`status: "unsat"` proves zero overflow and valid column/touch-target dimensions for every width `w`), plus optimal layout parameter synthesis via `proof/optimize`. - Interaction state-machine safety (`proof/invariant`, optional IC3/PDR strengthening and `k`-induction), bounded model checking (`proof/bmc`), and TLA+ temporal liveness (`proof/liveness` under Weak/Strong Fairness). - Explicit reporting of any `ui/island` (`unverified: true`) escape hatches outside the formal boundary. - Optional cryptographic sealing via Ed25519 `ProofEnvelope`. 2. **Soft Empirical Layer** (strictly separated; never overrides formal pass/fail): - Perceptual rubrics evaluated via an injectable evaluator (including a built-in bridge to `@lionlang/typesafe-ai`'s `typesafe/noul`, `typesafe/choice`, `typesafe/score`, and `typesafe/system-one`), asserted as empirical Lion facts with `why` provenance and `proof/sensitivity` single-point-of-failure analysis.
  */
 
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { readJson } from "@lionlang/core/evaluation/reading";
-import { copyOf, LogicDatabase } from "@lionlang/core/logic/database";
+import { readJson, run } from "@lionlang/core/evaluation";
 import {
+  copyOf,
   createProofEnvelope,
   generateSigningKeyPair,
+  LogicDatabase,
   type ProofEnvelope,
   type SigningKeyPair,
-} from "@lionlang/core/logic/envelope";
+} from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { makeUiBindings } from "./bindings.ts";

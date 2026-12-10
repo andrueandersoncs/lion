@@ -2,24 +2,27 @@
  * Structured ontology inspection (inspectDatabase) and semantic database diffing (diffDatabases) for @lionlang/cli.
  */
 
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { headsOf } from "@lionlang/core/logic/compile";
+import { run } from "@lionlang/core/evaluation";
 import {
+  analyzeCalm,
+  type CalmAnalysis,
+  compareValues,
+  discoverForeignKeys,
+  type ForeignKeyEdge,
+  headsOf,
+  keyColumns,
   type LogicDatabase,
   mergeOption,
-  writtenRules,
-} from "@lionlang/core/logic/database";
-import { keyColumns } from "@lionlang/core/logic/model";
-import {
-  compareValues,
   render,
   schemaOf,
   valueKey,
-} from "@lionlang/core/logic/terms";
+  writtenRules,
+} from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 
 export interface DatabaseSummary {
+  readonly calm: CalmAnalysis;
   readonly counts: {
     readonly facts: number;
     readonly invariants: number;
@@ -27,6 +30,7 @@ export interface DatabaseSummary {
     readonly rules: number;
     readonly schemas: number;
   };
+  readonly foreignKeys: readonly ForeignKeyEdge[];
   readonly invariants: readonly {
     readonly assert: "none" | "some";
     readonly goal: unknown;
@@ -206,6 +210,7 @@ export const inspectDatabase = (
       goal: render(inv.goal),
     }));
     return {
+      calm: analyzeCalm(store),
       counts: {
         facts: totalFacts,
         invariants: invariants.length,
@@ -213,6 +218,7 @@ export const inspectDatabase = (
         rules: counts.total,
         schemas: schemas.length,
       },
+      foreignKeys: discoverForeignKeys(store),
       invariants,
       relations,
       schemas,

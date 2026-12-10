@@ -487,7 +487,7 @@ describe("ASOF join, IEJoin, and fanout-16 Window Segment Tree", () => {
             "define",
             "ie_disjoint",
             [
-              "proof/smt",
+              "proof/prove",
               {
                 formula: [
                   "quote",
@@ -604,7 +604,7 @@ describe("ASOF join, IEJoin, and fanout-16 Window Segment Tree", () => {
             "define",
             "inv_cert",
             [
-              "proof/invariant",
+              "proof/prove",
               {
                 init: [
                   "lambda",
@@ -694,7 +694,7 @@ describe("ASOF join, IEJoin, and fanout-16 Window Segment Tree", () => {
             "define",
             "bmc_ok",
             [
-              "proof/bmc",
+              "proof/prove",
               {
                 bound: 5,
                 init: [
@@ -733,7 +733,7 @@ describe("ASOF join, IEJoin, and fanout-16 Window Segment Tree", () => {
             "define",
             "bmc_bug",
             [
-              "proof/bmc",
+              "proof/prove",
               {
                 bound: 5,
                 init: [
@@ -819,7 +819,7 @@ describe("ASOF join, IEJoin, and fanout-16 Window Segment Tree", () => {
             "define",
             "ref_cert",
             [
-              "proof/refines",
+              "proof/prove",
               {
                 abstract: {
                   actions: ["array/make", "stutter", "tick"],

@@ -2,7 +2,7 @@
  * Pure partial-hypergraph drop/grab portal projection and heterogeneous swimlane layout for @lionlang/repl.
  */
 
-import { classifyEffectTier } from "@lionlang/core/logic/calm-kernel";
+import { classifyEffectTier } from "@lionlang/core/logic";
 import type { IndexedSemanticNode } from "./types";
 
 export interface PortalBadge {

@@ -10,7 +10,14 @@
       "Federating local and remote Superlogical Rex servers onto one <lion-rex-canvas> with live --server <host> host-switching, fail-closed CLI target validation, collision-free host-scoped IDs, non-overlapping per-host visual clustering, unified Datalog attention_needed routing, and 12 kernel-verified Lion & TLA+ proofs.",
       [
         "quote",
-        ["rex", "multi-host", "federation", "datalog", "tla-plus", "canvas"]
+        [
+          "rex",
+          "multi-host",
+          "federation",
+          "datalog",
+          "tla-plus",
+          "canvas"
+        ]
       ],
       [
         "quote",
@@ -74,7 +81,7 @@
             ]
           },
           {
-            "code": "[\n  \"begin\",\n  [\"define\", \"smt\", [\"proof/smt\", {\"formula\": [\"quote\", [\"and\", [\"=\", \"tile_w\", 340], [\"=\", \"tile_gap\", 36], [\"=\", \"pad\", 28], [\"=\", \"cluster_gap\", 72], [\"number/greaterThanOrEqualTo\", \"h1\", 0], [\"number/lessThan\", \"h1\", \"h2\"], [\"number/lessThan\", \"h2\", 16], [\"=\", \"h1_right_box\", [\"number/add\", 48, [\"number/add\", [\"number/multiply\", 844, \"h1\"], [\"number/add\", [\"number/add\", \"tile_w\", \"tile_gap\"], [\"number/add\", \"tile_w\", \"pad\"]]]]], [\"=\", \"h2_left_box\", [\"number/subtract\", [\"number/add\", 48, [\"number/multiply\", 844, \"h2\"]], \"pad\"]], [\"number/greaterThan\", [\"number/add\", \"h1_right_box\", \"cluster_gap\"], \"h2_left_box\"]]], \"sorts\": [\"quote\", {\"cluster_gap\": \"int\", \"h1\": \"int\", \"h1_right_box\": \"int\", \"h2\": \"int\", \"h2_left_box\": \"int\", \"pad\": \"int\", \"tile_gap\": \"int\", \"tile_w\": \"int\"}]}]],\n  {\"unsat\": [\"=\", [\"object/get\", \"smt\", \"satisfiable\"], false], \"valid\": [\"proof/valid?\", [\"object/get\", \"smt\", \"proof\"]]}\n]",
+            "code": "[\n  \"begin\",\n  [\"define\", \"smt\", [\"proof/prove\", {\"formula\": [\"quote\", [\"and\", [\"=\", \"tile_w\", 340], [\"=\", \"tile_gap\", 36], [\"=\", \"pad\", 28], [\"=\", \"cluster_gap\", 72], [\"number/greaterThanOrEqualTo\", \"h1\", 0], [\"number/lessThan\", \"h1\", \"h2\"], [\"number/lessThan\", \"h2\", 16], [\"=\", \"h1_right_box\", [\"number/add\", 48, [\"number/add\", [\"number/multiply\", 844, \"h1\"], [\"number/add\", [\"number/add\", \"tile_w\", \"tile_gap\"], [\"number/add\", \"tile_w\", \"pad\"]]]]], [\"=\", \"h2_left_box\", [\"number/subtract\", [\"number/add\", 48, [\"number/multiply\", 844, \"h2\"]], \"pad\"]], [\"number/greaterThan\", [\"number/add\", \"h1_right_box\", \"cluster_gap\"], \"h2_left_box\"]]], \"sorts\": [\"quote\", {\"cluster_gap\": \"int\", \"h1\": \"int\", \"h1_right_box\": \"int\", \"h2\": \"int\", \"h2_left_box\": \"int\", \"pad\": \"int\", \"tile_gap\": \"int\", \"tile_w\": \"int\"}]}]],\n  {\"unsat\": [\"=\", [\"object/get\", \"smt\", \"satisfiable\"], false], \"valid\": [\"proof/valid?\", [\"object/get\", \"smt\", \"proof\"]]}\n]",
             "kind": "code",
             "label": "Runnable Lion SMT proof certifying >=72px non-overlapping horizontal separation across all 16 per-host clusters",
             "lang": "json"

@@ -161,7 +161,7 @@
                     {
                       "cells": [
                         "`--incomplete`",
-                        "Evaluate an incomplete Lion program containing typed holes (`func/hole`, `\"?\"`, or invalid subexpressions) via `@lionlang/core/evaluation/incomplete` (`runIncomplete`), returning partial values, captured lexical scope bindings, expected types, completion percentage, and fail-closed proof status."
+                        "Evaluate an incomplete Lion program containing typed holes (`func/hole`, `\"?\"`, or invalid subexpressions) via `@lionlang/core/evaluation"
                       ],
                       "entry": "--incomplete"
                     },
@@ -857,7 +857,7 @@
                     {
                       "cells": [
                         "`lion holes <file> [--live]`",
-                        "Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers. Pass `--live` to run `@lionlang/core/evaluation/incomplete` (`runIncomplete`) and inspect partial values + captured lexical bindings."
+                        "Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers. Pass `--live` to run `@lionlang/core/evaluation"
                       ],
                       "entry": "lion holes"
                     },

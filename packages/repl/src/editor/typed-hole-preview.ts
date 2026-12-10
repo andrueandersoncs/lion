@@ -2,7 +2,7 @@ import {
   DEFAULT_MAX_MEMBRANES,
   type IncompleteEvalReport,
   runIncomplete,
-} from "@lionlang/core/evaluation/incomplete";
+} from "@lionlang/core/evaluation";
 import { buildTypedHoleInspectorUi } from "@lionlang/ui/hole-inspect";
 import type { UiNode } from "@lionlang/ui/types";
 import { Effect } from "effect";
@@ -14,7 +14,7 @@ export {
   isTypedHoleValue,
   lowerAstWithTypedHoles,
   type TypedHoleClosure,
-} from "@lionlang/core/evaluation/incomplete";
+} from "@lionlang/core/evaluation";
 
 export interface TypedHolePreviewReport
   extends Omit<IncompleteEvalReport, "mode"> {

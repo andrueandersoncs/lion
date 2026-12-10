@@ -4,8 +4,8 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { run } from "@lionlang/core/evaluation/evaluate";
-import type { LogicDatabase } from "@lionlang/core/logic/database";
+import { run } from "@lionlang/core/evaluation";
+import type { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import {
   escapeHtml,

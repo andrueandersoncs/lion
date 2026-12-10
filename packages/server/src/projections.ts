@@ -3,21 +3,18 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { LogicError } from "@lionlang/core/errors/evaluation";
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { decodeWire } from "@lionlang/core/evaluation/wire";
+import { LogicError } from "@lionlang/core/errors";
+import { decodeWire, run } from "@lionlang/core/evaluation";
 import {
   LogicDatabase,
   listenDatabase,
-  type TxDatom,
-} from "@lionlang/core/logic/database";
-import { openReadReplica } from "@lionlang/core/logic/journal";
-import {
   MemoryObjectStore,
   type ObjectStore,
+  openReadReplica,
   readJsonObject,
+  type TxDatom,
   writeJsonObject,
-} from "@lionlang/core/logic/object-store";
+} from "@lionlang/core/logic";
 import { Effect } from "effect";
 import {
   canAdvanceChunkKey,

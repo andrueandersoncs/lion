@@ -123,7 +123,7 @@
       [
         "quote",
         {
-          "code": "import { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation/evaluate\";\nimport { stdlib } from \"@lionlang/core/modules\";\n\nconst program = JSON.parse('[\"number/add\", 1, 2]');\nconst result = await Effect.runPromise(run(program, stdlib));\n// => 3",
+          "code": "import { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation\";\nimport { stdlib } from \"@lionlang/core/modules\";\n\nconst program = JSON.parse('[\"number/add\", 1, 2]');\nconst result = await Effect.runPromise(run(program, stdlib));\n// => 3",
           "lang": "ts"
         }
       ]
@@ -322,7 +322,7 @@
       [
         "quote",
         {
-          "code": "import { LogicDatabase } from \"@lionlang/core/logic/database\";\n\nconst database = new LogicDatabase();\nawait Effect.runPromise(run([\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"]]], stdlib, { database }));\n\nawait Effect.runPromise(run([\"query\", [\"edge\", \"a\", \"?to\"]], stdlib, { database }));\n// => [{ to: \"b\" }]",
+          "code": "import { LogicDatabase } from \"@lionlang/core/logic\";\n\nconst database = new LogicDatabase();\nawait Effect.runPromise(run([\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"]]], stdlib, { database }));\n\nawait Effect.runPromise(run([\"query\", [\"edge\", \"a\", \"?to\"]], stdlib, { database }));\n// => [{ to: \"b\" }]",
           "lang": "ts"
         }
       ]

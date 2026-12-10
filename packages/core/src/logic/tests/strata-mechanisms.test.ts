@@ -303,7 +303,7 @@ describe("Strata verified kernels and core mechanisms", () => {
             "define",
             "cert",
             [
-              "proof/laws",
+              "proof/prove",
               {
                 domain: "value/integer?",
                 laws: ["quote", ["associative", "commutative", "idempotent"]],
@@ -413,7 +413,7 @@ describe("Strata verified kernels and core mechanisms", () => {
       Effect.gen(function* () {
         const res = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             {
               formula: ["quote", ["and", [">=", "x", n], ["<", "x", n]]],
               rlimit: 500,
@@ -428,7 +428,7 @@ describe("Strata verified kernels and core mechanisms", () => {
 
         const capped = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             {
               formula: [
                 "quote",
@@ -461,7 +461,7 @@ describe("Strata verified kernels and core mechanisms", () => {
       Effect.gen(function* () {
         const failed = (yield* run(
           [
-            "proof/verify",
+            "proof/prove",
             {
               ensures: [
                 "lambda",

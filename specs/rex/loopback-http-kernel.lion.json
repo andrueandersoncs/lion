@@ -66,7 +66,7 @@
             "define",
             "safety_inv",
             [
-              "proof/invariant",
+              "proof/prove",
               {
                 "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "phase"], 0], ["=", ["object/get", "s", "admitted"], 0]]],
                 "invariant": [
@@ -100,7 +100,7 @@
             "define",
             "bmc_safe",
             [
-              "proof/bmc",
+              "proof/prove",
               {
                 "depth": 4,
                 "vars": { "phase": "value/integer?", "admitted": "value/integer?" },
@@ -123,7 +123,7 @@
             "define",
             "bmc_injected_bug",
             [
-              "proof/bmc",
+              "proof/prove",
               {
                 "depth": 3,
                 "vars": { "phase": "value/integer?", "admitted": "value/integer?" },
@@ -161,7 +161,7 @@
             "define",
             "refines_abstract",
             [
-              "proof/refines",
+              "proof/prove",
               {
                 "abstract": {
                   "init": ["array/make", "open"],

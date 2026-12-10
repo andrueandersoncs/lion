@@ -93,7 +93,7 @@
     "define",
     "federation_cluster_disjointness_smt",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",
@@ -142,7 +142,7 @@
     "define",
     "federation_active_host_and_shared_attention_invariant",
     [
-      "proof/invariant",
+      "proof/prove",
       {
         "init": [
           "lambda",
@@ -231,7 +231,7 @@
     "define",
     "injected_dangling_host_and_dropped_attention_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "depth": 3,
         "init": [
@@ -334,7 +334,7 @@
     "define",
     "federation_protocol_refines_canvas_abstraction",
     [
-      "proof/refines",
+      "proof/prove",
       {
         "abstract": {
           "init": ["array/make", 0],
@@ -378,7 +378,7 @@
     },
     {
       "holds": ["=", ["object/get", "federation_cluster_disjointness_smt", "satisfiable"], false],
-      "kind": ["quote", "proof/smt"],
+      "kind": ["quote", "proof/prove"],
       "name": ["quote", "federation_cluster_disjointness_smt"],
       "valid": ["proof/valid?", ["object/get", "federation_cluster_disjointness_smt", "proof"]]
     },

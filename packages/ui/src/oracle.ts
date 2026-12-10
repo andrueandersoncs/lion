@@ -2,9 +2,8 @@
  * Lion-Driven Fuzz Generator & Generic Browser Physics Oracle (`@lionlang/ui/oracle`). Completely obviates manually writing Playwright tests: 1. `generateOracleCases`: automatically synthesizes boundary viewports, extreme/i18n/RTL content strings, and exhaustive reachable + adversarial interaction sequences directly from a `UiUxSpec`. 2. `BROWSER_SNAPSHOT_SCRIPT`: a single generic collector script runnable via Playwright/Puppeteer/CDP `page.evaluate(...)` to extract real rendered DOM geometry, hit-testing occlusion, focus, and ARIA facts as pure JSON. 3. `verifyBrowserSnapshots`: loads rendered `BrowserSnapshot` facts into a Lion `LogicDatabase` and checks real browser-physics invariants (overflow, interactive overlap, touch-target floor, click occlusion, focus trap) with exact Lion `why` provenance. 4. `verifyBrowserTrace`: validates a captured runtime execution trace against `spec.flow` using Lion's `proof/trace` + `proof/valid?` kernel check.
  */
 
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { LogicDatabase } from "@lionlang/core/logic/database";
-import { verifyProof } from "@lionlang/core/logic/proof";
+import { run } from "@lionlang/core/evaluation";
+import { LogicDatabase, verifyProof } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { elementOverflowsContainerX } from "./oracle-physics-kernel.ts";
@@ -894,7 +893,7 @@ export const verifyBrowserTrace = (
         ? {}
         : { actionProperty: flow.actionProperty }),
     };
-    const res = (yield* run(["proof/trace", traceSpec], {
+    const res = (yield* run(["proof/prove", traceSpec], {
       ...stdlib,
     })) as Record<string, unknown>;
     return formatTraceVerification(res);

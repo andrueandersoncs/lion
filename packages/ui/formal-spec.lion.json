@@ -40,7 +40,7 @@
     "define",
     "coverage_uplift_smt",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",
@@ -145,7 +145,7 @@
     "define",
     "docs_migration_completeness_smt",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",

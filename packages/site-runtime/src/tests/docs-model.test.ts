@@ -6,8 +6,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { copyOf, LogicDatabase } from "@lionlang/core/logic/database";
+import { run } from "@lionlang/core/evaluation";
+import { copyOf, LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import type { UiNode } from "@lionlang/ui/types";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -1461,11 +1461,11 @@ describe("blog code snippets verification", () => {
       const goodName = `good_${badProp}_${suffix}`;
       const diagMap = typecheckBlogTsSnippets([
         {
-          code: `import { MemoryObjectStore } from "@lionlang/core/logic/object-store";\nconst s = new MemoryObjectStore();\nvoid s.nonexistent_${badProp}_${suffix};\n`,
+          code: `import { MemoryObjectStore } from "@lionlang/core/logic";\nconst s = new MemoryObjectStore();\nvoid s.nonexistent_${badProp}_${suffix};\n`,
           name: badName,
         },
         {
-          code: `import { MemoryObjectStore } from "@lionlang/core/logic/object-store";\nconst s = new MemoryObjectStore();\nvoid s.size;\n`,
+          code: `import { MemoryObjectStore } from "@lionlang/core/logic";\nconst s = new MemoryObjectStore();\nvoid s.size;\n`,
           name: goodName,
         },
       ]);

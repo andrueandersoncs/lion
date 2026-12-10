@@ -92,7 +92,7 @@
           "define",
           "smt_check",
           [
-            "proof/smt",
+            "proof/prove",
             [
               "array/make",
               "and",

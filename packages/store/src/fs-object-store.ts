@@ -15,14 +15,8 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import {
-  ConflictError,
-  type LogicError,
-} from "@lionlang/core/errors/evaluation";
-import {
-  type ObjectStore,
-  sliceByteRange,
-} from "@lionlang/core/logic/object-store";
+import { ConflictError, type LogicError } from "@lionlang/core/errors";
+import { type ObjectStore, sliceByteRange } from "@lionlang/core/logic";
 import { Effect } from "effect";
 import {
   errorCode,

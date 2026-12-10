@@ -33,7 +33,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // UNSAT disjunctive arithmetic: (x >= k | x <= -k) & (x < k) & (x > -k)
         const unsat = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -65,7 +65,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // SAT boolean + arithmetic formula returns a concrete satisfying model
         const sat = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -97,7 +97,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // x + shift <= y + shift & y <= x implies x = y -> contradicts f(x) != f(y)
         const res = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -129,7 +129,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // Sum-of-squares: a^2 + b^2 + c < 0 is impossible for any c >= 0
         const sos = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             ["quote", ["<", ["+", ["*", "a", "a"], ["*", "b", "b"], c], 0]],
           ],
           stdlib
@@ -145,7 +145,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // Polynomial cancellation: (x + k)^2 - x^2 - 2*k*x != k^2 is UNSAT
         const cancel = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -185,7 +185,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
               "define",
               "res",
               [
-                "proof/invariant",
+                "proof/prove",
                 {
                   init: [
                     "lambda",
@@ -282,7 +282,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // Read-over-write same index combined with EUF + LIA inequality (bidirectional Nelson-Oppen)
         const rowSame = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -307,7 +307,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // Read-over-write distinct index: i < j implies select(store(a, i, v1), j) = select(a, j)
         const rowOther = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -331,7 +331,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // Record updates with quoted string keys: setting "role" preserves "tier"
         const recProof = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -374,7 +374,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // Satisfiable array formula forces i != j when written value != read value
         const satArr = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -430,7 +430,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
 
         // 1-induction fails because s0.a is unconstrained
         const k1 = (yield* run(
-          ["proof/invariant", makeSpec(1, base + step)],
+          ["proof/prove", makeSpec(1, base + step)],
           stdlib
         )) as { readonly phase?: string; readonly proved: boolean };
         expect(k1.proved).toBe(false);
@@ -438,7 +438,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
 
         // k=3 automatically discovers a k=2 inductive proof
         const k3 = (yield* run(
-          ["proof/invariant", makeSpec(3, base + step)],
+          ["proof/prove", makeSpec(3, base + step)],
           stdlib
         )) as {
           readonly k?: number;
@@ -455,7 +455,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
 
         // A genuinely broken pipeline fails during base case (depth 2) with a reachable trace
         const broken = (yield* run(
-          ["proof/invariant", makeSpec(4, base - 1)],
+          ["proof/prove", makeSpec(4, base - 1)],
           stdlib
         )) as {
           readonly counterexample?: readonly unknown[];
@@ -480,7 +480,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // Involution law: forall x. inv(inv(x)) = x, a = b, inv(inv(a)) != b -> UNSAT
         const invol = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -504,7 +504,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // Quantified arithmetic axiom: forall i. i >= 0 => f(i) >= bound
         const mono = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             [
               "quote",
               [
@@ -588,7 +588,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         };
 
         // Plain 1-induction fails without auxiliary lemma x >= 0
-        const plain = (yield* run(["proof/invariant", spec], stdlib)) as {
+        const plain = (yield* run(["proof/prove", spec], stdlib)) as {
           readonly phase?: string;
           readonly proved: boolean;
         };
@@ -597,7 +597,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
 
         // strengthen: true automatically discovers x >= 0 and produces a kernel-valid proof
         const auto = (yield* run(
-          ["proof/invariant", { ...spec, strengthen: true }],
+          ["proof/prove", { ...spec, strengthen: true }],
           stdlib
         )) as {
           readonly proof?: Record<string, unknown>;
@@ -721,7 +721,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // SAT case: all x_i != forbidden, with x1 pinned to forbidden + 1
         const satRes = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             {
               formula: ["quote", ["and", ...neqs, ["=", "x1", forbidden + 1]]],
               vars,
@@ -742,7 +742,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         const mid = `x${Math.floor(count / 2)}`;
         const unsatRes = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             {
               formula: ["quote", ["and", ...neqs, ["=", mid, forbidden]]],
               vars,
@@ -773,7 +773,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
       Effect.gen(function* () {
         const invRes = (yield* run(
           [
-            "proof/invariant",
+            "proof/prove",
             {
               init: [
                 "lambda",
@@ -1203,7 +1203,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
               ],
             ],
             [
-              "proof/invariant",
+              "proof/prove",
               {
                 init: [
                   "lambda",
@@ -1245,7 +1245,7 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         // Negating it under flag=1, held=1, pid=k+1 MUST be UNSAT with valid dpll-t proof
         const bicondUnsat = (yield* run(
           [
-            "proof/smt",
+            "proof/prove",
             {
               formula: [
                 "quote",

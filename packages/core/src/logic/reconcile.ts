@@ -4,13 +4,15 @@
 
 import { Effect, Exit } from "effect";
 import { LogicError } from "@/errors/evaluation";
-import type { LogicDatabase } from "@/logic/database";
+import { run } from "@/evaluation/evaluate";
+import { copyOf, type LogicDatabase } from "@/logic/database";
 import {
   type JournaledDatabase,
   MemoryJournalStore,
   openJournal,
 } from "@/logic/journal";
 import {
+  isPlainObject,
   reconcileActHandlerMsg,
   trajectoryRuleFalseMsg,
   valueKey,
@@ -52,6 +54,27 @@ export interface ActProtocol {
 export interface ActPreview {
   readonly added: readonly ProposedAct[];
   readonly all: readonly ProposedAct[];
+  readonly removed: readonly ProposedAct[];
+}
+
+export interface ProposedActProofItem {
+  readonly act: ProposedAct;
+  readonly why: unknown;
+}
+
+export interface PreviewProposedActsOptions {
+  readonly candidateChanges?: unknown;
+  readonly environment?: Record<string, unknown>;
+  readonly invariantGoals?: readonly unknown[];
+  readonly protocol?: ActProtocol;
+}
+
+export interface PreviewProposedActsResult {
+  readonly acts: readonly ProposedActProofItem[];
+  readonly added: readonly ProposedAct[];
+  readonly all: readonly ProposedAct[];
+  readonly ok: boolean;
+  readonly proofs: readonly unknown[];
   readonly removed: readonly ProposedAct[];
 }
 
@@ -246,6 +269,75 @@ export const previewActs = (
     return {
       added: all.filter((act) => !beforeKeys.has(actKey(act))),
       all,
+      removed: before.filter((act) => !afterKeys.has(actKey(act))),
+    };
+  });
+
+const isJournaledDb = (value: unknown): value is JournaledDatabase =>
+  typeof value === "object" &&
+  value !== null &&
+  "database" in value &&
+  "read" in value;
+
+const evalReadView = (
+  target: JournaledDatabase | LogicDatabase,
+  program: unknown,
+  environment?: Record<string, unknown>
+): Effect.Effect<unknown, EvaluationError> =>
+  isJournaledDb(target)
+    ? target.read(program)
+    : run(program, environment ?? safeStdlib, {
+        database: copyOf(target),
+        permissions: { readOnly: true },
+      });
+
+/** Dry-runs proposed effect actions (`want_act`) under `assuming`, checks optional `invariantGoals` via `proof/prove`, and attaches `why` provenance for every proposed act without mutating the source journal or database. */
+export const previewProposedActs = (
+  journalOrDb: JournaledDatabase | LogicDatabase,
+  options: PreviewProposedActsOptions = {}
+): Effect.Effect<PreviewProposedActsResult, EvaluationError> =>
+  Effect.gen(function* () {
+    const { candidateChanges, environment, invariantGoals, protocol } = options;
+    const db = isJournaledDb(journalOrDb) ? journalOrDb.database : journalOrDb;
+    const rel = wantOf(protocol);
+    const before = db.relations.has(rel)
+      ? toProposedActs(
+          yield* evalReadView(journalOrDb, wantQuery(protocol), environment)
+        )
+      : [];
+    const changes = normalizeChanges(candidateChanges);
+    const evalInView = (expr: unknown) =>
+      evalReadView(
+        journalOrDb,
+        changes.length === 0 ? expr : ["assuming", ...changes, expr],
+        environment
+      );
+    const all = db.relations.has(rel)
+      ? toProposedActs(yield* evalInView(wantFind(protocol)))
+      : [];
+    const acts: ProposedActProofItem[] = [];
+    for (const act of all) {
+      const provenance = yield* evalInView([
+        "why",
+        [rel, quoteData(act.id), quoteData(act.kind), quoteData(act.payload)],
+      ]);
+      acts.push({ act, why: provenance });
+    }
+    const proofs: unknown[] = [];
+    for (const goal of invariantGoals ?? []) {
+      proofs.push(yield* evalInView(["proof/prove", goal]));
+    }
+    const ok = proofs.every((p) =>
+      isPlainObject(p) ? p.proved === true : Boolean(p)
+    );
+    const beforeKeys = new Set(before.map(actKey));
+    const afterKeys = new Set(all.map(actKey));
+    return {
+      acts,
+      added: all.filter((act) => !beforeKeys.has(actKey(act))),
+      all,
+      ok,
+      proofs,
       removed: before.filter((act) => !afterKeys.has(actKey(act))),
     };
   });

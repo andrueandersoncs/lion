@@ -622,7 +622,7 @@ describe("research-grade proof/rules", () => {
             "define",
             "bundle",
             [
-              "proof/rules",
+              "proof/prove",
               {
                 rev_answer: "RevAnswerRow",
                 rev_count: "CountRow",
@@ -631,7 +631,7 @@ describe("research-grade proof/rules", () => {
               },
             ],
           ],
-          ["define", "bad", ["proof/rules", "rev_answer", "TooTightRow"]],
+          ["define", "bad", ["proof/prove", "rev_answer", "TooTightRow"]],
           {
             bundleProved: ["object/get", "bundle", "proved"],
             bundleValid: ["proof/valid?", "bundle"],

@@ -2,8 +2,8 @@
  * Baseline-graph ArchitectureDiff blast-radius classifier powered by @lionlang/core native schema/includes? directional compatibility with reader-default normalization and explicit schemaUnknown reporting.
  */
 
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { isPlainObject } from "@lionlang/core/logic/terms";
+import { run } from "@lionlang/core/evaluation";
+import { isPlainObject } from "@lionlang/core/logic";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import {

@@ -75,7 +75,7 @@
       [
         "quote",
         {
-          "code": "import { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation/evaluate\";\nimport { stdlib } from \"@lionlang/core/modules\";\n\nconst env = {\n  ...stdlib,\n  \"text/upper\": (text: string) => text.toUpperCase(),\n  \"shop/stock\": (sku: string) => Effect.promise(() => fetchStock(sku)),\n};\n\nawait Effect.runPromise(run([\"text/upper\", \"lion\"], env)); // => \"LION\"",
+          "code": "import { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation\";\nimport { stdlib } from \"@lionlang/core/modules\";\n\nconst env = {\n  ...stdlib,\n  \"text/upper\": (text: string) => text.toUpperCase(),\n  \"shop/stock\": (sku: string) => Effect.promise(() => fetchStock(sku)),\n};\n\nawait Effect.runPromise(run([\"text/upper\", \"lion\"], env)); // => \"LION\"",
           "lang": "ts"
         }
       ]
@@ -308,7 +308,7 @@
       [
         "quote",
         {
-          "code": "import { Effect } from \"effect\";\nimport { fits } from \"@lionlang/core/logic/fit\";\n\nconst env = {\n  ...stdlib,\n  \"text/email?\": (value: unknown) => typeof value === \"string\" && value.includes(\"@\"),\n  \"list/count\": (items: unknown[], schema: unknown) =>\n    Effect.map(\n      Effect.filter(items, (item) =>\n        Effect.map(fits(schema, item), (fit) => fit === true)\n      ),\n      (kept) => kept.length\n    ),\n};\n// [\"schema/fits?\", {\"to\": \"ada@example.com\"}, {\"to\": \"text/email?\"}]\n// [\"query\", [\"contact\", \"?name\", \"text/email?\"]]\n// [\"list/count\", \"rows\", {\"to\": \"text/email?\"}]",
+          "code": "import { Effect } from \"effect\";\nimport { fits } from \"@lionlang/core/logic\";\n\nconst env = {\n  ...stdlib,\n  \"text/email?\": (value: unknown) => typeof value === \"string\" && value.includes(\"@\"),\n  \"list/count\": (items: unknown[], schema: unknown) =>\n    Effect.map(\n      Effect.filter(items, (item) =>\n        Effect.map(fits(schema, item), (fit) => fit === true)\n      ),\n      (kept) => kept.length\n    ),\n};\n// [\"schema/fits?\", {\"to\": \"ada@example.com\"}, {\"to\": \"text/email?\"}]\n// [\"query\", [\"contact\", \"?name\", \"text/email?\"]]\n// [\"list/count\", \"rows\", {\"to\": \"text/email?\"}]",
           "lang": "ts"
         }
       ]
@@ -367,7 +367,7 @@
       [
         "quote",
         {
-          "code": "import { readsOnlyArguments } from \"@lionlang/core/logic/terms\";\n\nconst isEmail = (value: unknown) => typeof value === \"string\" && value.includes(\"@\");\nreadsOnlyArguments({ isEmail });\n\nconst env = { ...stdlib, \"text/email?\": isEmail };\n// [\"invariant\", [\"and\", [\"contact\", \"?name\", \"?to\"], [\"not\", [\"text/email?\", \"?to\"]]], {\"assert\": \"none\"}]",
+          "code": "import { readsOnlyArguments } from \"@lionlang/core/logic\";\n\nconst isEmail = (value: unknown) => typeof value === \"string\" && value.includes(\"@\");\nreadsOnlyArguments({ isEmail });\n\nconst env = { ...stdlib, \"text/email?\": isEmail };\n// [\"invariant\", [\"and\", [\"contact\", \"?name\", \"?to\"], [\"not\", [\"text/email?\", \"?to\"]]], {\"assert\": \"none\"}]",
           "lang": "ts"
         }
       ]
@@ -437,7 +437,7 @@
       [
         "quote",
         {
-          "code": "import { Effect } from \"effect\";\nimport { call } from \"@lionlang/core/evaluation/special-forms/function\";\n\nconst env = {\n  ...stdlib,\n  \"list/keep\": (items: unknown[], keep: unknown) =>\n    Effect.filter(items, (item) =>\n      Effect.map(call(keep, item), (kept) => kept === true)\n    ),\n};\n// [\"list/keep\", [\"array/make\", \"ana\", \"bo\"], \"member\"]\n// [\"rule\", [\"shortlist\", [\"list/keep\", \"?names\", \"member\"]], [\"team\", \"?names\"]]",
+          "code": "import { Effect } from \"effect\";\nimport { call } from \"@lionlang/core/evaluation\";\n\nconst env = {\n  ...stdlib,\n  \"list/keep\": (items: unknown[], keep: unknown) =>\n    Effect.filter(items, (item) =>\n      Effect.map(call(keep, item), (kept) => kept === true)\n    ),\n};\n// [\"list/keep\", [\"array/make\", \"ana\", \"bo\"], \"member\"]\n// [\"rule\", [\"shortlist\", [\"list/keep\", \"?names\", \"member\"]], [\"team\", \"?names\"]]",
           "lang": "ts"
         }
       ]
@@ -496,7 +496,7 @@
       [
         "quote",
         {
-          "code": "import { LogicForm, logicFunction } from \"@lionlang/core/logic/terms\";\n\nconst same = logicFunction((left: unknown, right: unknown) =>\n  Effect.succeed(new LogicForm(\"=\", [left, right]))\n);\n\nconst env = { ...stdlib, \"my/same\": same };\n// [\"query\", [\"and\", [\"name\", \"?n\"], [\"my/same\", \"?shout\", [\"text/upper\", \"?n\"]]]]",
+          "code": "import { LogicForm, logicFunction } from \"@lionlang/core/logic\";\n\nconst same = logicFunction((left: unknown, right: unknown) =>\n  Effect.succeed(new LogicForm(\"=\", [left, right]))\n);\n\nconst env = { ...stdlib, \"my/same\": same };\n// [\"query\", [\"and\", [\"name\", \"?n\"], [\"my/same\", \"?shout\", [\"text/upper\", \"?n\"]]]]",
           "lang": "ts"
         }
       ]
@@ -555,7 +555,7 @@
       [
         "quote",
         {
-          "code": "import { defineAlgorithm } from \"@lionlang/core/logic/algorithms\";\n\nconst outDegree = defineAlgorithm({\n  name: \"my/outDegree\",\n  inputs: [{ kind: \"relation\", name: \"edges\" }],\n  columns: [\"node\", \"degree\"],\n  run: ([edges]) => {\n    const counts = new Map<unknown, number>();\n    for (const [from] of edges as unknown[][]) {\n      counts.set(from, (counts.get(from) ?? 0) + 1);\n    }\n    return [...counts];\n  },\n});\n\nconst env = { ...stdlib, \"my/outDegree\": outDegree };\n// [\"query\", [\"my/outDegree\", \"edge\", \"?node\", \"?degree\"]]",
+          "code": "import { defineAlgorithm } from \"@lionlang/core/logic\";\n\nconst outDegree = defineAlgorithm({\n  name: \"my/outDegree\",\n  inputs: [{ kind: \"relation\", name: \"edges\" }],\n  columns: [\"node\", \"degree\"],\n  run: ([edges]) => {\n    const counts = new Map<unknown, number>();\n    for (const [from] of edges as unknown[][]) {\n      counts.set(from, (counts.get(from) ?? 0) + 1);\n    }\n    return [...counts];\n  },\n});\n\nconst env = { ...stdlib, \"my/outDegree\": outDegree };\n// [\"query\", [\"my/outDegree\", \"edge\", \"?node\", \"?degree\"]]",
           "lang": "ts"
         }
       ]

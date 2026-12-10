@@ -667,7 +667,7 @@
               "define",
               "q",
               [
-                "proof/smt",
+                "proof/prove",
                 [
                   "quote",
                   [
@@ -713,7 +713,7 @@
               "define",
               "pdr",
               [
-                "proof/invariant",
+                "proof/prove",
                 {
                   "vars": {
                     "x": "value/integer?",
@@ -916,7 +916,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"q\",\n    [\"proof/smt\", [\"quote\",\n      [\"and\",\n        [\"forall\", [\"x\"], [\"=\", [\"inv\", [\"inv\", \"x\"]], \"x\"]],\n        [\"=\", [\"inv\", \"a\"], \"b\"],\n        [\"!=\", [\"inv\", \"b\"], \"a\"]]]]],\n  [\"define\", \"pdr\",\n    [\"proof/invariant\", {\n      \"vars\": {\"x\": \"value/integer?\", \"y\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"x\"], 0], [\"=\", [\"object/get\", \"s\", \"y\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"=\", [\"object/get\", \"s2\", \"x\"], [\"number/add\", [\"object/get\", \"s\", \"x\"], 1]],\n          [\"=\", [\"object/get\", \"s2\", \"y\"], [\"number/add\", [\"object/get\", \"s\", \"y\"], [\"object/get\", \"s\", \"x\"]]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"y\"], 0]],\n      \"strengthen\": true\n    }]],\n  [\"define\", \"opt\",\n    [\"proof/optimize\", \"min\",\n      [\"number/add\", [\"number/multiply\", 420, \"?s\"], [\"number/multiply\", 980, \"?m\"]],\n      [\"and\",\n        [\"schema/fits?\", \"?s\", \"value/integer?\"],\n        [\"schema/fits?\", \"?m\", \"value/integer?\"],\n        [\"number/greaterThanOrEqualTo\", \"?s\", 0],\n        [\"number/greaterThanOrEqualTo\", \"?m\", 0],\n        [\"number/greaterThanOrEqualTo\", [\"number/add\", \"?s\", \"?m\"], 3],\n        [\"number/greaterThanOrEqualTo\",\n          [\"number/add\", [\"number/multiply\", 120, \"?s\"], [\"number/multiply\", 320, \"?m\"]],\n          700]]]],\n  {\"forallValid\": [\"proof/valid?\", [\"object/get\", \"q\", \"proof\"]],\n   \"pdrLemmas\": [\"object/get\", \"pdr\", \"strengthened\"],\n   \"pdrValid\": [\"proof/valid?\", [\"object/get\", \"pdr\", \"proof\"]],\n   \"optimalCost\": [\"object/get\", \"opt\", \"optimal\"],\n   \"optValid\": [\"proof/valid?\", \"opt\"]}]"
+          "source": "[\"begin\",\n  [\"define\", \"q\",\n    [\"proof/prove\", [\"quote\",\n      [\"and\",\n        [\"forall\", [\"x\"], [\"=\", [\"inv\", [\"inv\", \"x\"]], \"x\"]],\n        [\"=\", [\"inv\", \"a\"], \"b\"],\n        [\"!=\", [\"inv\", \"b\"], \"a\"]]]]],\n  [\"define\", \"pdr\",\n    [\"proof/prove\", {\n      \"vars\": {\"x\": \"value/integer?\", \"y\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"x\"], 0], [\"=\", [\"object/get\", \"s\", \"y\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"=\", [\"object/get\", \"s2\", \"x\"], [\"number/add\", [\"object/get\", \"s\", \"x\"], 1]],\n          [\"=\", [\"object/get\", \"s2\", \"y\"], [\"number/add\", [\"object/get\", \"s\", \"y\"], [\"object/get\", \"s\", \"x\"]]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"y\"], 0]],\n      \"strengthen\": true\n    }]],\n  [\"define\", \"opt\",\n    [\"proof/optimize\", \"min\",\n      [\"number/add\", [\"number/multiply\", 420, \"?s\"], [\"number/multiply\", 980, \"?m\"]],\n      [\"and\",\n        [\"schema/fits?\", \"?s\", \"value/integer?\"],\n        [\"schema/fits?\", \"?m\", \"value/integer?\"],\n        [\"number/greaterThanOrEqualTo\", \"?s\", 0],\n        [\"number/greaterThanOrEqualTo\", \"?m\", 0],\n        [\"number/greaterThanOrEqualTo\", [\"number/add\", \"?s\", \"?m\"], 3],\n        [\"number/greaterThanOrEqualTo\",\n          [\"number/add\", [\"number/multiply\", 120, \"?s\"], [\"number/multiply\", 320, \"?m\"]],\n          700]]]],\n  {\"forallValid\": [\"proof/valid?\", [\"object/get\", \"q\", \"proof\"]],\n   \"pdrLemmas\": [\"object/get\", \"pdr\", \"strengthened\"],\n   \"pdrValid\": [\"proof/valid?\", [\"object/get\", \"pdr\", \"proof\"]],\n   \"optimalCost\": [\"object/get\", \"opt\", \"optimal\"],\n   \"optValid\": [\"proof/valid?\", \"opt\"]}]"
         }
       ]
     ]
@@ -986,7 +986,7 @@
               "define",
               "arr",
               [
-                "proof/smt",
+                "proof/prove",
                 [
                   "quote",
                   [
@@ -1028,7 +1028,7 @@
               "define",
               "sos",
               [
-                "proof/smt",
+                "proof/prove",
                 [
                   "quote",
                   [
@@ -1056,7 +1056,7 @@
               "define",
               "kind",
               [
-                "proof/invariant",
+                "proof/prove",
                 {
                   "vars": {
                     "a": "value/integer?",
@@ -1172,7 +1172,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"arr\",\n    [\"proof/smt\", [\"quote\",\n      [\"and\",\n        [\"=\", \"b\", [\"store\", \"a\", \"i\", 10]],\n        [\"<=\", \"i\", \"j\"],\n        [\"<=\", \"j\", \"i\"],\n        [\"<\", [\"select\", \"b\", \"j\"], 10]]]]],\n  [\"define\", \"sos\",\n    [\"proof/smt\", [\"quote\", [\"<\", [\"+\", [\"*\", \"x\", \"x\"], [\"*\", \"y\", \"y\"], 1], 0]]]],\n  [\"define\", \"kind\",\n    [\"proof/invariant\", {\n      \"vars\": {\"a\": \"value/integer?\", \"b\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"a\"], 0], [\"=\", [\"object/get\", \"s\", \"b\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"and\", [\"=\", [\"object/get\", \"s2\", \"a\"], 1], [\"=\", [\"object/get\", \"s2\", \"b\"], [\"object/get\", \"s\", \"a\"]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 0]],\n      \"k\": 3\n    }]],\n  {\"arrValid\": [\"proof/valid?\", [\"object/get\", \"arr\", \"proof\"]],\n   \"sosValid\": [\"proof/valid?\", [\"object/get\", \"sos\", \"proof\"]],\n   \"k\": [\"object/get\", \"kind\", \"k\"],\n   \"kValid\": [\"proof/valid?\", [\"object/get\", \"kind\", \"proof\"]]}]"
+          "source": "[\"begin\",\n  [\"define\", \"arr\",\n    [\"proof/prove\", [\"quote\",\n      [\"and\",\n        [\"=\", \"b\", [\"store\", \"a\", \"i\", 10]],\n        [\"<=\", \"i\", \"j\"],\n        [\"<=\", \"j\", \"i\"],\n        [\"<\", [\"select\", \"b\", \"j\"], 10]]]]],\n  [\"define\", \"sos\",\n    [\"proof/prove\", [\"quote\", [\"<\", [\"+\", [\"*\", \"x\", \"x\"], [\"*\", \"y\", \"y\"], 1], 0]]]],\n  [\"define\", \"kind\",\n    [\"proof/prove\", {\n      \"vars\": {\"a\": \"value/integer?\", \"b\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"a\"], 0], [\"=\", [\"object/get\", \"s\", \"b\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"and\", [\"=\", [\"object/get\", \"s2\", \"a\"], 1], [\"=\", [\"object/get\", \"s2\", \"b\"], [\"object/get\", \"s\", \"a\"]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 0]],\n      \"k\": 3\n    }]],\n  {\"arrValid\": [\"proof/valid?\", [\"object/get\", \"arr\", \"proof\"]],\n   \"sosValid\": [\"proof/valid?\", [\"object/get\", \"sos\", \"proof\"]],\n   \"k\": [\"object/get\", \"kind\", \"k\"],\n   \"kValid\": [\"proof/valid?\", [\"object/get\", \"kind\", \"proof\"]]}]"
         }
       ]
     ]
@@ -1268,7 +1268,7 @@
               "define",
               "inv",
               [
-                "proof/invariant",
+                "proof/prove",
                 {
                   "vars": {
                     "x": "value/integer?"
@@ -1349,7 +1349,7 @@
               "define",
               "sat",
               [
-                "proof/sat",
+                "proof/prove",
                 [
                   "quote",
                   [
@@ -1391,7 +1391,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"service\", [\"id\", \"tier\"], {\"key\": [\"id\"], \"certified\": true, \"description\": \"Production services\", \"synonyms\": [\"app\"]}],\n  [\"fact\", [\"service\", \"api\", \"gold\"]],\n  [\"define\", \"inv\",\n    [\"proof/invariant\", {\n      \"vars\": {\"x\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"x\"], 0]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"x\"], 0]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"=\", [\"object/get\", \"s2\", \"x\"], [\"number/add\", [\"object/get\", \"s\", \"x\"], 1]]],\n      \"property\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"x\"], 0]]\n    }]],\n  [\"define\", \"sat\", [\"proof/sat\", [\"quote\", [\"and\", \"p\", [\"not\", \"p\"]]]]],\n  {\"invValid\": [\"proof/valid?\", [\"object/get\", \"inv\", \"proof\"]], \"unsatValid\": [\"proof/valid?\", [\"object/get\", \"sat\", \"proof\"]], \"services\": [\"find\", \"?id\", [\"service\", \"?id\", \"gold\"]]}]"
+          "source": "[\"begin\",\n  [\"relation\", \"service\", [\"id\", \"tier\"], {\"key\": [\"id\"], \"certified\": true, \"description\": \"Production services\", \"synonyms\": [\"app\"]}],\n  [\"fact\", [\"service\", \"api\", \"gold\"]],\n  [\"define\", \"inv\",\n    [\"proof/prove\", {\n      \"vars\": {\"x\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"x\"], 0]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"x\"], 0]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"=\", [\"object/get\", \"s2\", \"x\"], [\"number/add\", [\"object/get\", \"s\", \"x\"], 1]]],\n      \"property\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"x\"], 0]]\n    }]],\n  [\"define\", \"sat\", [\"proof/prove\", [\"quote\", [\"and\", \"p\", [\"not\", \"p\"]]]]],\n  {\"invValid\": [\"proof/valid?\", [\"object/get\", \"inv\", \"proof\"]], \"unsatValid\": [\"proof/valid?\", [\"object/get\", \"sat\", \"proof\"]], \"services\": [\"find\", \"?id\", [\"service\", \"?id\", \"gold\"]]}]"
         }
       ]
     ]

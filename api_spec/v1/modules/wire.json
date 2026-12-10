@@ -5,7 +5,7 @@
   "symbols": [
     {
       "name": "encodeWire",
-      "subpath": "./evaluation/wire",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.25.0",
       "lifecycle": "stable",
@@ -13,7 +13,7 @@
     },
     {
       "name": "decodeWire",
-      "subpath": "./evaluation/wire",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.25.0",
       "lifecycle": "stable",
@@ -21,7 +21,7 @@
     },
     {
       "name": "stringifyWire",
-      "subpath": "./evaluation/wire",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.25.0",
       "lifecycle": "stable",
@@ -29,7 +29,7 @@
     },
     {
       "name": "parseWire",
-      "subpath": "./evaluation/wire",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.25.0",
       "lifecycle": "stable",
@@ -37,7 +37,7 @@
     },
     {
       "name": "encodeWireDag",
-      "subpath": "./evaluation/wire",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.26.0",
       "lifecycle": "stable",
@@ -45,7 +45,7 @@
     },
     {
       "name": "decodeWireDag",
-      "subpath": "./evaluation/wire",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.26.0",
       "lifecycle": "stable",
@@ -53,7 +53,7 @@
     },
     {
       "name": "stringifyWireDag",
-      "subpath": "./evaluation/wire",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.26.0",
       "lifecycle": "stable",
@@ -61,7 +61,7 @@
     },
     {
       "name": "parseWireDag",
-      "subpath": "./evaluation/wire",
+      "subpath": "./evaluation",
       "kind": "function",
       "since": "0.26.0",
       "lifecycle": "stable",

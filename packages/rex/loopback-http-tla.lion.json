@@ -61,7 +61,7 @@
     "define",
     "loopback_timeout_and_body_bounds_smt",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",
@@ -97,7 +97,7 @@
     "define",
     "loopback_session_bootstrap_invariant",
     [
-      "proof/invariant",
+      "proof/prove",
       {
         "init": [
           "lambda",
@@ -179,7 +179,7 @@
     "define",
     "legacy_x_header_only_bug_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "depth": 2,
         "init": [
@@ -271,7 +271,7 @@
     "define",
     "loopback_http_refines_gate",
     [
-      "proof/refines",
+      "proof/prove",
       {
         "abstract": {
           "init": ["array/make", 0],
@@ -314,7 +314,7 @@
     },
     {
       "holds": ["=", ["object/get", "loopback_timeout_and_body_bounds_smt", "satisfiable"], false],
-      "kind": ["quote", "proof/smt"],
+      "kind": ["quote", "proof/prove"],
       "name": ["quote", "loopback_timeout_and_body_bounds_smt"],
       "valid": ["proof/valid?", ["object/get", "loopback_timeout_and_body_bounds_smt", "proof"]]
     },

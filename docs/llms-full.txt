@@ -37,7 +37,7 @@ npm install @lionlang/core effect
 
 ```ts
 import { Effect } from "effect";
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 
 const result = await Effect.runPromise(
@@ -1180,7 +1180,7 @@ Pass the program and an environment to `run`. The standard library, `stdlib`, is
 
 ```ts
 import { Effect } from "effect";
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 
 const program = JSON.parse('["number/add", 1, 2]');
@@ -1224,7 +1224,7 @@ See [Errors](#errors) for every error a program can fail with.
 Each `run` starts with an empty logic database. To keep relations, facts, rules, and invariants across runs, create a `LogicDatabase` and pass it to each run:
 
 ```ts
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { LogicDatabase } from "@lionlang/core/logic";
 
 const database = new LogicDatabase();
 await Effect.runPromise(run(["begin",
@@ -4382,7 +4382,7 @@ true
   ["relation", "path", ["from", "to", "cost"]],
   ["rule", ["path", "?a", "?b", ["aggregate/min", "?c"]], ["edge", "?a", "?b", "?c"]],
   ["rule", ["path", "?a", "?c", ["aggregate/min", ["number/add", "?c1", "?c2"]]], ["edge", "?a", "?b", "?c1"], ["path", "?b", "?c", "?c2"]],
-  ["define", "p", ["proof/rules", "path", "PosEdge"]],
+  ["define", "p", ["proof/prove", "path", "PosEdge"]],
   {"proved": ["object/get", "p", "proved"], "kernel valid": ["proof/valid?", "p"]}]
 ```
 
@@ -4468,7 +4468,7 @@ Result:
          {"c": ["number/add", ["object/get", "s", "c"], 1], "pending": ["number/subtract", ["object/get", "s", "pending"], 1]}],
         ["else", null]]]],
   ["define", "ref",
-    ["proof/refines", {
+    ["proof/prove", {
       "concrete": {"init": ["array/make", {"c": 0, "pending": 0}], "actions": ["array/make", "enqueue", "flush"], "step": "buf_step"},
       "abstract": {"init": ["array/make", 0], "step": ["lambda", ["a1", "a2"], ["=", "a2", ["number/add", "a1", 1]]]},
       "map": ["lambda", ["s"], ["object/get", "s", "c"]]}]],
@@ -4502,7 +4502,7 @@ Result:
 ```json
 ["begin",
   ["define", "inv",
-    ["proof/invariant", {
+    ["proof/prove", {
       "vars": {"a": "value/integer?", "b": "value/integer?"},
       "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "a"], 10], ["=", ["object/get", "s", "b"], 0]]],
       "next": ["lambda", ["s", "s2"],
@@ -4517,7 +4517,7 @@ Result:
           ["=", ["number/add", ["object/get", "s", "a"], ["object/get", "s", "b"]], 10]]],
       "property": ["lambda", ["s"], ["number/lessThanOrEqualTo", ["object/get", "s", "b"], 10]]}]],
   ["define", "bmc",
-    ["proof/bmc", {
+    ["proof/prove", {
       "vars": "value/integer?",
       "depth": 3,
       "init": ["lambda", ["x"], ["=", "x", 0]],
@@ -4552,7 +4552,7 @@ Result:
     ["proof/prove", ["not", ["exists", [["?n", "value/integer?"]],
       ["not", ["=", ["number/add", ["number/multiply", "?n", 1], ["number/multiply", 7, 0]], "?n"]]]]]],
   ["define", "unsat",
-    ["proof/sat", ["quote", ["and", ["implies", "a", "b"], ["implies", "b", "c"], "a", ["not", "c"]]]]],
+    ["proof/prove", ["quote", ["and", ["implies", "a", "b"], ["implies", "b", "c"], "a", ["not", "c"]]]]],
   {"thmProved": ["object/get", "thm", "proved"],
    "thmValid": ["proof/valid?", "thm"],
    "satSatisfiable": ["object/get", "unsat", "satisfiable"],
@@ -4668,7 +4668,7 @@ To prove that an `LsmSpine` memtable and SSTable always conserve total Z-set wei
 ```json
 ["begin",
   ["define", "res",
-    ["proof/invariant", {
+    ["proof/prove", {
       "vars": {"mem": "value/integer?", "sst": "value/integer?", "total": "value/integer?"},
       "init": ["lambda", ["s"],
         ["and", ["=", ["object/get", "s", "mem"], 0], ["=", ["object/get", "s", "sst"], 0], ["=", ["object/get", "s", "total"], 0]]],
@@ -4705,7 +4705,7 @@ When a transition breaks a safety property — here, a lost OCC update where `co
 ```json
 ["begin",
   ["define", "res",
-    ["proof/bmc", {
+    ["proof/prove", {
       "bound": 3,
       "vars": {"rev": "value/integer?", "committed": "value/integer?"},
       "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "rev"], 0], ["=", ["object/get", "s", "committed"], 0]]],
@@ -4758,7 +4758,7 @@ Weak fairness (`wf`) rules out infinite stuttering so a follower reaches a quoru
         {"committed": ["number/add", ["object/get", "s", "committed"], 1], "pending": ["number/subtract", ["object/get", "s", "pending"], 1]}],
       ["else", null]]]],
   ["define", "ref_cert",
-    ["proof/refines", {
+    ["proof/prove", {
       "abstract": {"init": ["array/make", 0], "step": ["lambda", ["a1", "a2"], ["=", "a2", ["number/add", "a1", 1]]]},
       "concrete": {"actions": ["array/make", "buffer", "commit"], "init": ["array/make", {"committed": 0, "pending": 0}], "step": "wal"},
       "map": ["lambda", ["s"], ["object/get", "s", "committed"]]
@@ -4789,7 +4789,7 @@ Result:
     ["proof/prove", ["not", ["exists", [["?x", "value/integer?"], ["?y", "value/integer?"]],
       ["not", ["=", ["number/add", "?x", ["number/subtract", "?y", "?y"]], "?x"]]]]]],
   ["define", "quorum",
-    ["proof/sat", ["quote",
+    ["proof/prove", ["quote",
       ["and",
         ["not", ["and", "a1", "b1"]],
         ["not", ["and", "a2", "b2"]],
@@ -4819,13 +4819,13 @@ Result:
 ```json
 ["begin",
   ["define", "nelson_oppen",
-    ["proof/smt", ["quote",
+    ["proof/prove", ["quote",
       ["and",
         ["<=", "x", "y"],
         ["<=", "y", "x"],
         ["!=", ["f", "x"], ["f", "y"]]]]]],
   ["define", "sos",
-    ["proof/smt", ["quote",
+    ["proof/prove", ["quote",
       ["<", ["+", ["*", "a", "a"], ["*", "b", "b"], 1], 0]]]],
   {"noSat": ["object/get", "nelson_oppen", "satisfiable"],
    "noValid": ["proof/valid?", ["object/get", "nelson_oppen", "proof"]],
@@ -4848,14 +4848,14 @@ Result:
 ```json
 ["begin",
   ["define", "arr",
-    ["proof/smt", ["quote",
+    ["proof/prove", ["quote",
       ["and",
         ["=", "b", ["store", "a", "i", 10]],
         ["<=", "i", "j"],
         ["<=", "j", "i"],
         ["<", ["select", "b", "j"], 10]]]]],
   ["define", "pipe",
-    ["proof/invariant", {
+    ["proof/prove", {
       "vars": {"a": "value/integer?", "b": "value/integer?"},
       "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "a"], 0], ["=", ["object/get", "s", "b"], 0]]],
       "next": ["lambda", ["s", "s2"], ["and", ["=", ["object/get", "s2", "a"], 1], ["=", ["object/get", "s2", "b"], ["object/get", "s", "a"]]]],
@@ -4882,13 +4882,13 @@ Result:
 ```json
 ["begin",
   ["define", "q",
-    ["proof/smt", ["quote",
+    ["proof/prove", ["quote",
       ["and",
         ["forall", ["x"], ["=", ["inv", ["inv", "x"]], "x"]],
         ["=", ["inv", "a"], "b"],
         ["!=", ["inv", "b"], "a"]]]]],
   ["define", "pdr",
-    ["proof/invariant", {
+    ["proof/prove", {
       "vars": {"x": "value/integer?", "y": "value/integer?"},
       "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "x"], 0], ["=", ["object/get", "s", "y"], 0]]],
       "next": ["lambda", ["s", "s2"],
@@ -4962,14 +4962,14 @@ Result:
 
 ```json
 ["begin",
-  ["define", "thm", ["proof/smt", ["quote", ["and", [">=", "x", 0], ["not", ["<", "x", ["+", ["+", "x", 2], 1]]]]]]],
+  ["define", "thm", ["proof/prove", ["quote", ["and", [">=", "x", 0], ["not", ["<", "x", ["+", ["+", "x", 2], 1]]]]]]],
   ["define", "bv",
-    ["proof/smt", {
+    ["proof/prove", {
       "vars": {"x": "bv8"},
       "formula": ["quote", ["not", ["bv/eq", ["bv/xor", ["bv/xor", "x", ["bv/const", 42, 8]], ["bv/const", 42, 8]], "x"]]]
     }]],
   ["define", "adt",
-    ["proof/smt", ["quote", ["=", ["nil"], ["cons", 1, "xs"]]]]],
+    ["proof/prove", ["quote", ["=", ["nil"], ["cons", 1, "xs"]]]]],
   ["define", "ltl",
     ["proof/liveness", {
       "actions": ["array/make", "dec", "stutter"],
@@ -4983,7 +4983,7 @@ Result:
       "formula": ["quote", ["eventually", ["always", 0]]]
     }]],
   ["define", "tr",
-    ["proof/trace", {
+    ["proof/prove", {
       "init": ["lambda", ["s"], ["=", ["object/get", "s", "epoch"], 0]],
       "actions": {
         "advance": ["lambda", ["s1", "s2"], ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s1", "epoch"], 1]]]
@@ -5025,7 +5025,7 @@ Pass `concrete.vars` to `proof/refines` to verify stuttering refinement over inf
 ```json
 ["begin",
   ["define", "symRef",
-    ["proof/refines", {
+    ["proof/prove", {
       "concrete": {
         "vars": {"c": "value/integer?", "buf": "value/integer?"},
         "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "c"], 0], ["=", ["object/get", "s", "buf"], 0]]],
@@ -5077,7 +5077,7 @@ Result:
 ```json
 ["begin",
   ["define", "inv",
-    ["proof/invariant", {
+    ["proof/prove", {
       "vars": {"epoch": "value/integer?"},
       "init": ["lambda", ["s"], ["=", ["object/get", "s", "epoch"], 0]],
       "invariant": {"nonNegative": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], 0]]},
@@ -5085,10 +5085,10 @@ Result:
       "actionProperty": ["lambda", ["s", "s2"], ["number/greaterThanOrEqualTo", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]]]
     }]],
   ["define", "ext",
-    ["proof/smt",
+    ["proof/prove",
       ["quote", ["and", ["!=", "a", "b"], ["=", ["select", "a", 0], 7], ["forall", ["i"], ["=", ["select", "a", "i"], ["select", "b", "i"]]]]]]],
   ["define", "ematch",
-    ["proof/smt",
+    ["proof/prove",
       ["quote", ["and", ["=", "a", "b"], ["=", ["f", "a"], "c"], ["forall", ["x"], ["=", ["g", ["f", "x"]], "x"]], ["not", ["=", ["g", "c"], "b"]]]]]],
   {"invProved": ["object/get", "inv", "proved"],
    "invValid": ["proof/valid?", ["object/get", "inv", "proof"]],
@@ -5614,8 +5614,8 @@ One `fact` form can add a person and their parent together, since a form is chec
 Bind the data to a name in the environment, and check it against a schema the database holds:
 
 ```ts
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { run } from "@lionlang/core/evaluation";
+import { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 
@@ -6741,8 +6741,8 @@ Result:
 ```ts
 import { readFileSync, writeFileSync } from "node:fs";
 import { Effect } from "effect";
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { loadDatabase, saveDatabase } from "@lionlang/core/logic/snapshot";
+import { run } from "@lionlang/core/evaluation";
+import { loadDatabase, saveDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 
 const program = Effect.gen(function* () {
@@ -6784,7 +6784,7 @@ Bind a function under a namespaced name. It receives evaluated arguments and ret
 
 ```ts
 import { Effect } from "effect";
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 
 const env = {
@@ -6852,7 +6852,7 @@ A function is a predicate, so a function you add is a [schema](#check-data) for 
 
 ```ts
 import { Effect } from "effect";
-import { fits } from "@lionlang/core/logic/fit";
+import { fits } from "@lionlang/core/logic";
 
 const env = {
   ...stdlib,
@@ -6875,7 +6875,7 @@ const env = {
 An [invariant](#enforce-rules) is asked again only when a change can have broken it, which takes knowing what its goal reads. Lion cannot see inside your function: it might read the database on its own. So an invariant whose goal calls a host function, in the goal itself, inside a schema, or through a rule, is asked in full after every change to facts. That is always correct, and costs more on a large database. A function that reads nothing but its arguments can say so:
 
 ```ts
-import { readsOnlyArguments } from "@lionlang/core/logic/terms";
+import { readsOnlyArguments } from "@lionlang/core/logic";
 
 const isEmail = (value: unknown) => typeof value === "string" && value.includes("@");
 readsOnlyArguments({ isEmail });
@@ -6892,7 +6892,7 @@ A function that takes a Lion function, such as a lambda or a relation, calls it 
 
 ```ts
 import { Effect } from "effect";
-import { call } from "@lionlang/core/evaluation/special-forms/function";
+import { call } from "@lionlang/core/evaluation";
 
 const env = {
   ...stdlib,
@@ -6910,7 +6910,7 @@ const env = {
 A function that should receive logic variables as they are, to build a goal from them, is marked with `logicFunction`:
 
 ```ts
-import { LogicForm, logicFunction } from "@lionlang/core/logic/terms";
+import { LogicForm, logicFunction } from "@lionlang/core/logic";
 
 const same = logicFunction((left: unknown, right: unknown) =>
   Effect.succeed(new LogicForm("=", [left, right]))
@@ -6925,7 +6925,7 @@ const env = { ...stdlib, "my/same": same };
 For work that rules do badly, `defineAlgorithm` turns a function over whole relations into a goal, like those in the `graph` module. It receives each relation input as its tuples and each value input as itself, and returns rows, or a string that explains why it cannot. A value input can be a variable that another goal binds; the function then runs once for each value. An input must be JSON data. The columns the function returns are matched like a relation's, so a goal can give a [schema](#logic-patterns) for one:
 
 ```ts
-import { defineAlgorithm } from "@lionlang/core/logic/algorithms";
+import { defineAlgorithm } from "@lionlang/core/logic";
 
 const outDegree = defineAlgorithm({
   name: "my/outDegree",
@@ -7067,7 +7067,7 @@ export TYPESAFE_API_KEY=...
 
 ```ts
 import { Effect } from "effect";
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 import { makeTypeSafeBindings } from "@lionlang/typesafe-ai";
 
@@ -7133,7 +7133,7 @@ This Lion program proves with `proof/smt` that a 2-column responsive grid (paddi
 
 ```json
 ["begin",
-  ["define", "smt_res", ["proof/smt", {
+  ["define", "smt_res", ["proof/prove", {
     "formula": ["quote", ["and", [">=", "w", 320], ["<=", "w", 2560],
       ["or",
         ["and", [">=", "w", 320], ["<=", "w", 540], ["<", ["-", "w", 32], 240]],
@@ -10333,7 +10333,7 @@ Whether a proof value (linear refutation certificate, Omega integer split tree, 
 
 #### `proof/prove`
 
-Proves a universal (`["not", ["exists", ...]]`) or empirical goal, returning a kernel-verifiable proof (with `facts` and `assumptions` for database derivations) or a concrete `counterexample` witness when a universal claim fails. Flags tautological schema-only postconditions with `trivial: true`. Cost: Symbolic search bounded by solver limits.
+Unified prover entrypoint dispatching closed universal goals (`["not", ["exists", ...]]`), empirical goals, rule induction (`"rel", schema` or relation-to-schema maps), CDCL SAT (`clauses` or `{ mode: "sat" }`), lazy DPLL(T) SMT (`formula` with LIA/LRA, SOS, EUF, arrays, BV, ADTs, EPR/Skolemization, deterministic `rlimit`), TLAPS inductive invariants with IC3/PDR strengthening (`invariant`, `vars`, `init`, `next`/`step`), bounded model checking (`depth`/`bound`, `property`), stuttering-invariant refinement (`concrete`, `abstract`, `map`), trace validation (`trace`), algebraic law bundles (`op`, `laws`), and graduated 5-state verification (`fn`/`eqUpto`), returning kernel-verifiable certificates for `proof/valid?`.
 
 #### `proof/bounds`
 
@@ -10347,10 +10347,6 @@ Computes the exact minimum (`"min"`) or maximum (`"max"`) of a numeric objective
 
 All-derivations epistemic fragility analysis for a closed goal: identifies single-point-of-failure `critical` facts, `redundant` facts backed by alternative derivations, `resilient` status, and minimal size-1/size-2 retraction cut-sets (`minimalCuts`).
 
-#### `proof/rules`
-
-Takes a relation and a target schema, or a record mapping mutually recursive relation names to schemas, and proves by rule induction that every derived row fits its schema across all databases whose base relations fit their declared schemas (including single-column schema invariants, nested pattern destructuring, and aggregate output domains).
-
 #### `proof/facts`
 
 Returns the sorted, deduplicated list of recorded (`given: true`) base facts that a `why` explanation rests on.
@@ -10361,39 +10357,7 @@ Returns the sorted, deduplicated list of leaf absent goals (closed-world negativ
 
 #### `proof/liveness`
 
-Checks TLA+-style temporal liveness over finite or unbounded state systems: `p ~> q` under weak (`wf`) and strong (`sf`) fairness, general LTL formulas (`always`, `eventually`, `until`, `weak-until`, `leads-to`, `next`), `deadlockFree` checks, safety-only `symmetry` reduction, and unbounded symbolic `variant` ranking proofs.
-
-#### `proof/refines`
-
-Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (`concrete.vars`).
-
-#### `proof/invariant`
-
-Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state `actionProperty`, and `enabled` deadlock freedom) over unbounded symbolic state spaces, with named `actions`/`invariant` attribution, automated `k`-induction, and frame-based IC3/PDR + Farkas interpolation (`strengthen: true`).
-
-#### `proof/bmc`
-
-Apalache-style symbolic bounded model checking up to `depth`, checking `property`, two-state `actionProperty`, `traceInvariant`, and `enabled` deadlock freedom, returning a kernel-verifiable `bmc` certificate or a minimal symbolic counterexample trace.
-
-#### `proof/sat`
-
-CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP clause learning over DIMACS CNF or propositional formulas, returning a satisfying model, a kernel-verifiable RUP/LRAT UNSAT proof, or `unknown` on decision limit.
-
-#### `proof/smt`
-
-Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates and bounded equality saturation (UEQ), McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR (certifying `satisfiable: true` predicate models on EPR non-theorems), and multi-trigger E-graph `forall` E-matching with claim- and axiom-bound `dpll-t` certificates (returning sound `unknown` whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open). Uses hash-consed arena accounting (`arenaNodes`) and deterministic `rlimit` budgets (`rlimitUsed`) instead of wall-clock timeouts. Cost: Bounded by deterministic `rlimit` (O(rlimit)).
-
-#### `proof/trace`
-
-Validates concrete execution or WAL traces against a TLA+-style transition spec (`init`, `next` or named `actions`, optional `invariant`, `actionProperty`, and abstraction `map`), reconstructing firing actions and emitting a kernel-checked `trace` certificate.
-
-#### `proof/laws`
-
-Verifies algebraic law bundles (`associative`, `commutative`, `idempotent`, `identity`, `reflexive`, `symmetric`, `transitive`, `antisymmetric`) for a binary operator over a domain, returning a kernel-checkable `law-bundle` certificate. Cost: O(k) solver checks for k laws.
-
-#### `proof/verify`
-
-Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) combining symbolic solving, deterministic fallback fuzzing, cross-checking of proven functions, and `requireProven` policy enforcement. Cost: Solver attempt + O(k) deterministic fuzz/cross-check runs.
+Checks TLA+-style temporal liveness over finite or unbounded state systems or direct Datalog `init`/`step` relations: `p ~> q` under weak (`wf`) and strong (`sf`) fairness, general LTL formulas (`always`, `eventually`, `until`, `weak-until`, `leads-to`, `next`), `deadlockFree` checks, safety-only `symmetry` reduction, and unbounded symbolic `variant` ranking proofs.
 
 **Example: proof**
 
@@ -10406,7 +10370,7 @@ Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`,
   ["fact", ["base", "a", 2]],
   ["rule", ["reach", "?x", ["aggregate/min", "?s"]], ["base", "?x", "?s"], ["not", ["blocked", "?x"]]],
   ["rule", ["reach", "?x", ["aggregate/min", ["number/add", "?s", 1]]], ["reach", "?x", "?s"]],
-  ["define", "p", ["proof/rules", "reach", "PosRow"]],
+  ["define", "p", ["proof/prove", "reach", "PosRow"]],
   ["define", "w", ["why", ["reach", "a", 2]]],
   ["define", "b", ["proof/bounds",
     ["number/divide", ["number/subtract", "?r", "?c"], "?r"],
@@ -10431,8 +10395,8 @@ Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`,
    "counterexample": ["object/get", "cov", "counterexample"],
    "facts": ["proof/facts", "w"],
    "assumptions": ["proof/assumptions", "w"],
-   "lawsProved": ["object/get", ["proof/laws", {"op": ["lambda", ["a", "b"], ["number/add", "a", "b"]], "domain": "value/integer?", "laws": ["quote", ["associative", "commutative"]], "identity": 0}], "proved"],
-   "verifyVerdict": ["object/get", ["proof/verify", {"name": "inc", "fn": ["lambda", ["x"], ["number/add", "x", 1]], "ensures": ["lambda", ["x", "r"], ["number/greaterThan", "r", "x"]], "fuzzCases": 20}], "verdict"]}]
+   "lawsProved": ["object/get", ["proof/prove", {"op": ["lambda", ["a", "b"], ["number/add", "a", "b"]], "domain": "value/integer?", "laws": ["quote", ["associative", "commutative"]], "identity": 0}], "proved"],
+   "verifyVerdict": ["object/get", ["proof/prove", {"name": "inc", "fn": ["lambda", ["x"], ["number/add", "x", 1]], "ensures": ["lambda", ["x", "r"], ["number/greaterThan", "r", "x"]], "fuzzCases": 20}], "verdict"]}]
 ```
 
 Result:
@@ -10942,7 +10906,7 @@ Reads one or more Lion programs as JSON from `file`s (evaluated sequentially aga
 | `--bind-file <name=path>` | Bind a top-level name to the JSON value read from a file, preserving exact numbers. Repeatable. |
 | `--database <path>` | A JSON file that holds the logic database. It is loaded before the programs run; if it does not exist, the database starts empty. After all programs succeed, the database is saved back as a [snapshot](#form-snapshot) (one form and one fact per line) only if the file did not exist or the database changed. If any program fails, the file is not written. |
 | `--read-only`, `-r` | Load `--database` without ever writing changes back to disk, even if the program asserts or retracts facts or rules. |
-| `--incomplete` | Evaluate an incomplete Lion program containing typed holes (`func/hole`, `"?"`, or invalid subexpressions) via `@lionlang/core/evaluation/incomplete` (`runIncomplete`), returning partial values, captured lexical scope bindings, expected types, completion percentage, and fail-closed proof status. |
+| `--incomplete` | Evaluate an incomplete Lion program containing typed holes (`func/hole`, `"?"`, or invalid subexpressions) via `@lionlang/core/evaluation |
 | `--max-steps <n>`, `--max-ms <ms>` | Bound evaluation fuel (`maxSteps`) and wall-clock duration (`maxMs`) to prevent runaway execution. |
 
 ### `lion inspect [<file>]`
@@ -11063,7 +11027,7 @@ Ingests JSON, JSONL, CSV, and TSV sources declaratively from a manifest or direc
 
 | Command | Meaning |
 | --- | --- |
-| `lion holes <file> [--live]` | Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers. Pass `--live` to run `@lionlang/core/evaluation/incomplete` (`runIncomplete`) and inspect partial values + captured lexical bindings. |
+| `lion holes <file> [--live]` | Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers. Pass `--live` to run `@lionlang/core/evaluation |
 | `lion fmt [--check] [--separate-evidence] <file...>` | Canonically formats declarative Lion JSON programs (idempotent, sorted commutative fact/relation/rule blocks while strictly preserving imperative `define`/`set!` order). Pass `--separate-evidence` to split `anchor`/`known_anchor` facts into a sibling `evidence.json` file. |
 
 ### Global flags
@@ -11089,9 +11053,9 @@ Section: Reference (Reference)
 
 > The exports of @lionlang/core and @lionlang/typesafe-ai that host applications use.
 
-Every module of `@lionlang/core` is importable by path, such as `@lionlang/core/evaluation/evaluate`. These are the exports meant for host applications. Evaluation results are Effects; see [Run Lion from TypeScript](#run-from-typescript).
+`@lionlang/core` exposes 10 curated entrypoints: `@lionlang/core` (Promise/sync facade), `@lionlang/core/effect`, `@lionlang/core/dsl` (`l` builder), `@lionlang/core/evaluation`, `@lionlang/core/logic`, `@lionlang/core/analysis`, `@lionlang/core/modules`, `@lionlang/core/numbers`, `@lionlang/core/schemas`, and `@lionlang/core/errors`. These are the exports meant for host applications. Evaluation results are Effects; see [Run Lion from TypeScript](#run-from-typescript).
 
-### `@lionlang/core/evaluation/evaluate`
+### `@lionlang/core/evaluation`
 
 #### `run(expression, environment, options?)`
 
@@ -11130,7 +11094,7 @@ The [standard library](#standard-library) as a record of bindings.
 
 Returns a copy of `record` with every key prefixed by `namespace/`.
 
-### `@lionlang/core/logic/database`
+### `@lionlang/core/logic`
 
 #### `new LogicDatabase(options?)`
 
@@ -11146,7 +11110,7 @@ Subscribes a callback to structured `TxReport` deltas (`tx`, `revision`, `touche
 
 Permanently removes matching facts from live relations, spines, and `txLog` while appending an un-excisable `ExcisionRecord`.
 
-### `@lionlang/core/logic/fit`
+### `@lionlang/core/logic`
 
 #### `fits(schema, value)`
 
@@ -11160,13 +11124,13 @@ An Effect that gives every place where the value does not fit, as [`schema/probl
 
 An Effect that gives the sentence `schema/assert` fails with, or `undefined` when the value fits.
 
-### `@lionlang/core/logic/model`
+### `@lionlang/core/logic`
 
 #### `MAX_LATTICE_ROUNDS`
 
 10,000: the rounds recursion through lattice aggregates may take before failing.
 
-### `@lionlang/core/evaluation/special-forms/function`
+### `@lionlang/core/evaluation`
 
 #### `call(fn, ...args)`
 
@@ -11176,7 +11140,7 @@ Calls a Lion function, such as a lambda a host function was given, and returns a
 
 Calls a function the way a Lion call does, and returns an `Effect` of what the call evaluates to, which can be a value that waits.
 
-### `@lionlang/core/logic/snapshot`
+### `@lionlang/core/logic`
 
 #### `saveDatabase(database, options?)`
 
@@ -11190,27 +11154,27 @@ Evaluates `program` into a new `LogicDatabase` and returns an `Effect` of it.
 
 ### Scaling, persistence, and sync modules
 
-#### `@lionlang/core/logic/journal` — `openJournal`, `openReadReplica`
+#### `@lionlang/core/logic` — `openJournal`, `openReadReplica`
 
 WAL-backed `JournaledDatabase` with atomic transactions returning structured `txData` / `touchedRelations` deltas, `listen(listener)`, optimistic concurrency (`expectedRevision`), durable `idempotencyKey` deduplication and `getReceipt(key)` lookup, WAL group commit (`commitBatch`), lazy demand-paged Prolly checkpoints (`compact`), time-travel (`checkout`), CoW branching (`fork` / `merge`), audit-preserving physical excision (`excise`), revision-cached `merkleRoot()`, and single-writer multi-reader `ReadReplica`.
 
-#### `@lionlang/core/logic/reconcile` — `listProposedActs`, `previewActs`, `reconcileOnce`, `reconcileUntilIdle`, `startReconciler`, `checkTrajectory`, `replayTrajectory`
+#### `@lionlang/core/logic` — `listProposedActs`, `previewActs`, `reconcileOnce`, `reconcileUntilIdle`, `startReconciler`, `checkTrajectory`, `replayTrajectory`
 
 Declarative pure-to-effectful reconciler over any `JournaledDatabase`: Lion rules derive desired actions in `want_act(id, kind, payload)`, `previewActs` inspects counterfactual action deltas via `assuming`, Effect-native handlers execute proposals and commit `act_done` / `act_failed` idempotently, and `checkTrajectory` / `replayTrajectory` verify safety rules across generated actor trajectories with deterministic replay.
 
-#### `@lionlang/core/logic/prolly` — `buildProllyTree`, `applyProllyMutations`, `diffProllyTrees`, `syncProllyTrees`, `snapshotDatabaseToProlly`, `loadDatabaseFromProlly`, `CachedBlockStore`
+#### `@lionlang/core/logic` — `buildProllyTree`, `applyProllyMutations`, `diffProllyTrees`, `syncProllyTrees`, `snapshotDatabaseToProlly`, `loadDatabaseFromProlly`, `CachedBlockStore`
 
 History-independent, SHA-256 content-addressed Prolly trees with localized prefix reuse, O(log N + K) range scans (`scanProllyRange`), O(diff) Merkle range-sync with hash verification, and bounded LRU block caching.
 
-#### `@lionlang/core/logic/object-store` — `openObjectStoreJournal`, `ObjectStoreJournalStore`, `ObjectStoreBlockStore`, `DurableObjectObjectStore`, `sweepUnreferencedBlocks`, `sliceByteRange`, `readObjectRange`, `probeObjectStoreConditionalWrites`
+#### `@lionlang/core/logic` — `openObjectStoreJournal`, `ObjectStoreJournalStore`, `ObjectStoreBlockStore`, `DurableObjectObjectStore`, `sweepUnreferencedBlocks`, `sliceByteRange`, `readObjectRange`, `probeObjectStoreConditionalWrites`
 
 SlateDB-inspired object-store journal using numbered CAS manifests, `writerEpoch` zombie-writer fencing with content-scoped `writeId` retry disambiguation on ambiguous WAL `412` retries, startup `If-None-Match: *` capability probing (`probeObjectStoreConditionalWrites`), optional byte-range reads (`getRange` / `readObjectRange` / `sliceByteRange`), snapshot pinning, mark-and-sweep GC of obsolete checkpoints and unreachable Prolly blocks, zero-copy prefix cloning (`cloneToPrefix`), shared content-addressed Prolly blocks (encoded by default with `columnarBlockCodec` under dual SHA-256 verification and full v1 row-JSON backward compatibility), and a Cloudflare Durable Objects adapter.
 
-#### `@lionlang/core/logic/calm` & `@lionlang/core/logic/calm-kernel` — `analyzeCalm`, `extractMonotonicDelta`, `mergeMonotonicDelta`, `classifyEffectTier`, `isCopyNatural`, `isDiscardNatural`, `joinEffectTiers`
+#### `@lionlang/core/logic` & `@lionlang/core/logic` — `analyzeCalm`, `extractMonotonicDelta`, `mergeMonotonicDelta`, `classifyEffectTier`, `isCopyNatural`, `isDiscardNatural`, `joinEffectTiers`
 
-Static CALM monotonicity analysis partitioning coordination-free confluent relations (including lattice-merged keys) from non-monotonic points of order, plus three-tier categorical effect stratification (`effectTiers`: `"cartesian"` copy+discard-natural, `"markov"` discard-only probabilistic/non-deterministic, and `"linear"` stateful/I/O) enforced by the `markov-copy-risk` and `linear-drop-in-rule` lints in `@lionlang/core/analysis/lint`, and order-independent monotonic delta exchange.
+Static CALM monotonicity analysis partitioning coordination-free confluent relations (including lattice-merged keys) from non-monotonic points of order, plus three-tier categorical effect stratification (`effectTiers`: `"cartesian"` copy+discard-natural, `"markov"` discard-only probabilistic/non-deterministic, and `"linear"` stateful/I/O) enforced by the `markov-copy-risk` and `linear-drop-in-rule` lints in `@lionlang/core/analysis`, and order-independent monotonic delta exchange.
 
-#### `@lionlang/core/evaluation/wire` — `encodeWireDag`, `decodeWireDag`, `stringifyWireDag`, `parseWireDag`
+#### `@lionlang/core/evaluation` — `encodeWireDag`, `decodeWireDag`, `stringifyWireDag`, `parseWireDag`
 
 Opt-in valid-JSON acyclic DAG wire codec (`$lion/dag`) deduplicating repeated subtrees via forward-only integer references with bounded expansion (`maxExpandedNodes`, `maxDepth`) to prevent billion-laughs bombs while keeping default `encodeWire`/`decodeWire` output unchanged.
 
@@ -11218,7 +11182,7 @@ Opt-in valid-JSON acyclic DAG wire codec (`$lion/dag`) deduplicating repeated su
 
 Zero-dependency typed HTTP + SSE client SDK for `lion serve` with lossless wire encoding for exact rationals, automatic OCC retry (`commitWithRetry`), idempotent commit receipts (`getCommitReceipt`), counterfactual act previews (`previewActs`), multi-tenant scoping (`.tenant(id)`), hierarchical actor threads (`allocateThread`, `listThreads`, `threadLineage`, `mergeThread`), streaming SSE `watch()` async iterators, CALM/Prolly sync, and hibernation controls.
 
-### `@lionlang/core/logic/algorithms`
+### `@lionlang/core/logic`
 
 #### `defineAlgorithm({ name, inputs, columns, run })`
 
@@ -11228,7 +11192,7 @@ Returns a function to bind under `name`. Called in Lion with its inputs and one 
 - `columns`: the output column names.
 - `run(inputs)`: receives each relation input as its list of tuples and each value input as itself. Returns a list of rows, each with one value per column, or a string that explains why it cannot. It runs once for each combination of input values a goal asks about.
 
-### `@lionlang/core/logic/terms`
+### `@lionlang/core/logic`
 
 #### `logicFunction(fn)`
 
@@ -11254,7 +11218,7 @@ Converts logic values, such as goals and variables, back into the Lion JSON that
 
 The [value order](#value-order) Lion sorts by: negative, zero, or positive.
 
-### `@lionlang/core/analysis/analyze`
+### `@lionlang/core/analysis`
 
 #### `analyze(expression, environment?)`
 
@@ -11295,13 +11259,13 @@ The nodes of an analysis tree, in order.
 
 Whether `value` names a special or logic form.
 
-### `@lionlang/core/errors/evaluation`
+### `@lionlang/core/errors`
 
 `InvalidFunctionCallError`, `LogicError`, and `WaitingError`, the tagged error classes described in [Errors](#errors).
 
 ### Services
 
-`LionEnvironmentService` (`@lionlang/core/services/evaluation`) and `LionDatabaseService` (`@lionlang/core/services/database`) carry the environment and database through evaluation. `run` provides both. `LionAskerService` (`@lionlang/core/services/asker`) says who answers [questions](#logic-asking) at the moment: evaluation sets it while a rule is being written and while one runs.
+`LionEnvironmentService` (`@lionlang/core/logic`) and `LionDatabaseService` (`@lionlang/core/logic`) carry the environment and database through evaluation. `run` provides both. `LionAskerService` (`@lionlang/core/logic`) says who answers [questions](#logic-asking) at the moment: evaluation sets it while a rule is being written and while one runs.
 
 ### `@lionlang/typesafe-ai`
 
@@ -11616,13 +11580,13 @@ Adds quantified `forall` E-matching (`forall-inst` certificates) in `proof/smt`,
 ```json
 ["begin",
   ["define", "q",
-    ["proof/smt", ["quote",
+    ["proof/prove", ["quote",
       ["and",
         ["forall", ["x"], ["=", ["inv", ["inv", "x"]], "x"]],
         ["=", ["inv", "a"], "b"],
         ["!=", ["inv", "b"], "a"]]]]],
   ["define", "pdr",
-    ["proof/invariant", {
+    ["proof/prove", {
       "vars": {"x": "value/integer?", "y": "value/integer?"},
       "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "x"], 0], ["=", ["object/get", "s", "y"], 0]]],
       "next": ["lambda", ["s", "s2"],
@@ -11672,16 +11636,16 @@ Ships native lazy DPLL(T) SMT (`proof/smt`) combining CDCL SAT, LIA/LRA, polynom
 ```json
 ["begin",
   ["define", "arr",
-    ["proof/smt", ["quote",
+    ["proof/prove", ["quote",
       ["and",
         ["=", "b", ["store", "a", "i", 10]],
         ["<=", "i", "j"],
         ["<=", "j", "i"],
         ["<", ["select", "b", "j"], 10]]]]],
   ["define", "sos",
-    ["proof/smt", ["quote", ["<", ["+", ["*", "x", "x"], ["*", "y", "y"], 1], 0]]]],
+    ["proof/prove", ["quote", ["<", ["+", ["*", "x", "x"], ["*", "y", "y"], 1], 0]]]],
   ["define", "kind",
-    ["proof/invariant", {
+    ["proof/prove", {
       "vars": {"a": "value/integer?", "b": "value/integer?"},
       "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "a"], 0], ["=", ["object/get", "s", "b"], 0]]],
       "next": ["lambda", ["s", "s2"], ["and", ["=", ["object/get", "s2", "a"], 1], ["=", ["object/get", "s2", "b"], ["object/get", "s", "a"]]]],
@@ -11711,14 +11675,14 @@ Adds `proof/invariant`, `proof/bmc`, `proof/simp`, `proof/sat`, `proof/liveness`
   ["relation", "service", ["id", "tier"], {"key": ["id"], "certified": true, "description": "Production services", "synonyms": ["app"]}],
   ["fact", ["service", "api", "gold"]],
   ["define", "inv",
-    ["proof/invariant", {
+    ["proof/prove", {
       "vars": {"x": "value/integer?"},
       "init": ["lambda", ["s"], ["=", ["object/get", "s", "x"], 0]],
       "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "x"], 0]],
       "next": ["lambda", ["s", "s2"], ["=", ["object/get", "s2", "x"], ["number/add", ["object/get", "s", "x"], 1]]],
       "property": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "x"], 0]]
     }]],
-  ["define", "sat", ["proof/sat", ["quote", ["and", "p", ["not", "p"]]]]],
+  ["define", "sat", ["proof/prove", ["quote", ["and", "p", ["not", "p"]]]]],
   {"invValid": ["proof/valid?", ["object/get", "inv", "proof"]], "unsatValid": ["proof/valid?", ["object/get", "sat", "proof"]], "services": ["find", "?id", ["service", "?id", "gold"]]}]
 ```
 

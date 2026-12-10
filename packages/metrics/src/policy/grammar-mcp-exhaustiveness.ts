@@ -5,11 +5,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  FORM_OPTIONS,
   type JsonSchema,
   lionProgramJsonSchema,
-} from "@lionlang/core/logic/json-schema";
-import { FORM_OPTIONS } from "@lionlang/core/logic/query-options";
-import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
+} from "@lionlang/core/logic";
+import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas";
 import {
   createSourceFile,
   forEachChild,

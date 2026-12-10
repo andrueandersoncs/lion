@@ -2902,7 +2902,7 @@
               "define",
               "p",
               [
-                "proof/rules",
+                "proof/prove",
                 "path",
                 "PosEdge"
               ]
@@ -2919,7 +2919,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"schema\", \"PosCost\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThanOrEqualTo\", \"n\", 1]]]],\n  [\"schema\", \"PosEdge\", {\"from\": \"value/string?\", \"to\": \"value/string?\", \"cost\": \"PosCost\"}],\n  [\"relation\", \"edge\", [\"from\", \"to\", \"cost\"], {\"schema\": \"PosEdge\"}],\n  [\"relation\", \"path\", [\"from\", \"to\", \"cost\"]],\n  [\"rule\", [\"path\", \"?a\", \"?b\", [\"aggregate/min\", \"?c\"]], [\"edge\", \"?a\", \"?b\", \"?c\"]],\n  [\"rule\", [\"path\", \"?a\", \"?c\", [\"aggregate/min\", [\"number/add\", \"?c1\", \"?c2\"]]], [\"edge\", \"?a\", \"?b\", \"?c1\"], [\"path\", \"?b\", \"?c\", \"?c2\"]],\n  [\"define\", \"p\", [\"proof/rules\", \"path\", \"PosEdge\"]],\n  {\"proved\": [\"object/get\", \"p\", \"proved\"], \"kernel valid\": [\"proof/valid?\", \"p\"]}]"
+          "source": "[\"begin\",\n  [\"schema\", \"PosCost\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThanOrEqualTo\", \"n\", 1]]]],\n  [\"schema\", \"PosEdge\", {\"from\": \"value/string?\", \"to\": \"value/string?\", \"cost\": \"PosCost\"}],\n  [\"relation\", \"edge\", [\"from\", \"to\", \"cost\"], {\"schema\": \"PosEdge\"}],\n  [\"relation\", \"path\", [\"from\", \"to\", \"cost\"]],\n  [\"rule\", [\"path\", \"?a\", \"?b\", [\"aggregate/min\", \"?c\"]], [\"edge\", \"?a\", \"?b\", \"?c\"]],\n  [\"rule\", [\"path\", \"?a\", \"?c\", [\"aggregate/min\", [\"number/add\", \"?c1\", \"?c2\"]]], [\"edge\", \"?a\", \"?b\", \"?c1\"], [\"path\", \"?b\", \"?c\", \"?c2\"]],\n  [\"define\", \"p\", [\"proof/prove\", \"path\", \"PosEdge\"]],\n  {\"proved\": [\"object/get\", \"p\", \"proved\"], \"kernel valid\": [\"proof/valid?\", \"p\"]}]"
         }
       ]
     ]
@@ -3380,7 +3380,7 @@
               "define",
               "ref",
               [
-                "proof/refines",
+                "proof/prove",
                 {
                   "concrete": {
                     "init": [
@@ -3464,7 +3464,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"worker_step\",\n    [\"lambda\", [\"state\", \"act\"],\n      [\"cond\",\n        [[\"=\", \"act\", \"stutter\"], \"state\"],\n        [[\"=\", \"state\", \"idle\"], \"done\"],\n        [\"else\", \"done\"]]]],\n  [\"define\", \"live\",\n    [\"proof/liveness\", {\n      \"init\": [\"array/make\", \"idle\"],\n      \"actions\": [\"array/make\", \"stutter\", \"work\"],\n      \"step\": \"worker_step\",\n      \"p\": \"idle\",\n      \"q\": \"done\",\n      \"wf\": [\"array/make\", \"work\"]}]],\n  [\"define\", \"buf_step\",\n    [\"lambda\", [\"s\", \"act\"],\n      [\"cond\",\n        [[\"and\", [\"=\", \"act\", \"enqueue\"],\n          [\"number/lessThan\", [\"number/add\", [\"object/get\", \"s\", \"c\"], [\"object/get\", \"s\", \"pending\"]], 2]],\n         {\"c\": [\"object/get\", \"s\", \"c\"], \"pending\": [\"number/add\", [\"object/get\", \"s\", \"pending\"], 1]}],\n        [[\"and\", [\"=\", \"act\", \"flush\"], [\"number/greaterThan\", [\"object/get\", \"s\", \"pending\"], 0]],\n         {\"c\": [\"number/add\", [\"object/get\", \"s\", \"c\"], 1], \"pending\": [\"number/subtract\", [\"object/get\", \"s\", \"pending\"], 1]}],\n        [\"else\", null]]]],\n  [\"define\", \"ref\",\n    [\"proof/refines\", {\n      \"concrete\": {\"init\": [\"array/make\", {\"c\": 0, \"pending\": 0}], \"actions\": [\"array/make\", \"enqueue\", \"flush\"], \"step\": \"buf_step\"},\n      \"abstract\": {\"init\": [\"array/make\", 0], \"step\": [\"lambda\", [\"a1\", \"a2\"], [\"=\", \"a2\", [\"number/add\", \"a1\", 1]]]},\n      \"map\": [\"lambda\", [\"s\"], [\"object/get\", \"s\", \"c\"]]}]],\n  {\"livenessHolds\": [\"object/get\", \"live\", \"holds\"],\n   \"livenessValid\": [\"proof/valid?\", \"live\"],\n   \"refines\": [\"object/get\", \"ref\", \"refines\"],\n   \"refinesValid\": [\"proof/valid?\", \"ref\"],\n   \"stutteringSteps\": [\"object/get\", \"ref\", \"stutteringSteps\"],\n   \"abstractSteps\": [\"object/get\", \"ref\", \"abstractSteps\"]}]"
+          "source": "[\"begin\",\n  [\"define\", \"worker_step\",\n    [\"lambda\", [\"state\", \"act\"],\n      [\"cond\",\n        [[\"=\", \"act\", \"stutter\"], \"state\"],\n        [[\"=\", \"state\", \"idle\"], \"done\"],\n        [\"else\", \"done\"]]]],\n  [\"define\", \"live\",\n    [\"proof/liveness\", {\n      \"init\": [\"array/make\", \"idle\"],\n      \"actions\": [\"array/make\", \"stutter\", \"work\"],\n      \"step\": \"worker_step\",\n      \"p\": \"idle\",\n      \"q\": \"done\",\n      \"wf\": [\"array/make\", \"work\"]}]],\n  [\"define\", \"buf_step\",\n    [\"lambda\", [\"s\", \"act\"],\n      [\"cond\",\n        [[\"and\", [\"=\", \"act\", \"enqueue\"],\n          [\"number/lessThan\", [\"number/add\", [\"object/get\", \"s\", \"c\"], [\"object/get\", \"s\", \"pending\"]], 2]],\n         {\"c\": [\"object/get\", \"s\", \"c\"], \"pending\": [\"number/add\", [\"object/get\", \"s\", \"pending\"], 1]}],\n        [[\"and\", [\"=\", \"act\", \"flush\"], [\"number/greaterThan\", [\"object/get\", \"s\", \"pending\"], 0]],\n         {\"c\": [\"number/add\", [\"object/get\", \"s\", \"c\"], 1], \"pending\": [\"number/subtract\", [\"object/get\", \"s\", \"pending\"], 1]}],\n        [\"else\", null]]]],\n  [\"define\", \"ref\",\n    [\"proof/prove\", {\n      \"concrete\": {\"init\": [\"array/make\", {\"c\": 0, \"pending\": 0}], \"actions\": [\"array/make\", \"enqueue\", \"flush\"], \"step\": \"buf_step\"},\n      \"abstract\": {\"init\": [\"array/make\", 0], \"step\": [\"lambda\", [\"a1\", \"a2\"], [\"=\", \"a2\", [\"number/add\", \"a1\", 1]]]},\n      \"map\": [\"lambda\", [\"s\"], [\"object/get\", \"s\", \"c\"]]}]],\n  {\"livenessHolds\": [\"object/get\", \"live\", \"holds\"],\n   \"livenessValid\": [\"proof/valid?\", \"live\"],\n   \"refines\": [\"object/get\", \"ref\", \"refines\"],\n   \"refinesValid\": [\"proof/valid?\", \"ref\"],\n   \"stutteringSteps\": [\"object/get\", \"ref\", \"stutteringSteps\"],\n   \"abstractSteps\": [\"object/get\", \"ref\", \"abstractSteps\"]}]"
         }
       ]
     ]
@@ -3530,7 +3530,7 @@
               "define",
               "inv",
               [
-                "proof/invariant",
+                "proof/prove",
                 {
                   "vars": {
                     "a": "value/integer?",
@@ -3682,7 +3682,7 @@
               "define",
               "bmc",
               [
-                "proof/bmc",
+                "proof/prove",
                 {
                   "vars": "value/integer?",
                   "depth": 3,
@@ -3756,7 +3756,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"inv\",\n    [\"proof/invariant\", {\n      \"vars\": {\"a\": \"value/integer?\", \"b\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"a\"], 10], [\"=\", [\"object/get\", \"s\", \"b\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"a\"], 1],\n          [\"=\", [\"object/get\", \"s2\", \"a\"], [\"number/subtract\", [\"object/get\", \"s\", \"a\"], 1]],\n          [\"=\", [\"object/get\", \"s2\", \"b\"], [\"number/add\", [\"object/get\", \"s\", \"b\"], 1]]]],\n      \"invariant\": [\"lambda\", [\"s\"],\n        [\"and\",\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"a\"], 0],\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 0],\n          [\"=\", [\"number/add\", [\"object/get\", \"s\", \"a\"], [\"object/get\", \"s\", \"b\"]], 10]]],\n      \"property\": [\"lambda\", [\"s\"], [\"number/lessThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 10]]}]],\n  [\"define\", \"bmc\",\n    [\"proof/bmc\", {\n      \"vars\": \"value/integer?\",\n      \"depth\": 3,\n      \"init\": [\"lambda\", [\"x\"], [\"=\", \"x\", 0]],\n      \"next\": [\"lambda\", [\"x\", \"x2\"], [\"=\", \"x2\", [\"number/add\", \"x\", 1]]],\n      \"property\": [\"lambda\", [\"x\"], [\"number/lessThanOrEqualTo\", \"x\", 3]]}]],\n  {\"invariantProved\": [\"object/get\", \"inv\", \"proved\"],\n   \"invariantValid\": [\"proof/valid?\", [\"object/get\", \"inv\", \"proof\"]],\n   \"bmcProved\": [\"object/get\", \"bmc\", \"proved\"],\n   \"bmcValid\": [\"proof/valid?\", [\"object/get\", \"bmc\", \"proof\"]]}]"
+          "source": "[\"begin\",\n  [\"define\", \"inv\",\n    [\"proof/prove\", {\n      \"vars\": {\"a\": \"value/integer?\", \"b\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"a\"], 10], [\"=\", [\"object/get\", \"s\", \"b\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"a\"], 1],\n          [\"=\", [\"object/get\", \"s2\", \"a\"], [\"number/subtract\", [\"object/get\", \"s\", \"a\"], 1]],\n          [\"=\", [\"object/get\", \"s2\", \"b\"], [\"number/add\", [\"object/get\", \"s\", \"b\"], 1]]]],\n      \"invariant\": [\"lambda\", [\"s\"],\n        [\"and\",\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"a\"], 0],\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 0],\n          [\"=\", [\"number/add\", [\"object/get\", \"s\", \"a\"], [\"object/get\", \"s\", \"b\"]], 10]]],\n      \"property\": [\"lambda\", [\"s\"], [\"number/lessThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 10]]}]],\n  [\"define\", \"bmc\",\n    [\"proof/prove\", {\n      \"vars\": \"value/integer?\",\n      \"depth\": 3,\n      \"init\": [\"lambda\", [\"x\"], [\"=\", \"x\", 0]],\n      \"next\": [\"lambda\", [\"x\", \"x2\"], [\"=\", \"x2\", [\"number/add\", \"x\", 1]]],\n      \"property\": [\"lambda\", [\"x\"], [\"number/lessThanOrEqualTo\", \"x\", 3]]}]],\n  {\"invariantProved\": [\"object/get\", \"inv\", \"proved\"],\n   \"invariantValid\": [\"proof/valid?\", [\"object/get\", \"inv\", \"proof\"]],\n   \"bmcProved\": [\"object/get\", \"bmc\", \"proved\"],\n   \"bmcValid\": [\"proof/valid?\", [\"object/get\", \"bmc\", \"proof\"]]}]"
         }
       ]
     ]
@@ -3861,7 +3861,7 @@
               "define",
               "unsat",
               [
-                "proof/sat",
+                "proof/prove",
                 [
                   "quote",
                   [
@@ -3910,7 +3910,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"thm\",\n    [\"proof/prove\", [\"not\", [\"exists\", [[\"?n\", \"value/integer?\"]],\n      [\"not\", [\"=\", [\"number/add\", [\"number/multiply\", \"?n\", 1], [\"number/multiply\", 7, 0]], \"?n\"]]]]]],\n  [\"define\", \"unsat\",\n    [\"proof/sat\", [\"quote\", [\"and\", [\"implies\", \"a\", \"b\"], [\"implies\", \"b\", \"c\"], \"a\", [\"not\", \"c\"]]]]],\n  {\"thmProved\": [\"object/get\", \"thm\", \"proved\"],\n   \"thmValid\": [\"proof/valid?\", \"thm\"],\n   \"satSatisfiable\": [\"object/get\", \"unsat\", \"satisfiable\"],\n   \"rupValid\": [\"proof/valid?\", [\"object/get\", \"unsat\", \"proof\"]]}]"
+          "source": "[\"begin\",\n  [\"define\", \"thm\",\n    [\"proof/prove\", [\"not\", [\"exists\", [[\"?n\", \"value/integer?\"]],\n      [\"not\", [\"=\", [\"number/add\", [\"number/multiply\", \"?n\", 1], [\"number/multiply\", 7, 0]], \"?n\"]]]]]],\n  [\"define\", \"unsat\",\n    [\"proof/prove\", [\"quote\", [\"and\", [\"implies\", \"a\", \"b\"], [\"implies\", \"b\", \"c\"], \"a\", [\"not\", \"c\"]]]]],\n  {\"thmProved\": [\"object/get\", \"thm\", \"proved\"],\n   \"thmValid\": [\"proof/valid?\", \"thm\"],\n   \"satSatisfiable\": [\"object/get\", \"unsat\", \"satisfiable\"],\n   \"rupValid\": [\"proof/valid?\", [\"object/get\", \"unsat\", \"proof\"]]}]"
         }
       ]
     ]

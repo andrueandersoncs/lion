@@ -24,7 +24,7 @@
           "define",
           "arr_proof",
           [
-            "proof/smt",
+            "proof/prove",
             [
               "array/make",
               "and",
@@ -44,7 +44,7 @@
           "define",
           "pipe_proof",
           [
-            "proof/invariant",
+            "proof/prove",
             {
               "init": [
                 "lambda",
@@ -93,7 +93,7 @@
           "define",
           "bmc_ce",
           [
-            "proof/bmc",
+            "proof/prove",
             {
               "depth": 4,
               "init": [

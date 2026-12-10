@@ -4,11 +4,11 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LogicDatabase } from "@lionlang/core/logic/database";
 import {
   createProofEnvelope,
+  LogicDatabase,
   type SigningKeyPair,
-} from "@lionlang/core/logic/envelope";
+} from "@lionlang/core/logic";
 import { Effect } from "effect";
 import { runGrid, summarize } from "./grid.ts";
 import { evaluate, type Lion, load } from "./lion.ts";

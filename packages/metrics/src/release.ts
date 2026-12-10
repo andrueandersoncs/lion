@@ -12,11 +12,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LogicDatabase } from "@lionlang/core/logic/database";
 import {
   createProofEnvelope,
+  LogicDatabase,
   type SigningKeyPair,
-} from "@lionlang/core/logic/envelope";
+} from "@lionlang/core/logic";
 import { Effect } from "effect";
 import { cleanGitEnv } from "./git-env.ts";
 import {

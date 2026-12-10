@@ -342,7 +342,7 @@ const verifySingleTheorem = (
     if (kind === "prove") {
       proveExpr = ["proof/prove", theorem.goal];
     } else if (kind === "invariant") {
-      proveExpr = ["proof/invariant", theorem.spec];
+      proveExpr = ["proof/prove", theorem.spec];
     } else {
       proveExpr = ["proof/calc", theorem.spec];
     }

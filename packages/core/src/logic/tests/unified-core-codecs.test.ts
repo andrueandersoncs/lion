@@ -367,7 +367,7 @@ describe("unified @lionlang/core codecs and byte-safe SHA-256", () => {
               "define",
               "invRes",
               [
-                "proof/invariant",
+                "proof/prove",
                 {
                   init: [
                     "lambda",
@@ -432,7 +432,7 @@ describe("unified @lionlang/core codecs and byte-safe SHA-256", () => {
               "define",
               "bmcRes",
               [
-                "proof/bmc",
+                "proof/prove",
                 {
                   bound: 3,
                   init: [

@@ -106,7 +106,7 @@
     "define",
     "shift_invariance_smt",
     [
-      "proof/smt",
+      "proof/prove",
       [
         "quote",
         [
@@ -136,7 +136,7 @@
     "define",
     "tla_hll_monotonic_invariant",
     [
-      "proof/invariant",
+      "proof/prove",
       {
         "init": [
           "lambda",
@@ -182,7 +182,7 @@
     "define",
     "tla_buggy_overwrite_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "depth": 4,
         "init": [
@@ -304,7 +304,7 @@
     "define",
     "tla_buffered_refines_abstract",
     [
-      "proof/refines",
+      "proof/prove",
       {
         "abstract": {
           "init": ["array/make", 0],

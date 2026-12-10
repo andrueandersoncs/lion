@@ -2,8 +2,8 @@
  * Pure semantic graph presentation, port layout, folding, and keyboard navigation model for @lionlang/repl.
  */
 
-import type { SemanticBinding } from "@lionlang/core/analysis/analyze";
-import type { SpecialFormName } from "@lionlang/core/schemas/evaluation";
+import type { SemanticBinding } from "@lionlang/core/analysis";
+import type { SpecialFormName } from "@lionlang/core/schemas";
 import type { IndexedSemanticNode } from "./types";
 
 export interface GraphPort {

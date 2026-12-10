@@ -1299,7 +1299,7 @@
       [
         "quote",
         {
-          "code": "import { run } from \"@lionlang/core/evaluation/evaluate\";\nimport { LogicDatabase } from \"@lionlang/core/logic/database\";\nimport { stdlib } from \"@lionlang/core/modules\";\nimport { Effect } from \"effect\";\n\nconst database = new LogicDatabase();\nawait Effect.runPromise(\n  run([\"schema\", \"Order\", { id: \"value/integer?\" }], stdlib, { database })\n);\n\nconst problems = await Effect.runPromise(\n  run([\"schema/problems\", \"incoming\", \"Order\"], { ...stdlib, incoming }, { database })\n);",
+          "code": "import { run } from \"@lionlang/core/evaluation\";\nimport { LogicDatabase } from \"@lionlang/core/logic\";\nimport { stdlib } from \"@lionlang/core/modules\";\nimport { Effect } from \"effect\";\n\nconst database = new LogicDatabase();\nawait Effect.runPromise(\n  run([\"schema\", \"Order\", { id: \"value/integer?\" }], stdlib, { database })\n);\n\nconst problems = await Effect.runPromise(\n  run([\"schema/problems\", \"incoming\", \"Order\"], { ...stdlib, incoming }, { database })\n);",
           "lang": "ts"
         }
       ]

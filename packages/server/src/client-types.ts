@@ -2,14 +2,14 @@
  * Typed HTTP and SSE client SDK interfaces, method options, and wire result types for `@lionlang/cli`.
  */
 
-import type { ProgramSchemaMode } from "@lionlang/core/logic/json-schema";
 import type {
   EmptyFilterDiagnostic,
   ForeignKeyEdge,
   JoinHop,
   OntologySearchHit,
-} from "@lionlang/core/logic/ontology";
-import type { ProllyRoot } from "@lionlang/core/logic/prolly";
+  ProgramSchemaMode,
+  ProllyRoot,
+} from "@lionlang/core/logic";
 
 export interface LionClientOptions {
   readonly authToken?: string;

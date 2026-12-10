@@ -80,7 +80,7 @@
       [
         "quote",
         {
-          "code": "import { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation/evaluate\";\nimport { stdlib } from \"@lionlang/core/modules\";\nimport { makeTypeSafeBindings } from \"@lionlang/typesafe-ai\";\n\nconst env = { ...stdlib, ...makeTypeSafeBindings() };",
+          "code": "import { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation\";\nimport { stdlib } from \"@lionlang/core/modules\";\nimport { makeTypeSafeBindings } from \"@lionlang/typesafe-ai\";\n\nconst env = { ...stdlib, ...makeTypeSafeBindings() };",
           "lang": "ts"
         }
       ]

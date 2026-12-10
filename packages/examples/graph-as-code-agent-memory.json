@@ -48,7 +48,7 @@
     "define",
     "smt_guard",
     [
-      "proof/smt",
+      "proof/prove",
       [
         "quote",
         [
@@ -72,7 +72,7 @@
     "define",
     "pdr_inv",
     [
-      "proof/invariant",
+      "proof/prove",
       {
         "init": [
           "lambda",

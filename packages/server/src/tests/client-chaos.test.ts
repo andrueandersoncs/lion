@@ -1,7 +1,6 @@
 import http from "node:http";
 import { describe, expect, it } from "@effect/vitest";
-import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
-import { sameValue } from "@lionlang/core/logic/terms";
+import { openObjectStoreJournal, sameValue } from "@lionlang/core/logic";
 import { SqliteObjectStore } from "@lionlang/store";
 import { Arbitrary, Effect, Schema } from "effect";
 import { LionClient, LionClientError, type LionWatchEvent } from "../client.ts";

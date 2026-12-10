@@ -4,11 +4,10 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { LogicDatabase } from "@lionlang/core/logic/database";
-import { FORM_OPTION_NAMES } from "@lionlang/core/logic/query-options";
+import { run } from "@lionlang/core/evaluation";
+import { FORM_OPTION_NAMES, LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
-import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
+import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas";
 import { makeUiBindings } from "@lionlang/ui/bindings";
 import { isUiNode, type UiNode } from "@lionlang/ui/types";
 import { Effect } from "effect";

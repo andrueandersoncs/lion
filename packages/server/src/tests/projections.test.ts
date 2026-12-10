@@ -1,10 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { openJournal } from "@lionlang/core/logic/journal";
 import {
   MemoryObjectStore,
+  openJournal,
   openObjectStoreJournal,
   readJsonObject,
-} from "@lionlang/core/logic/object-store";
+} from "@lionlang/core/logic";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { createProjectionManager } from "../projections.ts";

@@ -167,7 +167,7 @@ describe("ergonomics: query in assuming, mixed-aggregate lint, cross-module sugg
   );
 
   it.effect.prop(
-    "proof/refines validates step lambda arity upfront with an explicit signature message",
+    "proof/prove validates refines step lambda arity upfront with an explicit signature message",
     {
       wrongArity: Schema.Literals([1, 3, 4]),
     },
@@ -175,7 +175,7 @@ describe("ergonomics: query in assuming, mixed-aggregate lint, cross-module sugg
       Effect.gen(function* () {
         const params = Array.from({ length: wrongArity }, (_, i) => `p${i}`);
         const program = [
-          "proof/refines",
+          "proof/prove",
           {
             abstract: {
               actions: ["quote", ["inc"]],

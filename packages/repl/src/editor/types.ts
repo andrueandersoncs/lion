@@ -6,8 +6,8 @@ import type {
   SemanticKind,
   StringMeaning,
   StructuralPath,
-} from "@lionlang/core/analysis/analyze";
-import type { SpecialFormName } from "@lionlang/core/schemas/evaluation";
+} from "@lionlang/core/analysis";
+import type { SpecialFormName } from "@lionlang/core/schemas";
 
 export interface SourceRange {
   readonly from: number;

@@ -2,8 +2,8 @@
  * CSS stylesheet parser, fact lowering, and Datalog stylesheet verifier extracted from ui/verify.
  */
 
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { run } from "@lionlang/core/evaluation";
+import { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import type { UxViolation } from "./verify.ts";

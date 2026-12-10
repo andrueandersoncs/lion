@@ -2,14 +2,8 @@
  * Driver-agnostic SQL ObjectStore adapter (compatible with bun:sqlite, node:sqlite, D1, and DO SQLite) with ACID PRIMARY KEY putIfNotExists CAS and byte-range reads.
  */
 
-import {
-  ConflictError,
-  type LogicError,
-} from "@lionlang/core/errors/evaluation";
-import {
-  type ObjectStore,
-  sliceByteRange,
-} from "@lionlang/core/logic/object-store";
+import { ConflictError, type LogicError } from "@lionlang/core/errors";
+import { type ObjectStore, sliceByteRange } from "@lionlang/core/logic";
 import { Effect } from "effect";
 import { toLogicError } from "./storage-helpers.ts";
 

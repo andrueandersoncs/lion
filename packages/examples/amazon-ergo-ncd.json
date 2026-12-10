@@ -662,7 +662,7 @@
           "define",
           "window_guard_proof",
           [
-            "proof/smt",
+            "proof/prove",
             [
               "array/make",
               "and",
@@ -693,7 +693,7 @@
           "define",
           "kv_budget_proof",
           [
-            "proof/smt",
+            "proof/prove",
             [
               "array/make",
               "and",

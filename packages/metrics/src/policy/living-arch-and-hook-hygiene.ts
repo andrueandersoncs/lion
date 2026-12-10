@@ -9,9 +9,8 @@ import {
   extractModeledEdgesFromJson,
   verifyAnchorsInRepo,
 } from "@lionlang/arch";
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { readJson } from "@lionlang/core/evaluation/reading";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { readJson, run } from "@lionlang/core/evaluation";
+import { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import type { PolicyExtensionSpec } from "./types.ts";

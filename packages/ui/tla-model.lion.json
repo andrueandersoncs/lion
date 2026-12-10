@@ -4,7 +4,7 @@
     "define",
     "ssr_hydration_invariant",
     [
-      "proof/invariant",
+      "proof/prove",
       {
         "init": [
           "lambda",
@@ -65,7 +65,7 @@
     "define",
     "ssr_hydration_bug_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "bound": 3,
         "init": [
@@ -142,7 +142,7 @@
     "define",
     "ssr_pipeline_refinement",
     [
-      "proof/refines",
+      "proof/prove",
       {
         "abstract": {
           "init": ["array/make", 0],

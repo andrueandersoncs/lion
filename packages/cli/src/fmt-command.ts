@@ -4,8 +4,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { sortCanonicalValue } from "@lionlang/core/logic/envelope-kernel";
-import { formatLionProgram } from "@lionlang/core/logic/snapshot";
+import { formatLionProgram, sortCanonicalValue } from "@lionlang/core/logic";
 import { Console, Effect } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 

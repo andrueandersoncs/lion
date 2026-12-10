@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { LogicDatabase } from "@lionlang/core/logic";
 import { Effect } from "effect";
 import {
   type EvaluationProfileSummary,

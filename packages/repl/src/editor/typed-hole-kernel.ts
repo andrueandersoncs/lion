@@ -18,4 +18,4 @@ export {
   type PreviewParseStatus,
   shouldAllowPreviewRun,
   shouldBlockProofWithHoles,
-} from "@lionlang/core/evaluation/hole-kernel";
+} from "@lionlang/core/evaluation";

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "@effect/vitest";
-import { verifyProofEnvelope } from "@lionlang/core/logic/envelope";
+import { verifyProofEnvelope } from "@lionlang/core/logic";
 import { Arbitrary, Effect, Schema } from "effect";
 import { compileToHtml, compileToReact } from "../compile.ts";
 import { createUiSession } from "../index.ts";

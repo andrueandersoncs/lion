@@ -115,7 +115,7 @@
           "define",
           "layout_smt",
           [
-            "proof/smt",
+            "proof/prove",
             {
               "formula": [
                 "array/make",
@@ -234,7 +234,7 @@
           "define",
           "flow_inv",
           [
-            "proof/invariant",
+            "proof/prove",
             {
               "actions": {
                 "closeModal": [

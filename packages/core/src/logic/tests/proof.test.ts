@@ -95,7 +95,7 @@ describe("rule induction and proof kernel", () => {
               ["edge", "?a", "?b", "?c1"],
               ["path", "?b", "?c", "?c2"],
             ],
-            ["define", "p", ["proof/rules", "path", "TargetPath"]],
+            ["define", "p", ["proof/prove", "path", "TargetPath"]],
             { proof: "p", valid: ["proof/valid?", "p"] },
           ],
           new LogicDatabase()
@@ -181,7 +181,7 @@ describe("rule induction and proof kernel", () => {
             [
               "define",
               "p",
-              ["proof/rules", { even: "TargetRow", odd: "TargetRow" }],
+              ["proof/prove", { even: "TargetRow", odd: "TargetRow" }],
             ],
             { proof: "p", valid: ["proof/valid?", "p"] },
           ],

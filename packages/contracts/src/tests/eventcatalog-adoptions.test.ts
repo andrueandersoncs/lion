@@ -8,7 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import {

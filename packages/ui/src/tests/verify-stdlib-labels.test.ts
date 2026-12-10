@@ -6,10 +6,10 @@ import { verifyUiTree } from "../verify.ts";
 
 const stdlibNameArb = Arbitrary.schema(
   Schema.Literals([
-    "proof/smt",
+    "proof/liveness",
     "proof/prove",
     "proof/bounds",
-    "proof/invariant",
+    "proof/optimize",
     "proof/valid?",
     "number/add",
     "string/trim",

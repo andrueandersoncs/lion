@@ -2,8 +2,8 @@
  * SMT layout verification, responsive layout synthesis, and interaction flow invariant/BMC/liveness verification extracted from ui/verify.
  */
 
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { verifyProof } from "@lionlang/core/logic/proof";
+import { run } from "@lionlang/core/evaluation";
+import { verifyProof } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import type {
@@ -48,7 +48,7 @@ export const verifyGridCellFitSmt = (
       badClause,
     ];
     const query = [
-      "proof/smt",
+      "proof/prove",
       { formula: ["quote", formula], sorts: ["quote", { w: "real" }] },
     ];
     const smtResult = (yield* run(query, { ...stdlib })) as Record<
@@ -115,7 +115,7 @@ export const verifySymbolicLayout = (
       ["or", ...badClauses],
     ];
     const query = [
-      "proof/smt",
+      "proof/prove",
       { formula: ["quote", formula], sorts: ["quote", { w: "real" }] },
     ];
     const smtResult = (yield* run(query, env)) as Record<string, unknown>;
@@ -198,7 +198,7 @@ const verifyFlowInvariant = (
       ...(flow.strengthen === undefined ? {} : { strengthen: flow.strengthen }),
       ...(flow.k === undefined ? {} : { k: flow.k }),
     };
-    const invRes = (yield* run(["proof/invariant", invSpec], env)) as Record<
+    const invRes = (yield* run(["proof/prove", invSpec], env)) as Record<
       string,
       unknown
     >;
@@ -240,7 +240,7 @@ const runSingleBmcCheck = (
         ? {}
         : { actionProperty: flow.actionProperty }),
     };
-    const bmcExit = yield* Effect.exit(run(["proof/bmc", bmcSpec], env));
+    const bmcExit = yield* Effect.exit(run(["proof/prove", bmcSpec], env));
     if (bmcExit._tag === "Failure") {
       return {
         certificate: { error: String(bmcExit.cause), kind: "bmc-limit" },

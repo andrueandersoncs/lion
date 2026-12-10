@@ -4,17 +4,17 @@
 
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import http from "node:http";
-import { watch } from "@lionlang/core/evaluation/evaluate";
-import { decodeWire, stringifyWire } from "@lionlang/core/evaluation/wire";
-import type { MonotonicDelta } from "@lionlang/core/logic/calm";
-import type { ReadConsistency } from "@lionlang/core/logic/journal";
+import { decodeWire, stringifyWire, watch } from "@lionlang/core/evaluation";
 import {
   DEFAULT_GC_GRACE_MS,
   DEFAULT_GC_ORPHAN_GRACE_MS,
   type GcOptions,
+  type MonotonicDelta,
   type ObjectStore,
-} from "@lionlang/core/logic/object-store";
-import type { ProllyNode, ProllyRoot } from "@lionlang/core/logic/prolly";
+  type ProllyNode,
+  type ProllyRoot,
+  type ReadConsistency,
+} from "@lionlang/core/logic";
 import { Effect, Exit } from "effect";
 import {
   ApiError,

@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import type { QueryStatsReport } from "@lionlang/core/logic/datomic";
+import type { QueryStatsReport } from "@lionlang/core/logic";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   formatCliOutput,

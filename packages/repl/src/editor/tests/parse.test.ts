@@ -1,5 +1,5 @@
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { LogicVariable } from "@lionlang/core/logic/terms";
+import { run } from "@lionlang/core/evaluation";
+import { LogicVariable } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { describe, expect, it } from "vitest";

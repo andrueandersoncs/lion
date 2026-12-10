@@ -2,7 +2,7 @@ import {
   type JournaledDatabase,
   MemoryJournalStore,
   openJournal,
-} from "@lionlang/core/logic/journal";
+} from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import conductorProgram from "./conductor.json" with { type: "json" };

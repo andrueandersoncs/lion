@@ -4,68 +4,59 @@
  */
 
 import { createInterface } from "node:readline";
-import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import {
+  analyze,
   applyJsonPatches,
+  extractHoles,
+  flattenAnalysis,
+  lint,
   suggestFixes,
-} from "@lionlang/core/analysis/autofix";
-import { extractHoles, lint } from "@lionlang/core/analysis/lint";
-import { LogicError, PermissionError } from "@lionlang/core/errors/evaluation";
-import { runWithMetrics } from "@lionlang/core/evaluation/evaluate";
-import { runIncomplete } from "@lionlang/core/evaluation/incomplete";
+} from "@lionlang/core/analysis";
+import { LogicError, PermissionError } from "@lionlang/core/errors";
 import {
   countBaseFacts,
   type DatabasePermissions,
+  decodeWire,
   type ExecutionLimits,
-} from "@lionlang/core/evaluation/sandbox";
-import { decodeWire, encodeWire } from "@lionlang/core/evaluation/wire";
+  encodeWire,
+  runIncomplete,
+  runWithMetrics,
+} from "@lionlang/core/evaluation";
 import {
+  type ActPreview,
   analyzeCalm,
-  type CalmAnalysis,
-  extractMonotonicDelta,
-  type MonotonicDelta,
-} from "@lionlang/core/logic/calm";
-import type { LogicDatabase } from "@lionlang/core/logic/database";
-import {
   type Branch,
+  type CalmAnalysis,
+  checkAnswerable,
+  databaseToJsonSchema,
+  discoverForeignKeys,
+  extractMonotonicDelta,
+  extractProllyDeltaFacts,
+  findJoinPath,
+  type GcOptions,
   type JournaledDatabase,
+  type LogicDatabase,
+  lionProgramJsonSchema,
+  MemoryBlockStore,
   MemoryJournalStore,
+  type MonotonicDelta,
+  type ObjectStoreJournalStore,
   openJournal,
   openReadReplica,
-  type ReadConsistency,
-  type ReadReplica,
-} from "@lionlang/core/logic/journal";
-import {
-  databaseToJsonSchema,
-  lionProgramJsonSchema,
   type ProgramSchemaMode,
-} from "@lionlang/core/logic/json-schema";
-import type {
-  GcOptions,
-  ObjectStoreJournalStore,
-} from "@lionlang/core/logic/object-store";
-import {
-  checkAnswerable,
-  discoverForeignKeys,
-  findJoinPath,
-  probeEmptyQuery,
-  searchOntology,
-} from "@lionlang/core/logic/ontology";
-import {
-  extractProllyDeltaFacts,
-  MemoryBlockStore,
   type ProllyBlockFetcher,
   type ProllyDiff,
   type ProllyNode,
   type ProllyRoot,
-  syncProllyTrees,
-} from "@lionlang/core/logic/prolly";
-import {
-  type ActPreview,
   previewActs as previewActsInJournal,
-} from "@lionlang/core/logic/reconcile";
+  probeEmptyQuery,
+  type ReadConsistency,
+  type ReadReplica,
+  searchOntology,
+  syncProllyTrees,
+} from "@lionlang/core/logic";
 import { safeStdlib } from "@lionlang/core/modules";
-import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
+import type { LionExpressionType } from "@lionlang/core/schemas";
 import { Cause, Effect, Exit } from "effect";
 import cliPackageJson from "../package.json" with { type: "json" };
 import {
@@ -815,7 +806,19 @@ export class LionRuntimeSession {
     });
   }
 
-  getCommitReceipt(idempotencyKey: string, branchName?: string) {
+  getCommitReceipt(
+    idempotencyKey: string,
+    branchName?: string
+  ): Effect.Effect<
+    | {
+        readonly found: true;
+        readonly idempotencyKey: string;
+        readonly revision: number;
+        readonly value: unknown;
+      }
+    | undefined,
+    unknown
+  > {
     const self = this;
     return Effect.gen(function* () {
       const target = self.resolveReadable(branchName);

@@ -6,17 +6,15 @@
  * locally with `bun run packages/examples/cloudflare-do.ts` to execute an
  * end-to-end smoke run over an in-memory `DurableObjectStorageLike` harness.
  */
-import { decodeWire, stringifyWire } from "@lionlang/core/evaluation/wire";
-import { analyzeCalm } from "@lionlang/core/logic/calm";
+import { decodeWire, stringifyWire } from "@lionlang/core/evaluation";
 import {
-  type JournaledDatabase,
-  openJournal,
-} from "@lionlang/core/logic/journal";
-import {
+  analyzeCalm,
   DurableObjectObjectStore,
   type DurableObjectStorageLike,
+  type JournaledDatabase,
+  openJournal,
   openObjectStoreJournal,
-} from "@lionlang/core/logic/object-store";
+} from "@lionlang/core/logic";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import {

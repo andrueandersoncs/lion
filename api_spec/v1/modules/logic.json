@@ -5,7 +5,7 @@
   "symbols": [
     {
       "name": "LogicDatabase",
-      "subpath": "./logic/database",
+      "subpath": "./logic",
       "kind": "class",
       "since": "0.24.0",
       "lifecycle": "stable",
@@ -13,7 +13,7 @@
     },
     {
       "name": "loadDatabase",
-      "subpath": "./logic/snapshot",
+      "subpath": "./logic",
       "kind": "function",
       "since": "0.24.0",
       "lifecycle": "stable",
@@ -21,7 +21,7 @@
     },
     {
       "name": "saveDatabase",
-      "subpath": "./logic/snapshot",
+      "subpath": "./logic",
       "kind": "function",
       "since": "0.24.0",
       "lifecycle": "stable",
@@ -29,7 +29,7 @@
     },
     {
       "name": "formatSnapshot",
-      "subpath": "./logic/snapshot",
+      "subpath": "./logic",
       "kind": "function",
       "since": "0.25.0",
       "lifecycle": "stable",
@@ -37,7 +37,7 @@
     },
     {
       "name": "lionProgramJsonSchema",
-      "subpath": "./logic/json-schema",
+      "subpath": "./logic",
       "kind": "function",
       "since": "0.25.0",
       "lifecycle": "stable",

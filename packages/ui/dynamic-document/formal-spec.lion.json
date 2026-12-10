@@ -47,7 +47,7 @@
     "define",
     "ambiguity_gate_smt",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",
@@ -83,7 +83,7 @@
     "define",
     "span_symmetry_smt",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",

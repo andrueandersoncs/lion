@@ -1871,9 +1871,9 @@
     [
       "ref_section",
       "stdlib",
-      "All 211 Standard Library Functions (15 Namespaces)",
+      "All 202 Standard Library Functions (15 Namespaces)",
       "Verified from packages/core/src/modules/. Badges mark unsafe host I/O (excluded from safeStdlib) and join-semilattice aggregates usable inside recursion.",
-      211,
+      202,
       [
         "quote",
         [
@@ -2609,12 +2609,6 @@
                 "tag": ""
               },
               {
-                "desc": "CIC-style rule induction over recursive Datalog relations.",
-                "name": "proof/rules",
-                "searchText": "proof/rules cic-style rule induction over recursive datalog relations.  proof/* (20)",
-                "tag": ""
-              },
-              {
                 "desc": "Exact LRA/MILP/Dinkelbach/quadratic interval bounds.",
                 "name": "proof/bounds",
                 "searchText": "proof/bounds exact lra/milp/dinkelbach/quadratic interval bounds.  proof/* (20)",
@@ -2633,57 +2627,9 @@
                 "tag": ""
               },
               {
-                "desc": "1-inductive, k-induction & IC3/PDR strengthening.",
-                "name": "proof/invariant",
-                "searchText": "proof/invariant 1-inductive, k-induction & ic3/pdr strengthening.  proof/* (20)",
-                "tag": ""
-              },
-              {
-                "desc": "Apalache-style symbolic bounded model checking.",
-                "name": "proof/bmc",
-                "searchText": "proof/bmc apalache-style symbolic bounded model checking.  proof/* (20)",
-                "tag": ""
-              },
-              {
                 "desc": "WF/SF leads-to, general LTL-to-GBA, and symbolic ranking liveness.",
                 "name": "proof/liveness",
                 "searchText": "proof/liveness wf/sf leads-to, general ltl-to-gba, and symbolic ranking liveness.  proof/* (20)",
-                "tag": ""
-              },
-              {
-                "desc": "Finite-state BFS & symbolic unbounded stuttering refinement.",
-                "name": "proof/refines",
-                "searchText": "proof/refines finite-state bfs & symbolic unbounded stuttering refinement.  proof/* (20)",
-                "tag": ""
-              },
-              {
-                "desc": "Concrete execution/WAL trace conformance against TLA+ specs.",
-                "name": "proof/trace",
-                "searchText": "proof/trace concrete execution/wal trace conformance against tla+ specs.  proof/* (20)",
-                "tag": ""
-              },
-              {
-                "desc": "Native CDCL SAT solver with RUP/LRAT certificates.",
-                "name": "proof/sat",
-                "searchText": "proof/sat native cdcl sat solver with rup/lrat certificates.  proof/* (20)",
-                "tag": ""
-              },
-              {
-                "desc": "Native lazy DPLL(T) SMT solver (7 theories).",
-                "name": "proof/smt",
-                "searchText": "proof/smt native lazy dpll(t) smt solver (7 theories).  proof/* (20)",
-                "tag": ""
-              },
-              {
-                "desc": "Algebraic law bundle certification (associative, commutative, idempotent).",
-                "name": "proof/laws",
-                "searchText": "proof/laws algebraic law bundle certification (associative, commutative, idempotent).  proof/* (20)",
-                "tag": ""
-              },
-              {
-                "desc": "Graduated verification (proven/fuzzed/cross-checked) + release certs.",
-                "name": "proof/verify",
-                "searchText": "proof/verify graduated verification (proven/fuzzed/cross-checked) + release certs.  proof/* (20)",
                 "tag": ""
               },
               {
@@ -4540,9 +4486,9 @@
           [
             "number/add",
             41,
-            117
+            126
           ],
-          158
+          167
         ],
         [
           "=",
@@ -5412,7 +5358,7 @@
                     "tone": "muted"
                   },
                   {
-                    "label": "211 Stdlib · 10 CLI · 49 UI",
+                    "label": "202 Stdlib · 10 CLI · 49 UI",
                     "tone": "muted"
                   }
                 ]
@@ -5461,7 +5407,7 @@
               {
                 "caption": "29 special forms · 15 namespaces",
                 "label": "Stdlib Functions",
-                "value": "211"
+                "value": "202"
               }
             ],
             [
@@ -5470,7 +5416,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "386"
+                "value": "377"
               }
             ]
           ],
@@ -5504,7 +5450,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "386",
+                    "badge": "377",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -6946,8 +6892,8 @@
                         "ui/section",
                         {
                           "step": "04",
-                          "subtitle": "41 of 158 non-test files in @lionlang/core are generated from verified Lion specs; only these 117 files remain handwritten TypeScript.",
-                          "title": "Exact 117-File Core TS Host Boundary"
+                          "subtitle": "41 of 167 non-test files in @lionlang/core are generated from verified Lion specs; only these 126 files remain handwritten TypeScript.",
+                          "title": "Exact 126-File Core TS Host Boundary"
                         },
                         [
                           "ui/list",
@@ -6976,684 +6922,738 @@
                                 {
                                   "badge": "#4",
                                   "id": "host-4",
-                                  "title": "packages/core/src/analysis/lint.ts",
+                                  "title": "packages/core/src/analysis/index.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#5",
                                   "id": "host-5",
-                                  "title": "packages/core/src/errors/evaluation.ts",
+                                  "title": "packages/core/src/analysis/lint.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#6",
                                   "id": "host-6",
-                                  "title": "packages/core/src/evaluation/asking.ts",
+                                  "title": "packages/core/src/dsl.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#7",
                                   "id": "host-7",
-                                  "title": "packages/core/src/evaluation/ast-walk.ts",
+                                  "title": "packages/core/src/effect.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#8",
                                   "id": "host-8",
-                                  "title": "packages/core/src/evaluation/base-forms/array.ts",
+                                  "title": "packages/core/src/errors/evaluation.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#9",
                                   "id": "host-9",
-                                  "title": "packages/core/src/evaluation/base-forms/primitive.ts",
+                                  "title": "packages/core/src/errors/index.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#10",
                                   "id": "host-10",
-                                  "title": "packages/core/src/evaluation/base-forms/record.ts",
+                                  "title": "packages/core/src/evaluation/asking.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#11",
                                   "id": "host-11",
-                                  "title": "packages/core/src/evaluation/compiled.ts",
+                                  "title": "packages/core/src/evaluation/ast-walk.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#12",
                                   "id": "host-12",
-                                  "title": "packages/core/src/evaluation/environment.ts",
+                                  "title": "packages/core/src/evaluation/base-forms/array.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#13",
                                   "id": "host-13",
-                                  "title": "packages/core/src/evaluation/evaluate.ts",
+                                  "title": "packages/core/src/evaluation/base-forms/primitive.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#14",
                                   "id": "host-14",
-                                  "title": "packages/core/src/evaluation/hoisting.ts",
+                                  "title": "packages/core/src/evaluation/base-forms/record.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#15",
                                   "id": "host-15",
-                                  "title": "packages/core/src/evaluation/incomplete.ts",
+                                  "title": "packages/core/src/evaluation/compiled.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#16",
                                   "id": "host-16",
-                                  "title": "packages/core/src/evaluation/profile.ts",
+                                  "title": "packages/core/src/evaluation/environment.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#17",
                                   "id": "host-17",
-                                  "title": "packages/core/src/evaluation/reading.ts",
+                                  "title": "packages/core/src/evaluation/evaluate.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#18",
                                   "id": "host-18",
-                                  "title": "packages/core/src/evaluation/sandbox.ts",
+                                  "title": "packages/core/src/evaluation/hoisting.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#19",
                                   "id": "host-19",
-                                  "title": "packages/core/src/evaluation/special-forms/begin.ts",
+                                  "title": "packages/core/src/evaluation/incomplete.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#20",
                                   "id": "host-20",
-                                  "title": "packages/core/src/evaluation/special-forms/cond.ts",
+                                  "title": "packages/core/src/evaluation/index.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#21",
                                   "id": "host-21",
-                                  "title": "packages/core/src/evaluation/special-forms/define.ts",
+                                  "title": "packages/core/src/evaluation/profile.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#22",
                                   "id": "host-22",
-                                  "title": "packages/core/src/evaluation/special-forms/delay.ts",
+                                  "title": "packages/core/src/evaluation/reading.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#23",
                                   "id": "host-23",
-                                  "title": "packages/core/src/evaluation/special-forms/eval.ts",
+                                  "title": "packages/core/src/evaluation/sandbox.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#24",
                                   "id": "host-24",
-                                  "title": "packages/core/src/evaluation/special-forms/function.ts",
+                                  "title": "packages/core/src/evaluation/special-forms/begin.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#25",
                                   "id": "host-25",
-                                  "title": "packages/core/src/evaluation/special-forms/lambda.ts",
+                                  "title": "packages/core/src/evaluation/special-forms/cond.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#26",
                                   "id": "host-26",
-                                  "title": "packages/core/src/evaluation/special-forms/logic.ts",
+                                  "title": "packages/core/src/evaluation/special-forms/define.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#27",
                                   "id": "host-27",
-                                  "title": "packages/core/src/evaluation/special-forms/match.ts",
+                                  "title": "packages/core/src/evaluation/special-forms/delay.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#28",
                                   "id": "host-28",
-                                  "title": "packages/core/src/evaluation/special-forms/quote.ts",
+                                  "title": "packages/core/src/evaluation/special-forms/eval.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#29",
                                   "id": "host-29",
-                                  "title": "packages/core/src/evaluation/special-forms/set.ts",
+                                  "title": "packages/core/src/evaluation/special-forms/function.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#30",
                                   "id": "host-30",
-                                  "title": "packages/core/src/evaluation/wire.ts",
+                                  "title": "packages/core/src/evaluation/special-forms/lambda.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#31",
                                   "id": "host-31",
-                                  "title": "packages/core/src/logic/aggregates.ts",
+                                  "title": "packages/core/src/evaluation/special-forms/logic.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#32",
                                   "id": "host-32",
-                                  "title": "packages/core/src/logic/algorithms.ts",
+                                  "title": "packages/core/src/evaluation/special-forms/match.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#33",
                                   "id": "host-33",
-                                  "title": "packages/core/src/logic/asof-join.ts",
+                                  "title": "packages/core/src/evaluation/special-forms/quote.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#34",
                                   "id": "host-34",
-                                  "title": "packages/core/src/logic/bmc.ts",
+                                  "title": "packages/core/src/evaluation/special-forms/set.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#35",
                                   "id": "host-35",
-                                  "title": "packages/core/src/logic/calm.ts",
+                                  "title": "packages/core/src/evaluation/wire.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#36",
                                   "id": "host-36",
-                                  "title": "packages/core/src/logic/certificate.ts",
+                                  "title": "packages/core/src/index.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#37",
                                   "id": "host-37",
-                                  "title": "packages/core/src/logic/compile.ts",
+                                  "title": "packages/core/src/logic/aggregates.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#38",
                                   "id": "host-38",
-                                  "title": "packages/core/src/logic/database.ts",
+                                  "title": "packages/core/src/logic/algorithms.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#39",
                                   "id": "host-39",
-                                  "title": "packages/core/src/logic/datomic.ts",
+                                  "title": "packages/core/src/logic/asof-join.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#40",
                                   "id": "host-40",
-                                  "title": "packages/core/src/logic/envelope.ts",
+                                  "title": "packages/core/src/logic/bmc.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#41",
                                   "id": "host-41",
-                                  "title": "packages/core/src/logic/euf.ts",
+                                  "title": "packages/core/src/logic/calm.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#42",
                                   "id": "host-42",
-                                  "title": "packages/core/src/logic/event-sourcing.ts",
+                                  "title": "packages/core/src/logic/certificate.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#43",
                                   "id": "host-43",
-                                  "title": "packages/core/src/logic/explain.ts",
+                                  "title": "packages/core/src/logic/compile.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#44",
                                   "id": "host-44",
-                                  "title": "packages/core/src/logic/fit.ts",
+                                  "title": "packages/core/src/logic/database.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#45",
                                   "id": "host-45",
-                                  "title": "packages/core/src/logic/iejoin.ts",
+                                  "title": "packages/core/src/logic/datomic.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#46",
                                   "id": "host-46",
-                                  "title": "packages/core/src/logic/inclusion.ts",
+                                  "title": "packages/core/src/logic/envelope.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#47",
                                   "id": "host-47",
-                                  "title": "packages/core/src/logic/induction.ts",
+                                  "title": "packages/core/src/logic/euf.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#48",
                                   "id": "host-48",
-                                  "title": "packages/core/src/logic/journal.ts",
+                                  "title": "packages/core/src/logic/event-sourcing.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#49",
                                   "id": "host-49",
-                                  "title": "packages/core/src/logic/json-schema.ts",
+                                  "title": "packages/core/src/logic/explain.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#50",
                                   "id": "host-50",
-                                  "title": "packages/core/src/logic/listing.ts",
+                                  "title": "packages/core/src/logic/fit.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#51",
                                   "id": "host-51",
-                                  "title": "packages/core/src/logic/ltl.ts",
+                                  "title": "packages/core/src/logic/iejoin.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#52",
                                   "id": "host-52",
-                                  "title": "packages/core/src/logic/magic.ts",
+                                  "title": "packages/core/src/logic/inclusion.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#53",
                                   "id": "host-53",
-                                  "title": "packages/core/src/logic/maintain.ts",
+                                  "title": "packages/core/src/logic/index.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#54",
                                   "id": "host-54",
-                                  "title": "packages/core/src/logic/model.ts",
+                                  "title": "packages/core/src/logic/induction.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#55",
                                   "id": "host-55",
-                                  "title": "packages/core/src/logic/object-store.ts",
+                                  "title": "packages/core/src/logic/journal.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#56",
                                   "id": "host-56",
-                                  "title": "packages/core/src/logic/obligation-ir.ts",
+                                  "title": "packages/core/src/logic/json-schema.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#57",
                                   "id": "host-57",
-                                  "title": "packages/core/src/logic/ontology.ts",
+                                  "title": "packages/core/src/logic/listing.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#58",
                                   "id": "host-58",
-                                  "title": "packages/core/src/logic/pdr.ts",
+                                  "title": "packages/core/src/logic/ltl.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#59",
                                   "id": "host-59",
-                                  "title": "packages/core/src/logic/polynomial.ts",
+                                  "title": "packages/core/src/logic/magic.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#60",
                                   "id": "host-60",
-                                  "title": "packages/core/src/logic/prolly.ts",
+                                  "title": "packages/core/src/logic/maintain.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#61",
                                   "id": "host-61",
-                                  "title": "packages/core/src/logic/proof.ts",
+                                  "title": "packages/core/src/logic/model.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#62",
                                   "id": "host-62",
-                                  "title": "packages/core/src/logic/query-options.ts",
+                                  "title": "packages/core/src/logic/object-store.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#63",
                                   "id": "host-63",
-                                  "title": "packages/core/src/logic/range-index.ts",
+                                  "title": "packages/core/src/logic/obligation-ir.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#64",
                                   "id": "host-64",
-                                  "title": "packages/core/src/logic/reasons.ts",
+                                  "title": "packages/core/src/logic/ontology.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#65",
                                   "id": "host-65",
-                                  "title": "packages/core/src/logic/reconcile.ts",
+                                  "title": "packages/core/src/logic/pdr.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#66",
                                   "id": "host-66",
-                                  "title": "packages/core/src/logic/sat.ts",
+                                  "title": "packages/core/src/logic/polynomial.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#67",
                                   "id": "host-67",
-                                  "title": "packages/core/src/logic/self-join-aggregate.ts",
+                                  "title": "packages/core/src/logic/prolly.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#68",
                                   "id": "host-68",
-                                  "title": "packages/core/src/logic/smt-theories.ts",
+                                  "title": "packages/core/src/logic/proof.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#69",
                                   "id": "host-69",
-                                  "title": "packages/core/src/logic/smt.ts",
+                                  "title": "packages/core/src/logic/query-options.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#70",
                                   "id": "host-70",
-                                  "title": "packages/core/src/logic/snapshot-write.ts",
+                                  "title": "packages/core/src/logic/range-index.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#71",
                                   "id": "host-71",
-                                  "title": "packages/core/src/logic/snapshot.ts",
+                                  "title": "packages/core/src/logic/reasons.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#72",
                                   "id": "host-72",
-                                  "title": "packages/core/src/logic/solver.ts",
+                                  "title": "packages/core/src/logic/reconcile.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#73",
                                   "id": "host-73",
-                                  "title": "packages/core/src/logic/strata.ts",
+                                  "title": "packages/core/src/logic/sat.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#74",
                                   "id": "host-74",
-                                  "title": "packages/core/src/logic/symbolic-temporal.ts",
+                                  "title": "packages/core/src/logic/self-join-aggregate.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#75",
                                   "id": "host-75",
-                                  "title": "packages/core/src/logic/symbolic.ts",
+                                  "title": "packages/core/src/logic/smt-theories.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#76",
                                   "id": "host-76",
-                                  "title": "packages/core/src/logic/symbols.ts",
+                                  "title": "packages/core/src/logic/smt.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#77",
                                   "id": "host-77",
-                                  "title": "packages/core/src/logic/temporal.ts",
+                                  "title": "packages/core/src/logic/snapshot-write.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#78",
                                   "id": "host-78",
-                                  "title": "packages/core/src/logic/terms.ts",
+                                  "title": "packages/core/src/logic/snapshot.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#79",
                                   "id": "host-79",
-                                  "title": "packages/core/src/logic/trace.ts",
+                                  "title": "packages/core/src/logic/solver.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#80",
                                   "id": "host-80",
-                                  "title": "packages/core/src/logic/transition-spec.ts",
+                                  "title": "packages/core/src/logic/strata.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#81",
                                   "id": "host-81",
-                                  "title": "packages/core/src/logic/verify.ts",
+                                  "title": "packages/core/src/logic/symbolic-temporal.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#82",
                                   "id": "host-82",
-                                  "title": "packages/core/src/logic/watch.ts",
+                                  "title": "packages/core/src/logic/symbolic.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#83",
                                   "id": "host-83",
-                                  "title": "packages/core/src/logic/weights.ts",
+                                  "title": "packages/core/src/logic/symbols.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#84",
                                   "id": "host-84",
-                                  "title": "packages/core/src/logic/window-segment-tree.ts",
+                                  "title": "packages/core/src/logic/temporal.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#85",
                                   "id": "host-85",
-                                  "title": "packages/core/src/modules/aggregate.ts",
+                                  "title": "packages/core/src/logic/terms.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#86",
                                   "id": "host-86",
-                                  "title": "packages/core/src/modules/array.ts",
+                                  "title": "packages/core/src/logic/trace.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#87",
                                   "id": "host-87",
-                                  "title": "packages/core/src/modules/boolean.ts",
+                                  "title": "packages/core/src/logic/transition-spec.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#88",
                                   "id": "host-88",
-                                  "title": "packages/core/src/modules/console.ts",
+                                  "title": "packages/core/src/logic/verify.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#89",
                                   "id": "host-89",
-                                  "title": "packages/core/src/modules/db.ts",
+                                  "title": "packages/core/src/logic/watch.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#90",
                                   "id": "host-90",
-                                  "title": "packages/core/src/modules/func.ts",
+                                  "title": "packages/core/src/logic/weights.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#91",
                                   "id": "host-91",
-                                  "title": "packages/core/src/modules/graph.ts",
+                                  "title": "packages/core/src/logic/window-segment-tree.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#92",
                                   "id": "host-92",
-                                  "title": "packages/core/src/modules/index.ts",
+                                  "title": "packages/core/src/modules/aggregate.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#93",
                                   "id": "host-93",
-                                  "title": "packages/core/src/modules/lib/continuations.ts",
+                                  "title": "packages/core/src/modules/array.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#94",
                                   "id": "host-94",
-                                  "title": "packages/core/src/modules/lib/encoding.ts",
+                                  "title": "packages/core/src/modules/boolean.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#95",
                                   "id": "host-95",
-                                  "title": "packages/core/src/modules/lib/expected.ts",
+                                  "title": "packages/core/src/modules/console.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#96",
                                   "id": "host-96",
-                                  "title": "packages/core/src/modules/lib/guard.ts",
+                                  "title": "packages/core/src/modules/db.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#97",
                                   "id": "host-97",
-                                  "title": "packages/core/src/modules/lib/mock.ts",
+                                  "title": "packages/core/src/modules/func.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#98",
                                   "id": "host-98",
-                                  "title": "packages/core/src/modules/lib/numerals.ts",
+                                  "title": "packages/core/src/modules/graph.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#99",
                                   "id": "host-99",
-                                  "title": "packages/core/src/modules/lib/shared.ts",
+                                  "title": "packages/core/src/modules/index.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#100",
                                   "id": "host-100",
-                                  "title": "packages/core/src/modules/number.ts",
+                                  "title": "packages/core/src/modules/lib/continuations.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#101",
                                   "id": "host-101",
-                                  "title": "packages/core/src/modules/object.ts",
+                                  "title": "packages/core/src/modules/lib/encoding.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#102",
                                   "id": "host-102",
-                                  "title": "packages/core/src/modules/proof.ts",
+                                  "title": "packages/core/src/modules/lib/expected.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#103",
                                   "id": "host-103",
-                                  "title": "packages/core/src/modules/quantity.ts",
+                                  "title": "packages/core/src/modules/lib/guard.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#104",
                                   "id": "host-104",
-                                  "title": "packages/core/src/modules/schema.ts",
+                                  "title": "packages/core/src/modules/lib/mock.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#105",
                                   "id": "host-105",
-                                  "title": "packages/core/src/modules/string.ts",
+                                  "title": "packages/core/src/modules/lib/numerals.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#106",
                                   "id": "host-106",
-                                  "title": "packages/core/src/modules/time.ts",
+                                  "title": "packages/core/src/modules/lib/shared.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#107",
                                   "id": "host-107",
-                                  "title": "packages/core/src/modules/value.ts",
+                                  "title": "packages/core/src/modules/number.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#108",
                                   "id": "host-108",
-                                  "title": "packages/core/src/numbers/exact.ts",
+                                  "title": "packages/core/src/modules/object.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#109",
                                   "id": "host-109",
-                                  "title": "packages/core/src/schemas/evaluation.ts",
+                                  "title": "packages/core/src/modules/proof.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#110",
                                   "id": "host-110",
-                                  "title": "packages/core/src/schemas/json-primitive.ts",
+                                  "title": "packages/core/src/modules/quantity.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#111",
                                   "id": "host-111",
-                                  "title": "packages/core/src/schemas/lion-expression.ts",
+                                  "title": "packages/core/src/modules/schema.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#112",
                                   "id": "host-112",
-                                  "title": "packages/core/src/schemas/number.ts",
+                                  "title": "packages/core/src/modules/string.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#113",
                                   "id": "host-113",
-                                  "title": "packages/core/src/services/asker.ts",
+                                  "title": "packages/core/src/modules/time.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#114",
                                   "id": "host-114",
-                                  "title": "packages/core/src/services/checking.ts",
+                                  "title": "packages/core/src/modules/value.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#115",
                                   "id": "host-115",
-                                  "title": "packages/core/src/services/database.ts",
+                                  "title": "packages/core/src/numbers/exact.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#116",
                                   "id": "host-116",
-                                  "title": "packages/core/src/services/evaluation.ts",
+                                  "title": "packages/core/src/numbers/index.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#117",
                                   "id": "host-117",
+                                  "title": "packages/core/src/schemas/evaluation.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#118",
+                                  "id": "host-118",
+                                  "title": "packages/core/src/schemas/index.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#119",
+                                  "id": "host-119",
+                                  "title": "packages/core/src/schemas/json-primitive.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#120",
+                                  "id": "host-120",
+                                  "title": "packages/core/src/schemas/lion-expression.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#121",
+                                  "id": "host-121",
+                                  "title": "packages/core/src/schemas/number.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#122",
+                                  "id": "host-122",
+                                  "title": "packages/core/src/services/asker.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#123",
+                                  "id": "host-123",
+                                  "title": "packages/core/src/services/checking.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#124",
+                                  "id": "host-124",
+                                  "title": "packages/core/src/services/database.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#125",
+                                  "id": "host-125",
+                                  "title": "packages/core/src/services/evaluation.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#126",
+                                  "id": "host-126",
                                   "title": "packages/core/src/types/evaluation.ts",
                                   "tone": "muted"
                                 }
@@ -7773,7 +7773,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (98 + 0 = 98 specs, 41 + 117 = 158 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (98 + 0 = 98 specs, 41 + 126 = 167 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

@@ -4,7 +4,7 @@
     "define",
     "enrichment_safety_invariant",
     [
-      "proof/invariant",
+      "proof/prove",
       {
         "init": [
           "lambda",
@@ -91,7 +91,7 @@
     "define",
     "enrichment_auto_commit_bug_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "bound": 3,
         "init": [
@@ -211,7 +211,7 @@
     "define",
     "enrichment_refinement",
     [
-      "proof/refines",
+      "proof/prove",
       {
         "abstract": {
           "init": ["array/make", 0],

@@ -2,7 +2,7 @@
  * CLI DuckBox output formatter (--format box|markdown|csv|json) enforcing non-TTY pipe JSON safety (dk-c-cli-tty-pipe-script-breakage) and delegating table rendering to @lionlang/ui/duckbox.
  */
 
-import { writeJson } from "@lionlang/core/evaluation/reading";
+import { writeJson } from "@lionlang/core/evaluation";
 import {
   type DuckBoxRenderOptions,
   type DuckBoxRenderResult,

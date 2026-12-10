@@ -4,7 +4,7 @@
     "define",
     "core_typed_hole_safety_invariant",
     [
-      "proof/invariant",
+      "proof/prove",
       {
         "init": [
           "lambda",
@@ -63,7 +63,7 @@
     "define",
     "core_hole_leaks_into_proof_bug_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "bound": 3,
         "init": [
@@ -155,7 +155,7 @@
     "define",
     "core_hole_eval_refines_strict",
     [
-      "proof/refines",
+      "proof/prove",
       {
         "abstract": {
           "init": ["array/make", 0],

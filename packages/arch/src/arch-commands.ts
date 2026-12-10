@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readJson } from "@lionlang/core/evaluation/reading";
+import { readJson } from "@lionlang/core/evaluation";
 import {
   buildPublicArtifactHtml,
   buildStaticGraphArtifactHtml,

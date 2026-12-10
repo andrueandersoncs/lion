@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { isPlainObject } from "@lionlang/core/logic/terms";
+import { isPlainObject } from "@lionlang/core/logic";
 import {
   type ContractEdgePresence,
   type ContractSpecKind,

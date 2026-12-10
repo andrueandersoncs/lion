@@ -1,5 +1,5 @@
-import { pathToPointer } from "@lionlang/core/analysis/analyze";
-import type { ProgramSchemaMode } from "@lionlang/core/logic/json-schema";
+import { pathToPointer } from "@lionlang/core/analysis";
+import type { ProgramSchemaMode } from "@lionlang/core/logic";
 import { createBrowserHostBridge } from "@lionlang/ui/browser-runtime";
 import { renderUi } from "@lionlang/ui/dom";
 import { valueAtPath } from "./document";

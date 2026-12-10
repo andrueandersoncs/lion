@@ -1,4 +1,4 @@
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 import type { Fetch } from "@typesafe-ai/sdk";
 import { Effect } from "effect";

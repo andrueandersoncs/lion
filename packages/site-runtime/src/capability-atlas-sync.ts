@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LATTICE_AGGREGATES } from "@lionlang/core/logic/aggregates";
+import { LATTICE_AGGREGATES } from "@lionlang/core/logic";
 import { stdlib, UNSAFE_STDLIB_NAMES } from "@lionlang/core/modules";
-import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
+import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas";
 import { BUILTIN_SKILLS } from "@lionlang/ui/skills";
 import { UI_KINDS } from "@lionlang/ui/types";
 import { ARTIFACT_SPECS } from "./site-catalog.ts";

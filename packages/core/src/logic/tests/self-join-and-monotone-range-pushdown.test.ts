@@ -465,7 +465,7 @@ describe("Formal Lion proofs and TLA+ behavioral model for optimizer passes", ()
             "define",
             "zone_smt_proof",
             [
-              "proof/smt",
+              "proof/prove",
               {
                 formula: [
                   "quote",
@@ -544,7 +544,7 @@ describe("Formal Lion proofs and TLA+ behavioral model for optimizer passes", ()
             "define",
             "inv_cert",
             [
-              "proof/invariant",
+              "proof/prove",
               {
                 init: [
                   "lambda",
@@ -657,7 +657,7 @@ describe("Formal Lion proofs and TLA+ behavioral model for optimizer passes", ()
             "define",
             "bmc_ok",
             [
-              "proof/bmc",
+              "proof/prove",
               {
                 bound: 4,
                 init: [
@@ -703,7 +703,7 @@ describe("Formal Lion proofs and TLA+ behavioral model for optimizer passes", ()
             "define",
             "bmc_bug",
             [
-              "proof/bmc",
+              "proof/prove",
               {
                 bound: 4,
                 init: [
@@ -797,7 +797,7 @@ describe("Formal Lion proofs and TLA+ behavioral model for optimizer passes", ()
             "define",
             "ref_cert",
             [
-              "proof/refines",
+              "proof/prove",
               {
                 abstract: {
                   actions: ["array/make", "stutter", "tick"],

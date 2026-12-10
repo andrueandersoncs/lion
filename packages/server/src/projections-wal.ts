@@ -2,11 +2,12 @@
  * Chunk-safe WAL reader for watermark-gated durable projections.
  */
 
-import type { JournalEntry, JournalStore } from "@lionlang/core/logic/journal";
 import {
+  type JournalEntry,
+  type JournalStore,
   type ObjectStoreJournalStore,
   readJsonObject,
-} from "@lionlang/core/logic/object-store";
+} from "@lionlang/core/logic";
 import { Effect } from "effect";
 import {
   canAdvanceChunkKey,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { parseWire } from "@lionlang/core/evaluation/wire";
+import { parseWire } from "@lionlang/core/evaluation";
 import { Arbitrary, Effect, Schema } from "effect";
 import { startLionServer } from "../server.ts";
 import { handleMcpRequest, LionRuntimeSession } from "../session.ts";

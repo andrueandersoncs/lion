@@ -1,4 +1,4 @@
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 import { makeTypeSafeBindings } from "@lionlang/typesafe-ai";
 import { Effect } from "effect";

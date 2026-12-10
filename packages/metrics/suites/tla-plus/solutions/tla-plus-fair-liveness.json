@@ -138,7 +138,7 @@
     "define",
     "ref",
     [
-      "proof/refines",
+      "proof/prove",
       {
         "abstract": {
           "init": ["array/make", 0],

@@ -5,11 +5,11 @@ import {
   type SemanticNode,
   type StringMeaning,
   type StructuralPath,
-} from "@lionlang/core/analysis/analyze";
+} from "@lionlang/core/analysis";
 import {
   LionExpressionSchema,
   type LionExpressionType,
-} from "@lionlang/core/schemas/lion-expression";
+} from "@lionlang/core/schemas";
 import { LexicalIndex } from "@lionlang/ui/search";
 import { Schema } from "effect";
 import {

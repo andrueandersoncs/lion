@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { sliceByteRange } from "@lionlang/core/logic/object-store";
+import { sliceByteRange } from "@lionlang/core/logic";
 import { Arbitrary, Effect, Schema } from "effect";
 import { FsObjectStore, SqliteObjectStore } from "../storage.ts";
 

@@ -1,4 +1,4 @@
-import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
+import { analyze, flattenAnalysis } from "@lionlang/core/analysis";
 import { describe, expect, it } from "vitest";
 import { createSyntheticProgram } from "../fixtures";
 

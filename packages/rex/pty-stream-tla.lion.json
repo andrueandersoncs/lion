@@ -285,7 +285,7 @@
     "define",
     "pty_64kib_and_sub50ms_bounds_smt",
     [
-      "proof/smt",
+      "proof/prove",
       {
         "formula": [
           "quote",
@@ -402,7 +402,7 @@
     "define",
     "pty_ticket_single_use_and_journal_isolation_invariant",
     [
-      "proof/invariant",
+      "proof/prove",
       {
         "init": [
           "lambda",
@@ -931,7 +931,7 @@
     "define",
     "injected_ticket_replay_bug_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "depth": 3,
         "init": [
@@ -1477,7 +1477,7 @@
     "define",
     "pty_protocol_refines_stream_abstraction",
     [
-      "proof/refines",
+      "proof/prove",
       {
         "abstract": {
           "init": [
@@ -1621,7 +1621,7 @@
       ],
       "kind": [
         "quote",
-        "proof/smt"
+        "proof/prove"
       ],
       "name": [
         "quote",

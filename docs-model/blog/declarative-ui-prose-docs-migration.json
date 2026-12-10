@@ -10,7 +10,13 @@
       "How we migrated all 416 raw HTML blocks across 51 docs-model/pages/**/*.json files onto declarative @lionlang/ui programs (ui/prose, ui/heading, ui/table, ui/kv) with 100% bit-for-bit preservation of all 769 search anchors, 826 IDs, and 406 headings, enforced permanently by policy.",
       [
         "quote",
-        ["ui", "docs", "dogfooding", "ssr", "policy"]
+        [
+          "ui",
+          "docs",
+          "dogfooding",
+          "ssr",
+          "policy"
+        ]
       ],
       [
         "quote",
@@ -77,7 +83,7 @@
             ]
           },
           {
-            "code": "[\n  \"begin\",\n  [\"define\", \"completeness\", [\"proof/smt\", {\n    \"formula\": [\"quote\", [\"and\", [\"=\", \"before_raw\", 416], [\"=\", \"migrated\", 416], [\"=\", \"after_raw\", [\"number/subtract\", \"before_raw\", \"migrated\"]], [\"=\", \"base_search\", 769], [\"=\", \"cur_search\", 769], [\"or\", [\"not\", [\"=\", \"after_raw\", 0]], [\"not\", [\"=\", \"cur_search\", \"base_search\"]]]]],\n    \"sorts\": [\"quote\", {\"before_raw\": \"int\", \"migrated\": \"int\", \"after_raw\": \"int\", \"base_search\": \"int\", \"cur_search\": \"int\"}]\n  }]],\n  {\"proved\": [\"object/get\", \"completeness\", \"proved\"], \"valid\": [\"proof/valid?\", \"completeness\"]}\n]",
+            "code": "[\n  \"begin\",\n  [\"define\", \"completeness\", [\"proof/prove\", {\n    \"formula\": [\"quote\", [\"and\", [\"=\", \"before_raw\", 416], [\"=\", \"migrated\", 416], [\"=\", \"after_raw\", [\"number/subtract\", \"before_raw\", \"migrated\"]], [\"=\", \"base_search\", 769], [\"=\", \"cur_search\", 769], [\"or\", [\"not\", [\"=\", \"after_raw\", 0]], [\"not\", [\"=\", \"cur_search\", \"base_search\"]]]]],\n    \"sorts\": [\"quote\", {\"before_raw\": \"int\", \"migrated\": \"int\", \"after_raw\": \"int\", \"base_search\": \"int\", \"cur_search\": \"int\"}]\n  }]],\n  {\"proved\": [\"object/get\", \"completeness\", \"proved\"], \"valid\": [\"proof/valid?\", \"completeness\"]}\n]",
             "kind": "code",
             "label": "Kernel-checked Lion SMT proof certifying 0 remaining raw HTML blocks and 100% search anchor preservation",
             "lang": "json"

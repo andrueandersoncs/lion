@@ -45,7 +45,7 @@ describe("formal verification of Lion core engine protocols", () => {
             "define",
             "res",
             [
-              "proof/invariant",
+              "proof/prove",
               {
                 init: [
                   "lambda",
@@ -367,7 +367,7 @@ describe("formal verification of Lion core engine protocols", () => {
             "define",
             "ref_proof",
             [
-              "proof/refines",
+              "proof/prove",
               {
                 abstract: {
                   init: ["array/make", 0],
@@ -420,7 +420,7 @@ describe("formal verification of Lion core engine protocols", () => {
             "define",
             "occ_safe",
             [
-              "proof/invariant",
+              "proof/prove",
               {
                 init: [
                   "lambda",
@@ -512,7 +512,7 @@ describe("formal verification of Lion core engine protocols", () => {
             "define",
             "occ_buggy",
             [
-              "proof/bmc",
+              "proof/prove",
               {
                 bound: depth,
                 init: [
@@ -590,7 +590,7 @@ describe("formal verification of Lion core engine protocols", () => {
             "define",
             "res",
             [
-              "proof/invariant",
+              "proof/prove",
               {
                 init: [
                   "lambda",
@@ -728,7 +728,7 @@ describe("formal verification of Lion core engine protocols", () => {
             "define",
             "sat_quorum",
             [
-              "proof/sat",
+              "proof/prove",
               [
                 "quote",
                 [
@@ -753,6 +753,7 @@ describe("formal verification of Lion core engine protocols", () => {
                   ],
                 ],
               ],
+              { mode: "sat" },
             ],
           ],
           {

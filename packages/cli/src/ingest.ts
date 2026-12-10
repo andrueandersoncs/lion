@@ -5,7 +5,7 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import { join as joinPath, relative } from "node:path";
-import { isPlainObject } from "@lionlang/core/logic/terms";
+import { isPlainObject } from "@lionlang/core/logic";
 import { Effect } from "effect";
 
 export interface CsvDialectOptions {

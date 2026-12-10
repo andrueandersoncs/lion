@@ -2,7 +2,7 @@
  * Shared object-key normalization and error conversion helpers for `@lionlang/cli` storage adapters.
  */
 
-import { LogicError } from "@lionlang/core/errors/evaluation";
+import { LogicError } from "@lionlang/core/errors";
 
 const LEADING_SLASHES = /^\/+/;
 

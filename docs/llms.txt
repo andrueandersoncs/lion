@@ -37,7 +37,7 @@ npm install @lionlang/core effect
 
 ```ts
 import { Effect } from "effect";
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 
 const result = await Effect.runPromise(

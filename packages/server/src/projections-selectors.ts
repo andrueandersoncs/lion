@@ -2,14 +2,14 @@
  * Types, selector evaluation, and deterministic entity fact materialization helpers for watermark-gated durable reactive projections in `@lionlang/cli`.
  */
 
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { encodeWire } from "@lionlang/core/evaluation/wire";
-import type { LogicDatabase, TxDatom } from "@lionlang/core/logic/database";
-import type { JournalStore } from "@lionlang/core/logic/journal";
+import { encodeWire, run } from "@lionlang/core/evaluation";
 import type {
+  JournalStore,
+  LogicDatabase,
   ObjectStore,
   ObjectStoreJournalStore,
-} from "@lionlang/core/logic/object-store";
+  TxDatom,
+} from "@lionlang/core/logic";
 import { Effect } from "effect";
 import type {
   ProjectionBackfillStatus,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation/evaluate";
+import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { compileToHtml, compileToReact } from "../compile.ts";
@@ -292,7 +292,7 @@ describe("@lionlang/ui/viewport-kernel & viewport-controller properties and TLA+
             "define",
             "invRes",
             [
-              "proof/invariant",
+              "proof/prove",
               {
                 init: [
                   "lambda",
@@ -387,7 +387,7 @@ describe("@lionlang/ui/viewport-kernel & viewport-controller properties and TLA+
             "define",
             "bmcBugRes",
             [
-              "proof/bmc",
+              "proof/prove",
               {
                 depth: 2,
                 init: [
@@ -458,7 +458,7 @@ describe("@lionlang/ui/viewport-kernel & viewport-controller properties and TLA+
             "define",
             "refRes",
             [
-              "proof/refines",
+              "proof/prove",
               {
                 abstract: {
                   actions: ["quote", ["startDrag", "endDrag"]],

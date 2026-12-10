@@ -2,10 +2,7 @@
  * DuckDB-inspired framed Unicode EXPLAIN ANALYZE query-stats tree profiler with timing-heat classification, folding, and monotonic progress bar integration for @lionlang/cli.
  */
 
-import type {
-  ClauseStats,
-  QueryStatsReport,
-} from "@lionlang/core/logic/datomic";
+import type { ClauseStats, QueryStatsReport } from "@lionlang/core/logic";
 import {
   type ProfilerTreeNodeView,
   type ProfilerTreeSummary,

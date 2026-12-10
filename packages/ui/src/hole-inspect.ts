@@ -1,11 +1,9 @@
 import {
   classifyHoleTone,
   defaultLiteralForType,
-} from "@lionlang/core/evaluation/hole-kernel";
-import type {
-  IncompleteEvalReport,
-  TypedHoleClosure,
-} from "@lionlang/core/evaluation/incomplete";
+  type IncompleteEvalReport,
+  type TypedHoleClosure,
+} from "@lionlang/core/evaluation";
 import type { UiChild, UiNode, UiProps } from "./types";
 
 export interface HoleInspectorUiOptions {

@@ -148,7 +148,7 @@
           "define",
           "ref_res",
           [
-            "proof/refines",
+            "proof/prove",
             {
               "abstract": {
                 "init": ["array/make", 0],

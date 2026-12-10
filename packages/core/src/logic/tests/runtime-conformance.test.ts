@@ -77,7 +77,7 @@ describe("Lion-on-Lion runtime trace conformance (proof/trace)", () => {
         const db = new LogicDatabase();
         const res = (yield* run(
           [
-            "proof/trace",
+            "proof/prove",
             {
               actionProperty: [
                 "lambda",
@@ -291,7 +291,7 @@ describe("Lion-on-Lion runtime trace conformance (proof/trace)", () => {
         const verifyDb = new LogicDatabase();
         const res = (yield* run(
           [
-            "proof/trace",
+            "proof/prove",
             {
               actions: {
                 addEdge: [

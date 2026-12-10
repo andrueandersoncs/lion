@@ -3,9 +3,8 @@
  */
 
 import { readFile } from "node:fs/promises";
-import { extractHoles } from "@lionlang/core/analysis/lint";
-import { runIncomplete } from "@lionlang/core/evaluation/incomplete";
-import { readJson } from "@lionlang/core/evaluation/reading";
+import { extractHoles } from "@lionlang/core/analysis";
+import { readJson, runIncomplete } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
 import { Console, Effect } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";

@@ -10,7 +10,13 @@
       "Upgrading <lion-rex-canvas> xterm.js tiles from 1 Hz SSE ?format=vt snapshots to sub-50ms incremental binary PTY streaming over Rex's ticketed data.connect /api/data channel with spec-extracted RFC 6455 framing, OSC-52 stripping, strict 64 KiB byte caps, 4-predicate loopback WebSocket admission, unsafe_rex_write gating, and 6 kernel-verified Lion & TLA+ proofs.",
       [
         "quote",
-        ["rex", "pty-streaming", "formal-verification", "tla-plus", "canvas"]
+        [
+          "rex",
+          "pty-streaming",
+          "formal-verification",
+          "tla-plus",
+          "canvas"
+        ]
       ],
       [
         "quote",
@@ -74,7 +80,7 @@
             ]
           },
           {
-            "code": "[\n  \"begin\",\n  [\"define\", \"smt\", [\"proof/smt\", {\"formula\": [\"quote\", [\"and\", [\"=\", \"flush_ms\", 16], [\"=\", \"target_ms\", 50], [\"number/greaterThanOrEqualTo\", \"chunk_bytes\", 0], [\"number/lessThanOrEqualTo\", \"chunk_bytes\", 65536], [\"or\", [\"number/greaterThanOrEqualTo\", \"flush_ms\", \"target_ms\"], [\"number/greaterThan\", \"chunk_bytes\", 65536]]]], \"sorts\": [\"quote\", {\"chunk_bytes\": \"int\", \"flush_ms\": \"int\", \"target_ms\": \"int\"}]}]],\n  {\"unsat\": [\"=\", [\"object/get\", \"smt\", \"satisfiable\"], false], \"valid\": [\"proof/valid?\", [\"object/get\", \"smt\", \"proof\"]]}\n]",
+            "code": "[\n  \"begin\",\n  [\"define\", \"smt\", [\"proof/prove\", {\"formula\": [\"quote\", [\"and\", [\"=\", \"flush_ms\", 16], [\"=\", \"target_ms\", 50], [\"number/greaterThanOrEqualTo\", \"chunk_bytes\", 0], [\"number/lessThanOrEqualTo\", \"chunk_bytes\", 65536], [\"or\", [\"number/greaterThanOrEqualTo\", \"flush_ms\", \"target_ms\"], [\"number/greaterThan\", \"chunk_bytes\", 65536]]]], \"sorts\": [\"quote\", {\"chunk_bytes\": \"int\", \"flush_ms\": \"int\", \"target_ms\": \"int\"}]}]],\n  {\"unsat\": [\"=\", [\"object/get\", \"smt\", \"satisfiable\"], false], \"valid\": [\"proof/valid?\", [\"object/get\", \"smt\", \"proof\"]]}\n]",
             "kind": "code",
             "label": "Runnable Lion SMT proof certifying the 64 KiB chunk ceiling and sub-50ms flush window",
             "lang": "json"

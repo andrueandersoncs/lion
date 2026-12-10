@@ -210,7 +210,7 @@
           "define",
           "sod_sat",
           [
-            "proof/sat",
+            "proof/prove",
             [
               "cond",
               [

@@ -4,7 +4,7 @@
     "define",
     "hole_preview_safety_invariant",
     [
-      "proof/invariant",
+      "proof/prove",
       {
         "init": [
           "lambda",
@@ -92,7 +92,7 @@
     "define",
     "hole_leak_without_opt_in_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "bound": 3,
         "init": [
@@ -195,7 +195,7 @@
     "define",
     "hole_preview_refinement",
     [
-      "proof/refines",
+      "proof/prove",
       {
         "abstract": {
           "init": ["array/make", 0],

@@ -2,7 +2,7 @@
  * Kernel-verified proof extraction and @lionlang/ui Proof Inspector view for @lionlang/repl.
  */
 
-import { verifyProof } from "@lionlang/core/logic/proof";
+import { verifyProof } from "@lionlang/core/logic";
 import {
   inspectProofCertificate,
   type ProofInspection,
@@ -232,20 +232,20 @@ export const PROOF_DEMO_PRESETS: readonly ProofDemoPreset[] = [
       "QF_AUFLIA arrays + Nelson-Oppen equality sharing with kernel-checked DPLL(T) proof",
     id: "dpllt-arrays",
     label: "DPLL(T) Arrays + Nelson-Oppen",
-    source: `${JSON.stringify(["proof/smt", ["quote", ["and", ["=", "b", ["store", "a", "i", 10]], ["<=", "i", "j"], ["<=", "j", "i"], ["<", ["select", "b", "j"], 10]]]], null, 2)}\n`,
+    source: `${JSON.stringify(["proof/prove", ["quote", ["and", ["=", "b", ["store", "a", "i", 10]], ["<=", "i", "j"], ["<=", "j", "i"], ["<", ["select", "b", "j"], 10]]]], null, 2)}\n`,
   },
   {
     description:
       "Automated k-induction (k=2) on a 2-stage pipeline that fails 1-induction",
     id: "k-induction-pipeline",
     label: "k-Induction Pipeline (k=2)",
-    source: `${JSON.stringify(["proof/invariant", { init: ["lambda", ["s"], ["and", ["=", ["object/get", "s", "a"], 0], ["=", ["object/get", "s", "b"], 0]]], invariant: ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "b"], 0]], k: 3, next: ["lambda", ["s", "s2"], ["and", ["=", ["object/get", "s2", "a"], 1], ["=", ["object/get", "s2", "b"], ["object/get", "s", "a"]]]], vars: { a: "value/integer?", b: "value/integer?" } }], null, 2)}\n`,
+    source: `${JSON.stringify(["proof/prove", { init: ["lambda", ["s"], ["and", ["=", ["object/get", "s", "a"], 0], ["=", ["object/get", "s", "b"], 0]]], invariant: ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "b"], 0]], k: 3, next: ["lambda", ["s", "s2"], ["and", ["=", ["object/get", "s2", "a"], 1], ["=", ["object/get", "s2", "b"], ["object/get", "s", "a"]]]], vars: { a: "value/integer?", b: "value/integer?" } }], null, 2)}\n`,
   },
   {
     description:
       "Symbolic BMC discovering a concrete 3-step counterexample trace (s0 → s1 → s2)",
     id: "bmc-counterexample",
     label: "BMC Counterexample Trace",
-    source: `${JSON.stringify(["proof/bmc", { depth: 4, init: ["lambda", ["s"], ["and", ["=", ["object/get", "s", "count"], 0], ["=", ["object/get", "s", "limit"], 2]]], next: ["lambda", ["s", "s2"], ["and", ["=", ["object/get", "s2", "count"], ["number/add", ["object/get", "s", "count"], 1]], ["=", ["object/get", "s2", "limit"], ["object/get", "s", "limit"]]]], property: ["lambda", ["s"], ["number/lessThan", ["object/get", "s", "count"], ["object/get", "s", "limit"]]], vars: { count: "value/integer?", limit: "value/integer?" } }], null, 2)}\n`,
+    source: `${JSON.stringify(["proof/prove", { depth: 4, init: ["lambda", ["s"], ["and", ["=", ["object/get", "s", "count"], 0], ["=", ["object/get", "s", "limit"], 2]]], next: ["lambda", ["s", "s2"], ["and", ["=", ["object/get", "s2", "count"], ["number/add", ["object/get", "s", "count"], 1]], ["=", ["object/get", "s2", "limit"], ["object/get", "s", "limit"]]]], property: ["lambda", ["s"], ["number/lessThan", ["object/get", "s", "count"], ["object/get", "s", "limit"]]], vars: { count: "value/integer?", limit: "value/integer?" } }], null, 2)}\n`,
   },
 ];

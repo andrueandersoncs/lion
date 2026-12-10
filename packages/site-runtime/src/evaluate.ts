@@ -1,11 +1,11 @@
-import { run } from "@lionlang/core/evaluation/evaluate";
 import {
   type IncompleteEvalReport,
+  readJson,
+  run,
   runIncomplete,
-} from "@lionlang/core/evaluation/incomplete";
-import { readJson } from "@lionlang/core/evaluation/reading";
+} from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
-import { NotJson } from "@lionlang/core/numbers/exact";
+import { NotJson } from "@lionlang/core/numbers";
 import { renderUiToHtml } from "@lionlang/ui/ssr";
 import {
   whyAnswerNodes,

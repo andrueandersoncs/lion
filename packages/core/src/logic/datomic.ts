@@ -4,6 +4,8 @@
 
 import { Effect } from "effect";
 import { type LogicError, logicError } from "@/errors/evaluation";
+import { analyzeCalm, type CalmAnalysis } from "@/logic/calm";
+import type { EffectTier } from "@/logic/calm-kernel";
 import type { Literal } from "@/logic/compile";
 import {
   copyOf,
@@ -86,7 +88,13 @@ export interface NumericBound {
   readonly min: number;
 }
 
+export interface RelationCalmSummary {
+  readonly confluent: boolean;
+  readonly effectTier: EffectTier;
+}
+
 export interface RelationDescription {
+  readonly calm: RelationCalmSummary;
   readonly columns: readonly string[];
   readonly cursor: number;
   readonly nextCursor: number | null;
@@ -855,10 +863,19 @@ const summarizeRelationColumns = (
   return { numericBounds, observedTypes, payloadFields };
 };
 
+const calmSummaryFor = (
+  calm: CalmAnalysis,
+  relationName: string
+): RelationCalmSummary => ({
+  confluent: calm.confluentRelations.includes(relationName),
+  effectTier: calm.effectTiers[relationName] ?? "cartesian",
+});
+
 const describeOneRelation = (
   database: LogicDatabase,
   relation: RelationInfo,
-  options: DescribeRelationOptions
+  options: DescribeRelationOptions,
+  calm: CalmAnalysis
 ): RelationDescription => {
   const set = database.facts.get(relation.name);
   const rows = set === undefined ? [] : Array.from(set.values());
@@ -905,6 +922,7 @@ const describeOneRelation = (
     colMaxs
   );
   return {
+    calm: calmSummaryFor(calm, relation.name),
     columns: Array.from(relation.columns),
     cursor,
     nextCursor,
@@ -919,7 +937,7 @@ const describeOneRelation = (
   };
 };
 
-/** Introspects observed types, nested JSON payload fields, numeric bounds, and optional sample rows for one relation or all declared relations, respecting the active database view (`db/filter`, `db/as-of`, `assuming`). */
+/** Introspects observed types, nested JSON payload fields, numeric bounds, CALM stratification, and optional sample rows for one relation or all declared relations, respecting the active database view (`db/filter`, `db/as-of`, `assuming`). */
 export const describeRelation = (
   database: LogicDatabase,
   relationName?: string,
@@ -929,13 +947,14 @@ export const describeRelation = (
   LogicError
 > =>
   Effect.gen(function* () {
+    const calm = analyzeCalm(database);
     if (relationName === undefined) {
       const names = Array.from(database.relations.keys()).sort();
       const out: RelationDescription[] = [];
       for (const n of names) {
         const rel = database.relations.get(n);
         if (rel !== undefined) {
-          out.push(describeOneRelation(database, rel, options));
+          out.push(describeOneRelation(database, rel, options, calm));
         }
       }
       return out;
@@ -944,7 +963,7 @@ export const describeRelation = (
     if (relation === undefined) {
       return yield* unknownRelationError("db/describe", relationName);
     }
-    return describeOneRelation(database, relation, options);
+    return describeOneRelation(database, relation, options, calm);
   });
 
 const formatObservedClause = (literals: readonly Literal[]): string =>

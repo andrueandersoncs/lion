@@ -2,8 +2,8 @@
  * UI/UX Skills, Constraint Composition, Consistency Proving & Example Calibration (`@lionlang/ui/skills`). Partitions any UI/UX skill pack strictly into: - `hard`: formal constraints compiled into Lion Datalog rules, WCAG/token requirements, and SMT inequalities. - `soft`: empirical perceptual rubrics (clearly tagged `layer: "empirical"`). Provides: - `applySkillsToSpec`: composes multiple skills onto a `UiUxSpec` using strictest-constraint lattice joins. - `checkSkillConsistency`: uses Lion's `proof/smt` to formally prove whether a set of skills and constraints is mutually satisfiable (returns a concrete satisfying witness or a kernel-verified UNSAT contradiction certificate). - `calibrateSkills`: validates composed skills against good & bad UI examples to detect over-constrained rules (false positives) and under-constrained rules (false negatives).
  */
 
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { verifyProof } from "@lionlang/core/logic/proof";
+import { run } from "@lionlang/core/evaluation";
+import { verifyProof } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { UNIFIED_CRAFT_DEFAULT_BUDGETS } from "./craft-rules.ts";
@@ -630,7 +630,7 @@ const buildSkillConsistencyQuery = (
     clauses.push(["<=", minCols, maxCols]);
   }
   return [
-    "proof/smt",
+    "proof/prove",
     {
       formula: ["quote", ["and", ...clauses]],
       sorts: [

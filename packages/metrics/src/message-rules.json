@@ -4665,6 +4665,14 @@
         "Cannot decode …: …."
       ],
       "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "goal, formula, relation, or proof spec"
+      ],
+      "proof-prove-goal"
     ]
   ]
 ]

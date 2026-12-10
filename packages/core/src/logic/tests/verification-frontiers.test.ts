@@ -37,7 +37,7 @@ describe("proof/invariant (TLAPS-style symbolic inductive invariants)", () => {
               "define",
               "res",
               [
-                "proof/invariant",
+                "proof/prove",
                 {
                   init: [
                     "lambda",
@@ -130,7 +130,7 @@ describe("proof/invariant (TLAPS-style symbolic inductive invariants)", () => {
       Effect.gen(function* () {
         const res = (yield* run(
           [
-            "proof/invariant",
+            "proof/prove",
             {
               init: ["lambda", ["x"], ["=", "x", 0]],
               invariant: [
@@ -178,7 +178,7 @@ describe("proof/bmc (Apalache-style symbolic bounded model checking)", () => {
               "define",
               "res",
               [
-                "proof/bmc",
+                "proof/prove",
                 {
                   depth,
                   init: ["lambda", ["x"], ["=", "x", 0]],
@@ -209,7 +209,7 @@ describe("proof/bmc (Apalache-style symbolic bounded model checking)", () => {
         // Violated at exact step `depth` when property requires x < depth
         const unsafe = (yield* run(
           [
-            "proof/bmc",
+            "proof/prove",
             {
               depth,
               init: ["lambda", ["x"], ["=", "x", 0]],
@@ -251,11 +251,12 @@ describe("proof/sat (CDCL SAT solver with RUP certificates)", () => {
         // Negation of transitivity of implication ((a => b) & (b => c)) => (a => c) is UNSAT
         const unsat = (yield* run(
           [
-            "proof/sat",
+            "proof/prove",
             [
               "quote",
               ["and", ["implies", a, b], ["implies", b, c], a, ["not", c]],
             ],
+            { mode: "sat" },
           ],
           stdlib
         )) as {
@@ -272,8 +273,9 @@ describe("proof/sat (CDCL SAT solver with RUP certificates)", () => {
         // Satisfiable 3-variable formula produces a genuine satisfying assignment
         const sat = (yield* run(
           [
-            "proof/sat",
+            "proof/prove",
             ["quote", ["and", ["xor", a, b], ["implies", b, c], ["or", a, c]]],
+            { mode: "sat" },
           ],
           stdlib
         )) as {
@@ -309,7 +311,7 @@ describe("proof/sat (CDCL SAT solver with RUP certificates)", () => {
           [-2, -6],
           [-4, -6],
         ];
-        const res = (yield* run(["proof/sat", ["quote", php32]], stdlib)) as {
+        const res = (yield* run(["proof/prove", ["quote", php32]], stdlib)) as {
           readonly proof: Record<string, unknown>;
           readonly proved: boolean;
           readonly satisfiable: boolean;

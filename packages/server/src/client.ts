@@ -8,12 +8,15 @@
  * - Streaming SSE `watch(query)` async iterator with `AbortSignal` support
  * - CALM analysis, Prolly Merkle sync, compaction/GC, and zero-copy cloning
  */
-import { decodeWire, stringifyWire } from "@lionlang/core/evaluation/wire";
-import type { CalmAnalysis, MonotonicDelta } from "@lionlang/core/logic/calm";
-import type { JsonSchema } from "@lionlang/core/logic/json-schema";
-import type { AnswerabilityReport } from "@lionlang/core/logic/ontology";
-import type { ProllyRoot } from "@lionlang/core/logic/prolly";
-import type { ActPreview } from "@lionlang/core/logic/reconcile";
+import { decodeWire, stringifyWire } from "@lionlang/core/evaluation";
+import type {
+  ActPreview,
+  AnswerabilityReport,
+  CalmAnalysis,
+  JsonSchema,
+  MonotonicDelta,
+  ProllyRoot,
+} from "@lionlang/core/logic";
 import { Effect } from "effect";
 import {
   appendOptionalQuery,

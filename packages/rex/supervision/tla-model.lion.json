@@ -4,7 +4,7 @@
     "define",
     "rex_supervision_safety",
     [
-      "proof/invariant",
+      "proof/prove",
       {
         "init": [
           "lambda",
@@ -114,7 +114,7 @@
     "define",
     "buggy_15s_timeout_drop_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "depth": 3,
         "init": [
@@ -155,7 +155,7 @@
     "define",
     "buggy_allowlist_secret_leak_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "depth": 3,
         "init": [
@@ -193,7 +193,7 @@
     "define",
     "buggy_headless_ci_osc_leak_bmc",
     [
-      "proof/bmc",
+      "proof/prove",
       {
         "depth": 3,
         "init": [
@@ -288,7 +288,7 @@
     "define",
     "rex_supervision_refines_idle_busy",
     [
-      "proof/refines",
+      "proof/prove",
       {
         "abstract": {
           "init": ["array/make", "idle"],

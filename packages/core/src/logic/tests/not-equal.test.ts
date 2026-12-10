@@ -179,7 +179,7 @@ describe("!= special form", () => {
 
         const inv = (yield* run(
           [
-            "proof/invariant",
+            "proof/prove",
             {
               init: ["lambda", ["s"], ["=", ["object/get", "s", "x"], k]],
               invariant: [

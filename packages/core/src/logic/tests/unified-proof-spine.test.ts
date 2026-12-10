@@ -113,7 +113,7 @@ describe("Unified proof transition-spec, ACI law prover, kinded certificate spin
         const exit = yield* Effect.exit(
           run(
             [
-              "proof/laws",
+              "proof/prove",
               {
                 domain: "value/integer?",
                 laws: [unknownLaw],

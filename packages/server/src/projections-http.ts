@@ -2,10 +2,12 @@
  * HTTP `/v1/projections` route dispatcher and `LionRuntimeSession` source adapter for watermark-gated durable projections in `@lionlang/cli`.
  */
 
-import { LogicError } from "@lionlang/core/errors/evaluation";
-import type { LogicDatabase } from "@lionlang/core/logic/database";
-import type { JournalStore } from "@lionlang/core/logic/journal";
-import type { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
+import { LogicError } from "@lionlang/core/errors";
+import type {
+  JournalStore,
+  LogicDatabase,
+  ObjectStoreJournalStore,
+} from "@lionlang/core/logic";
 import type { ProjectionManager } from "./projections.ts";
 import type { ProjectionSource } from "./projections-selectors.ts";
 

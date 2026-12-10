@@ -98,7 +98,7 @@
       ]
     ],
     ["define", "clauses", ["array/concat", "atLeastOne", "atMostOne"]],
-    ["define", "res", ["proof/sat", "clauses"]],
+    ["define", "res", ["proof/prove", "clauses"]],
     {
       "proved": ["object/get", "res", "proved"],
       "valid": ["proof/valid?", ["object/get", "res", "proof"]]
