@@ -1019,8 +1019,8 @@
       "cap_family",
       "ui-ux-ide",
       10,
-      "ui-rex-ai",
-      "UI, Rex & AI",
+      "ui-ai",
+      "UI & AI",
       "warn",
       "Verified UI / Formal UX / Moldable IDE",
       "Formally Verified UI/UX, Visual Diagrams & Moldable IDE",
@@ -1126,93 +1126,14 @@
           }
         ]
       ],
-      "10 ui-ux-ide verified ui / formal ux / moldable ide formally verified ui/ux, visual diagrams & moldable ide 45 pure json ui/* primitives, verified lion vdom, formal datalog+smt+tla+ ui/ux verification, proof-gated react/html codegen, browser glyph-overflow oracle, neural circuit diagrams, omnigraph layout, and the @lionlang/repl fold map ide. ui, rex & ai @lionlang/ui @lionlang/repl @lionlang/cli 45 ui/* primitives 10 craft skills ncd + omnigraph moldable repl packages/ui/src/vdom.ts packages/ui/src/verify.ts packages/ui/src/skills.ts packages/ui/src/compile.ts packages/ui/src/oracle.ts packages/ui/src/circuit-element.ts packages/ui/src/graph-layout-ops.ts packages/repl/src/editor/semantic-graph-element.ts packages/repl/src/editor/proof-inspector.ts packages/repl/src/editor/moldable-inspector.ts declarative ui system & verified vdom kernel (@lionlang/ui) 45 pure json ui/* primitives spanning layout, overlays (native <dialog> with focus restoration, popover api, palette, toast), opaque ui/island boundaries, typography/metrics/tables/diffs, charts/graphs/timelines, inputs, and live why/proof viewers. verified lion vdom kernel (vdom.ts, vdom-kernel.ts, vdom-verify.ts): xss-safe escaping, opaque island child preservation, focus-safe text input patching, post-lowering datalog aria/href/button verification, declarative keyboard shortcuts, and typed async browser host ports. createuisession patchdom verifydomvnode ui/island createbrowserhostbridge formal ui/ux verification, 10 craft skills, proof-gated codegen & browser oracle two-layer formal ui/ux verifier (verify.ts, lion ui verify|compile|calibrate): hard layer runs datalog wcag 2.1 aa/aaa contrast, accessible names, heading order, css containment, craft rules (concentric radii, tinted neutrals, gpu-only motion, font/emoji bans); symbolic smt responsive layout over [viewportmin, viewportmax]; tla+ interaction flow safety/bmc/liveness; optional ed25519 signing. soft perceptual layer bridges empirical rubrics to @lionlang/typesafe-ai. 10 composable design-craft skills (skills.ts): wcag-aa, wcag-aaa, nielsen-heuristics, responsive-layout, editorial-craft, anthropic-frontend-design, emil-design-eng, ui-ux-pro-max, impeccable, unified-craft — with smt mutual-consistency proofs and labeled good/bad calibration. proof-gated compilers (compile.ts): refuse emission via verificationgateerror unless formal proofs pass; emit zero-lion-runtime react tsx + state-machine reducer + token css + proof manifest, or standalone html artifacts. browser physics & glyph-level overflow oracle (oracle.ts): synthesizes viewport/i18n/rtl stress cases, injects treewalker/range.getclientrects() painted-glyph overflow + elementfrompoint occlusion + remount probes, and checks captured traces via proof/trace. verifyuiux compiletoreact compiletohtml calibrateskills verifybrowsersnapshots browser_snapshot_script neural circuit diagrams, graph-as-code layout & zero-server artifacts neural circuit diagrams (<lion-circuit-diagram>, circuit-element.ts, circuit-scene.ts): declarative compiler emitting chamfered op polygons, cubic wires, interactive axis wire-locking, zoom/pan, hierarchical scope breadcrumbs, and live sub-diagram op popups. graph-as-code / omnigraph (graph-layout-ops.ts, geometry-scene.ts): nested disjoint compound-group regions, barycenter crossing minimization, zero-movement before->after diff scrubbing (uniongraphfordiff), and geometry verification. zero-server shareable artifacts (artifact.ts, static-viewer.ts): builds standalone offline html artifacts and #deflate-raw url fragment viewers (lion artifact --static-graph|--link). <lion-circuit-diagram> compilecircuitscene uniongraphfordiff computegroupregions buildpublicartifacthtml decodefragmentbrowser @lionlang/repl — fold map graph editor, proof & moldable inspectors <lion-semantic-graph> fold map graph editor: elk layout, labeled per-edge ports, inline literal editing, scoped expression evaluation, 300-node fold window over 5,000-node programs, partial-hypergraph drop/grab portals, and 4 heterogeneous swimlanes (pure, logic, proof, effect). proof inspector (proof-inspector.ts): kernel-verifies dpll(t), farkas/sos/congruence/array certificates, k-induction substeps, and interactive bmc counterexample trace stepping. moldable contextual inspector views (moldable-inspector.ts): schema-predicate-activated views (caveat_audit, graph_edges, timeline, metric_bars, relational_table). live server & governed ontology panel (live-server-panel.ts, ontology-tab.ts): live lion serve http/sse commits, calm, branch fork/merge, prolly merkle peer diff/sync, sse watch, fk/join-path/answerability ui, ossie export/import, plus off-thread web worker evaluation. <lion-semantic-graph> computeportalprojection extractproofinspection moldable_view_registry createliveservercontroller"
-    ],
-    [
-      "cap_family",
-      "superlogical-rex",
-      11,
-      "ui-rex-ai",
-      "UI, Rex & AI",
-      "warn",
-      "Superlogical Rex Terminal",
-      "Superlogical Rex Terminal & Workspace Integration",
-      "OSC 7501/7577 protocols, Lua workflow plugin, Datalog safety conductor, human-interruptible subagent panes, Rex MCP tools, loopback canvas bridge, and VT100/xterm.js <lion-rex-canvas>.",
-      "@lionlang/rex · @lionlang/cli · @lionlang/repl",
-      [
-        "quote",
-        [
-          "@lionlang/rex",
-          "@lionlang/cli",
-          "@lionlang/repl"
-        ]
-      ],
-      [
-        "quote",
-        [
-          "OSC 7501 & 7577",
-          "Datalog Conductor",
-          "VT100 xterm.js Tiles",
-          "3 Rex MCP Tools"
-        ]
-      ],
-      [
-        "quote",
-        [
-          "packages/rex/src/osc.ts",
-          "packages/rex/src/lua-kernel.ts",
-          "packages/rex/src/conductor.json",
-          "packages/rex/src/shell-adapter.ts",
-          "packages/rex/src/bridge.ts",
-          "packages/rex/src/canvas-element.ts",
-          "packages/rex/src/vt-kernel.ts",
-          "packages/rex/src/cli-contract-kernel.ts"
-        ]
-      ],
-      [
-        "quote",
-        [
-          {
-            "title": "Protocols, Lua Workflows & Datalog Workspace Conductor",
-            "bullets": [
-              "OSC 7501 & OSC 7577 (osc.ts, osc-kernel.ts): structured agent/subagent phase & progress telemetry (OSC 7501) and HMAC-authenticated, timestamp-fresh, secret-screened resume sequences (OSC 7577).",
-              "Lua Workflow Plugin (lua-kernel.ts): idempotent marker-delimited init.lua patching (lion rex setup|remove|lua).",
-              "Datalog Workspace Conductor (conductor.json, conductor.ts): models sessions, windows, blocks, canvas tiles/edges, and proposed writes in Lion; blocks unapproved writes to non-Lion panes, unknown blocks, or ssh/mosh/sudo processes; derives priority-ranked attention_queue."
-            ],
-            "symbols": [
-              "formatOsc7501Sequence",
-              "verifyOsc7577Sequence",
-              "patchRexInitLua",
-              "RexWorkspaceConductor",
-              "unsafe_rex_write",
-              "attention_queue"
-            ]
-          },
-          {
-            "title": "Shell Adapter, MCP Tools, Canvas Bridge & Interactive VT100 Tiles",
-            "bullets": [
-              "RexShellAdapter (shell-adapter.ts): watchable, human-interruptible Rex pane execution (--shell=none, /usr/bin/env -i secret-free env) with bounded concurrent subagent panes.",
-              "Rex MCP & Contract Auditing (mcp-kernel.ts, cli-contract-kernel.ts): 3 MCP tools (lion_rex_status, lion_rex_attention, lion_rex_propose_write) plus live Rex 1.0.1 API/CLI contract auditing (lion rex verify-contracts).",
-              "Infinite-Canvas Bridge & <lion-rex-canvas> (bridge.ts, canvas-element.ts, vt-kernel.ts): loopback Bearer-authenticated HTTP+SSE bridge, Shadow DOM infinite canvas with pan/zoom/marquee/edges, counterfactual assuming approval preview, and lazy @xterm/xterm terminal tiles hardened by verified vt-kernel (128 KiB cap, OSC-52 clipboard-injection stripping, unsafe_rex_write-aligned keystroke gating)."
-            ],
-            "symbols": [
-              "createRexShellAdapter",
-              "startRexBridge",
-              "<lion-rex-canvas>",
-              "stripUnsafeOsc52",
-              "verifyRexLiveContracts"
-            ]
-          }
-        ]
-      ],
-      "11 superlogical-rex superlogical rex terminal superlogical rex terminal & workspace integration osc 7501/7577 protocols, lua workflow plugin, datalog safety conductor, human-interruptible subagent panes, rex mcp tools, loopback canvas bridge, and vt100/xterm.js <lion-rex-canvas>. ui, rex & ai @lionlang/rex @lionlang/cli @lionlang/repl osc 7501 & 7577 datalog conductor vt100 xterm.js tiles 3 rex mcp tools packages/rex/src/osc.ts packages/rex/src/lua-kernel.ts packages/rex/src/conductor.json packages/rex/src/shell-adapter.ts packages/rex/src/bridge.ts packages/rex/src/canvas-element.ts packages/rex/src/vt-kernel.ts packages/rex/src/cli-contract-kernel.ts protocols, lua workflows & datalog workspace conductor osc 7501 & osc 7577 (osc.ts, osc-kernel.ts): structured agent/subagent phase & progress telemetry (osc 7501) and hmac-authenticated, timestamp-fresh, secret-screened resume sequences (osc 7577). lua workflow plugin (lua-kernel.ts): idempotent marker-delimited init.lua patching (lion rex setup|remove|lua). datalog workspace conductor (conductor.json, conductor.ts): models sessions, windows, blocks, canvas tiles/edges, and proposed writes in lion; blocks unapproved writes to non-lion panes, unknown blocks, or ssh/mosh/sudo processes; derives priority-ranked attention_queue. formatosc7501sequence verifyosc7577sequence patchrexinitlua rexworkspaceconductor unsafe_rex_write attention_queue shell adapter, mcp tools, canvas bridge & interactive vt100 tiles rexshelladapter (shell-adapter.ts): watchable, human-interruptible rex pane execution (--shell=none, /usr/bin/env -i secret-free env) with bounded concurrent subagent panes. rex mcp & contract auditing (mcp-kernel.ts, cli-contract-kernel.ts): 3 mcp tools (lion_rex_status, lion_rex_attention, lion_rex_propose_write) plus live rex 1.0.1 api/cli contract auditing (lion rex verify-contracts). infinite-canvas bridge & <lion-rex-canvas> (bridge.ts, canvas-element.ts, vt-kernel.ts): loopback bearer-authenticated http+sse bridge, shadow dom infinite canvas with pan/zoom/marquee/edges, counterfactual assuming approval preview, and lazy @xterm/xterm terminal tiles hardened by verified vt-kernel (128 kib cap, osc-52 clipboard-injection stripping, unsafe_rex_write-aligned keystroke gating). createrexshelladapter startrexbridge <lion-rex-canvas> stripunsafeosc52 verifyrexlivecontracts"
+      "10 ui-ux-ide verified ui / formal ux / moldable ide formally verified ui/ux, visual diagrams & moldable ide 45 pure json ui/* primitives, verified lion vdom, formal datalog+smt+tla+ ui/ux verification, proof-gated react/html codegen, browser glyph-overflow oracle, neural circuit diagrams, omnigraph layout, and the @lionlang/repl fold map ide. ui & ai @lionlang/ui @lionlang/repl @lionlang/cli 45 ui/* primitives 10 craft skills ncd + omnigraph moldable repl packages/ui/src/vdom.ts packages/ui/src/verify.ts packages/ui/src/skills.ts packages/ui/src/compile.ts packages/ui/src/oracle.ts packages/ui/src/circuit-element.ts packages/ui/src/graph-layout-ops.ts packages/repl/src/editor/semantic-graph-element.ts packages/repl/src/editor/proof-inspector.ts packages/repl/src/editor/moldable-inspector.ts declarative ui system & verified vdom kernel (@lionlang/ui) 45 pure json ui/* primitives spanning layout, overlays (native <dialog> with focus restoration, popover api, palette, toast), opaque ui/island boundaries, typography/metrics/tables/diffs, charts/graphs/timelines, inputs, and live why/proof viewers. verified lion vdom kernel (vdom.ts, vdom-kernel.ts, vdom-verify.ts): xss-safe escaping, opaque island child preservation, focus-safe text input patching, post-lowering datalog aria/href/button verification, declarative keyboard shortcuts, and typed async browser host ports. createuisession patchdom verifydomvnode ui/island createbrowserhostbridge formal ui/ux verification, 10 craft skills, proof-gated codegen & browser oracle two-layer formal ui/ux verifier (verify.ts, lion ui verify|compile|calibrate): hard layer runs datalog wcag 2.1 aa/aaa contrast, accessible names, heading order, css containment, craft rules (concentric radii, tinted neutrals, gpu-only motion, font/emoji bans); symbolic smt responsive layout over [viewportmin, viewportmax]; tla+ interaction flow safety/bmc/liveness; optional ed25519 signing. soft perceptual layer bridges empirical rubrics to @lionlang/typesafe-ai. 10 composable design-craft skills (skills.ts): wcag-aa, wcag-aaa, nielsen-heuristics, responsive-layout, editorial-craft, anthropic-frontend-design, emil-design-eng, ui-ux-pro-max, impeccable, unified-craft — with smt mutual-consistency proofs and labeled good/bad calibration. proof-gated compilers (compile.ts): refuse emission via verificationgateerror unless formal proofs pass; emit zero-lion-runtime react tsx + state-machine reducer + token css + proof manifest, or standalone html artifacts. browser physics & glyph-level overflow oracle (oracle.ts): synthesizes viewport/i18n/rtl stress cases, injects treewalker/range.getclientrects() painted-glyph overflow + elementfrompoint occlusion + remount probes, and checks captured traces via proof/trace. verifyuiux compiletoreact compiletohtml calibrateskills verifybrowsersnapshots browser_snapshot_script neural circuit diagrams, graph-as-code layout & zero-server artifacts neural circuit diagrams (<lion-circuit-diagram>, circuit-element.ts, circuit-scene.ts): declarative compiler emitting chamfered op polygons, cubic wires, interactive axis wire-locking, zoom/pan, hierarchical scope breadcrumbs, and live sub-diagram op popups. graph-as-code / omnigraph (graph-layout-ops.ts, geometry-scene.ts): nested disjoint compound-group regions, barycenter crossing minimization, zero-movement before->after diff scrubbing (uniongraphfordiff), and geometry verification. zero-server shareable artifacts (artifact.ts, static-viewer.ts): builds standalone offline html artifacts and #deflate-raw url fragment viewers (lion artifact --static-graph|--link). <lion-circuit-diagram> compilecircuitscene uniongraphfordiff computegroupregions buildpublicartifacthtml decodefragmentbrowser @lionlang/repl — fold map graph editor, proof & moldable inspectors <lion-semantic-graph> fold map graph editor: elk layout, labeled per-edge ports, inline literal editing, scoped expression evaluation, 300-node fold window over 5,000-node programs, partial-hypergraph drop/grab portals, and 4 heterogeneous swimlanes (pure, logic, proof, effect). proof inspector (proof-inspector.ts): kernel-verifies dpll(t), farkas/sos/congruence/array certificates, k-induction substeps, and interactive bmc counterexample trace stepping. moldable contextual inspector views (moldable-inspector.ts): schema-predicate-activated views (caveat_audit, graph_edges, timeline, metric_bars, relational_table). live server & governed ontology panel (live-server-panel.ts, ontology-tab.ts): live lion serve http/sse commits, calm, branch fork/merge, prolly merkle peer diff/sync, sse watch, fk/join-path/answerability ui, ossie export/import, plus off-thread web worker evaluation. <lion-semantic-graph> computeportalprojection extractproofinspection moldable_view_registry createliveservercontroller"
     ],
     [
       "cap_family",
       "agent-ai-grounding",
       12,
-      "ui-rex-ai",
-      "UI, Rex & AI",
+      "ui-ai",
+      "UI & AI",
       "warn",
       "TypeSafe AI / Grounding",
       "Neurosymbolic AI Shadow Distillation & Citation Grounding",
@@ -1422,8 +1343,8 @@
       "cap_family",
       "showcase-examples",
       15,
-      "ui-rex-ai",
-      "UI, Rex & AI",
+      "ui-ai",
+      "UI & AI",
       "warn",
       "Flagship Interactive Studios",
       "Showcase Domain Applications & Edge Hosts",
@@ -1487,7 +1408,7 @@
           }
         ]
       ],
-      "15 showcase-examples flagship interactive studios showcase domain applications & edge hosts 24 runnable lion json programs and 6 typescript hosts demonstrating formal proof studios, enterprise graph-as-code blueprints, neural circuit diagrams, policy apps, and cloudflare durable objects. ui, rex & ai packages/examples 8 proof studios 9 graph-as-code 2 neural circuits cloudflare do host packages/examples/cloudflare-do.ts packages/examples/verified-escrow-protocol.json packages/examples/verified-ui-ux-studio.json packages/examples/amazon-ergo-ncd.json packages/examples/consensus-liveness-refinement.json formal verification & proof studios (8 interactive @lionlang/ui apps) cloud-cost-sla-optimizer (proof/optimize duality), cloud-iam-spof-auditor (zero-trust iam + proof/sat), consensus-liveness-refinement (proof/liveness + proof/refines), pricing-margin-guardrail (proof/smt + proof/optimize), regulatory-compliance-prover (policy deadlock proof/sat), treasury-ledger-conservation (double-entry proof/invariant + smt + bmc), verified-escrow-protocol (qf_auflia arrays + k-induction + bmc), verified-ui-ux-studio (formal ux proof studio). verified-escrow-protocol treasury-ledger-conservation consensus-liveness-refinement verified-ui-ux-studio graph-as-code, neural circuit diagrams, policy demos & edge host 9 enterprise graph-as-code blueprints: agent-work-queue, company-brain, engineering-dev-graph, governed-enterprise-ontology, graph-as-code-agent-memory, hardware-program, research-graph, research-stream, service-graph. 2 neural circuit diagrams: amazon-ergo-circuit (ui/graph + smt) and amazon-ergo-ncd (<lion-circuit-diagram> island + smt). policy, hypergraph & core demos: booking-rules, deploy-policy, hypergraph-schedule, logic, schemas, jev, index.ts. serverless edge host: cloudflare-do.ts + verified cloudflare-do-kernel.ts (liontenantactor over durableobjectobjectstore). amazon-ergo-ncd company-brain governed-enterprise-ontology hypergraph-schedule liontenantactor"
+      "15 showcase-examples flagship interactive studios showcase domain applications & edge hosts 24 runnable lion json programs and 6 typescript hosts demonstrating formal proof studios, enterprise graph-as-code blueprints, neural circuit diagrams, policy apps, and cloudflare durable objects. ui & ai packages/examples 8 proof studios 9 graph-as-code 2 neural circuits cloudflare do host packages/examples/cloudflare-do.ts packages/examples/verified-escrow-protocol.json packages/examples/verified-ui-ux-studio.json packages/examples/amazon-ergo-ncd.json packages/examples/consensus-liveness-refinement.json formal verification & proof studios (8 interactive @lionlang/ui apps) cloud-cost-sla-optimizer (proof/optimize duality), cloud-iam-spof-auditor (zero-trust iam + proof/sat), consensus-liveness-refinement (proof/liveness + proof/refines), pricing-margin-guardrail (proof/smt + proof/optimize), regulatory-compliance-prover (policy deadlock proof/sat), treasury-ledger-conservation (double-entry proof/invariant + smt + bmc), verified-escrow-protocol (qf_auflia arrays + k-induction + bmc), verified-ui-ux-studio (formal ux proof studio). verified-escrow-protocol treasury-ledger-conservation consensus-liveness-refinement verified-ui-ux-studio graph-as-code, neural circuit diagrams, policy demos & edge host 9 enterprise graph-as-code blueprints: agent-work-queue, company-brain, engineering-dev-graph, governed-enterprise-ontology, graph-as-code-agent-memory, hardware-program, research-graph, research-stream, service-graph. 2 neural circuit diagrams: amazon-ergo-circuit (ui/graph + smt) and amazon-ergo-ncd (<lion-circuit-diagram> island + smt). policy, hypergraph & core demos: booking-rules, deploy-policy, hypergraph-schedule, logic, schemas, jev, index.ts. serverless edge host: cloudflare-do.ts + verified cloudflare-do-kernel.ts (liontenantactor over durableobjectobjectstore). amazon-ergo-ncd company-brain governed-enterprise-ontology hypergraph-schedule liontenantactor"
     ],
     [
       "pkg_row",
@@ -1549,7 +1470,7 @@
       3,
       1,
       "29 CLI subcommands, HTTP/SSE/MCP server, S3/SQLite ObjectStores, multi-tenant hibernation, FairSemaphore, SPANN/RaBitQ ANN, OSSIE YAML, citation ingest, AST refactoring, anchor/Reflexion, LionClient",
-      "#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 TypeSafe AI / Grounding · #13 Executable Docs / Agent Skills",
+      "#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #12 TypeSafe AI / Grounding · #13 Executable Docs / Agent Skills",
       [
         "quote",
         [
@@ -1558,28 +1479,26 @@
           "distributed-storage-cloud",
           "self-hosting-meta",
           "ui-ux-ide",
-          "superlogical-rex",
           "agent-ai-grounding",
           "docs-history-skills"
         ]
       ],
-      "@lionlang/cli 29 cli subcommands, http/sse/mcp server, s3/sqlite objectstores, multi-tenant hibernation, fairsemaphore, spann/rabitq ann, ossie yaml, citation ingest, ast refactoring, anchor/reflexion, lionclient #2 racket contracts / cic / json schema #3 soufflé / datalog± / dbsp #8 slatedb / prolly / raft / calm / vector ann #9 coq extraction / self-hosted compiler #10 verified ui / formal ux / moldable ide #11 superlogical rex terminal #12 jaz harness / typesafe ai / alexnot #14 executable docs / history / agent skills"
+      "@lionlang/cli 29 cli subcommands, http/sse/mcp server, s3/sqlite objectstores, multi-tenant hibernation, fairsemaphore, spann/rabitq ann, ossie yaml, citation ingest, ast refactoring, anchor/reflexion, lionclient #2 racket contracts / cic / json schema #3 soufflé / datalog± / dbsp #8 slatedb / prolly / raft / calm / vector ann #9 coq extraction / self-hosted compiler #10 verified ui / formal ux / moldable ide #12 jaz harness / typesafe ai / alexnot #14 executable docs / history / agent skills"
     ],
     [
       "pkg_row",
       "@lionlang/repl",
       4,
       3,
-      "Plain Vite + @lionlang/ui Web IDE: <lion-semantic-graph> Fold Map Editor, Proof Inspector, Moldable Inspector, Live Server & Ontology Panel, <lion-rex-canvas> xterm.js tiles",
-      "#10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal",
+      "Plain Vite + @lionlang/ui Web IDE: <lion-semantic-graph> Fold Map Editor, Proof Inspector, Moldable Inspector, Live Server & Ontology Panel",
+      "#10 Verified UI / Formal UX / Moldable IDE",
       [
         "quote",
         [
-          "ui-ux-ide",
-          "superlogical-rex"
+          "ui-ux-ide"
         ]
       ],
-      "@lionlang/repl plain vite + @lionlang/ui web ide: <lion-semantic-graph> fold map editor, proof inspector, moldable inspector, live server & ontology panel, <lion-rex-canvas> xterm.js tiles #10 verified ui / formal ux / moldable ide #11 superlogical rex terminal"
+      "@lionlang/repl plain vite + @lionlang/ui web ide: <lion-semantic-graph> fold map editor, proof inspector, moldable inspector, live server & ontology panel #10 verified ui / formal ux / moldable ide"
     ],
     [
       "pkg_row",
@@ -1595,21 +1514,6 @@
         ]
       ],
       "@lionlang/site-runtime diátaxis docs compiler, live blog publishing, web worker playground, doc probes & speed budgets, llms.txt, artifact gallery"
-    ],
-    [
-      "pkg_row",
-      "@lionlang/rex",
-      6,
-      8,
-      "Superlogical Rex OSC 7501/7577, Lua plugin, Datalog workspace conductor, RexShellAdapter, Rex MCP, loopback canvas bridge, <lion-rex-canvas>, verified VT100 kernel",
-      "#11 Superlogical Rex Terminal",
-      [
-        "quote",
-        [
-          "superlogical-rex"
-        ]
-      ],
-      "@lionlang/rex superlogical rex osc 7501/7577, lua plugin, datalog workspace conductor, rexshelladapter, rex mcp, loopback canvas bridge, <lion-rex-canvas>, verified vt100 kernel #11 superlogical rex terminal"
     ],
     [
       "pkg_row",
@@ -3385,9 +3289,9 @@
           {
             "items": [
               {
-                "desc": "Stdio JSON-RPC 2.0 MCP server (12 core DB/ontology tools + 3 Rex tools).",
+                "desc": "Stdio JSON-RPC 2.0 MCP server (core DB/ontology tools).",
                 "name": "lion mcp",
-                "searchText": "lion mcp stdio json-rpc 2.0 mcp server (12 core db/ontology tools + 3 rex tools).  server, mcp, storage & data interchange (9)",
+                "searchText": "lion mcp stdio json-rpc 2.0 mcp server (core db/ontology tools).  server, mcp, storage & data interchange (9)",
                 "tag": ""
               },
               {
@@ -3415,9 +3319,9 @@
                 "tag": ""
               },
               {
-                "desc": "Serves built @lionlang/repl + /api/typesafe/* proxy + optional --rex bridge & --open.",
+                "desc": "Serves built @lionlang/repl + /api/typesafe/* proxy.",
                 "name": "lion repl",
-                "searchText": "lion repl serves built @lionlang/repl + /api/typesafe/* proxy + optional --rex bridge & --open.  server, mcp, storage & data interchange (9)",
+                "searchText": "lion repl serves built @lionlang/repl + /api/typesafe/* proxy.  server, mcp, storage & data interchange (9)",
                 "tag": ""
               },
               {
@@ -4296,7 +4200,7 @@
       "arch_layer",
       "outer",
       "02",
-      "Layer 2 — Outer Runtime, UI, Terminal, AI & Showcase Apps",
+      "Layer 2 — Outer Runtime, UI, AI & Showcase Apps",
       [
         "quote",
         [
@@ -4305,13 +4209,6 @@
             "title": "#10 Verified UI & Moldable REPL",
             "subtitle": "45 ui/*, Verified VDOM, Formal UX, NCD, Semantic Graph",
             "badge": "UI / IDE",
-            "tone": "warn"
-          },
-          {
-            "id": "superlogical-rex",
-            "title": "#11 Superlogical Rex Integration",
-            "subtitle": "OSC 7501/7577, Lua, Datalog Conductor, VT100 Canvas",
-            "badge": "Terminal",
             "tone": "warn"
           },
           {
@@ -5364,7 +5261,7 @@
                 ]
               ],
               "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 90 SPECS · 406 THEOREMS",
-              "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
+              "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
           ],
@@ -5502,7 +5399,7 @@
                               ]
                             ]
                           ],
-                          "placeholder": "Try: smt, pdr, ltl, prolly, calm, shift, scalarset, rex, jaz, gepa, ncd...",
+                          "placeholder": "Try: smt, pdr, ltl, prolly, calm, shift, scalarset, jaz, gepa, ncd...",
                           "value": "q_raw"
                         }
                       ],
@@ -5552,8 +5449,8 @@
                                   "value": "distributed"
                                 },
                                 {
-                                  "label": "UI, Rex & AI",
-                                  "value": "ui-rex-ai"
+                                  "label": "UI & AI",
+                                  "value": "ui-ai"
                                 },
                                 {
                                   "label": "Self-Hosting, Ops & Quality",
@@ -5614,10 +5511,6 @@
                                 {
                                   "label": "@lionlang/repl",
                                   "value": "@lionlang/repl"
-                                },
-                                {
-                                  "label": "@lionlang/rex",
-                                  "value": "@lionlang/rex"
                                 },
                                 {
                                   "label": "@lionlang/typesafe-ai",
@@ -6270,7 +6163,7 @@
                               ]
                             ]
                           ],
-                          "placeholder": "Filter by package name or capability (e.g. rex, agent, core, python)...",
+                          "placeholder": "Filter by package name or capability (e.g. agent, core, python)...",
                           "value": "q_raw"
                         }
                       ],
