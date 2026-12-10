@@ -1,5 +1,5 @@
 /**
- * Bounded Model Checking (BMC), k-induction, and inductive invariant proof orchestration (`proof/invariant`).
+ * Bounded Model Checking (BMC), k-induction, and inductive invariant proof orchestration (`proof/prove`).
  */
 
 import { Effect } from "effect";
@@ -405,7 +405,7 @@ const findFailingNamedInvariant = (
       const part = yield* evalSymbolicFormula(
         fn,
         [targetState],
-        "proof/invariant invariant"
+        "proof/prove (invariant) invariant"
       );
       const res = yield* dischargeObligation(
         env.model,
@@ -430,12 +430,12 @@ const checkNamedActionsConsecution = (
     const inv0 = yield* evalInvariantFormula(
       env.fns.inv,
       s0.state,
-      "proof/invariant invariant"
+      "proof/prove (invariant) invariant"
     );
     const inv1 = yield* evalInvariantFormula(
       env.fns.inv,
       s1.state,
-      "proof/invariant invariant"
+      "proof/prove (invariant) invariant"
     );
     const actionProofs: Record<string, unknown> = {};
     const allVars = [...s0.varNames, ...s1.varNames];
@@ -443,7 +443,7 @@ const checkNamedActionsConsecution = (
       const stepFormula = yield* evalSymbolicFormula(
         actionFn,
         [s0.state, s1.state],
-        "proof/invariant next"
+        "proof/prove (invariant) next"
       );
       const premises = [...s0.guards, ...s1.guards, inv0, stepFormula];
       const res = yield* dischargeObligation(
@@ -508,13 +508,13 @@ const checkKConsecution = (
         yield* evalInvariantFormula(
           env.fns.inv,
           cur.state,
-          "proof/invariant invariant"
+          "proof/prove (invariant) invariant"
         ),
         yield* evalTransitionFormula(
           env.fns.trans,
           cur.state,
           nxt.state,
-          "proof/invariant next"
+          "proof/prove (invariant) next"
         )
       );
     }
@@ -522,7 +522,7 @@ const checkKConsecution = (
     const invLast = yield* evalInvariantFormula(
       env.fns.inv,
       last.state,
-      "proof/invariant invariant"
+      "proof/prove (invariant) invariant"
     );
     const res = yield* dischargeObligation(
       env.model,
@@ -578,7 +578,7 @@ const checkExtraInvariantObligations = (
       (yield* evalInvariantFormula(
         fns.inv,
         s0.state,
-        "proof/invariant invariant"
+        "proof/prove (invariant) invariant"
       ));
     const extras: {
       actionProperty?: unknown;
@@ -586,8 +586,13 @@ const checkExtraInvariantObligations = (
       safety?: unknown;
     } = {};
     for (const [fn, label, phase, field] of [
-      [fns.propFn, "proof/invariant property", "safety", "safety"],
-      [fns.enabledFn, "proof/invariant enabled", "deadlock", "deadlock"],
+      [fns.propFn, "proof/prove (invariant) property", "safety", "safety"],
+      [
+        fns.enabledFn,
+        "proof/prove (invariant) enabled",
+        "deadlock",
+        "deadlock",
+      ],
     ] as const) {
       if (fn !== undefined) {
         const formula = yield* evalSymbolicFormula(fn, [s0.state], label);
@@ -617,12 +622,12 @@ const checkExtraInvariantObligations = (
         fns.trans,
         s0.state,
         s1.state,
-        "proof/invariant next"
+        "proof/prove (invariant) next"
       );
       const ap = yield* evalSymbolicFormula(
         fns.actionPropFn,
         [s0.state, s1.state],
-        "proof/invariant actionProperty"
+        "proof/prove (invariant) actionProperty"
       );
       const res = yield* dischargeObligation(
         model,
@@ -674,19 +679,19 @@ const extendBaseCase = (
         ? yield* evalSymbolicFormula(
             fns.initFn,
             [si.state],
-            "proof/invariant init"
+            "proof/prove (invariant) init"
           )
         : yield* evalTransitionFormula(
             fns.trans,
             (acc.baseStates[idx - 1] as SymbolicState).state,
             si.state,
-            "proof/invariant next"
+            "proof/prove (invariant) next"
           );
     acc.basePremises.push(stepFormula);
     const invI = yield* evalInvariantFormula(
       fns.inv,
       si.state,
-      "proof/invariant invariant"
+      "proof/prove (invariant) invariant"
     );
     const baseRes = yield* dischargeObligation(
       model,
@@ -909,23 +914,23 @@ const tryStrengthenInvariant = (
     const initFormula = yield* evalSymbolicFormula(
       fns.initFn,
       [s0.state],
-      "proof/invariant init"
+      "proof/prove (invariant) init"
     );
     const nextFormula = yield* evalTransitionFormula(
       fns.trans,
       s0.state,
       s1.state,
-      "proof/invariant next"
+      "proof/prove (invariant) next"
     );
     const inv0 = yield* evalInvariantFormula(
       fns.inv,
       s0.state,
-      "proof/invariant invariant"
+      "proof/prove (invariant) invariant"
     );
     const inv1 = yield* evalInvariantFormula(
       fns.inv,
       s1.state,
-      "proof/invariant invariant"
+      "proof/prove (invariant) invariant"
     );
     const pdr = yield* runPdrStrengthening({
       decodeState: (w, prefix) => decodeWitnessState(w, prefix, varsSpec),
@@ -1055,40 +1060,251 @@ const loadDatalogTransitionGraph = (
     };
   });
 
-const checkDatalogInvariantLoops = (
-  initStates: readonly unknown[],
-  edges: readonly DatalogEdge[],
-  states: readonly unknown[],
-  invMatcher: (state: unknown) => Effect.Effect<boolean, EvaluationError>,
-  propMatcher:
-    | ((state: unknown) => Effect.Effect<boolean, EvaluationError>)
-    | undefined
-): Effect.Effect<InductiveInvariantResult | undefined, EvaluationError> =>
-  Effect.gen(function* () {
-    for (const s of initStates) {
-      if (!(yield* invMatcher(s))) {
-        return { counterexample: s, k: 1, phase: "initiation", proved: false };
-      }
+const isBoolMask = (
+  value: unknown,
+  length: number
+): value is readonly boolean[] =>
+  Array.isArray(value) &&
+  value.length === length &&
+  value.every((entry) => typeof entry === "boolean");
+
+const isValidStateIndex = (
+  value: unknown,
+  stateCount: number
+): value is number => isNonNegativeInt(value) && value < stateCount;
+
+const isIndexArray = (
+  value: unknown,
+  stateCount: number
+): value is readonly number[] =>
+  Array.isArray(value) &&
+  value.every((idx) => isValidStateIndex(idx, stateCount));
+
+const readIndexPair = (
+  edge: unknown,
+  stateCount: number
+): readonly [number, number] | undefined => {
+  if (!Array.isArray(edge) || edge.length !== 2) {
+    return undefined;
+  }
+  const u: unknown = edge[0];
+  const v: unknown = edge[1];
+  return isValidStateIndex(u, stateCount) && isValidStateIndex(v, stateCount)
+    ? [u, v]
+    : undefined;
+};
+
+const verifyFiniteInitiation = (
+  cert: Record<string, unknown>,
+  stateCount: number
+): boolean => {
+  const { initIndices, invMask } = cert;
+  return (
+    isBoolMask(invMask, stateCount) &&
+    isIndexArray(initIndices, stateCount) &&
+    initIndices.every((idx) => invMask[idx] === true)
+  );
+};
+
+const verifyFiniteConsecution = (
+  cert: Record<string, unknown>,
+  stateCount: number
+): boolean => {
+  const { edges, invMask } = cert;
+  if (!(isBoolMask(invMask, stateCount) && Array.isArray(edges))) {
+    return false;
+  }
+  for (const edge of edges) {
+    const pair = readIndexPair(edge, stateCount);
+    if (pair === undefined) {
+      return false;
     }
-    for (const edge of edges) {
-      if ((yield* invMatcher(edge.from)) && !(yield* invMatcher(edge.to))) {
+    const [u, v] = pair;
+    if (invMask[u] && !invMask[v]) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const verifyFiniteSafety = (
+  cert: Record<string, unknown>,
+  stateCount: number
+): boolean => {
+  const { invMask, propMask } = cert;
+  if (!(isBoolMask(invMask, stateCount) && isBoolMask(propMask, stateCount))) {
+    return false;
+  }
+  for (let i = 0; i < stateCount; i += 1) {
+    if (invMask[i] && !propMask[i]) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const verifyFiniteBmcStep = (
+  cert: Record<string, unknown>,
+  stateCount: number
+): boolean => {
+  const { depth, edges, frontierIndices, prevFrontierIndices, propMask } = cert;
+  if (
+    !(
+      isNonNegativeInt(depth) &&
+      isBoolMask(propMask, stateCount) &&
+      isIndexArray(frontierIndices, stateCount) &&
+      frontierIndices.every((idx) => propMask[idx] === true)
+    )
+  ) {
+    return false;
+  }
+  if (depth === 0) {
+    return true;
+  }
+  if (
+    !(isIndexArray(prevFrontierIndices, stateCount) && Array.isArray(edges))
+  ) {
+    return false;
+  }
+  const prevSet = new Set(prevFrontierIndices);
+  const reached = new Set<number>();
+  for (const edge of edges) {
+    const pair = readIndexPair(edge, stateCount);
+    if (pair === undefined) {
+      return false;
+    }
+    const [u, v] = pair;
+    if (!(prevSet.has(u) && propMask[v])) {
+      return false;
+    }
+    reached.add(v);
+  }
+  return frontierIndices.every((idx) => reached.has(idx));
+};
+
+/** Independently replays finite-state Datalog initiation, consecution, safety, and BMC-step proof certificates without trusting the explorer. */
+export const verifyFiniteStateCheckCertificate = (
+  cert: Record<string, unknown>
+): boolean => {
+  const stateCount = cert.stateCount;
+  if (!isNonNegativeInt(stateCount)) {
+    return false;
+  }
+  switch (cert.phase) {
+    case "initiation":
+      return verifyFiniteInitiation(cert, stateCount);
+    case "consecution":
+      return verifyFiniteConsecution(cert, stateCount);
+    case "safety":
+      return verifyFiniteSafety(cert, stateCount);
+    case "bmc-step":
+      return verifyFiniteBmcStep(cert, stateCount);
+    default:
+      return false;
+  }
+};
+
+interface IndexedDatalogGraph {
+  readonly edges: readonly (readonly [number, number])[];
+  readonly initIndices: readonly number[];
+  readonly states: readonly unknown[];
+}
+
+const createStateInterner = () => {
+  const states: unknown[] = [];
+  const indexByKey = new Map<string, number>();
+  const intern = (state: unknown): number => {
+    const key = valueKey(state);
+    const existing = indexByKey.get(key);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const idx = states.length;
+    states.push(state);
+    indexByKey.set(key, idx);
+    return idx;
+  };
+  return { intern, states };
+};
+
+const indexDatalogGraph = (
+  initStates: readonly unknown[],
+  rawStates: readonly unknown[],
+  rawEdges: readonly DatalogEdge[]
+): IndexedDatalogGraph => {
+  const { intern, states } = createStateInterner();
+  for (const s of rawStates) {
+    intern(s);
+  }
+  const initIndices: number[] = [];
+  const seenInit = new Set<number>();
+  for (const s of initStates) {
+    const idx = intern(s);
+    if (!seenInit.has(idx)) {
+      seenInit.add(idx);
+      initIndices.push(idx);
+    }
+  }
+  const edges = rawEdges.map(
+    (edge) => [intern(edge.from), intern(edge.to)] as const
+  );
+  return { edges, initIndices, states };
+};
+
+const evaluateStateMask = (
+  states: readonly unknown[],
+  matcher: (state: unknown) => Effect.Effect<boolean, EvaluationError>
+): Effect.Effect<readonly boolean[], EvaluationError> =>
+  Effect.gen(function* () {
+    const mask: boolean[] = [];
+    for (const s of states) {
+      mask.push(yield* matcher(s));
+    }
+    return mask;
+  });
+
+const checkIndexedInvariantMasks = (
+  indexed: IndexedDatalogGraph,
+  invMask: readonly boolean[],
+  propMask: readonly boolean[] | undefined
+): InductiveInvariantResult | undefined => {
+  for (const idx of indexed.initIndices) {
+    if (!invMask[idx]) {
+      return {
+        counterexample: indexed.states[idx],
+        k: 1,
+        phase: "initiation",
+        proved: false,
+      };
+    }
+  }
+  for (const [u, v] of indexed.edges) {
+    if (invMask[u] && !invMask[v]) {
+      return {
+        counterexample: {
+          from: indexed.states[u],
+          to: indexed.states[v],
+        },
+        k: 1,
+        phase: "consecution",
+        proved: false,
+      };
+    }
+  }
+  if (propMask !== undefined) {
+    for (let i = 0; i < indexed.states.length; i += 1) {
+      if (invMask[i] && !propMask[i]) {
         return {
-          counterexample: { from: edge.from, to: edge.to },
+          counterexample: indexed.states[i],
           k: 1,
-          phase: "consecution",
+          phase: "safety",
           proved: false,
         };
       }
     }
-    if (propMatcher !== undefined) {
-      for (const s of states) {
-        if ((yield* invMatcher(s)) && !(yield* propMatcher(s))) {
-          return { counterexample: s, k: 1, phase: "safety", proved: false };
-        }
-      }
-    }
-    return undefined;
-  });
+  }
+  return undefined;
+};
 
 const proveDatalogInductiveInvariant = (
   database: LogicDatabase,
@@ -1102,16 +1318,20 @@ const proveDatalogInductiveInvariant = (
     const initStates = yield* readInitialStates(
       database,
       spec.init,
-      "proof/invariant"
+      "proof/prove (invariant)"
     );
     const invTarget = spec.invariant ?? spec.inv;
     if (invTarget === undefined) {
-      return yield* proofSpecError("proof/invariant", "invariant", "missing");
+      return yield* proofSpecError(
+        "proof/prove (invariant)",
+        "invariant",
+        "missing"
+      );
     }
     const invMatcher = yield* makeStateMatcher(
       database,
       invTarget,
-      "proof/invariant"
+      "proof/prove (invariant)"
     );
     const propMatcher =
       spec.property === undefined
@@ -1119,48 +1339,77 @@ const proveDatalogInductiveInvariant = (
         : yield* makeStateMatcher(
             database,
             spec.property,
-            "proof/invariant property"
+            "proof/prove (invariant) property"
           );
     const graph = yield* loadDatalogTransitionGraph(
       database,
       initStates,
       spec.step,
-      "proof/invariant"
+      "proof/prove (invariant)"
     );
-    const failure = yield* checkDatalogInvariantLoops(
-      initStates,
-      graph.edges,
-      graph.states,
-      invMatcher,
-      propMatcher
-    );
+    const indexed = indexDatalogGraph(initStates, graph.states, graph.edges);
+    const invMask = yield* evaluateStateMask(indexed.states, invMatcher);
+    const propMask =
+      propMatcher === undefined
+        ? undefined
+        : yield* evaluateStateMask(indexed.states, propMatcher);
+    const failure = checkIndexedInvariantMasks(indexed, invMask, propMask);
     if (failure !== undefined) {
       return failure;
     }
+    const stateCount = indexed.states.length;
     return {
       k: 1,
       proof: {
         claim: {
           hasActionProperty: false,
           hasDeadlock: false,
-          hasProperty: propMatcher !== undefined,
+          hasProperty: propMask !== undefined,
           k: 1,
           vars: [],
         },
-        consecution: { kind: "trivial", value: true },
-        initiation: { kind: "trivial", value: true },
+        consecution: {
+          edges: indexed.edges,
+          invMask,
+          kind: "finite-state-check" as const,
+          phase: "consecution" as const,
+          stateCount,
+        },
+        initiation: {
+          initIndices: indexed.initIndices,
+          invMask,
+          kind: "finite-state-check" as const,
+          phase: "initiation" as const,
+          stateCount,
+        },
         kind: "inductive-invariant" as const,
-        ...(propMatcher === undefined
+        ...(propMask === undefined
           ? {}
-          : { safety: { kind: "trivial", value: true } }),
+          : {
+              safety: {
+                invMask,
+                kind: "finite-state-check" as const,
+                phase: "safety" as const,
+                propMask,
+                stateCount,
+              },
+            }),
       },
       proved: true,
     };
   });
 
 interface BmcFrontierItem {
+  readonly index: number;
   readonly state: unknown;
   readonly trace: readonly unknown[];
+}
+
+interface RecordedBmcStep {
+  readonly depth: number;
+  readonly edges?: readonly (readonly [number, number])[];
+  readonly frontierIndices: readonly number[];
+  readonly prevFrontierIndices?: readonly number[];
 }
 
 const stepDatalogBmcFrontier = (
@@ -1169,31 +1418,54 @@ const stepDatalogBmcFrontier = (
   propMatcher: (state: unknown) => Effect.Effect<boolean, EvaluationError>,
   succFn: (
     state: unknown
-  ) => Effect.Effect<readonly TransitionStep[], EvaluationError>
+  ) => Effect.Effect<readonly TransitionStep[], EvaluationError>,
+  intern: (state: unknown) => number,
+  propMask: boolean[]
 ): Effect.Effect<
   | { readonly ok: false; readonly trace: readonly unknown[] }
-  | { readonly next: readonly BmcFrontierItem[]; readonly ok: true },
+  | {
+      readonly edges: readonly (readonly [number, number])[];
+      readonly next: readonly BmcFrontierItem[];
+      readonly ok: true;
+    },
   EvaluationError
 > =>
   Effect.gen(function* () {
-    const seenAtDepth = new Set<string>();
+    const seenAtDepth = new Set<number>();
     const next: BmcFrontierItem[] = [];
+    const edges: (readonly [number, number])[] = [];
     for (const item of frontier) {
-      if (!(yield* propMatcher(item.state))) {
+      const ok = yield* propMatcher(item.state);
+      propMask[item.index] = ok;
+      if (!ok) {
         return { ok: false, trace: item.trace };
       }
       if (!expand) {
         continue;
       }
       for (const { to } of yield* succFn(item.state)) {
-        const key = valueKey(to);
-        if (!seenAtDepth.has(key)) {
-          seenAtDepth.add(key);
-          next.push({ state: to, trace: [...item.trace, to] });
+        const toIndex = intern(to);
+        edges.push([item.index, toIndex]);
+        if (!seenAtDepth.has(toIndex)) {
+          seenAtDepth.add(toIndex);
+          next.push({ index: toIndex, state: to, trace: [...item.trace, to] });
         }
       }
     }
-    return { next, ok: true };
+    return { edges, next, ok: true };
+  });
+
+const fillPropMask = (
+  states: readonly unknown[],
+  propMask: boolean[],
+  propMatcher: (state: unknown) => Effect.Effect<boolean, EvaluationError>
+): Effect.Effect<void, EvaluationError> =>
+  Effect.gen(function* () {
+    for (let i = 0; i < states.length; i += 1) {
+      if (propMask[i] === undefined) {
+        propMask[i] = yield* propMatcher(states[i]);
+      }
+    }
   });
 
 const proveDatalogBmc = (
@@ -1208,7 +1480,7 @@ const proveDatalogBmc = (
     const depth = yield* readBoundedInt(
       spec,
       "depth",
-      "proof/bmc",
+      "proof/prove (bmc)",
       0,
       MAX_BMC_DEPTH,
       DEFAULT_BMC_DEPTH
@@ -1216,32 +1488,45 @@ const proveDatalogBmc = (
     const initStates = yield* readInitialStates(
       database,
       spec.init,
-      "proof/bmc"
+      "proof/prove (bmc)"
     );
     const succFn = yield* makeSuccessorFn(
       database,
       spec.step,
       undefined,
-      "proof/bmc"
+      "proof/prove (bmc)"
     );
     if (spec.property === undefined) {
-      return yield* proofSpecError("proof/bmc", "property", "missing");
+      return yield* proofSpecError("proof/prove (bmc)", "property", "missing");
     }
     const propMatcher = yield* makeStateMatcher(
       database,
       spec.property,
-      "proof/bmc property"
+      "proof/prove (bmc) property"
     );
-    let frontier: readonly BmcFrontierItem[] = initStates.map((s) => ({
-      state: s,
-      trace: [s],
-    }));
+    const { intern, states } = createStateInterner();
+    const propMask: boolean[] = [];
+    const seenInit = new Set<number>();
+    let frontier: readonly BmcFrontierItem[] = [];
+    for (const s of initStates) {
+      const idx = intern(s);
+      if (!seenInit.has(idx)) {
+        seenInit.add(idx);
+        frontier = [...frontier, { index: idx, state: s, trace: [s] }];
+      }
+    }
+    const recorded: RecordedBmcStep[] = [];
+    let prevFrontierIndices: readonly number[] | undefined;
+    let prevEdges: readonly (readonly [number, number])[] | undefined;
     for (let k = 0; k <= depth; k += 1) {
+      const frontierIndices = frontier.map((item) => item.index);
       const outcome = yield* stepDatalogBmcFrontier(
         frontier,
         k < depth,
         propMatcher,
-        succFn
+        succFn,
+        intern,
+        propMask
       );
       if (!outcome.ok) {
         return {
@@ -1251,8 +1536,22 @@ const proveDatalogBmc = (
           trace: outcome.trace,
         };
       }
+      recorded.push({
+        depth: k,
+        frontierIndices,
+        ...(k > 0
+          ? {
+              edges: prevEdges ?? [],
+              prevFrontierIndices: prevFrontierIndices ?? [],
+            }
+          : {}),
+      });
+      prevFrontierIndices = frontierIndices;
+      prevEdges = outcome.edges;
       frontier = outcome.next;
     }
+    yield* fillPropMask(states, propMask, propMatcher);
+    const stateCount = states.length;
     return {
       depth,
       proof: {
@@ -1265,9 +1564,22 @@ const proveDatalogBmc = (
         },
         depth,
         kind: "bmc" as const,
-        steps: Array.from({ length: depth + 1 }, (_, idx) => ({
-          depth: idx,
-          proof: { kind: "trivial", value: true },
+        steps: recorded.map((step) => ({
+          depth: step.depth,
+          proof: {
+            depth: step.depth,
+            frontierIndices: step.frontierIndices,
+            kind: "finite-state-check" as const,
+            phase: "bmc-step" as const,
+            propMask,
+            stateCount,
+            ...(step.depth > 0
+              ? {
+                  edges: step.edges ?? [],
+                  prevFrontierIndices: step.prevFrontierIndices ?? [],
+                }
+              : {}),
+          },
         })),
       },
       proved: true,
@@ -1285,34 +1597,41 @@ export const proveInductiveInvariant = (
 > =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
-      return yield* optionsObjectError("proof/invariant", spec);
+      return yield* optionsObjectError("proof/prove (invariant)", spec);
     }
     if (isDatalogTransitionSpec(database, spec)) {
       return yield* proveDatalogInductiveInvariant(database, spec);
     }
-    const varsSpec = yield* validateVarsSpec(spec, "proof/invariant");
-    const initFn = yield* requireFunctionField(spec, "init", "proof/invariant");
-    const trans = yield* parseTransitionSystemSpec(spec, "proof/invariant");
-    const inv = yield* parseInvariantSpec(spec, "proof/invariant");
+    const varsSpec = yield* validateVarsSpec(spec, "proof/prove (invariant)");
+    const initFn = yield* requireFunctionField(
+      spec,
+      "init",
+      "proof/prove (invariant)"
+    );
+    const trans = yield* parseTransitionSystemSpec(
+      spec,
+      "proof/prove (invariant)"
+    );
+    const inv = yield* parseInvariantSpec(spec, "proof/prove (invariant)");
     const propFn = yield* optionalFunctionField(
       spec,
       "property",
-      "proof/invariant"
+      "proof/prove (invariant)"
     );
     const actionPropFn = yield* optionalFunctionField(
       spec,
       "actionProperty",
-      "proof/invariant"
+      "proof/prove (invariant)"
     );
     const enabledFn = yield* optionalFunctionField(
       spec,
       "enabled",
-      "proof/invariant"
+      "proof/prove (invariant)"
     );
     const maxK = yield* readBoundedInt(
       spec,
       "k",
-      "proof/invariant",
+      "proof/prove (invariant)",
       1,
       MAX_INDUCTION_K,
       1
@@ -1380,21 +1699,21 @@ const checkBmcExtraStep = (
               (states[k] as SymbolicState).state,
             ]
           : [],
-        "proof/bmc actionProperty",
+        "proof/prove (bmc) actionProperty",
         "action-property",
         "actionProperty",
       ],
       [
         env.traceInvFn,
         [states.map((s) => s.state)],
-        "proof/bmc traceInvariant",
+        "proof/prove (bmc) traceInvariant",
         "trace-invariant",
         "traceInvariant",
       ],
       [
         env.enabledFn,
         [(states[k] as SymbolicState).state],
-        "proof/bmc enabled",
+        "proof/prove (bmc) enabled",
         "deadlock",
         "deadlock",
       ],
@@ -1427,7 +1746,7 @@ const checkBmcExtraStep = (
     return { ...out, ok: true };
   });
 
-/** Apalache-style Symbolic Bounded Model Checking (`proof/bmc`): Unrolls `init` and `next`/`actions` up to `depth`, checking `property(s_k)`, optional two-state `actionProperty(s_{k-1}, s_k)`, `traceInvariant([s_0..s_k])`, and `enabled(s_k)` deadlock freedom. */
+/** Apalache-style Symbolic Bounded Model Checking (`proof/prove` `"bmc"`): Unrolls `init` and `next`/`actions` up to `depth`, checking `property(s_k)`, optional two-state `actionProperty(s_{k-1}, s_k)`, `traceInvariant([s_0..s_k])`, and `enabled(s_k)` deadlock freedom. */
 export const proveBoundedModelCheck = (
   database: LogicDatabase,
   spec: unknown
@@ -1438,34 +1757,42 @@ export const proveBoundedModelCheck = (
 > =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
-      return yield* optionsObjectError("proof/bmc", spec);
+      return yield* optionsObjectError("proof/prove (bmc)", spec);
     }
     if (isDatalogTransitionSpec(database, spec)) {
       return yield* proveDatalogBmc(database, spec);
     }
-    const varsSpec = yield* validateVarsSpec(spec, "proof/bmc");
-    const initFn = yield* requireFunctionField(spec, "init", "proof/bmc");
-    const trans = yield* parseTransitionSystemSpec(spec, "proof/bmc");
-    const propFn = yield* requireFunctionField(spec, "property", "proof/bmc");
+    const varsSpec = yield* validateVarsSpec(spec, "proof/prove (bmc)");
+    const initFn = yield* requireFunctionField(
+      spec,
+      "init",
+      "proof/prove (bmc)"
+    );
+    const trans = yield* parseTransitionSystemSpec(spec, "proof/prove (bmc)");
+    const propFn = yield* requireFunctionField(
+      spec,
+      "property",
+      "proof/prove (bmc)"
+    );
     const actionPropFn = yield* optionalFunctionField(
       spec,
       "actionProperty",
-      "proof/bmc"
+      "proof/prove (bmc)"
     );
     const traceInvFn = yield* optionalFunctionField(
       spec,
       "traceInvariant",
-      "proof/bmc"
+      "proof/prove (bmc)"
     );
     const enabledFn = yield* optionalFunctionField(
       spec,
       "enabled",
-      "proof/bmc"
+      "proof/prove (bmc)"
     );
     const depth = yield* readBoundedInt(
       spec,
       "depth",
-      "proof/bmc",
+      "proof/prove (bmc)",
       0,
       MAX_BMC_DEPTH,
       DEFAULT_BMC_DEPTH
@@ -1485,18 +1812,22 @@ export const proveBoundedModelCheck = (
       );
       premises.push(
         k === 0
-          ? yield* evalSymbolicFormula(initFn, [sk.state], "proof/bmc init")
+          ? yield* evalSymbolicFormula(
+              initFn,
+              [sk.state],
+              "proof/prove (bmc) init"
+            )
           : yield* evalTransitionFormula(
               trans,
               (states[k - 1] as SymbolicState).state,
               sk.state,
-              "proof/bmc next"
+              "proof/prove (bmc) next"
             )
       );
       const propK = yield* evalSymbolicFormula(
         propFn,
         [sk.state],
-        "proof/bmc property"
+        "proof/prove (bmc) property"
       );
       const checked = yield* dischargeObligation(
         model,

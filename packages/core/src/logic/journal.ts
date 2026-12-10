@@ -605,6 +605,10 @@ class JournalView {
     return this._database;
   }
 
+  get env(): Readonly<Record<string, unknown>> {
+    return this.environment;
+  }
+
   get revision(): number {
     return this._revision;
   }

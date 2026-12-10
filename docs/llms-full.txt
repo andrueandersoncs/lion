@@ -103,7 +103,7 @@ npx skills add andrueandersoncs/lion
 - [Solve for values and prove rules](https://lionlang.dev/docs.html#solve-for-values): Let a schema type a variable no goal binds, and Lion solves for the values that meet your filters, says whether one exists, or proves that none does, for every number; what it cannot decide waits for the values it lists.
 - [Check every run of commands](https://lionlang.dev/docs.html#check-every-run): Ask about every run of commands up to a length, and the states each passes through: a rule that must always hold, something that must eventually happen, and the shortest run that breaks a rule, with amounts of any size the solver works out.
 - [Prove that every command keeps a rule](https://lionlang.dev/docs.html#prove-commands): Prove for every state and every command that a step keeps a rule, see a state that breaks the proof, find the rules a proof needs, check a proof's certificate yourself, and ask whether one schema includes another.
-- [Verify protocols with symbolic invariants, BMC, liveness, rewriting, and SAT](https://lionlang.dev/docs.html#verify-protocols): Prove unbounded protocol invariants with proof/invariant, catch state-machine bugs with proof/bmc, prove progress under fairness with proof/liveness and refinement with proof/refines, and verify term rewrites and SAT UNSAT proofs with proof/simp, proof/sat, and proof/valid?.
+- [Verify protocols with symbolic invariants, BMC, liveness, rewriting, and SAT](https://lionlang.dev/docs.html#verify-protocols): Prove unbounded protocol invariants and catch state-machine bugs with proof/prove, prove progress under fairness with proof/liveness, verify refinement and WAL traces with proof/prove, and verify certificates independently with proof/valid?.
 - [Govern ontologies, prevent join fanout, and enforce workflow policies](https://lionlang.dev/docs.html#govern-ontologies): Attach description, synonyms, certified, and foreign-key references to relations, avoid aggregate join fanout, and enforce completion invariants and counterfactual assuming diffs.
 - [Build Graph-as-Code apps and shareable public HTML UI artifacts](https://lionlang.dev/docs.html#build-ui-artifacts): Declare schema, logic rules, counterfactual assuming branches, formal proofs, and interactive ui/* elements (including ui/prose, ui/playground, and DOM-free @lionlang/ui/ssr) in one Lion JSON program, test them live in the Playground, and export standalone HTML artifacts with lion artifact.
 - [Check the shape of data](https://lionlang.dev/docs.html#check-data): Say what a value must be with a schema, find where data does not fit, and have a relation refuse rows that do not.
@@ -4436,9 +4436,9 @@ Result:
 }
 ```
 
-### Check TLA+ temporal liveness and refinement with `proof/liveness` and `proof/refines`
+### Check TLA+ temporal liveness and refinement with `proof/liveness` and `proof/prove`
 
-`proof/liveness` verifies TLA+-style leads-to properties (`p ~> q`) over finite state-transition systems under Weak Fairness (`wf`) and Strong Fairness (`sf`), excluding stuttering cycles and returning a kernel-verifiable `liveness` certificate or a lasso counterexample. `proof/refines` checks stuttering-invariant refinement (`concrete => abstract`) under a refinement mapping `map`:
+`proof/liveness` verifies TLA+-style leads-to properties (`p ~> q`) over finite state-transition systems under Weak Fairness (`wf`) and Strong Fairness (`sf`), excluding stuttering cycles and returning a kernel-verifiable `liveness` certificate or a lasso counterexample. `proof/prove` checks stuttering-invariant refinement (`concrete => abstract`) under a refinement mapping `map`:
 
 **Example: Fair temporal liveness (WF) and stuttering-invariant refinement**
 
@@ -4493,9 +4493,9 @@ Result:
 }
 ```
 
-### Prove unbounded inductive invariants and bounded safety with `proof/invariant` and `proof/bmc`
+### Prove unbounded inductive invariants and bounded safety with `proof/prove`
 
-`proof/invariant` discharges TLAPS-style inductive invariants (`init => inv`, `inv && next => inv'`, and optional `inv => property`) symbolically via Lion's SMT solver over unbounded integers. `proof/bmc` performs Apalache-style symbolic bounded model checking up to `depth`, returning either a concrete counterexample trace or a kernel-verifiable `bmc` certificate:
+`proof/prove` discharges TLAPS-style inductive invariants (`init => inv`, `inv && next => inv'`, and optional `inv => property`) symbolically via Lion's SMT solver over unbounded integers (or over finite Datalog relations), and also performs Apalache-style bounded model checking up to `depth`, returning either a concrete counterexample trace or a kernel-verifiable `bmc` certificate:
 
 **Example: Symbolic inductive invariant and bounded model checking**
 
@@ -4540,11 +4540,11 @@ Result:
 }
 ```
 
-### Prove integer invariants and decide SAT with kernel certificates using `proof/prove` and `proof/sat`
+### Prove integer invariants and decide SAT with kernel certificates using `proof/prove`
 
-`proof/prove` discharges quantified integer theorems directly and `proof/sat` runs CDCL with 1-UIP clause learning, emitting a satisfying model or an independently checkable RUP UNSAT certificate:
+`proof/prove` discharges quantified integer theorems directly and also dispatches `{clauses: ...}` to 1-UIP CDCL SAT, emitting a satisfying model or an independently checkable RUP UNSAT certificate:
 
-**Example: Quantified arithmetic theorem (proof/prove) and CDCL SAT with RUP certificate (proof/sat)**
+**Example: Quantified arithmetic theorem and CDCL SAT with RUP certificate (proof/prove)**
 
 ```json
 ["begin",
@@ -4655,11 +4655,11 @@ Result:
 URL: https://lionlang.dev/docs.html#verify-protocols
 Section: How-to guides (How-to guide)
 
-> Prove unbounded protocol invariants with proof/invariant, catch state-machine bugs with proof/bmc, prove progress under fairness with proof/liveness and refinement with proof/refines, and verify term rewrites and SAT UNSAT proofs with proof/simp, proof/sat, and proof/valid?.
+> Prove unbounded protocol invariants and catch state-machine bugs with proof/prove, prove progress under fairness with proof/liveness, verify refinement and WAL traces with proof/prove, and verify certificates independently with proof/valid?.
 
 Lion's verification library combines TLA+-style temporal checking, TLAPS-style inductive invariants, Apalache-style bounded model checking, directed term rewriting, and 1-UIP CDCL SAT solving — all zero-I/O and backed by certificates that [`proof/valid?`](#module-proof) checks independently without trusting the prover.
 
-### Prove an unbounded conservation invariant (`proof/invariant`)
+### Prove an unbounded conservation invariant (`proof/prove`)
 
 To prove that an `LsmSpine` memtable and SSTable always conserve total Z-set weight across arbitrary inserts, retractions, and flushes, state `init`, `invariant`, `next`, and `property` over unbounded integers and verify the resulting certificate with `proof/valid?`:
 
@@ -4696,11 +4696,11 @@ Result:
 {"proved":true,"valid":true}
 ```
 
-### Catch a protocol bug with bounded model checking (`proof/bmc`)
+### Catch a protocol bug with bounded model checking (`proof/prove`)
 
-When a transition breaks a safety property — here, a lost OCC update where `committed` advances without bumping `rev` — `proof/bmc` returns the minimal symbolic counterexample trace and depth:
+When a transition breaks a safety property — here, a lost OCC update where `committed` advances without bumping `rev` — `proof/prove` (with `depth`) returns the minimal symbolic counterexample trace and depth:
 
-**Example: Detecting a stale OCC write with proof/bmc**
+**Example: Detecting a stale OCC write with proof/prove BMC**
 
 ```json
 ["begin",
@@ -4728,9 +4728,9 @@ Result:
 }
 ```
 
-### Prove progress under fairness (`proof/liveness`) and log refinement (`proof/refines`)
+### Prove progress under fairness (`proof/liveness`) and log refinement (`proof/prove`)
 
-Weak fairness (`wf`) rules out infinite stuttering so a follower reaches a quorum of votes, and `proof/refines` checks that buffered local appends followed by quorum acknowledgements refine an abstract single-log commit counter:
+Weak fairness (`wf`) rules out infinite stuttering so a follower reaches a quorum of votes, and `proof/prove` checks that buffered local appends followed by quorum acknowledgements refine an abstract single-log commit counter:
 
 **Example: Quorum election liveness and buffered log refinement**
 
@@ -4777,9 +4777,9 @@ Result:
 }
 ```
 
-### Verify conservation laws (`proof/prove`) and quorum exclusion (`proof/sat`)
+### Verify conservation laws and quorum exclusion (`proof/prove`)
 
-`proof/prove` verifies integer conservation identities, and `proof/sat` proves that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:
+`proof/prove` verifies integer conservation identities and dispatches `{clauses: ...}` to CDCL SAT to prove that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:
 
 **Example: Conservation identity and 3-node quorum RUP proof**
 
@@ -4810,9 +4810,9 @@ Result:
 }
 ```
 
-### Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (`proof/smt`)
+### Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (`proof/prove`)
 
-`proof/smt` runs a lazy DPLL(T) loop over CDCL SAT, exact linear integer/rational arithmetic, polynomial sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing — returning a `dpll-t` certificate independently checked by `proof/valid?`:
+`proof/prove` runs a lazy DPLL(T) loop over CDCL SAT, exact linear integer/rational arithmetic, polynomial sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing — returning a `dpll-t` certificate independently checked by `proof/valid?`:
 
 **Example: DPLL(T) Nelson-Oppen LIA+EUF and sum-of-squares proof**
 
@@ -4841,7 +4841,7 @@ Result:
 
 ### Verify arrays, records, and automated `k`-induction
 
-`proof/smt` also decides McCarthy's Theory of Arrays (`select`/`store`) and record updates (`object/get`/`object/set`) with kernel-checked `array-axiom` certificates and bidirectional Nelson-Oppen equality sharing, while `proof/invariant` accepts `{"k": n}` for automated `k`-induction on pipelines that are not 1-inductive:
+`proof/prove` also decides McCarthy's Theory of Arrays (`select`/`store`) and record updates (`object/get`/`object/set`) with kernel-checked `array-axiom` certificates and bidirectional Nelson-Oppen equality sharing, while invariant specs accept `{"k": n}` for automated `k`-induction on pipelines that are not 1-inductive:
 
 **Example: Theory of Arrays (QF_AUFLIA) and k-induction (k=2)**
 
@@ -4875,7 +4875,7 @@ Result:
 
 ### Quantified axioms (`forall` E-matching) and automatic invariant strengthening
 
-`proof/smt` supports universally quantified axioms via trigger-guided E-matching with kernel-checked `forall-inst` certificates, and `proof/invariant` accepts `{"strengthen": true}` to synthesize missing auxiliary linear lemmas from counterexamples to induction (PDR-lite) — emitting standard kernel-verified `inductive-invariant` proofs:
+`proof/prove` supports universally quantified axioms via trigger-guided E-matching with kernel-checked `forall-inst` certificates, and invariant specs accept `{"strengthen": true}` to synthesize missing auxiliary linear lemmas from counterexamples to induction (PDR-lite) — emitting standard kernel-verified `inductive-invariant` proofs:
 
 **Example: Quantified forall E-matching and PDR-lite invariant strengthening**
 
@@ -4954,9 +4954,9 @@ Result:
 }
 ```
 
-### SMT bit-vectors & ADTs, general LTL, and WAL trace validation (`proof/trace`)
+### SMT bit-vectors & ADTs, general LTL, and WAL trace validation (`proof/prove`)
 
-`proof/smt` extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo `forall` E-matching; `proof/liveness` checks general LTL formulas (`<>[]`, `[]<>`, `U`) and unbounded `variant` ranking functions; and `proof/trace` validates live concrete or WAL state logs against abstract specs:
+`proof/prove` extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo `forall` E-matching; `proof/liveness` checks general LTL formulas (`<>[]`, `[]<>`, `U`) and unbounded `variant` ranking functions; and `proof/prove` trace specs (`log`) validate live concrete or WAL state logs against abstract specs:
 
 **Example: SMT bit-vectors/ADTs, LTL stabilization, and trace validation**
 
@@ -5018,7 +5018,7 @@ Result:
 
 ### Unbounded symbolic refinement and ranking-function liveness
 
-Pass `concrete.vars` to `proof/refines` to verify stuttering refinement over infinite state spaces via SMT rather than finite-state exploration, and pass `variant` (plus `deadlockFree`) to `proof/liveness` to prove unbounded termination:
+Pass `concrete.vars` to a `proof/prove` refinement spec to verify stuttering refinement over infinite state spaces via SMT rather than finite-state exploration, and pass `variant` (plus `deadlockFree`) to `proof/liveness` to prove unbounded termination:
 
 **Example: Symbolic unbounded refinement and ranking variant liveness**
 
@@ -5070,7 +5070,7 @@ Result:
 
 ### Named actions, action properties, and conditional rewriting
 
-`proof/invariant` accepts named `actions`, named `invariant` conjuncts, and TLA+-style `actionProperty` constraints, and `proof/smt` handles McCarthy array extensionality and E-graph-modulo `forall` E-matching:
+`proof/prove` invariant specs accept named `actions`, named `invariant` conjuncts, and TLA+-style `actionProperty` constraints, while SMT formulas handle McCarthy array extensionality and E-graph-modulo `forall` E-matching:
 
 **Example: Named actions and SMT array extensionality**
 
@@ -5115,11 +5115,11 @@ Result:
 
 Because Lion documentation itself is a Lion program, pages can run solvers at build time and render interactive-grade `ui/proof` cards directly into the document:
 
-#### proof/smt — Linear Arithmetic
+#### proof/prove — Linear Arithmetic
 
 - **x < (x + 2) + 1**: verified
 
-#### proof/smt — 8-bit Bit-Vector XOR
+#### proof/prove — 8-bit Bit-Vector XOR
 
 - **(x ^ 42) ^ 42 = x (bv8)**: verified
 
@@ -7120,14 +7120,14 @@ Section: How-to guides (How-to guide)
 
 `@lionlang/ui` is **interpreted directly by Lion** — you do not need a compile step to run or verify a Lion UI. Every rendered `UiNode` tree, live `createUiSession()`, and generated public artifact in `docs/artifacts/*.html` inherits the unified craft stylesheet (`@lionlang/ui/styles.css`, enforcing universal zero-specificity containment on `:where([class*="lion-ui-"])`, responsive `auto-fit` minimum-track grids on `ui/grid` and `ui/kv`, wrapping flex headers, and container-query fluid metric sizing) and can be verified directly inside Lion's Datalog proof kernel, while optional `UiUxSpec` files and compilers support pre-code unbounded SMT/TLA+ proofs and external React/static export:
 
-- `@lionlang/ui`, `@lionlang/ui/vdom` & `@lionlang/ui/verify`: lowers all 45 `ui/*` kinds — including native `<dialog>.showModal()` with automatic focus restoration, native Popover API overlays (`popover`, `menu`, `tooltip`, `palette`, `toast`), and verified opaque `ui/island` host-owned child preservation (`shouldPatchChildren`) — purely into `DomVNode` trees reconciled by one generic `patchDom` kernel backed by a formally proved Lion spec (`specs/ui-vdom-kernel.lion.json`, `proof/valid? = true`) and shared with XSS-safe `vnodeToHtml` SSR. `@lionlang/ui/browser-runtime` adds Elm-style typed async browser host ports (`createBrowserHostBridge`) and cross-platform declarative global keyboard shortcuts (`bindKeyboardShortcuts`, `matchesKeyboardShortcut`). Verifies interpreted `UiNode` trees, concrete lowered HTML/ARIA `DomVNode` trees, and CSS stylesheets directly (`verifyUiTree`, `verifyUiProgram`, `verifyDomVNode`, `verifyUiStylesheet`, and automatic `createUiSession({ verify: "report" | "strict" })`) using Lion Datalog rules for WCAG 2.1 contrast, accessible names, heading hierarchy, token discipline, emitted HTML/ARIA invariants, universal CSS containment & non-rigid grid proofs, automatic grid-cell text-fit proofs (`layout/grid-cell-text-overflow` across both `cols` and `columns`, plus unbounded SMT cell-fit checking via `verifyGridCellFitSmt`), and unified design-craft rules (with `why` provenance). For abstract pre-code specs (`UiUxSpec`), also proves responsive geometry across every viewport width via `proof/smt`, synthesizes optimal breakpoints via `proof/optimize`, proves modal/flow safety and liveness via `proof/invariant`, `proof/bmc`, and `proof/liveness`, reports explicit `ui/island` unverified boundaries, and seals verdicts in Ed25519 `ProofEnvelope`s. Soft rubrics run in a separate empirical layer via `@lionlang/typesafe-ai` with `proof/sensitivity`.
-- `@lionlang/ui/skills`: composes reusable skill packs — including unified encodings of **Anthropic frontend-design** (`anthropic-frontend-design`), **Emil Kowalski design engineering & motion** (`emil-design-eng`), **UI/UX Pro Max** (`ui-ux-pro-max`), **Impeccable** (`impeccable`), and the SMT-consistent super-skill `unified-craft` alongside `wcag-aa`, `wcag-aaa`, `nielsen-heuristics`, and `responsive-layout` — formally proves multi-skill satisfiability via `proof/smt`, detects stale rule waivers via stratified Datalog negation, and calibrates against labeled good and bad UI examples.
+- `@lionlang/ui`, `@lionlang/ui/vdom` & `@lionlang/ui/verify`: lowers all 45 `ui/*` kinds — including native `<dialog>.showModal()` with automatic focus restoration, native Popover API overlays (`popover`, `menu`, `tooltip`, `palette`, `toast`), and verified opaque `ui/island` host-owned child preservation (`shouldPatchChildren`) — purely into `DomVNode` trees reconciled by one generic `patchDom` kernel backed by a formally proved Lion spec (`specs/ui-vdom-kernel.lion.json`, `proof/valid? = true`) and shared with XSS-safe `vnodeToHtml` SSR. `@lionlang/ui/browser-runtime` adds Elm-style typed async browser host ports (`createBrowserHostBridge`) and cross-platform declarative global keyboard shortcuts (`bindKeyboardShortcuts`, `matchesKeyboardShortcut`). Verifies interpreted `UiNode` trees, concrete lowered HTML/ARIA `DomVNode` trees, and CSS stylesheets directly (`verifyUiTree`, `verifyUiProgram`, `verifyDomVNode`, `verifyUiStylesheet`, and automatic `createUiSession({ verify: "report" | "strict" })`) using Lion Datalog rules for WCAG 2.1 contrast, accessible names, heading hierarchy, token discipline, emitted HTML/ARIA invariants, universal CSS containment & non-rigid grid proofs, automatic grid-cell text-fit proofs (`layout/grid-cell-text-overflow` across both `cols` and `columns`, plus unbounded SMT cell-fit checking via `verifyGridCellFitSmt`), and unified design-craft rules (with `why` provenance). For abstract pre-code specs (`UiUxSpec`), also proves responsive geometry across every viewport width via `proof/prove`, synthesizes optimal breakpoints via `proof/optimize`, proves modal/flow safety and liveness via `proof/prove` (`invariant`/`bmc` specs) and `proof/liveness`, reports explicit `ui/island` unverified boundaries, and seals verdicts in Ed25519 `ProofEnvelope`s. Soft rubrics run in a separate empirical layer via `@lionlang/typesafe-ai` with `proof/sensitivity`.
+- `@lionlang/ui/skills`: composes reusable skill packs — including unified encodings of **Anthropic frontend-design** (`anthropic-frontend-design`), **Emil Kowalski design engineering & motion** (`emil-design-eng`), **UI/UX Pro Max** (`ui-ux-pro-max`), **Impeccable** (`impeccable`), and the SMT-consistent super-skill `unified-craft` alongside `wcag-aa`, `wcag-aaa`, `nielsen-heuristics`, and `responsive-layout` — formally proves multi-skill satisfiability via `proof/prove`, detects stale rule waivers via stratified Datalog negation, and calibrates against labeled good and bad UI examples.
 - `@lionlang/ui/compile` (optional export): proof-gated compilers for shipping a verified `UiUxSpec` outside Lion as zero-runtime React TSX + CSS (`compileToReact`) or standalone static/runtime HTML (`compileToHtml`).
-- `@lionlang/ui/oracle`: Lion-driven boundary viewport, i18n/RTL stress string, and flow trace generator paired with a single generic browser physics collector that universally sweeps every visible element and painted text glyph (`TreeWalker(SHOW_TEXT)` + `Range.getClientRects()`) verified via Lion Datalog (including child-in-container overflow detection via `browser/element-overflows-container`, cross-render DOM-instance identity, and focus continuity) and `proof/trace` — gated automatically across all live apps in Studio 3-pane split, mobile, and desktop without hand-written Playwright assertions.
+- `@lionlang/ui/oracle`: Lion-driven boundary viewport, i18n/RTL stress string, and flow trace generator paired with a single generic browser physics collector that universally sweeps every visible element and painted text glyph (`TreeWalker(SHOW_TEXT)` + `Range.getClientRects()`) verified via Lion Datalog (including child-in-container overflow detection via `browser/element-overflows-container`, cross-render DOM-instance identity, and focus continuity) and `proof/prove` trace checks — gated automatically across all live apps in Studio 3-pane split, mobile, and desktop without hand-written Playwright assertions.
 
 ### Live symbolic responsive layout & optimal breakpoint proof
 
-This Lion program proves with `proof/smt` that a 2-column responsive grid (padding 16px, gap 16px, min column 240px, breakpoint 540px) has zero overflow for *every* viewport width `w` in `[320, 2560]`, and synthesizes the mathematically smallest valid breakpoint with `proof/optimize`:
+This Lion program proves with `proof/prove` that a 2-column responsive grid (padding 16px, gap 16px, min column 240px, breakpoint 540px) has zero overflow for *every* viewport width `w` in `[320, 2560]`, and synthesizes the mathematically smallest valid breakpoint with `proof/optimize`:
 
 **Example: Symbolic responsive layout SMT proof and optimal breakpoint synthesis**
 
@@ -12354,9 +12354,9 @@ Lion follows the **de Bruijn criterion** inside a JSON Lisp: every search proced
 Because every Lion program and value is valid JSON, a proof certificate is an ordinary data value that can be stored in a database, transmitted over HTTP, signed with Ed25519 (`ProofEnvelope`), inspected interactively with `ui/proof`, and re-verified in a browser Web Worker without running the solver again.
 
 - **Linear & mixed-integer arithmetic** (`proof/prove`, `proof/bounds`, `proof/optimize`): Farkas linear combinations, Chvátal-Gomory integer rounding, and Omega dichotomy split trees checked with exact rational arithmetic.
-- **Boolean & bit-vector SAT** (`proof/sat`, `proof/smt`): 1-UIP CDCL with two-watched-literals, VSIDS, and Luby restarts emits RUP/LRAT-hinted certificates checked by linear-time reverse unit propagation.
-- **Combined theories** (`proof/smt`): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, minimal-core EUF congruence with uninterpreted predicates and bounded equality saturation for unit-equality axioms with axiom-bound rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR, and multi-trigger E-graph-modulo `forall` E-matching) to an explicit atom table and axiom list, certifying `satisfiable: true` predicate models on function-free EPR and returning sound `unknown` whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open.
-- **Temporal & state-machine proofs** (`proof/invariant`, `proof/bmc`, `proof/liveness`, `proof/refines`, `proof/trace`): Inductive invariants, `k`-induction, IC3/PDR-strengthened invariants, symbolic ranking variants, symbolic/finite stuttering refinement, and Generalized Büchi LTL each emit structured certificates that bind their phases together and reject tampered claims.
+- **Boolean & bit-vector SAT** (`proof/prove`): 1-UIP CDCL with two-watched-literals, VSIDS, and Luby restarts emits RUP/LRAT-hinted certificates checked by linear-time reverse unit propagation.
+- **Combined theories** (`proof/prove`): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, minimal-core EUF congruence with uninterpreted predicates and bounded equality saturation for unit-equality axioms with axiom-bound rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR, and multi-trigger E-graph-modulo `forall` E-matching) to an explicit atom table and axiom list, certifying `satisfiable: true` predicate models on function-free EPR and returning sound `unknown` whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open.
+- **Temporal & state-machine proofs** (`proof/prove`, `proof/liveness`): Inductive invariants, `k`-induction, IC3/PDR-strengthened invariants, symbolic ranking variants, symbolic/finite stuttering refinement, finite-state Datalog transition checks, WAL trace checks, and Generalized Büchi LTL each emit structured certificates that bind their phases together and reject tampered claims.
 
 ### Why symmetry is restricted to safety
 
@@ -12368,5 +12368,5 @@ TLC established a subtle soundness boundary: quotienting reachable states by a s
 | --- | --- | --- | --- |
 | Propositional & BV | 2WL + VSIDS + Luby CDCL | rup (LRAT hints) | Linear-time hinted RUP replay |
 | Combined Theories | Lazy DPLL(T) + Nelson-Oppen | dpll-t + atoms/axioms | Atom-bound theory lemma + RUP verification |
-| Unbounded Safety | proof/invariant + k-induction + IC3/PDR | inductive-invariant / k-induction | Claim-bound initiation, per-action consecution, safety, actionProperty |
+| Unbounded Safety | proof/prove (invariant + k-induction + IC3/PDR) | inductive-invariant / k-induction / finite-state-check | Claim-bound initiation, per-action consecution, safety, actionProperty |
 | Temporal & Refinement | Generalized Büchi LTL, ranking variant, symbolic refines | liveness / ltl / symbolic-liveness / refinement / trace | Independent SCC fair-cycle, simulation, or SMT replay |

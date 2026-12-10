@@ -9,7 +9,9 @@ import {
   analyzeCalm,
   type CalmProofResult,
   type CoordinationPoint,
+  computeZSetDelta,
   proveCalm,
+  type ZSetDeltaReport,
 } from "@/logic/calm";
 import type { EffectTier } from "@/logic/calm-kernel";
 import { copyOf, type LogicDatabase } from "@/logic/database";
@@ -96,9 +98,11 @@ export interface PreviewProposedActsResult {
   readonly all: readonly ProposedAct[];
   readonly calm: ReconcilerCalmSummary;
   readonly deltas: readonly ProposedActDeltaItem[];
+  readonly incrementalUsed: boolean;
   readonly ok: boolean;
   readonly proofs: readonly unknown[];
   readonly removed: readonly ProposedAct[];
+  readonly zsetDelta: ZSetDeltaReport;
 }
 
 export interface ReconcileStepResult {
@@ -314,7 +318,33 @@ const evalReadView = (
         permissions: { readOnly: true },
       });
 
-/** Dry-runs proposed effect actions (`want_act`) under `assuming`, checks optional `invariantGoals` via `proof/prove`, and attaches `why` provenance for every proposed act without mutating the source journal or database. */
+const tupleToProposedAct = (
+  tuple: readonly unknown[]
+): ProposedAct | undefined =>
+  tuple.length >= 3 &&
+  typeof tuple[0] === "string" &&
+  typeof tuple[1] === "string"
+    ? { id: tuple[0], kind: tuple[1], payload: tuple[2] }
+    : undefined;
+
+const collectActsByWeight = (
+  delta: ZSetDeltaReport,
+  weight: 1 | -1
+): readonly ProposedAct[] => {
+  const out: ProposedAct[] = [];
+  for (const entry of delta.entries) {
+    if (entry.weight !== weight) {
+      continue;
+    }
+    const act = tupleToProposedAct(entry.tuple);
+    if (act !== undefined) {
+      out.push(act);
+    }
+  }
+  return out.sort((a, b) => a.id.localeCompare(b.id));
+};
+
+/** Dry-runs proposed effect actions (`want_act`) under `assuming`, computes O(|Δ|) Z-set deltas via `computeZSetDelta`, checks optional `invariantGoals` via `proof/prove`, and attaches `why` provenance without mutating the source journal or database. */
 export const previewProposedActs = (
   journalOrDb: JournaledDatabase | LogicDatabase,
   options: PreviewProposedActsOptions = {}
@@ -323,12 +353,13 @@ export const previewProposedActs = (
     const { candidateChanges, environment, invariantGoals, protocol } = options;
     const db = isJournaledDb(journalOrDb) ? journalOrDb.database : journalOrDb;
     const rel = wantOf(protocol);
-    const before = db.relations.has(rel)
-      ? toProposedActs(
-          yield* evalReadView(journalOrDb, wantQuery(protocol), environment)
-        )
-      : [];
     const changes = normalizeChanges(candidateChanges);
+    const env =
+      environment ??
+      (isJournaledDb(journalOrDb) ? journalOrDb.env : safeStdlib);
+    const zsetDelta = yield* computeZSetDelta(db, candidateChanges, env, {
+      relations: db.relations.has(rel) ? [rel] : [],
+    });
     const evalInView = (expr: unknown) =>
       evalReadView(
         journalOrDb,
@@ -366,10 +397,8 @@ export const previewProposedActs = (
     const ok = proofs.every((p) =>
       isPlainObject(p) ? p.proved === true : Boolean(p)
     );
-    const beforeKeys = new Set(before.map(actKey));
-    const afterKeys = new Set(all.map(actKey));
-    const added = all.filter((act) => !beforeKeys.has(actKey(act)));
-    const removed = before.filter((act) => !afterKeys.has(actKey(act)));
+    const added = collectActsByWeight(zsetDelta, 1);
+    const removed = collectActsByWeight(zsetDelta, -1);
     const deltas: ProposedActDeltaItem[] = added.map((act) => ({
       act,
       weight: 1 as const,
@@ -388,9 +417,11 @@ export const previewProposedActs = (
       all,
       calm,
       deltas,
+      incrementalUsed: zsetDelta.incrementalUsed,
       ok,
       proofs,
       removed,
+      zsetDelta,
     };
   });
 

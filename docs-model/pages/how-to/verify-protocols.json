@@ -8,7 +8,7 @@
       "how-to",
       18,
       "Verify protocols with symbolic invariants, BMC, liveness, rewriting, and SAT",
-      "Prove unbounded protocol invariants with proof/invariant, catch state-machine bugs with proof/bmc, prove progress under fairness with proof/liveness and refinement with proof/refines, and verify term rewrites and SAT UNSAT proofs with proof/simp, proof/sat, and proof/valid?."
+      "Prove unbounded protocol invariants and catch state-machine bugs with proof/prove, prove progress under fairness with proof/liveness, verify refinement and WAL traces with proof/prove, and verify certificates independently with proof/valid?."
     ]
   ],
   [
@@ -46,7 +46,7 @@
                 {
                   "level": 2,
                   "inline": true,
-                  "text": "Prove an unbounded conservation invariant (`proof/invariant`)"
+                  "text": "Prove an unbounded conservation invariant (`proof/prove`)"
                 }
               ]
             ],
@@ -334,7 +334,7 @@
                 {
                   "level": 2,
                   "inline": true,
-                  "text": "Catch a protocol bug with bounded model checking (`proof/bmc`)"
+                  "text": "Catch a protocol bug with bounded model checking (`proof/prove`)"
                 }
               ]
             ],
@@ -344,7 +344,7 @@
                 "quote",
                 {
                   "text": [
-                    "When a transition breaks a safety property — here, a lost OCC update where `committed` advances without bumping `rev` — `proof/bmc` returns the minimal symbolic counterexample trace and depth:"
+                    "When a transition breaks a safety property — here, a lost OCC update where `committed` advances without bumping `rev` — `proof/prove` (with `depth`) returns the minimal symbolic counterexample trace and depth:"
                   ]
                 }
               ]
@@ -364,7 +364,7 @@
       [
         "quote",
         {
-          "name": "Detecting a stale OCC write with proof/bmc",
+          "name": "Detecting a stale OCC write with proof/prove BMC",
           "program": [
             "begin",
             [
@@ -514,7 +514,7 @@
                 {
                   "level": 2,
                   "inline": true,
-                  "text": "Prove progress under fairness (`proof/liveness`) and log refinement (`proof/refines`)"
+                  "text": "Prove progress under fairness (`proof/liveness`) and log refinement (`proof/prove`)"
                 }
               ]
             ],
@@ -524,7 +524,7 @@
                 "quote",
                 {
                   "text": [
-                    "Weak fairness (`wf`) rules out infinite stuttering so a follower reaches a quorum of votes, and `proof/refines` checks that buffered local appends followed by quorum acknowledgements refine an abstract single-log commit counter:"
+                    "Weak fairness (`wf`) rules out infinite stuttering so a follower reaches a quorum of votes, and `proof/prove` checks that buffered local appends followed by quorum acknowledgements refine an abstract single-log commit counter:"
                   ]
                 }
               ]
@@ -821,7 +821,7 @@
                 {
                   "level": 2,
                   "inline": true,
-                  "text": "Verify conservation laws (`proof/prove`) and quorum exclusion (`proof/sat`)"
+                  "text": "Verify conservation laws and quorum exclusion (`proof/prove`)"
                 }
               ]
             ],
@@ -831,7 +831,7 @@
                 "quote",
                 {
                   "text": [
-                    "`proof/prove` verifies integer conservation identities, and `proof/sat` proves that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:"
+                    "`proof/prove` verifies integer conservation identities and dispatches `{clauses: ...}` to CDCL SAT to prove that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:"
                   ]
                 }
               ]
@@ -1020,7 +1020,7 @@
                 {
                   "level": 2,
                   "inline": true,
-                  "text": "Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (`proof/smt`)"
+                  "text": "Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (`proof/prove`)"
                 }
               ]
             ],
@@ -1030,7 +1030,7 @@
                 "quote",
                 {
                   "text": [
-                    "`proof/smt` runs a lazy DPLL(T) loop over CDCL SAT, exact linear integer/rational arithmetic, polynomial sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing — returning a `dpll-t` certificate independently checked by `proof/valid?`:"
+                    "`proof/prove` runs a lazy DPLL(T) loop over CDCL SAT, exact linear integer/rational arithmetic, polynomial sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing — returning a `dpll-t` certificate independently checked by `proof/valid?`:"
                   ]
                 }
               ]
@@ -1183,7 +1183,7 @@
                 "quote",
                 {
                   "text": [
-                    "`proof/smt` also decides McCarthy's Theory of Arrays (`select`/`store`) and record updates (`object/get`/`object/set`) with kernel-checked `array-axiom` certificates and bidirectional Nelson-Oppen equality sharing, while `proof/invariant` accepts `{\"k\": n}` for automated `k`-induction on pipelines that are not 1-inductive:"
+                    "`proof/prove` also decides McCarthy's Theory of Arrays (`select`/`store`) and record updates (`object/get`/`object/set`) with kernel-checked `array-axiom` certificates and bidirectional Nelson-Oppen equality sharing, while invariant specs accept `{\"k\": n}` for automated `k`-induction on pipelines that are not 1-inductive:"
                   ]
                 }
               ]
@@ -1399,7 +1399,7 @@
                 "quote",
                 {
                   "text": [
-                    "`proof/smt` supports universally quantified axioms via trigger-guided E-matching with kernel-checked `forall-inst` certificates, and `proof/invariant` accepts `{\"strengthen\": true}` to synthesize missing auxiliary linear lemmas from counterexamples to induction (PDR-lite) — emitting standard kernel-verified `inductive-invariant` proofs:"
+                    "`proof/prove` supports universally quantified axioms via trigger-guided E-matching with kernel-checked `forall-inst` certificates, and invariant specs accept `{\"strengthen\": true}` to synthesize missing auxiliary linear lemmas from counterexamples to induction (PDR-lite) — emitting standard kernel-verified `inductive-invariant` proofs:"
                   ]
                 }
               ]
@@ -1791,7 +1791,7 @@
                 {
                   "level": 2,
                   "inline": true,
-                  "text": "SMT bit-vectors & ADTs, general LTL, and WAL trace validation (`proof/trace`)"
+                  "text": "SMT bit-vectors & ADTs, general LTL, and WAL trace validation (`proof/prove`)"
                 }
               ]
             ],
@@ -1801,7 +1801,7 @@
                 "quote",
                 {
                   "text": [
-                    "`proof/smt` extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo `forall` E-matching; `proof/liveness` checks general LTL formulas (`<>[]`, `[]<>`, `U`) and unbounded `variant` ranking functions; and `proof/trace` validates live concrete or WAL state logs against abstract specs:"
+                    "`proof/prove` extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo `forall` E-matching; `proof/liveness` checks general LTL formulas (`<>[]`, `[]<>`, `U`) and unbounded `variant` ranking functions; and `proof/prove` trace specs (`log`) validate live concrete or WAL state logs against abstract specs:"
                   ]
                 }
               ]
@@ -2150,7 +2150,7 @@
                 "quote",
                 {
                   "text": [
-                    "Pass `concrete.vars` to `proof/refines` to verify stuttering refinement over infinite state spaces via SMT rather than finite-state exploration, and pass `variant` (plus `deadlockFree`) to `proof/liveness` to prove unbounded termination:"
+                    "Pass `concrete.vars` to a `proof/prove` refinement spec to verify stuttering refinement over infinite state spaces via SMT rather than finite-state exploration, and pass `variant` (plus `deadlockFree`) to `proof/liveness` to prove unbounded termination:"
                   ]
                 }
               ]
@@ -2549,7 +2549,7 @@
                 "quote",
                 {
                   "text": [
-                    "`proof/invariant` accepts named `actions`, named `invariant` conjuncts, and TLA+-style `actionProperty` constraints, and `proof/smt` handles McCarthy array extensionality and E-graph-modulo `forall` E-matching:"
+                    "`proof/prove` invariant specs accept named `actions`, named `invariant` conjuncts, and TLA+-style `actionProperty` constraints, while SMT formulas handle McCarthy array extensionality and E-graph-modulo `forall` E-matching:"
                   ]
                 }
               ]
@@ -2946,7 +2946,7 @@
               [
                 "ui/card",
                 {
-                  "title": "proof/smt — Linear Arithmetic",
+                  "title": "proof/prove — Linear Arithmetic",
                   "subtitle": "Verified by proof/valid?"
                 },
                 [
@@ -2960,7 +2960,7 @@
               [
                 "ui/card",
                 {
-                  "title": "proof/smt — 8-bit Bit-Vector XOR",
+                  "title": "proof/prove — 8-bit Bit-Vector XOR",
                   "subtitle": "Verified via bit-blasted RUP/LRAT"
                 },
                 [

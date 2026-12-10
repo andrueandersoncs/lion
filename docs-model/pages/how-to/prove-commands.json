@@ -3184,7 +3184,7 @@
                 {
                   "level": 2,
                   "inline": true,
-                  "text": "Check TLA+ temporal liveness and refinement with `proof/liveness` and `proof/refines`"
+                  "text": "Check TLA+ temporal liveness and refinement with `proof/liveness` and `proof/prove`"
                 }
               ]
             ],
@@ -3194,7 +3194,7 @@
                 "quote",
                 {
                   "text": [
-                    "`proof/liveness` verifies TLA+-style leads-to properties (`p ~> q`) over finite state-transition systems under Weak Fairness (`wf`) and Strong Fairness (`sf`), excluding stuttering cycles and returning a kernel-verifiable `liveness` certificate or a lasso counterexample. `proof/refines` checks stuttering-invariant refinement (`concrete => abstract`) under a refinement mapping `map`:"
+                    "`proof/liveness` verifies TLA+-style leads-to properties (`p ~> q`) over finite state-transition systems under Weak Fairness (`wf`) and Strong Fairness (`sf`), excluding stuttering cycles and returning a kernel-verifiable `liveness` certificate or a lasso counterexample. `proof/prove` checks stuttering-invariant refinement (`concrete => abstract`) under a refinement mapping `map`:"
                   ]
                 }
               ]
@@ -3493,7 +3493,7 @@
                 {
                   "level": 2,
                   "inline": true,
-                  "text": "Prove unbounded inductive invariants and bounded safety with `proof/invariant` and `proof/bmc`"
+                  "text": "Prove unbounded inductive invariants and bounded safety with `proof/prove`"
                 }
               ]
             ],
@@ -3503,7 +3503,7 @@
                 "quote",
                 {
                   "text": [
-                    "`proof/invariant` discharges TLAPS-style inductive invariants (`init => inv`, `inv && next => inv'`, and optional `inv => property`) symbolically via Lion's SMT solver over unbounded integers. `proof/bmc` performs Apalache-style symbolic bounded model checking up to `depth`, returning either a concrete counterexample trace or a kernel-verifiable `bmc` certificate:"
+                    "`proof/prove` discharges TLAPS-style inductive invariants (`init => inv`, `inv && next => inv'`, and optional `inv => property`) symbolically via Lion's SMT solver over unbounded integers (or over finite Datalog relations), and also performs Apalache-style bounded model checking up to `depth`, returning either a concrete counterexample trace or a kernel-verifiable `bmc` certificate:"
                   ]
                 }
               ]
@@ -3785,7 +3785,7 @@
                 {
                   "level": 2,
                   "inline": true,
-                  "text": "Prove integer invariants and decide SAT with kernel certificates using `proof/prove` and `proof/sat`"
+                  "text": "Prove integer invariants and decide SAT with kernel certificates using `proof/prove`"
                 }
               ]
             ],
@@ -3795,7 +3795,7 @@
                 "quote",
                 {
                   "text": [
-                    "`proof/prove` discharges quantified integer theorems directly and `proof/sat` runs CDCL with 1-UIP clause learning, emitting a satisfying model or an independently checkable RUP UNSAT certificate:"
+                    "`proof/prove` discharges quantified integer theorems directly and also dispatches `{clauses: ...}` to 1-UIP CDCL SAT, emitting a satisfying model or an independently checkable RUP UNSAT certificate:"
                   ]
                 }
               ]
@@ -3815,7 +3815,7 @@
       [
         "quote",
         {
-          "name": "Quantified arithmetic theorem (proof/prove) and CDCL SAT with RUP certificate (proof/sat)",
+          "name": "Quantified arithmetic theorem and CDCL SAT with RUP certificate (proof/prove)",
           "program": [
             "begin",
             [

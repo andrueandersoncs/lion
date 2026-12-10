@@ -804,6 +804,12 @@ const buildZSetEntriesForRelation = (
     return entries;
   });
 
+const cloneCounterfactualDb = (database: LogicDatabase): LogicDatabase => {
+  const copy = copyOf(database, [], "clone");
+  copy.invariants = [];
+  return copy;
+};
+
 const computeFallbackSnapshotEntries = (
   sourceDb: LogicDatabase,
   program: unknown,
@@ -812,7 +818,7 @@ const computeFallbackSnapshotEntries = (
   explain: boolean
 ): Effect.Effect<readonly ZSetDeltaEntry[], EvaluationError> =>
   Effect.gen(function* () {
-    const copy = copyOf(sourceDb);
+    const copy = cloneCounterfactualDb(sourceDb);
     const before = yield* snapshotRelations(copy, targets, environment);
     if (program !== undefined) {
       yield* run(program, environment, { database: copy });
@@ -855,7 +861,7 @@ export const computeZSetDelta = (
   options: ZSetDeltaOptions = {}
 ): Effect.Effect<ZSetDeltaReport, EvaluationError> =>
   Effect.gen(function* () {
-    const copy = copyOf(database);
+    const copy = cloneCounterfactualDb(database);
     const targets =
       options.relations === undefined
         ? [...copy.relations.keys()].sort()

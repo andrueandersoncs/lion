@@ -601,6 +601,10 @@ describe("7-Gem Cohesion Matrix & Curated @lionlang/core Surface", () => {
         });
         expect(dryRun.calm.confluent).toBe(true);
         expect(verifyProof(dryRun.calm.proof, "want_act")).toBe(true);
+        expect(dryRun.incrementalUsed).toBe(true);
+        expect(dryRun.zsetDelta.incrementalUsed).toBe(true);
+        expect(dryRun.zsetDelta.gainedCount).toBe(dryRun.added.length);
+        expect(dryRun.zsetDelta.lostCount).toBe(dryRun.removed.length);
         expect(dryRun.added.map((a) => a.id)).toEqual(["ship:i2"]);
         expect(dryRun.removed.map((a) => a.id)).toEqual(["ship:i1"]);
 
@@ -647,10 +651,15 @@ describe("7-Gem Cohesion Matrix & Curated @lionlang/core Surface", () => {
           stdlib,
           { database: coordDb }
         );
-        const coordDry = yield* previewProposedActs(coordDb);
+        const coordDry = yield* previewProposedActs(coordDb, {
+          candidateChanges: ["fact", ["blocked", "i1"]],
+        });
         expect(coordDry.calm.confluent).toBe(false);
         expect(coordDry.calm.points.length).toBeGreaterThan(0);
         expect(verifyProof(coordDry.calm.proof)).toBe(false);
+        expect(coordDry.incrementalUsed).toBe(true);
+        expect(coordDry.removed.map((a) => a.id)).toEqual(["i1"]);
+        expect(coordDry.zsetDelta.lostCount).toBe(1);
       }),
     { arbitrary: { runs: 10 } }
   );
@@ -870,5 +879,151 @@ describe("7-Gem Cohesion Matrix & Curated @lionlang/core Surface", () => {
         expect(diags.some((d) => d.hint.includes("cust.id"))).toBe(true);
       }),
     { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "Gap 4 (Replayable finite-state-check Datalog proof certs): invariant + bmc emit non-trivial finite-state certificates accepted by proof/valid? and reject tampered claims",
+    {
+      depth: intBetween(1, 3),
+      tamperMode: Schema.Literals([
+        "flip-init",
+        "break-consecution",
+        "flip-safety",
+        "out-of-range-idx",
+        "drop-prev-frontier",
+      ]),
+    },
+    ({ depth, tamperMode }) =>
+      Effect.gen(function* () {
+        const db = new LogicDatabase();
+        yield* run(
+          [
+            "begin",
+            ["relation", "st_init", ["state"]],
+            ["relation", "st_step", ["from", "action", "to"]],
+            ["relation", "st_inv", ["state"]],
+            ["relation", "st_prop", ["state"]],
+            [
+              "fact",
+              ["st_init", "s0"],
+              ["st_step", "s0", "advance", "s1"],
+              ["st_step", "s1", "loop", "s1"],
+              ["st_inv", "s0"],
+              ["st_inv", "s1"],
+              ["st_prop", "s0"],
+              ["st_prop", "s1"],
+            ],
+          ],
+          stdlib,
+          { database: db }
+        );
+
+        const invRes = (yield* run(
+          [
+            "proof/prove",
+            {
+              init: "st_init",
+              invariant: "st_inv",
+              property: "st_prop",
+              step: "st_step",
+            },
+          ],
+          stdlib,
+          { database: db }
+        )) as {
+          readonly proof: {
+            readonly claim: Record<string, unknown>;
+            readonly consecution: Record<string, unknown>;
+            readonly initiation: Record<string, unknown>;
+            readonly kind: string;
+            readonly safety: Record<string, unknown>;
+          };
+          readonly proved: boolean;
+        };
+        expect(invRes.proved).toBe(true);
+        expect(invRes.proof.initiation.kind).toBe("finite-state-check");
+        expect(invRes.proof.consecution.kind).toBe("finite-state-check");
+        expect(invRes.proof.safety.kind).toBe("finite-state-check");
+        expect(
+          yield* run(["proof/valid?", ["quote", invRes.proof]], stdlib, {
+            database: db,
+          })
+        ).toBe(true);
+
+        const bmcRes = (yield* run(
+          [
+            "proof/prove",
+            {
+              depth,
+              init: "st_init",
+              mode: "bmc",
+              property: "st_prop",
+              step: "st_step",
+            },
+          ],
+          stdlib,
+          { database: db }
+        )) as {
+          readonly proof: {
+            readonly claim: Record<string, unknown>;
+            readonly depth: number;
+            readonly kind: string;
+            readonly steps: readonly Record<string, unknown>[];
+          };
+          readonly proved: boolean;
+        };
+        expect(bmcRes.proved).toBe(true);
+        for (const step of bmcRes.proof.steps) {
+          const stepCert = step.proof as Record<string, unknown>;
+          expect(stepCert.kind).toBe("finite-state-check");
+          expect(stepCert.phase).toBe("bmc-step");
+        }
+        expect(
+          yield* run(["proof/valid?", ["quote", bmcRes.proof]], stdlib, {
+            database: db,
+          })
+        ).toBe(true);
+
+        const invClone = structuredClone(invRes.proof);
+        const bmcClone = structuredClone(bmcRes.proof);
+        let tamperedCert: unknown;
+        if (tamperMode === "flip-init") {
+          const mask = invClone.initiation.invMask as boolean[];
+          mask[0] = false;
+          tamperedCert = invClone;
+        } else if (tamperMode === "break-consecution") {
+          const mask = invClone.consecution.invMask as boolean[];
+          mask[1] = false;
+          tamperedCert = invClone;
+        } else if (tamperMode === "flip-safety") {
+          const propMask = invClone.safety.propMask as boolean[];
+          propMask[1] = false;
+          tamperedCert = invClone;
+        } else if (tamperMode === "out-of-range-idx") {
+          const initIndices = invClone.initiation.initIndices as number[];
+          initIndices.push(999);
+          tamperedCert = invClone;
+        } else {
+          const step1Proof = bmcClone.steps[1]?.proof as Record<
+            string,
+            unknown
+          >;
+          const { prevFrontierIndices: _dropped, ...withoutPrev } = step1Proof;
+          tamperedCert = {
+            ...bmcClone,
+            steps: bmcClone.steps.map((step, idx) =>
+              idx === 1 ? { ...step, proof: withoutPrev } : step
+            ),
+          };
+        }
+
+        expect(verifyProof(tamperedCert)).toBe(false);
+        expect(
+          yield* run(["proof/valid?", ["quote", tamperedCert]], stdlib, {
+            database: db,
+          })
+        ).toBe(false);
+      }),
+    { arbitrary: { runs: 15 } }
   );
 });

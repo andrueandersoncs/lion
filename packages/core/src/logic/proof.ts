@@ -11,6 +11,7 @@ import {
   logicError,
   takes,
 } from "@/errors/evaluation";
+import { verifyFiniteStateCheckCertificate } from "@/logic/bmc";
 import { verifyCalmCertificate } from "@/logic/calm";
 import {
   checksProof,
@@ -2840,6 +2841,7 @@ const KINDED_PROOF_VERIFIERS: Readonly<
   bmc: (proof) => verifyBmcKernel(proof, verifyProofValue),
   calm: verifyCalmCertificate,
   cases: (proof) => verifyCasesProof(proof, verifyProofValue),
+  "finite-state-check": verifyFiniteStateCheckCertificate,
   "inductive-invariant": (proof) =>
     verifyInductiveInvariantKernel(proof, verifyProofValue),
   induction: (proof) => verifyInductionKernel(proof, verifyProofValue),
