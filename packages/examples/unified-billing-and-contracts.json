@@ -1,0 +1,194 @@
+[
+  "begin",
+  [
+    "schema",
+    "InvoiceRow",
+    {
+      "id": "value/string?",
+      "customer": "value/string?",
+      "amount": [
+        "schema/allOf",
+        "value/integer?",
+        ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+      ],
+      "status": ["schema/anyOf", "pending", "settled"]
+    }
+  ],
+  ["relation", "customer", ["id", "tier"], { "key": ["id"] }],
+  [
+    "relation",
+    "invoice",
+    ["id", "customer", "amount", "status"],
+    {
+      "key": ["id"],
+      "references": { "customer": ["customer", "id"] },
+      "schema": "InvoiceRow"
+    }
+  ],
+  [
+    "relation",
+    "peak_balance",
+    ["customer", "balance"],
+    { "key": ["customer"], "merge": { "balance": "aggregate/max" } }
+  ],
+  ["relation", "settled_total", ["customer", "total"]],
+  ["relation", "want_act", ["id", "kind", "payload"]],
+  [
+    "fact",
+    ["customer", "acme", "enterprise"],
+    ["invoice", "inv-1", "acme", 250, "pending"],
+    ["peak_balance", "acme", 250]
+  ],
+  [
+    "define",
+    "tx_initial",
+    [
+      "object/get",
+      ["array/head", ["array/reverse", ["db/tx-log"]]],
+      "tx"
+    ]
+  ],
+  [
+    "fact",
+    ["invoice", "inv-1", "acme", 250, "settled"],
+    ["invoice", "inv-2", "acme", 400, "pending"],
+    ["peak_balance", "acme", 400]
+  ],
+  [
+    "rule",
+    ["settled_total", "?c", ["aggregate/sum", "?amt"]],
+    ["invoice", "?_", "?c", "?amt", "settled"]
+  ],
+  [
+    "rule",
+    ["want_act", ["string/concat", "settle:", "?id"], "emit_receipt", { "id": "?id", "customer": "?c", "amount": "?amt" }],
+    ["invoice", "?id", "?c", "?amt", "settled"]
+  ],
+  ["relation", "state_init", ["state"]],
+  ["relation", "state_step", ["from", "action", "to"]],
+  ["relation", "in_pending", ["state"]],
+  ["relation", "in_settled", ["state"]],
+  ["relation", "state_safe", ["state"]],
+  [
+    "fact",
+    ["state_init", "pending"],
+    ["state_step", "pending", "settle", "settled"],
+    ["state_step", "settled", "stutter", "settled"],
+    ["in_pending", "pending"],
+    ["in_settled", "settled"],
+    ["state_safe", "pending"],
+    ["state_safe", "settled"]
+  ],
+  [
+    "define",
+    "snapshot_before",
+    [
+      "db/as-of",
+      "tx_initial",
+      [
+        "lambda",
+        [],
+        [
+          "db/pull",
+          "customer",
+          "acme",
+          [
+            "quote",
+            [
+              "id",
+              "tier",
+              { "as": "invoices", "pattern": ["id", "amount", "status"], "ref": "_invoice" }
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "snapshot_now",
+    [
+      "db/pull",
+      "customer",
+      "acme",
+      [
+        "quote",
+        [
+          "id",
+          "tier",
+          { "as": "invoices", "pattern": ["id", "amount", "status"], "ref": "_invoice" }
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "hypothetical_settle_why",
+    [
+      "assuming",
+      ["fact", ["invoice", "inv-2", "acme", 400, "settled"]],
+      ["why", ["settled_total", "acme", 650]]
+    ]
+  ],
+  [
+    "define",
+    "peak_calm",
+    ["db/describe", ["quote", "peak_balance"]]
+  ],
+  [
+    "define",
+    "smt_reserve_proof",
+    [
+      "proof/prove",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "settled", 250],
+            ["=", "reserve", 300],
+            ["<", "reserve", "settled"]
+          ]
+        ],
+        "sorts": ["quote", { "settled": "int", "reserve": "int" }]
+      }
+    ]
+  ],
+  [
+    "define",
+    "sat_sod_proof",
+    [
+      "proof/prove",
+      ["quote", ["and", "approver", ["implies", "approver", ["not", "creator"]], "creator"]],
+      { "mode": "sat" }
+    ]
+  ],
+  [
+    "define",
+    "datalog_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "settle", "stutter"],
+        "init": "state_init",
+        "invariant": "state_safe",
+        "p": "in_pending",
+        "q": "in_settled",
+        "step": "state_step",
+        "wf": ["array/make", "settle"]
+      }
+    ]
+  ],
+  {
+    "asOfPull": "snapshot_before",
+    "currentPull": "snapshot_now",
+    "hypotheticalWhy": "hypothetical_settle_why",
+    "peakCalm": "peak_calm",
+    "smtReserveProved": ["object/get", "smt_reserve_proof", "proved"],
+    "smtReserveValid": ["proof/valid?", "smt_reserve_proof"],
+    "satSodProved": ["object/get", "sat_sod_proof", "proved"],
+    "satSodValid": ["proof/valid?", "sat_sod_proof"],
+    "livenessHolds": ["object/get", "datalog_liveness", "holds"],
+    "livenessValid": ["proof/valid?", "datalog_liveness"]
+  }
+]

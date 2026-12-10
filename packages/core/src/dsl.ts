@@ -122,12 +122,12 @@ export const l = {
       : ["proof/prove", goalOrSpec, options],
   pull: (
     relation: string,
-    pattern: unknown,
-    key?: unknown
+    key: unknown,
+    pattern?: unknown
   ): readonly unknown[] =>
-    key === undefined
-      ? ["db/pull", relation, pattern]
-      : ["db/pull", relation, pattern, key],
+    pattern === undefined
+      ? ["db/pull", relation, key]
+      : ["db/pull", relation, key, pattern],
   query: (
     goal: unknown,
     options?: Readonly<Record<string, unknown>>

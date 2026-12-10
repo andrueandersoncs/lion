@@ -127,19 +127,21 @@ export const prove = (
 ): Promise<unknown> =>
   evalLion(l.prove(goalOrSpec, options), { database, environment: stdlib });
 
-/** Statically checks a Lion JSON expression and returns flattened pointer-indexed diagnostics. */
+export interface CheckDiagnostic {
+  readonly at: string;
+  readonly message: string;
+  readonly severity: "error" | "warning";
+}
+
+/** Statically checks a Lion JSON expression and returns pointer-indexed error and warning diagnostics. */
 export const check = (
   program: LionExpressionType,
   environment: Readonly<Record<string, unknown>> = safeStdlib
-): readonly {
-  readonly at: string;
-  readonly severity: string;
-  readonly message: string;
-}[] =>
-  flattenAnalysis(
-    analyze(program, environment) as SemanticNode
-  ) as unknown as readonly {
-    readonly at: string;
-    readonly severity: string;
-    readonly message: string;
-  }[];
+): readonly CheckDiagnostic[] =>
+  flattenAnalysis(analyze(program, environment) as SemanticNode)
+    .filter((n) => n.diagnostic !== undefined || n.warning !== undefined)
+    .map((n) => ({
+      at: n.pointer,
+      message: n.diagnostic ?? n.warning ?? "",
+      severity: n.diagnostic === undefined ? "warning" : "error",
+    }));
