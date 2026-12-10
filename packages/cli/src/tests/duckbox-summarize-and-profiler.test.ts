@@ -1,12 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation/evaluate";
-import { LogicDatabase } from "@lionlang/core/logic/database";
 import type { QueryStatsReport } from "@lionlang/core/logic/datomic";
-import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   formatCliOutput,
@@ -19,19 +14,13 @@ import {
   renderMonotonicProgressBar,
   renderQueryStatsTree,
 } from "../profiler-tree.ts";
-import {
-  sortedQuantile,
-  summarizeDatabase,
-  summarizeRows,
-  summarizeTextFile,
-} from "../summarize.ts";
 
 const BIN = join(import.meta.dirname, "..", "bin.ts");
 
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
 
-describe("DuckBox TTY Table Renderer, lion summarize Profiler, and Visual Query-Stats Tree", () => {
+describe("DuckBox TTY Table Renderer and Visual Query-Stats Tree", () => {
   describe("Caveat Gate (dk-c-cli-tty-pipe-script-breakage) & Multi-Format DuckBox Output", () => {
     it.effect.prop(
       "preserves unconditional raw JSON when stdout is non-TTY/piped even with ttyOptIn=true, and renders box/markdown/csv strictly on explicit --format",
@@ -101,160 +90,8 @@ describe("DuckBox TTY Table Renderer, lion summarize Profiler, and Visual Query-
     });
   });
 
-  describe("One-Command lion summarize Column Profiler", () => {
-    it.prop(
-      "computes exact min <= q25 <= q50 <= q75 <= max, exact distinct <= nonNull, and exact null_percentage conservation",
-      {
-        nulls: intBetween(0, 5),
-        values: Arbitrary.schema(
-          Schema.Array(
-            Schema.Int.check(Schema.isBetween({ minimum: -500, maximum: 500 }))
-          ).check(Schema.isMinLength(1), Schema.isMaxLength(20))
-        ),
-      },
-      ({ nulls, values }) => {
-        const rows: (readonly unknown[])[] = [
-          ...values.map((v, i) => [v, i % 2 === 0 ? "a" : "b"]),
-          ...Array.from({ length: nulls }, () => [null, null]),
-        ];
-        const profiles = summarizeRows(["score", "tag"], rows);
-        expect(profiles).toHaveLength(2);
-        const [score, tag] = profiles;
-        if (!(score && tag)) {
-          throw new Error("Expected two column profiles");
-        }
-        const { q25, q50, q75 } = score;
-        if (q25 === null || q50 === null || q75 === null) {
-          throw new Error("Expected numeric quantiles");
-        }
-
-        expect(score.count).toBe(values.length + nulls);
-        expect(score.null_count).toBe(nulls);
-        expect(score.distinct).toBe(new Set(values).size);
-        expect(Number(score.min)).toBeLessThanOrEqual(q25);
-        expect(q25).toBeLessThanOrEqual(q50);
-        expect(q50).toBeLessThanOrEqual(q75);
-        expect(q75).toBeLessThanOrEqual(Number(score.max));
-        expect(score.avg).not.toBeNull();
-        expect(score.std).not.toBeNull();
-
-        const expectedNullPct = `${((nulls * 100) / (values.length + nulls)).toFixed(2)}%`;
-        expect(score.null_percentage).toBe(expectedNullPct);
-        expect(tag.avg).toBeNull();
-        expect(tag.q50).toBeNull();
-      },
-      { arbitrary: { runs: 40 } }
-    );
-
-    it.effect(
-      "summarizes saved Lion databases (base facts & --derived) and CSV/JSON files via CLI",
-      () =>
-        Effect.gen(function* () {
-          const store = new LogicDatabase();
-          yield* run(
-            [
-              "begin",
-              ["relation", "sale", ["id", "amount", "region"]],
-              ["fact", ["sale", 1, 100, "us"]],
-              ["fact", ["sale", 2, 200, "eu"]],
-              ["fact", ["sale", 3, 300, "us"]],
-              ["fact", ["sale", 4, 400, "apac"]],
-              ["relation", "high_sale", ["id", "amount"]],
-              [
-                "rule",
-                ["high_sale", "?id", "?amt"],
-                ["sale", "?id", "?amt", "?_"],
-                ["number/greaterThanOrEqualTo", "?amt", 200],
-              ],
-            ],
-            stdlib,
-            { database: store }
-          );
-
-          const baseProfiles = yield* summarizeDatabase(store, {
-            relation: "sale",
-          });
-          expect(baseProfiles).toHaveLength(3);
-          const amtProfile = baseProfiles.find(
-            (p) => p.column_name === "amount"
-          );
-          expect(amtProfile).toBeDefined();
-          if (!amtProfile) {
-            return;
-          }
-          expect(amtProfile.min).toBe(100);
-          expect(amtProfile.max).toBe(400);
-          expect(amtProfile.avg).toBe(250);
-          expect(amtProfile.q50).toBe(250);
-          expect(amtProfile.distinct).toBe(4);
-          expect(amtProfile.null_percentage).toBe("0.00%");
-
-          const derivedProfiles = yield* summarizeDatabase(store, {
-            derived: true,
-            relation: "high_sale",
-          });
-          const derivedAmt = derivedProfiles.find(
-            (p) => p.column_name === "amount"
-          );
-          expect(derivedAmt).toBeDefined();
-          if (!derivedAmt) {
-            return;
-          }
-          expect(derivedAmt.count).toBe(3);
-          expect(derivedAmt.min).toBe(200);
-          expect(derivedAmt.max).toBe(400);
-
-          const csvProfiles = summarizeTextFile(
-            "item,price\na,10\nb,20\nc,\n",
-            ".csv",
-            "prices.csv"
-          );
-          const priceProf = csvProfiles.find((p) => p.column_name === "price");
-          expect(priceProf).toBeDefined();
-          if (!priceProf) {
-            return;
-          }
-          expect(priceProf.count).toBe(3);
-          expect(priceProf.null_count).toBe(1);
-          expect(priceProf.null_percentage).toBe("33.33%");
-          expect(sortedQuantile([10, 20, 30, 40], 0.5)).toBe(25);
-        })
-    );
-
-    it("executes `lion summarize` and `lion --format box|markdown|csv` end-to-end via CLI binary while keeping piped stdout JSON by default", () => {
-      const folder = mkdtempSync(join(tmpdir(), "lion-duckbox-cli-"));
-      const csvPath = join(folder, "metrics.csv");
-      writeFileSync(
-        csvPath,
-        "service,latency_ms\napi,120\nworker,240\nweb,180\nauth,\n"
-      );
-
-      // Default piped `lion summarize` MUST emit pure JSON (dk-c-cli-tty-pipe-script-breakage)
-      const sumJson = spawnSync("bun", [BIN, "summarize", csvPath], {
-        encoding: "utf8",
-      });
-      expect(sumJson.status).toBe(0);
-      const parsed = JSON.parse(sumJson.stdout) as readonly {
-        readonly column_name: string;
-        readonly null_percentage: string;
-      }[];
-      expect(parsed.map((c) => c.column_name)).toEqual([
-        "service",
-        "latency_ms",
-      ]);
-      expect(parsed[1]?.null_percentage).toBe("25.00%");
-
-      // Explicit `--format box` emits DuckBox Unicode frame without ANSI on piped stdout
-      const sumBox = spawnSync(
-        "bun",
-        [BIN, "summarize", csvPath, "--format", "box"],
-        { encoding: "utf8" }
-      );
-      expect(sumBox.status).toBe(0);
-      expect(sumBox.stdout).toContain("┌");
-      expect(sumBox.stdout).toContain("latency_ms");
-      expect(sumBox.stdout).not.toContain("\u001b[");
-
+  describe("DuckBox CLI --format output and non-TTY pipe safety", () => {
+    it("executes `lion --format box|markdown|csv` end-to-end via CLI binary while keeping piped stdout JSON by default", () => {
       // Single-row large-number footer via `lion -e ... --format box`
       const bigNum = spawnSync(
         "bun",

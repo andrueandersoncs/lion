@@ -72,7 +72,7 @@ describe("docs-model TypeScript AST CLI/MCP/HTTP symbol extractors", () => {
       "utf8"
     );
     const cliServer = readFileSync(
-      join(REPO_ROOT, "packages/cli/src/server.ts"),
+      join(REPO_ROOT, "packages/server/src/server.ts"),
       "utf8"
     );
     const cmds = extractCliSubcommandsAst(cliIndex);

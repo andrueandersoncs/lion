@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@lionlang/core": "workspace:*",
+    "@lionlang/server": "workspace:*",
     "@lionlang/typesafe-ai": "workspace:*",
     "@lionlang/ui": "workspace:*",
     "effect": "catalog:",

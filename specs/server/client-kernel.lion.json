@@ -1,0 +1,141 @@
+{
+  "module": "cli-client-kernel",
+  "target": "packages/server/src/client-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure OCC retry, HTTP status classification, and attempt-budget kernel for @lionlang/cli LionClient.",
+  "functions": [
+    {
+      "name": "clampMaxOccRetries",
+      "doc": "Clamps optimistic concurrency retry limits to a non-negative integer floor.",
+      "params": [["maxRetries", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "maxRetries", 0], 0],
+        ["else", "maxRetries"]
+      ]
+    },
+    {
+      "name": "isOccConflictError",
+      "doc": "Returns true iff an HTTP error represents an optimistic concurrency conflict (HTTP 409 or ConflictError tag).",
+      "params": [
+        ["status", "number"],
+        ["isConflictTag", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["=", "status", 409],
+        "isConflictTag"
+      ]
+    },
+    {
+      "name": "shouldRetryOccConflict",
+      "doc": "Returns true iff a failed commit attempt should be retried under the configured maxRetries ceiling.",
+      "params": [
+        ["status", "number"],
+        ["isConflictTag", "boolean"],
+        ["attempt", "number"],
+        ["maxRetries", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["isOccConflictError", "status", "isConflictTag"],
+        ["number/greaterThanOrEqualTo", "attempt", 1],
+        ["number/lessThanOrEqualTo", "attempt", ["clampMaxOccRetries", "maxRetries"]]
+      ]
+    },
+    {
+      "name": "totalOccAttemptsBudget",
+      "doc": "Returns the total maximum attempts (initial attempt + retries) for a given maxRetries setting.",
+      "params": [["maxRetries", "number"]],
+      "returns": "number",
+      "body": [
+        "number/add",
+        ["clampMaxOccRetries", "maxRetries"],
+        1
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampMaxOccRetries is always non-negative and idempotent",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampMaxOccRetries", "?n"], 0],
+              [
+                "not",
+                [
+                  "=",
+                  ["clampMaxOccRetries", ["clampMaxOccRetries", "?n"]],
+                  ["clampMaxOccRetries", "?n"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldRetryOccConflict never retries when attempt exceeds clamped maxRetries",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?s", "?tag", "?a", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?s", "value/integer?"],
+            ["in", "?tag", ["quote", [true, false]]],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["number/greaterThan", "?a", ["clampMaxOccRetries", "?m"]],
+            ["=", ["shouldRetryOccConflict", "?s", "?tag", "?a", "?m"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldRetryOccConflict never retries non-409 non-ConflictError responses",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?s", "?a", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?s", "value/integer?"],
+            ["not", ["=", "?s", 409]],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["=", ["shouldRetryOccConflict", "?s", false, "?a", "?m"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "totalOccAttemptsBudget is always at least 1",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?m"],
+          [
+            "and",
+            ["schema/fits?", "?m", "value/integer?"],
+            ["number/lessThan", ["totalOccAttemptsBudget", "?m"], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

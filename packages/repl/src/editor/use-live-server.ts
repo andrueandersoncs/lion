@@ -14,7 +14,7 @@ import {
   LionClientError,
   type LionProllyDiffResult,
   type LionWatchEvent,
-} from "../../../cli/src/client.ts";
+} from "@lionlang/server/client";
 
 export interface LiveServerConfig {
   readonly authToken: string;

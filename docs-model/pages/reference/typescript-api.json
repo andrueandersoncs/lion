@@ -433,7 +433,7 @@
                       "entry": "encodeWireDag"
                     },
                     {
-                      "label": "`@lionlang/cli/client` — `LionClient`, `LionClientError`",
+                      "label": "`@lionlang/server/client` — `LionClient`, `LionClientError`",
                       "value": [
                         "Zero-dependency typed HTTP + SSE client SDK for `lion serve` with lossless wire encoding for exact rationals, automatic OCC retry (`commitWithRetry`), idempotent commit receipts (`getCommitReceipt`), counterfactual act previews (`previewActs`), multi-tenant scoping (`.tenant(id)`), hierarchical actor threads (`allocateThread`, `listThreads`, `threadLineage`, `mergeThread`), streaming SSE `watch()` async iterators, CALM/Prolly sync, and hibernation controls."
                       ],

@@ -489,3 +489,33 @@ export const diffDatabases = (
     return out as unknown as DatabaseDiff;
   });
 };
+
+/** Formats a semantic database diff as JSON or Markdown summary. */
+export const formatDiffCliOutput = (
+  diff: Record<string, unknown>,
+  opts: {
+    readonly baseLabel?: string | undefined;
+    readonly format: string;
+    readonly headLabel?: string | undefined;
+  }
+): { readonly output: string } => {
+  if (opts.format === "markdown") {
+    const counts = (diff.counts ?? {}) as Readonly<Record<string, unknown>>;
+    const base = opts.baseLabel ?? "base";
+    const head = opts.headLabel ?? "head";
+    const lines = [
+      `## Lion Database Diff (${base} -> ${head})`,
+      "",
+      "| Metric | Added | Removed | Changed |",
+      "| --- | ---: | ---: | ---: |",
+      `| Facts | ${counts.factsAdded ?? 0} | ${counts.factsRemoved ?? 0} | 0 |`,
+      `| Derived | ${counts.derivedAdded ?? 0} | ${counts.derivedRemoved ?? 0} | 0 |`,
+      `| Relations | ${counts.relationsAdded ?? 0} | ${counts.relationsRemoved ?? 0} | ${counts.relationsChanged ?? 0} |`,
+      `| Rules | ${counts.rulesAdded ?? 0} | ${counts.rulesRemoved ?? 0} | 0 |`,
+      `| Schemas | ${counts.schemasAdded ?? 0} | ${counts.schemasRemoved ?? 0} | ${counts.schemasChanged ?? 0} |`,
+      `| Invariants | ${counts.invariantsAdded ?? 0} | ${counts.invariantsRemoved ?? 0} | 0 |`,
+    ];
+    return { output: lines.join("\n") };
+  }
+  return { output: JSON.stringify(diff, null, 2) };
+};

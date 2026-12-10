@@ -1,0 +1,575 @@
+{
+  "module": "cli-projections-kernel",
+  "target": "packages/server/src/projections-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified kernel for watermark-gated durable reactive projections: bounded retry/DLQ/batch caps, monotone bounded exponential backoff, chunk-safe WAL cursor predicates, dual generation-fencing and stop-preservation async delivery guards, materialized snapshot freshness, and lag calculation.",
+  "types": {
+    "ProjectionStatus": "\"running\" | \"stopped\" | \"error\"",
+    "ProjectionDeliveryReason": "\"live\" | \"backfill\" | \"replay\"",
+    "ProjectionBackfillStatus": "\"idle\" | \"running\" | \"completed\""
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_PROJECTION_MAX_ENTITIES",
+      "export": true,
+      "type": "number",
+      "value": 100
+    },
+    {
+      "name": "MAX_PROJECTION_MAX_ENTITIES",
+      "export": true,
+      "type": "number",
+      "value": 1000
+    },
+    {
+      "name": "DEFAULT_PROJECTION_MAX_ATTEMPTS",
+      "export": true,
+      "type": "number",
+      "value": 5
+    },
+    {
+      "name": "MAX_PROJECTION_MAX_ATTEMPTS",
+      "export": true,
+      "type": "number",
+      "value": 20
+    },
+    {
+      "name": "DEFAULT_PROJECTION_INITIAL_BACKOFF_MS",
+      "export": true,
+      "type": "number",
+      "value": 1000
+    },
+    {
+      "name": "DEFAULT_PROJECTION_MAX_BACKOFF_MS",
+      "export": true,
+      "type": "number",
+      "value": 60000
+    },
+    {
+      "name": "DEFAULT_PROJECTION_MAX_DEAD_LETTERS",
+      "export": true,
+      "type": "number",
+      "value": 1000
+    },
+    {
+      "name": "DEFAULT_PROJECTION_MAX_PENDING_BATCHES",
+      "export": true,
+      "type": "number",
+      "value": 500
+    },
+    {
+      "name": "MAX_PROJECTION_QUEUE_CAP",
+      "export": true,
+      "type": "number",
+      "value": 10000
+    }
+  ],
+  "functions": [
+    {
+      "name": "clampProjectionMaxEntities",
+      "export": true,
+      "doc": "Clamps batch entity limit into [1, MAX_PROJECTION_MAX_ENTITIES] (1..1000).",
+      "params": [["raw", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "raw", 1], 1],
+        [["number/greaterThan", "raw", "MAX_PROJECTION_MAX_ENTITIES"], "MAX_PROJECTION_MAX_ENTITIES"],
+        ["else", "raw"]
+      ]
+    },
+    {
+      "name": "clampProjectionMaxAttempts",
+      "export": true,
+      "doc": "Clamps retry attempt limit into [1, MAX_PROJECTION_MAX_ATTEMPTS] (1..20).",
+      "params": [["raw", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "raw", 1], 1],
+        [["number/greaterThan", "raw", "MAX_PROJECTION_MAX_ATTEMPTS"], "MAX_PROJECTION_MAX_ATTEMPTS"],
+        ["else", "raw"]
+      ]
+    },
+    {
+      "name": "clampProjectionQueueCap",
+      "export": true,
+      "doc": "Clamps pending batch or DLQ capacity into [1, MAX_PROJECTION_QUEUE_CAP] (1..10000).",
+      "params": [["raw", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "raw", 1], 1],
+        [["number/greaterThan", "raw", "MAX_PROJECTION_QUEUE_CAP"], "MAX_PROJECTION_QUEUE_CAP"],
+        ["else", "raw"]
+      ]
+    },
+    {
+      "name": "computeProjectionBackoffMs",
+      "export": true,
+      "doc": "Computes bounded exponential retry backoff min(maxBackoffMs, initialBackoffMs * 2^(attempt - 1)), clamped to [initialBackoffMs, maxBackoffMs].",
+      "params": [
+        ["attempt", "number"],
+        ["initialBackoffMs", "number"],
+        ["maxBackoffMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "maxBackoffMs", "initialBackoffMs"], "initialBackoffMs"],
+        [["number/lessThanOrEqualTo", "attempt", 1], "initialBackoffMs"],
+        [
+          ["=", "attempt", 2],
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "initialBackoffMs", 2], "maxBackoffMs"], "maxBackoffMs"],
+            ["else", ["number/multiply", "initialBackoffMs", 2]]
+          ]
+        ],
+        [
+          ["=", "attempt", 3],
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "initialBackoffMs", 4], "maxBackoffMs"], "maxBackoffMs"],
+            ["else", ["number/multiply", "initialBackoffMs", 4]]
+          ]
+        ],
+        [
+          ["=", "attempt", 4],
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "initialBackoffMs", 8], "maxBackoffMs"], "maxBackoffMs"],
+            ["else", ["number/multiply", "initialBackoffMs", 8]]
+          ]
+        ],
+        [
+          ["=", "attempt", 5],
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "initialBackoffMs", 16], "maxBackoffMs"], "maxBackoffMs"],
+            ["else", ["number/multiply", "initialBackoffMs", 16]]
+          ]
+        ],
+        [
+          ["=", "attempt", 6],
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "initialBackoffMs", 32], "maxBackoffMs"], "maxBackoffMs"],
+            ["else", ["number/multiply", "initialBackoffMs", 32]]
+          ]
+        ],
+        [
+          ["=", "attempt", 7],
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "initialBackoffMs", 64], "maxBackoffMs"], "maxBackoffMs"],
+            ["else", ["number/multiply", "initialBackoffMs", 64]]
+          ]
+        ],
+        [
+          ["=", "attempt", 8],
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "initialBackoffMs", 128], "maxBackoffMs"], "maxBackoffMs"],
+            ["else", ["number/multiply", "initialBackoffMs", 128]]
+          ]
+        ],
+        [
+          ["=", "attempt", 9],
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "initialBackoffMs", 256], "maxBackoffMs"], "maxBackoffMs"],
+            ["else", ["number/multiply", "initialBackoffMs", 256]]
+          ]
+        ],
+        [
+          ["=", "attempt", 10],
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "initialBackoffMs", 512], "maxBackoffMs"], "maxBackoffMs"],
+            ["else", ["number/multiply", "initialBackoffMs", 512]]
+          ]
+        ],
+        [
+          "else",
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "initialBackoffMs", 1024], "maxBackoffMs"], "maxBackoffMs"],
+            ["else", ["number/multiply", "initialBackoffMs", 1024]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isWalEntryInWatermarkWindow",
+      "export": true,
+      "doc": "Returns true iff a WAL entry revision lies strictly after lastSeq and at or below the published watermark.",
+      "params": [
+        ["entryRev", "number"],
+        ["lastSeq", "number"],
+        ["watermark", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "entryRev", "lastSeq"],
+        ["number/lessThanOrEqualTo", "entryRev", "watermark"]
+      ]
+    },
+    {
+      "name": "shouldInspectWalChunk",
+      "export": true,
+      "doc": "Chunk-safe WAL cursor gate: inspects a WAL chunk iff it sorts strictly after lastChunkKey and its max revision exceeds lastSeq.",
+      "params": [
+        ["chunkMaxRev", "number"],
+        ["lastSeq", "number"],
+        ["chunkKeyAfterLast", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "chunkKeyAfterLast",
+        ["number/greaterThan", "chunkMaxRev", "lastSeq"]
+      ]
+    },
+    {
+      "name": "canAdvanceChunkKey",
+      "export": true,
+      "doc": "Returns true iff every entry in a WAL chunk (up to chunkMaxRev) is at or below the published watermark so lastChunkKey can advance safely without skipping entries.",
+      "params": [
+        ["chunkMaxRev", "number"],
+        ["watermark", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/lessThanOrEqualTo",
+        "chunkMaxRev",
+        "watermark"
+      ]
+    },
+    {
+      "name": "isDeliveryGenerationCurrent",
+      "export": true,
+      "doc": "GUARD_DELIVERY_GENERATION: accepts an async sink completion or failure iff deliveryGen matches the projection's live generation.",
+      "params": [
+        ["deliveryGen", "number"],
+        ["currentGen", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["=", "deliveryGen", "currentGen"]
+    },
+    {
+      "name": "resolveExhaustedFailureStatus",
+      "export": true,
+      "doc": "Dual GUARD_DELIVERY_GENERATION + GUARD_STOP_ON_FAILURE status transition when a delivery exhausts maxAttempts.",
+      "params": [
+        ["currentStatus", "ProjectionStatus"],
+        ["deliveryGen", "number"],
+        ["currentGen", "number"],
+        ["deadLetterEnabled", "boolean"]
+      ],
+      "returns": "ProjectionStatus",
+      "body": [
+        "cond",
+        [["not", ["isDeliveryGenerationCurrent", "deliveryGen", "currentGen"]], "currentStatus"],
+        [["=", "currentStatus", ["quote", "stopped"]], ["quote", "stopped"]],
+        ["deadLetterEnabled", "currentStatus"],
+        ["else", ["quote", "error"]]
+      ]
+    },
+    {
+      "name": "effectiveSnapshotWatermark",
+      "export": true,
+      "doc": "Returns max(batchWatermark, latestWatermark) so delayed retries or backfill never overwrite newer materialized snapshots with older state.",
+      "params": [
+        ["batchWatermark", "number"],
+        ["latestWatermark", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/greaterThanOrEqualTo", "latestWatermark", "batchWatermark"], "latestWatermark"],
+        ["else", "batchWatermark"]
+      ]
+    },
+    {
+      "name": "computeProjectionLag",
+      "export": true,
+      "doc": "Computes non-negative revision lag max(0, publishedWatermark - cursorWatermark).",
+      "params": [
+        ["publishedWatermark", "number"],
+        ["cursorWatermark", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/greaterThan", "publishedWatermark", "cursorWatermark"], ["number/subtract", "publishedWatermark", "cursorWatermark"]],
+        ["else", 0]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampProjectionMaxEntities stays within [1, 1000] and is idempotent",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampProjectionMaxEntities", "?n"], 1],
+              ["number/greaterThan", ["clampProjectionMaxEntities", "?n"], 1000],
+              [
+                "not",
+                [
+                  "=",
+                  ["clampProjectionMaxEntities", ["clampProjectionMaxEntities", "?n"]],
+                  ["clampProjectionMaxEntities", "?n"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampProjectionMaxAttempts stays within [1, 20] and is idempotent",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampProjectionMaxAttempts", "?n"], 1],
+              ["number/greaterThan", ["clampProjectionMaxAttempts", "?n"], 20],
+              [
+                "not",
+                [
+                  "=",
+                  ["clampProjectionMaxAttempts", ["clampProjectionMaxAttempts", "?n"]],
+                  ["clampProjectionMaxAttempts", "?n"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampProjectionQueueCap stays within [1, 10000] and is idempotent",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampProjectionQueueCap", "?n"], 1],
+              ["number/greaterThan", ["clampProjectionQueueCap", "?n"], 10000],
+              [
+                "not",
+                [
+                  "=",
+                  ["clampProjectionQueueCap", ["clampProjectionQueueCap", "?n"]],
+                  ["clampProjectionQueueCap", "?n"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeProjectionBackoffMs always stays within [init, max] whenever 1 <= init <= max",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?init", "?max"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?init", "value/integer?"],
+            ["schema/fits?", "?max", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?init", 1],
+            ["number/lessThanOrEqualTo", "?init", "?max"],
+            [
+              "or",
+              ["number/lessThan", ["computeProjectionBackoffMs", "?a", "?init", "?max"], "?init"],
+              ["number/greaterThan", ["computeProjectionBackoffMs", "?a", "?init", "?max"], "?max"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeProjectionBackoffMs is step-monotonic (attempt a <= attempt a + 1)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?init", "?max"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?init", "value/integer?"],
+            ["schema/fits?", "?max", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?init", 1],
+            ["number/lessThanOrEqualTo", "?init", "?max"],
+            [
+              "number/greaterThan",
+              ["computeProjectionBackoffMs", "?a", "?init", "?max"],
+              ["computeProjectionBackoffMs", ["number/add", "?a", 1], "?init", "?max"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isWalEntryInWatermarkWindow rejects entries at or below lastSeq and entries above watermark",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?rev", "?last", "?wm"],
+          [
+            "and",
+            ["schema/fits?", "?rev", "value/integer?"],
+            ["schema/fits?", "?last", "value/integer?"],
+            ["schema/fits?", "?wm", "value/integer?"],
+            ["=", ["isWalEntryInWatermarkWindow", "?rev", "?last", "?wm"], true],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?rev", "?last"],
+              ["number/greaterThan", "?rev", "?wm"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canAdvanceChunkKey never advances past a chunk containing entries above watermark",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?chunkMax", "?wm"],
+          [
+            "and",
+            ["schema/fits?", "?chunkMax", "value/integer?"],
+            ["schema/fits?", "?wm", "value/integer?"],
+            ["number/greaterThan", "?chunkMax", "?wm"],
+            ["=", ["canAdvanceChunkKey", "?chunkMax", "?wm"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isDeliveryGenerationCurrent rejects every pre-replay stale delivery generation",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?dg", "?cg"],
+          [
+            "and",
+            ["schema/fits?", "?dg", "value/integer?"],
+            ["schema/fits?", "?cg", "value/integer?"],
+            ["number/lessThan", "?dg", "?cg"],
+            ["=", ["isDeliveryGenerationCurrent", "?dg", "?cg"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveExhaustedFailureStatus preserves stopped status and fences stale generations and DLQ-enabled runs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?st", "?dg", "?cg", "?dlq"],
+          [
+            "and",
+            ["in", "?st", ["quote", ["running", "stopped", "error"]]],
+            ["schema/fits?", "?dg", "value/integer?"],
+            ["schema/fits?", "?cg", "value/integer?"],
+            ["in", "?dlq", ["quote", [true, false]]],
+            [
+              "or",
+              [
+                "and",
+                ["=", "?st", ["quote", "stopped"]],
+                ["not", ["=", ["resolveExhaustedFailureStatus", "?st", "?dg", "?cg", "?dlq"], ["quote", "stopped"]]]
+              ],
+              [
+                "and",
+                ["not", ["=", "?dg", "?cg"]],
+                ["not", ["=", ["resolveExhaustedFailureStatus", "?st", "?dg", "?cg", "?dlq"], "?st"]]
+              ],
+              [
+                "and",
+                ["=", "?dlq", true],
+                ["not", ["=", ["resolveExhaustedFailureStatus", "?st", "?dg", "?cg", "?dlq"], "?st"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "effectiveSnapshotWatermark is always at least both batchWatermark and latestWatermark",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?bw", "?lw"],
+          [
+            "and",
+            ["schema/fits?", "?bw", "value/integer?"],
+            ["schema/fits?", "?lw", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["effectiveSnapshotWatermark", "?bw", "?lw"], "?bw"],
+              ["number/lessThan", ["effectiveSnapshotWatermark", "?bw", "?lw"], "?lw"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeProjectionLag is always non-negative and zero when caught up",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?pub", "?cur"],
+          [
+            "and",
+            ["schema/fits?", "?pub", "value/integer?"],
+            ["schema/fits?", "?cur", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["computeProjectionLag", "?pub", "?cur"], 0],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?cur", "?pub"],
+                ["not", ["=", ["computeProjectionLag", "?pub", "?cur"], 0]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

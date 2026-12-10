@@ -629,7 +629,9 @@ export const collectDocsCoverageData = (repoRoot: string) => {
     readIfExists(join(repoRoot, "packages/cli/src/mcp.ts")),
     readIfExists(join(repoRoot, "packages/cli/src/mcp-protocol.ts")),
   ].join("\n");
-  const cliServer = readIfExists(join(repoRoot, "packages/cli/src/server.ts"));
+  const cliServer = readIfExists(
+    join(repoRoot, "packages/server/src/server.ts")
+  );
   const cliDoc = readIfExists(
     join(repoRoot, "docs-model/pages/reference/cli.json")
   );
@@ -869,7 +871,7 @@ export const collectGuaranteeData = (repoRoot: string) => {
   const docGuaranteeLimits = [] as GuaranteeLimitFact[];
   const docGuaranteeErrors = [] as GuaranteeErrorFact[];
   for (const rel of [
-    "packages/cli/src/http-utils.ts",
+    "packages/server/src/http-utils.ts",
     "packages/core/src/logic/object-store.ts",
   ]) {
     parseCodeGuaranteesFromFile(

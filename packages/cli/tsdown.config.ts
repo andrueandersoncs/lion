@@ -6,10 +6,7 @@ export default defineConfig([
     deps: {
       alwaysBundle: [/^@lionlang\/core(?:\/|$)/],
     },
-    dts: {
-      entry: ["src/client.ts"],
-    },
-    entry: ["src/bin.ts", "src/client.ts"],
+    entry: ["src/bin.ts"],
     exports: false,
   },
   {
@@ -21,7 +18,7 @@ export default defineConfig([
       ],
     },
     dts: true,
-    entry: ["src/runtime.ts", "src/storage.ts"],
+    entry: ["src/runtime.ts"],
     exports: false,
   },
 ]);

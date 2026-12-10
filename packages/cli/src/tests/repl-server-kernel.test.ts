@@ -5,13 +5,13 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { serveBuiltRepl } from "../repl-server.ts";
 import {
   isSafeStaticCandidate,
   replMimeType,
   stripTrailingSep,
   typesafeProxyMethod,
 } from "../repl-server-kernel.ts";
-import { serveBuiltRepl } from "../ui-commands.ts";
 
 const SEG_RE = /^[a-z][a-z0-9]{0,7}$/;
 const segArb = Arbitrary.schema(Schema.String.check(Schema.isPattern(SEG_RE)));

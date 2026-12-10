@@ -1,32 +1,20 @@
 {
   "entries": [
     {
-      "spec": "specs/cli/arch-diff-kernel.lion.json",
-      "target": "packages/cli/src/arch-diff-kernel.ts"
-    },
-    {
-      "spec": "specs/cli/arch-kernel.lion.json",
-      "target": "packages/cli/src/arch-kernel.ts"
-    },
-    {
-      "spec": "specs/cli/client-kernel.lion.json",
-      "target": "packages/cli/src/client-kernel.ts"
-    },
-    {
-      "spec": "specs/cli/contract-ingest-kernel.lion.json",
-      "target": "packages/cli/src/contract-ingest-kernel.ts"
-    },
-    {
-      "spec": "specs/cli/projections-kernel.lion.json",
-      "target": "packages/cli/src/projections-kernel.ts"
+      "spec": "specs/arch/arch-kernel.lion.json",
+      "target": "packages/arch/src/arch-kernel.ts"
     },
     {
       "spec": "specs/cli/repl-server-kernel.lion.json",
       "target": "packages/cli/src/repl-server-kernel.ts"
     },
     {
-      "spec": "specs/cli/storage-kernel.lion.json",
-      "target": "packages/cli/src/storage-kernel.ts"
+      "spec": "specs/contracts/arch-diff-kernel.lion.json",
+      "target": "packages/contracts/src/arch-diff-kernel.ts"
+    },
+    {
+      "spec": "specs/contracts/contract-ingest-kernel.lion.json",
+      "target": "packages/contracts/src/contract-ingest-kernel.ts"
     },
     {
       "spec": "specs/autofix-patch.lion.json",
@@ -317,6 +305,14 @@
       "target": "packages/rex/src/vt-kernel.ts"
     },
     {
+      "spec": "specs/server/client-kernel.lion.json",
+      "target": "packages/server/src/client-kernel.ts"
+    },
+    {
+      "spec": "specs/server/projections-kernel.lion.json",
+      "target": "packages/server/src/projections-kernel.ts"
+    },
+    {
       "spec": "specs/site-runtime/evaluate-kernel.lion.json",
       "target": "packages/site-runtime/src/evaluate-kernel.ts"
     },
@@ -327,6 +323,10 @@
     {
       "spec": "specs/site-runtime/static-bm25-kernel.lion.json",
       "target": "packages/site-runtime/src/static-bm25-kernel.ts"
+    },
+    {
+      "spec": "specs/store/storage-kernel.lion.json",
+      "target": "packages/store/src/storage-kernel.ts"
     },
     {
       "spec": "specs/typesafe-ai/binding-kernel.lion.json",
@@ -394,13 +394,10 @@
     }
   ],
   "targets": [
-    "packages/cli/src/arch-diff-kernel.ts",
-    "packages/cli/src/arch-kernel.ts",
-    "packages/cli/src/client-kernel.ts",
-    "packages/cli/src/contract-ingest-kernel.ts",
-    "packages/cli/src/projections-kernel.ts",
+    "packages/arch/src/arch-kernel.ts",
     "packages/cli/src/repl-server-kernel.ts",
-    "packages/cli/src/storage-kernel.ts",
+    "packages/contracts/src/arch-diff-kernel.ts",
+    "packages/contracts/src/contract-ingest-kernel.ts",
     "packages/core/src/analysis/autofix-patch.ts",
     "packages/core/src/evaluation/contract-elision-kernel.ts",
     "packages/core/src/evaluation/edit-distance-kernel.ts",
@@ -473,9 +470,12 @@
     "packages/rex/src/pty-stream-kernel.ts",
     "packages/rex/src/supervision-kernel.ts",
     "packages/rex/src/vt-kernel.ts",
+    "packages/server/src/client-kernel.ts",
+    "packages/server/src/projections-kernel.ts",
     "packages/site-runtime/src/evaluate-kernel.ts",
     "packages/site-runtime/src/example-speed-kernel.ts",
     "packages/site-runtime/src/static-bm25-kernel.ts",
+    "packages/store/src/storage-kernel.ts",
     "packages/typesafe-ai/src/binding-kernel.ts",
     "packages/typesafe-ai/src/shadow-kernel.ts",
     "packages/ui/src/arch-zoom-kernel.ts",

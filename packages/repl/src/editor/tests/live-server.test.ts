@@ -1,6 +1,6 @@
+import { startLionServer } from "@lionlang/server";
 import { Arbitrary, Effect, Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { startLionServer } from "../../../../cli/src/server.ts";
 import { analyzeSource } from "../parse";
 import {
   createLiveServerClient,

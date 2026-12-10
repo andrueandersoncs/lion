@@ -443,9 +443,9 @@
                 "quote",
                 {
                   "level": 2,
-                  "id": "cli-serve",
+                  "id": "lion-server-http",
                   "inline": true,
-                  "text": "`lion serve`"
+                  "text": "HTTP + SSE + MCP Server (`@lionlang/server`)"
                 }
               ]
             ]
@@ -461,8 +461,8 @@
       [
         "quote",
         {
-          "code": "lion serve [--host <address>] [--port <number>] [--store <spec>] [--replica] [--sync-ms <ms>]\n  [--multi-tenant] [--idle-ms <ms>] [--max-tenants <n>]\n  [--group-commit-ms <ms>] [--compact-every <n>]\n  [--peer <url>]... [--peer-sync-ms <ms>] [--auth-token <secret>] [--operator-token <secret>]",
-          "lang": "shell"
+          "code": "import { startLionServer, LionClient } from \"@lionlang/server\";\nimport { openStoreFromSpec } from \"@lionlang/store\";",
+          "lang": "typescript"
         }
       ]
     ],
@@ -484,124 +484,8 @@
                 "quote",
                 {
                   "text": [
-                    "Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/schema`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit` (accepting `idempotencyKey` or an `Idempotency-Key` header), `GET /v1/commits/:key`, `POST /v1/preview-acts`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/prolly/diff`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, `POST /rex/callback` (recording `$REX_BLOCK`-attributed UI review/research callbacks), `GET /v1/ontology/fks`, `GET /v1/ontology/join-path`, `POST /v1/ontology/search`, `POST /v1/ontology/answerable`, `GET /v1/ontology/ossie`, `POST /v1/ontology/ossie/import`, `GET /v1/quorum/status`, `POST /v1/quorum/elect`, `POST /v1/quorum/replicate`, `POST /v1/quorum/vote`, `POST /v1/quorum/append`, `POST /v1/quorum/snapshot`, `POST /v1/quorum/compact`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, `/v1/tenants/:id/<route>`, and hierarchical actor threads via `POST /v1/threads`, `GET /v1/threads`, `GET /v1/threads/:id/lineage`, and `POST /v1/threads/:id/merge`. When attached to an interactive TTY with `$OSC7577_TOKEN` and `--store`, emits OSC 7501 status and secret-free HMAC-authenticated OSC 7577 resume metadata."
+                    "`@lionlang/server` runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database (backed optionally by `@lionlang/store`). Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/schema`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit` (accepting `idempotencyKey` or an `Idempotency-Key` header), `GET /v1/commits/:key`, `POST /v1/preview-acts`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/prolly/diff`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, `GET /v1/ontology/fks`, `GET /v1/ontology/join-path`, `POST /v1/ontology/search`, `POST /v1/ontology/answerable`, and `POST /v1/mcp`."
                   ]
-                }
-              ]
-            ],
-            [
-              "ui/table",
-              [
-                "quote",
-                {
-                  "columns": ["Flag", "Default", "Meaning"],
-                  "rows": [
-                    {
-                      "cells": [
-                        "`--store <spec>`",
-                        "in-memory",
-                        "Durable object store: local directory, `file:///path`, `sqlite:///path.db`, `sqlite://:memory:`, or `s3://bucket/prefix`."
-                      ],
-                      "entry": "lion serve --store"
-                    },
-                    {
-                      "cells": [
-                        "`--replica`",
-                        "`false`",
-                        "Open `--store` as a read-only SWMR replica without fencing the writer."
-                      ],
-                      "entry": "lion serve --replica"
-                    },
-                    {
-                      "cells": [
-                        "`--sync-ms`",
-                        "`1000`",
-                        "Background WAL sync interval in ms when `--replica` is set (0 disables)."
-                      ],
-                      "entry": "lion serve --sync-ms"
-                    },
-                    {
-                      "cells": [
-                        "`--multi-tenant`",
-                        "`false`",
-                        "Enable prefix-isolated per-tenant actors under `/v1/tenants/:id/...` with automatic hibernation."
-                      ],
-                      "entry": "lion serve --multi-tenant"
-                    },
-                    {
-                      "cells": [
-                        "`--idle-ms`",
-                        "`60000`",
-                        "Idle timeout in ms before hibernating inactive tenants."
-                      ],
-                      "entry": "lion serve --idle-ms"
-                    },
-                    {
-                      "cells": [
-                        "`--max-tenants`",
-                        "`128`",
-                        "Maximum active tenants kept in memory before LRU hibernation."
-                      ],
-                      "entry": "lion serve --max-tenants"
-                    },
-                    {
-                      "cells": [
-                        "`--group-commit-ms`",
-                        "`0`",
-                        "Coalesce concurrent commits within this window into a single batched WAL write."
-                      ],
-                      "entry": "lion serve --group-commit-ms"
-                    },
-                    {
-                      "cells": [
-                        "`--compact-every`",
-                        "`0`",
-                        "Automatically compact into a content-addressed Prolly checkpoint every N commits."
-                      ],
-                      "entry": "lion serve --compact-every"
-                    },
-                    {
-                      "cells": [
-                        "`--peer <url>`",
-                        "none",
-                        "Peer Lion server URL for background O(diff) Prolly anti-entropy gossip (repeatable)."
-                      ],
-                      "entry": "lion serve --peer"
-                    },
-                    {
-                      "cells": [
-                        "`--peer-sync-ms`",
-                        "`5000`",
-                        "Background anti-entropy gossip interval in ms when `--peer` is set."
-                      ],
-                      "entry": "lion serve --peer-sync-ms"
-                    },
-                    {
-                      "cells": [
-                        "`--auth-token <secret>`",
-                        "`$LION_AUTH_TOKEN`",
-                        "Require `Authorization: Bearer <secret>` on all routes except `/health`."
-                      ],
-                      "entry": "lion serve --auth-token"
-                    },
-                    {
-                      "cells": [
-                        "`--operator-token <secret>`",
-                        "`$LION_MCP_OPERATOR_TOKEN`",
-                        "Enable operator-gated `lion_memory_approve` calls over `POST /v1/mcp` using constant-time `timingSafeEqual` verification."
-                      ],
-                      "entry": "lion serve --operator-token"
-                    },
-                    {
-                      "cells": [
-                        "`--spill-threshold <n>`",
-                        "`0`",
-                        "Automatically spill any base relation reaching `n` facts into an out-of-core `LsmSpine` (0 disables)."
-                      ],
-                      "entry": "lion serve --spill-threshold"
-                    }
-                  ],
-                  "inline": true
                 }
               ]
             ],
@@ -777,81 +661,6 @@
           "program": [
             "ui/prose",
             ["quote", {}],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "cli-artifact",
-                  "inline": true,
-                  "text": "`lion artifact`"
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ],
-    [
-      "doc_block",
-      "cli",
-      20,
-      "code",
-      [
-        "quote",
-        {
-          "code": "lion artifact <file> [--out <path.html>] [--title <text>] [--description <text>] [--theme dark|light] [--runtime-src <url>]",
-          "lang": "shell"
-        }
-      ]
-    ],
-    [
-      "doc_block",
-      "cli",
-      21,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "cli-section-21",
-          "program": [
-            "ui/prose",
-            ["quote", {}],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Packages any Lion JSON UI program into a standalone, shareable public HTML artifact that evaluates Datalog queries, counterfactual `assuming` branches, and formal `proof/*` certificates live in the browser. Omit `--runtime-src` to inline the full browser runtime for a 100% single-file offline HTML page, or pass `--runtime-src` to share a hosted runtime script across multiple pages."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "cli-ui",
-                  "inline": true,
-                  "text": "`lion ui <verify|compile|calibrate>`"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Formally verifies a JSON `UiUxSpec` across Lion Datalog a11y/token/IA rules, symbolic SMT responsive geometry, and TLA+ interaction flow invariants/liveness (`lion ui verify`), proof-gates compilation into zero-runtime React TSX + CSS or standalone HTML (`lion ui compile --target react|html|lion-artifact`), and checks multi-skill SMT consistency and example calibration (`lion ui calibrate`)."
-                  ]
-                }
-              ]
-            ],
             [
               "ui/heading",
               [
@@ -1054,38 +863,10 @@
                     },
                     {
                       "cells": [
-                        "`lion anchor [check] [--root <dir>] [--model <file>] [--evidence <file>] [--no-reflexion] [--strict-secrets] [--deny-dir <dir>]`",
-                        "Verifies verbatim byte-for-byte code-snippet anchors symlink-safely with exact-case and anti-self-reference (`.lion/`) checks plus credential-secret linting. Two-sided static import Reflexion checking against modeled edges is **ON by default** (pass `--no-reflexion` to disable), automatically matching workspace package or file granularity and reporting `convergent`, `divergent`, and `absent` edges."
-                      ],
-                      "entry": "lion anchor"
-                    },
-                    {
-                      "cells": [
                         "`lion fmt [--check] [--separate-evidence] <file...>`",
                         "Canonically formats declarative Lion JSON programs (idempotent, sorted commutative fact/relation/rule blocks while strictly preserving imperative `define`/`set!` order). Pass `--separate-evidence` to split `anchor`/`known_anchor` facts into a sibling `evidence.json` file."
                       ],
                       "entry": "lion fmt"
-                    },
-                    {
-                      "cells": [
-                        "`lion artifact <file> [--out <path>] [--link] [--static-graph] [--viewer-url <url>]`",
-                        "Exports a 100% offline single-file public HTML artifact (zero external font or CDN requests), a compact zero-runtime-bundle graph/diff viewer with `--static-graph` (automatically projecting declarative Lion `node`/`group`/`member`/`edge` architecture models into disjoint compound-group diagrams), or a zero-server `#deflate-raw` share URL with `--link`."
-                      ],
-                      "entry": "lion artifact"
-                    },
-                    {
-                      "cells": [
-                        "`lion contract-diff <baseline> <proposed> [--strategy BACKWARD|FORWARD|FULL|NONE] [--markdown] [--no-fail-on-breaking] [--root <dir>]`",
-                        "Compares two AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, or JSON Schema contracts (JSON or YAML, with symlink-safe root-contained local `$ref` resolution) via `@lionlang/core` `schema/includes?` after reader-default relaxation, classifying `schema_breaking_change`, `message_removed`, `producer_removed`, and `consumer_removed` blast radius and failing CI by default on breaking changes (pass `--no-fail-on-breaking` to inspect without failing). Also supports `--scope-domain <domain>` on `lion mcp` and `lion serve` for native `db/filter` subgraph isolation and offline `ui://lion/arch/<scope>` MCP App views."
-                      ],
-                      "entry": "lion contract-diff"
-                    },
-                    {
-                      "cells": [
-                        "`lion summarize [<file>] [--database <path>] [--relation <name>] [--derived] [--eval <json>] [--format json|box|markdown|csv] [--tty-box] [--max-rows <n>] [--max-width <n>]`",
-                        "One-command DuckDB-inspired column profiler computing `min`, `max`, exact `distinct`, `avg`, `std`, `q25`/`q50`/`q75` quartiles, `count`, `null_count`, and `null_percentage` across Lion databases (base facts or `--derived`), query results (`--eval`), and CSV/TSV/JSON/JSONL files — returning raw JSON unconditionally on non-TTY pipes unless `--format` is passed explicitly."
-                      ],
-                      "entry": "lion summarize"
                     }
                   ],
                   "inline": true

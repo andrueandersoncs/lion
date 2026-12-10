@@ -1,5 +1,5 @@
 /**
- * Lean declarative loader for JSON, JSONL, CSV, TSV, and contract specifications
+ * Lean declarative loader for JSON, JSONL, CSV, and TSV sources
  * producing standard Lion `["begin", ["relation", ...], ["fact", ...]]` programs.
  */
 
@@ -7,18 +7,6 @@ import { readdir, readFile } from "node:fs/promises";
 import { join as joinPath, relative } from "node:path";
 import { isPlainObject } from "@lionlang/core/logic/terms";
 import { Effect } from "effect";
-import {
-  ingestContractSpecDocument,
-  ingestContractSpecFile,
-} from "./contract-ingest.ts";
-
-export type {
-  ContractEdgeRecord,
-  ContractIngestFinding,
-  ContractIngestReport,
-  ContractMessageRecord,
-  ContractServiceRecord,
-} from "./contract-ingest.ts";
 
 export interface CsvDialectOptions {
   readonly delimiter?: string;
@@ -379,15 +367,3 @@ export const ingestCsvText = (
   };
   return ingestInMemory(manifest, { [sourcePath]: rawText });
 };
-
-/** Ingests a parsed AsyncAPI/OpenAPI/Avro/JSON-Schema contract document into Lion Datalog relations. */
-export const ingestContractSpec = (
-  doc: unknown,
-  sourceUri = "inline://contract.json"
-) => ingestContractSpecDocument(doc, sourceUri);
-
-/** Reads and ingests a local JSON or YAML contract file with symlink-safe local $ref resolution. */
-export const ingestContractSpecFromFile = (
-  filePath: string,
-  rootDir?: string
-) => ingestContractSpecFile(filePath, rootDir);

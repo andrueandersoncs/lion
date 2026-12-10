@@ -1,5 +1,5 @@
+import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
-import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import { lint } from "@lionlang/core/analysis/lint";
@@ -21,22 +21,16 @@ import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import cliPackageJson from "../package.json";
 import {
-  buildAnchorCommand,
-  buildArtifactCommand,
-  buildFmtCommand,
+  diffDatabases,
   formatDiffCliOutput,
-  loadGitBaseText,
-} from "./arch-commands.ts";
-import { diffDatabases, inspectDatabase } from "./db-diff-ops.ts";
-import {
-  formatCliOutput,
-  formatCliTableOutput,
-  parseLargeNumberMode,
-} from "./duckbox.ts";
+  inspectDatabase,
+} from "./db-diff-ops.ts";
+import { formatCliOutput, parseLargeNumberMode } from "./duckbox.ts";
 import {
   buildExecutionLimits,
   validateExecutionLimits,
 } from "./execution-limits-kernel.ts";
+import { buildFmtCommand } from "./fmt-command.ts";
 import { holesCommand } from "./holes-command.ts";
 import {
   createMonotonicProgressTracker,
@@ -44,24 +38,56 @@ import {
   renderMonotonicProgressBar,
   renderQueryStatsTree,
 } from "./profiler-tree.ts";
+import { launchBuiltRepl } from "./repl-server.ts";
 import {
-  contractDiffCommand,
   ingestCommand,
   mcpCommand,
   schemaCommand,
-  serveCommand,
 } from "./runtime-commands.ts";
 import {
   formatAnalysisFindingsWithCarets,
   formatJsonParseErrorWithCaret,
 } from "./span-caret.ts";
-import {
-  summarizeDatabase,
-  summarizeProfilesToTable,
-  summarizeRecords,
-  summarizeTextFile,
-} from "./summarize.ts";
-import { launchBuiltRepl, uiCommand } from "./ui-commands.ts";
+
+const REPO_GIT_ENV_KEYS = new Set<string>([
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_COMMON_DIR",
+  "GIT_CONFIG",
+  "GIT_CONFIG_COUNT",
+  "GIT_CONFIG_PARAMETERS",
+  "GIT_DIR",
+  "GIT_GRAFT_FILE",
+  "GIT_IMPLICIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_NO_REPLACE_OBJECTS",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_PREFIX",
+  "GIT_REPLACE_REF_BASE",
+  "GIT_SHALLOW_FILE",
+  "GIT_WORK_TREE",
+]);
+
+const cleanGitEnv = (): NodeJS.ProcessEnv =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !REPO_GIT_ENV_KEYS.has(key))
+  ) as NodeJS.ProcessEnv;
+
+const loadGitBaseText = (
+  repoRoot: string,
+  gitRef: string,
+  relPath: string
+): string | undefined => {
+  try {
+    return execFileSync("git", ["show", `${gitRef}:${relPath}`], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      env: cleanGitEnv(),
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  } catch {
+    return undefined;
+  }
+};
 
 export const VERSION: string = cliPackageJson.version;
 
@@ -227,20 +253,6 @@ const incompleteFlag = Flag.Boolean("incomplete").pipe(
   Flag.withDefault(false)
 );
 
-const summarizeFile = Argument.String("file").pipe(
-  Argument.withDescription(
-    "Path to a saved Lion database, CSV/TSV, JSON, or JSONL file to summarize"
-  ),
-  Argument.optional
-);
-
-const summarizeRelationFlag = Flag.String("relation").pipe(
-  Flag.withDescription(
-    "Limit lion summarize to one named relation in a Lion database"
-  ),
-  Flag.optional
-);
-
 const host = Flag.String("host").pipe(
   Flag.withDescription("Host address for the graph editor"),
   Flag.withDefault("127.0.0.1")
@@ -291,24 +303,6 @@ const claimsFlag = Flag.Boolean("claims").pipe(
   ),
   Flag.withDefault(false)
 );
-
-const artifactRuntimeScript = new URL(
-  "../dist/artifact-runtime.js",
-  import.meta.url
-);
-
-const artifactStylesFile = new URL(
-  "../dist/artifact-styles.css",
-  import.meta.url
-);
-
-const artifactCommand = buildArtifactCommand({
-  runtimeScriptUrl: artifactRuntimeScript,
-  stylesFileUrl: artifactStylesFile,
-  version: VERSION,
-});
-
-const anchorCommand = buildAnchorCommand();
 
 const fmtCommand = buildFmtCommand();
 
@@ -491,107 +485,6 @@ export const findings = (
       ? []
       : [{ at: node.pointer, warning: node.warning }]),
   ]);
-
-const readBaselineModelForLink = (
-  link: boolean,
-  gitRef: string | undefined,
-  beforePath: string
-): Effect.Effect<unknown> =>
-  Effect.gen(function* () {
-    if (!link) {
-      return undefined;
-    }
-    const rawBase =
-      gitRef === undefined
-        ? yield* Effect.tryPromise(() => readFile(beforePath, "utf8")).pipe(
-            Effect.orElseSucceed(() => undefined)
-          )
-        : loadGitBaseText(process.cwd(), gitRef, beforePath);
-    if (rawBase === undefined) {
-      return undefined;
-    }
-    return yield* Effect.try(() => JSON.parse(rawBase)).pipe(
-      Effect.orElseSucceed(() => undefined)
-    );
-  });
-
-/** Loads column summary profiles for lion summarize from --eval, a CSV/TSV/JSON/JSONL file, or a saved Lion database. */
-const loadSummarizeProfiles = (
-  filePath: string | undefined,
-  dbPath: string | undefined,
-  inline: string | undefined,
-  relation: string | undefined,
-  derived: boolean,
-  bind: readonly string[],
-  bindFile: readonly string[]
-): Effect.Effect<
-  readonly import("@lionlang/ui/duckbox").SummarizeColumnProfile[],
-  unknown
-> =>
-  Effect.gen(function* () {
-    if (inline !== undefined) {
-      const store =
-        dbPath === undefined
-          ? new LogicDatabase()
-          : (yield* readDatabase(dbPath)).store;
-      const bindings = yield* readBindings(bind, bindFile);
-      const program = yield* readJson(inline).pipe(
-        Effect.mapError(
-          (cause) =>
-            new Error(
-              formatJsonParseErrorWithCaret(inline, cause.message, undefined)
-            )
-        )
-      );
-      const val = yield* run(
-        program,
-        { ...stdlib, ...bindings },
-        { database: store }
-      );
-      if (Array.isArray(val)) {
-        const recs = val.map((item) =>
-          typeof item === "object" && item !== null && !Array.isArray(item)
-            ? (item as Record<string, unknown>)
-            : { value: item }
-        );
-        return summarizeRecords(recs, relation);
-      }
-      if (typeof val === "object" && val !== null) {
-        return summarizeRecords([val as Record<string, unknown>], relation);
-      }
-      return summarizeRecords([{ value: val }], relation);
-    }
-    const target = filePath ?? dbPath;
-    if (target === undefined) {
-      return yield* Effect.fail(
-        new Error(
-          "Give a database, CSV/TSV/JSON/JSONL file, --database <path>, or --eval '<json>' to summarize."
-        )
-      );
-    }
-    const ext = extname(target).toLowerCase();
-    if (
-      ext === ".csv" ||
-      ext === ".tsv" ||
-      ext === ".jsonl" ||
-      ext === ".ndjson"
-    ) {
-      const rawText = yield* Effect.tryPromise({
-        catch: (cause) => cause,
-        try: () => readFile(target, "utf8"),
-      });
-      return summarizeTextFile(rawText, ext, target);
-    }
-    const loadedDb = yield* loadExistingDatabase(target).pipe(Effect.option);
-    if (Option.isSome(loadedDb)) {
-      return yield* summarizeDatabase(loadedDb.value, { derived, relation });
-    }
-    const jsonText = yield* Effect.tryPromise({
-      catch: (cause) => cause,
-      try: () => readFile(target, "utf8"),
-    });
-    return summarizeTextFile(jsonText, ".json", target);
-  });
 
 const evaluateCommand = Command.make(
   "lion",
@@ -836,57 +729,6 @@ const inspectCommand = Command.make(
   )
 );
 
-const summarizeCommand = Command.make(
-  "summarize",
-  {
-    file: summarizeFile,
-    database: checkDatabase,
-    relation: summarizeRelationFlag,
-    derived: derivedFlag,
-    eval: evalFlag,
-    bind: bindFlag,
-    bindFile: bindFileFlag,
-    format: outputFormatFlag,
-    ttyBox: ttyBoxFlag,
-    maxRows: maxRowsFlag,
-    maxWidth: maxWidthFlag,
-    largeNumbers: largeNumbersFlag,
-  },
-  Effect.fn(
-    function* (__p0) {
-      const filePath = Option.getOrUndefined(__p0.file);
-      const dbPath = Option.getOrUndefined(__p0.database);
-      const inline = Option.getOrUndefined(__p0.eval);
-      const relation = Option.getOrUndefined(__p0.relation);
-      const profiles = yield* loadSummarizeProfiles(
-        filePath,
-        dbPath,
-        inline,
-        relation,
-        __p0.derived,
-        __p0.bind,
-        __p0.bindFile
-      );
-      const title = relation ?? filePath ?? dbPath ?? "Summary";
-      const table = summarizeProfilesToTable(profiles, title);
-      const out = yield* formatCliTableOutput(table, profiles, {
-        explicitFormat: Option.getOrUndefined(__p0.format),
-        largeNumberMode: parseLargeNumberMode(__p0.largeNumbers),
-        maxRows: __p0.maxRows,
-        maxWidth: __p0.maxWidth,
-        title,
-        ttyOptIn: __p0.ttyBox,
-      });
-      return yield* Console.log(out);
-    },
-    Effect.mapError((cause) => new CliError.UserError({ cause }))
-  )
-).pipe(
-  Command.withDescription(
-    "Profile columns of a Lion database, query (--eval), or CSV/TSV/JSON/JSONL file (min, max, distinct, avg, std, q25, q50, q75, count, null_percentage)"
-  )
-);
-
 const diffCommand = Command.make(
   "diff",
   {
@@ -905,12 +747,6 @@ const diffCommand = Command.make(
       Flag.withDescription("Git base ref for PR diff"),
       Flag.optional
     ),
-    evidenceBefore: Flag.String("evidence-before").pipe(Flag.optional),
-    evidenceAfter: Flag.String("evidence-after").pipe(Flag.optional),
-    link: Flag.Boolean("link").pipe(Flag.withDefault(false)),
-    viewerUrl: Flag.String("viewer-url").pipe(
-      Flag.withDefault("https://lionlang.dev/view.html")
-    ),
   },
   Effect.fn(
     function* (__p0) {
@@ -923,10 +759,6 @@ const diffCommand = Command.make(
       const bindFile = __p0.bindFile;
       const format = __p0.format;
       const gitBase = __p0.gitBase;
-      const evidenceBefore = __p0.evidenceBefore;
-      const evidenceAfter = __p0.evidenceAfter;
-      const link = __p0.link;
-      const viewerUrl = __p0.viewerUrl;
       const afterPath = Option.getOrUndefined(afterOption);
       const gitRef = Option.getOrUndefined(gitBase);
       const hasPreview = applyFiles.length > 0 || Option.isSome(inline);
@@ -977,57 +809,36 @@ const diffCommand = Command.make(
         afterStore = yield* loadExistingDatabase(afterPath);
       }
       const diff = yield* diffDatabases(beforeStore, afterStore, { derived });
-      const baselineModel = yield* readBaselineModelForLink(
-        link,
-        gitRef,
-        beforePath
-      );
       const rendered = formatDiffCliOutput(
         diff as unknown as Record<string, unknown>,
         {
-          afterEvidencePath: Option.getOrUndefined(evidenceAfter),
           baseLabel: gitRef ?? beforePath,
-          baselineModel,
-          beforeEvidencePath: Option.getOrUndefined(evidenceBefore),
           format,
-          gitBase: gitRef,
           headLabel:
             afterPath ??
             (hasPreview ? applyFiles.join(",") || "proposal" : beforePath),
-          link,
-          lionVersion: VERSION,
-          viewerUrl,
         }
       );
-      if (rendered.warning !== undefined) {
-        yield* Console.error(rendered.warning);
-      }
       return yield* Console.log(rendered.output);
     },
     Effect.mapError((cause) => new CliError.UserError({ cause }))
   )
 ).pipe(
   Command.withDescription(
-    "Compute the semantic diff between two Lion databases (or --git-base / --apply / --eval), as json or markdown with --derived and --link"
+    "Compute the semantic diff between two Lion databases (or --git-base / --apply / --eval), as json or markdown with --derived"
   )
 );
 
 export const CLI_SUBCOMMAND_REGISTRY = [
+  { command: checkCommand, name: "check" },
+  { command: inspectCommand, name: "inspect" },
+  { command: diffCommand, name: "diff" },
+  { command: fmtCommand, name: "fmt" },
   { command: replCommand, name: "repl" },
   { command: workerCommand, name: "worker" },
-  { command: artifactCommand, name: "artifact" },
-  { command: uiCommand, name: "ui" },
-  { command: anchorCommand, name: "anchor" },
-  { command: fmtCommand, name: "fmt" },
-  { command: checkCommand, name: "check" },
   { command: holesCommand, name: "holes" },
   { command: schemaCommand, name: "schema" },
   { command: ingestCommand, name: "ingest" },
-  { command: contractDiffCommand, name: "contract-diff" },
-  { command: inspectCommand, name: "inspect" },
-  { command: summarizeCommand, name: "summarize" },
-  { command: diffCommand, name: "diff" },
-  { command: serveCommand, name: "serve" },
   { command: mcpCommand, name: "mcp" },
 ] as const;
 
@@ -1036,7 +847,7 @@ export const command = evaluateCommand.pipe(
     CLI_SUBCOMMAND_REGISTRY.map((entry) => entry.command)
   ),
   Command.withDescription(
-    "Evaluate Lion programs, inspect and diff databases, serve the graph editor or HTTP/MCP server, and print Lion for a browser"
+    "Evaluate, check, inspect, diff, format, ingest, and serve MCP for Lion programs"
   )
 );
 

@@ -140,7 +140,7 @@ const extractCodeSymbols = (repoRoot: string): readonly CodeSymbolFact[] => {
     "utf8"
   );
   const cliServer = readFileSync(
-    join(repoRoot, "packages/cli/src/server.ts"),
+    join(repoRoot, "packages/server/src/server.ts"),
     "utf8"
   );
   for (const name of extractCliSubcommandsAst(cliIndex)) {
@@ -267,7 +267,7 @@ export const extractMcpToolNamesAst = (
 export const extractHttpRoutesAst = (serverText: string): readonly string[] => {
   const routes = new Set([] as string[]);
   for (const node of collectAstNodes(
-    "packages/cli/src/server.ts",
+    "packages/server/src/server.ts",
     serverText
   )) {
     if (

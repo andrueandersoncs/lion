@@ -1,0 +1,40 @@
+{
+  "name": "@lionlang/store",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Optional durable storage adapters (Filesystem & SQLite ObjectStore) for Lion databases.",
+  "license": "MIT",
+  "author": "Andrue Anderson <andrueanderson.cs@gmail.com>",
+  "homepage": "https://lionlang.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andrueandersoncs/lion.git",
+    "directory": "packages/store"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./storage": "./dist/storage.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lionlang/core": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.1.2",
+    "@types/node": "latest",
+    "tsdown": "^0.21.10",
+    "vitest": "^5.0.1"
+  }
+}

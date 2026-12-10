@@ -25,7 +25,7 @@
     [
       "policy_hint",
       "living-arch-reflexion-problem",
-      "update .lion/model.json and .lion/evidence.json to resolve {subject} ({detail}) and verify with `bunx vitest run packages/cli/src/tests/lion-self-arch.test.ts`"
+      "update .lion/model.json and .lion/evidence.json to resolve {subject} ({detail}) and verify with `bunx vitest run packages/arch/src/tests/lion-self-arch.test.ts`"
     ],
     [
       "policy_hint",

@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@lionlang/arch": "workspace:*",
     "@lionlang/cli": "workspace:*",
     "@lionlang/core": "workspace:*",
     "effect": "catalog:",

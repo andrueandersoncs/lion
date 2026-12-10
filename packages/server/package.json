@@ -1,0 +1,42 @@
+{
+  "name": "@lionlang/server",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "HTTP + SSE server, typed LionClient SDK, and durable WAL projections for Lion.",
+  "license": "MIT",
+  "author": "Andrue Anderson <andrueanderson.cs@gmail.com>",
+  "homepage": "https://lionlang.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andrueandersoncs/lion.git",
+    "directory": "packages/server"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./client": "./dist/client.mjs",
+    "./http-utils": "./dist/http-utils.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lionlang/core": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.1.2",
+    "@lionlang/store": "workspace:*",
+    "@types/node": "latest",
+    "tsdown": "^0.21.10",
+    "vitest": "^5.0.1"
+  }
+}
