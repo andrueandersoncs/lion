@@ -424,6 +424,7 @@
 - publish docs-model/blog/spec-unused-private-types.json (`spec-unused-private-types-blog-published` is `supported`)
 - Consolidate the website top navigation to page-changing links only with a single unified Updates view covering Blog, Research, Improvement, and Changelog, audit and unify agent-first defaults across all 11 Lion apps, enforce mandatory task provenance, automate post-landing followup/cleanup/Playwright QA video capture, add universal pagination, full agent visibility, and first-class Goals/Metrics/Aligned Autonomy hill-climbing in Mission Control, and enforce immediate Mission Control and AGENTS.md dogfooding via modular policy invariants and formal/TLA+ proofs. (`site-nav-slim-and-unified-updates` is `supported`)
 - Replace CLI_CMD_RE, MCP_TOOL_RE, and HTTP_ROUTE_RE regex scraping in specs/site-runtime/docs-model.lion.json with TypeScript AST extraction. (`docs-model-ast-symbol-extraction` is `ast-extracted`)
+- The `why` trigger wraps instead of forcing one line, so long values stay inside their container and the site build's stylesheet check passes (`why-trigger-wraps` is `supported`)
 
 ### Decided
 

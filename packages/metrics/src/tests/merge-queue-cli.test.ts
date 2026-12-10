@@ -116,8 +116,9 @@ describe("bun run merge-queue live git-worktree speculative conductor", () => {
             branches.push(name);
           }
 
-          // Create an extra branch overlapping mod-0.txt to test path-disjoint deferral
-          const overlapBranch = "feat/overlap-0";
+          // Create an extra branch overlapping mod-0.txt to test path-disjoint deferral.
+          // The queue breaks priority ties by id, so the name sorts after every worker branch.
+          const overlapBranch = "feat/worker-overlap-0";
           git(repo, ["checkout", "-b", overlapBranch, "main"]);
           writeFileSync(join(repo, "mod-0.txt"), "overlap\n", "utf8");
           git(repo, ["add", "mod-0.txt"]);
