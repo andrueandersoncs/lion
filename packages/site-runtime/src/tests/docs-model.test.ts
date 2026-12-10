@@ -1430,10 +1430,7 @@ describe("blog code snippets verification", () => {
               }
             } else if (
               (lang === "ts" || lang === "typescript") &&
-              block.code.includes("@lionlang/") &&
-              !/@lionlang\/(?:agent|history|metrics\/(?:ops|research)[\w-]*)\b/.test(
-                block.code
-              )
+              block.code.includes("@lionlang/")
             ) {
               tsSnippets.push({
                 code: block.code,

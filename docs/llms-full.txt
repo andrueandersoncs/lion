@@ -10802,8 +10802,7 @@ Adding something the database already holds changes nothing: a fact that is pres
 - A snapshot, evaluated into an empty database, gives the same answers as the database it was taken from, and taking a snapshot of that gives the same program.
 - The relation option `"schema"` and the invariant it stands for keep the same changes, with the same messages, and are saved as the same snapshot.
 - What rules derive is kept, and brought up to date when facts or rules change; what is kept is what evaluation from nothing would give.
-- Lion continuously cross-checks these equivalences across declarative JSON verification overlays in `test/configs/` (compiled vs `metaEval` interpreter, goal-directed Magic Sets on/off, wire and wire-DAG round-trip, forced `LsmSpine` spill, and warnings-as-errors), per-pass plan verification, and SQLancer-style NoREC/TLP metamorphic Datalog oracles via `bun run verify-overlays`.
-- Lion guards serialization, API, and performance stability across releases with frozen minor-release wire/DAG/snapshot/Prolly/LCB2 BWC fixtures (`test/bwc/`) and live declarative `api_spec/v1/` lifecycle checks via `bun run bwc`, paired alternating AB/BA median benchmark confirmation (5 fast pairs escalating to 30-100 runs on threshold breach) via `bun run bench --against <ref> --paired`, and cooperative `--max-ms` wall-clock interrupts across `lion`, `lion serve`, and `lion mcp`.
+- Lion guards serialization, API, and performance stability across releases with frozen minor-release wire/DAG/snapshot/Prolly/LCB2 BWC fixtures (`test/bwc/`) and live declarative `api_spec/v1/` lifecycle checks via `bun run packages/metrics/bwc.ts`, paired alternating AB/BA median benchmark confirmation (5 fast pairs escalating to 30-100 runs on threshold breach) via `bun run packages/metrics/bench.ts --against <ref> --paired`, and cooperative `--max-ms` wall-clock interrupts across `lion`, `lion serve`, and `lion mcp`.
 
 ### Answer order
 

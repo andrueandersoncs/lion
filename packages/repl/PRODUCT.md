@@ -44,7 +44,6 @@ Preserve the Lion name and its identity as a JSON-based Lisp.
 - Language semantics and examples: repository `README.md`.
 - Evaluator and standard library: `packages/core`.
 - Existing interactive REPL and component set: `packages/repl`.
-- Existing source-as-state and JSON Patch architecture plan: `docs/plans/2026-04-18-lisp-powered-ui.md`.
 
 No user research, usage analytics, or production-scale sample programs are currently documented; future work must not invent them.
 
