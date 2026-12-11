@@ -1,0 +1,41 @@
+{
+  "ships": [
+    {
+      "name": "@lionlang/core",
+      "version": "0.28.0"
+    },
+    {
+      "name": "@lionlang/cli",
+      "version": "0.28.0"
+    },
+    {
+      "name": "@lionlang/typesafe-ai",
+      "version": "0.2.1"
+    },
+    {
+      "name": "@lionlang/contracts",
+      "version": "0.1.0"
+    },
+    {
+      "name": "@lionlang/server",
+      "version": "0.1.0"
+    },
+    {
+      "name": "@lionlang/store",
+      "version": "0.1.0"
+    },
+    {
+      "name": "@lionlang/ui",
+      "version": "0.5.0"
+    },
+    {
+      "name": "@lionlang/arch",
+      "version": "0.1.0"
+    },
+    {
+      "name": "@lionlang/factory",
+      "version": "0.1.0"
+    }
+  ],
+  "summary": "Ships `@lionlang/core` 0.28.0, `@lionlang/cli` 0.28.0, `@lionlang/ui` 0.5.0, `@lionlang/typesafe-ai` 0.2.1, and first public releases of `@lionlang/store` 0.1.0, `@lionlang/server` 0.1.0, `@lionlang/contracts` 0.1.0, `@lionlang/arch` 0.1.0, and `@lionlang/factory` 0.1.0: introduces Lion's Distributed Index Space (DIS) with content-addressed Prolly trees (`O(log N)` mutation locality), cryptographic commit DAGs, CALM-gated 3-way branch merges, bitemporal valid-time + as-of views, static DP query cost planning (`query(..., { explain: true })` including native `find` template compilation), exact-order Yannakakis semi-join pushdown, synchronous plain aggregates, and cooperative `maxSlots`/`maxSteps`/`AbortSignal` budgets across joins, WCOJ, and IEJoin; ships `@lionlang/store` 0.1.0 (`FsObjectStore`, `SqliteObjectStore`, zero-dependency WebCrypto `S3ObjectStore`, and browser-safe `@lionlang/store/browser` with `IndexedDBObjectStore`); ships `@lionlang/server` 0.1.0 (HTTP/SSE `/v1/dis/*` live commit streaming, `@lionlang/server/client` `RemoteDistributedReplica`, and shared `@lionlang/server/mcp-core`); upgrades `@lionlang/cli` 0.28.0 with `lion dis <subcommand>` and `lion explain`; upgrades `@lionlang/ui` 0.5.0 with `duckbox`, `dynamic-document`, `live-shell`, and formal Datalog verification (`verify-formal`, `verify-stylesheet`); and ships `@lionlang/contracts` 0.1.0, `@lionlang/arch` 0.1.0, and `@lionlang/factory` 0.1.0 (Open Factory Spec v0.1 verifier, ACP runtime, intent DB, and operational console)."
+}

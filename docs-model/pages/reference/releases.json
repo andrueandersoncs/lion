@@ -8,7 +8,7 @@
       "reference",
       10,
       "Release examples by version",
-      "Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.27.0, statically verified by the docs build."
+      "Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.28.0, statically verified by the docs build."
     ]
   ],
   [
@@ -38,6 +38,198 @@
                   ]
                 }
               ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-28",
+                  "data": {
+                    "release": "0.28.0",
+                    "cliRelease": "0.28.0"
+                  },
+                  "text": "@lionlang/core 0.28.0, @lionlang/cli 0.28.0, @lionlang/ui 0.5.0, @lionlang/typesafe-ai 0.2.1 & First Releases of @lionlang/store, @lionlang/server, @lionlang/contracts, @lionlang/arch, @lionlang/factory 0.1.0 — Distributed Index Space, Prolly Trees, DP EXPLAIN & Local-First SSE Sync"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Ships Lion’s Distributed Index Space (DIS) in `@lionlang/core` 0.28.0 with content-addressed Prolly trees (`O(log N)` mutation locality), cryptographic commit DAGs, CALM-gated 3-way branch merges, bitemporal valid-time + as-of views, static DP query cost planning (`query(..., { explain: true })` including native `find` template compilation), exact-order Yannakakis semi-join pushdown, synchronous plain aggregates, and cooperative `maxSlots`/`maxSteps`/`AbortSignal` budgets across joins, WCOJ, and IEJoin; ships `@lionlang/store` 0.1.0 (`FsObjectStore`, `SqliteObjectStore`, WebCrypto `S3ObjectStore`, and browser-safe `@lionlang/store/browser` with `IndexedDBObjectStore`); ships `@lionlang/server` 0.1.0 (`/v1/dis/*` SSE streaming, `@lionlang/server/client` `RemoteDistributedReplica`, and `@lionlang/server/mcp-core`); upgrades `@lionlang/cli` 0.28.0 with `lion dis` and `lion explain`; upgrades `@lionlang/ui` 0.5.0 with `duckbox`, `dynamic-document`, `live-shell`, and formal Datalog UI verification; and ships first public `0.1.0` releases of `@lionlang/contracts`, `@lionlang/arch`, and `@lionlang/factory`."
+                  ]
+                }
+              ]
+            ]
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Release 0.28.0: static DP query plan EXPLAIN for find, exact grouped aggregates, and why provenance",
+          "program": [
+            "begin",
+            [
+              "relation",
+              "emp",
+              [
+                "id",
+                "dept",
+                "salary"
+              ],
+              {
+                "key": [
+                  "id"
+                ]
+              }
+            ],
+            [
+              "relation",
+              "dept_budget",
+              [
+                "dept",
+                "cap"
+              ],
+              {
+                "key": [
+                  "dept"
+                ]
+              }
+            ],
+            [
+              "relation",
+              "dept_avg",
+              [
+                "dept",
+                "mean_salary"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "dept_avg",
+                "?d",
+                [
+                  "aggregate/mean",
+                  "?s"
+                ]
+              ],
+              [
+                "emp",
+                "?_",
+                "?d",
+                "?s"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "emp",
+                1,
+                "eng",
+                180000
+              ],
+              [
+                "emp",
+                2,
+                "eng",
+                200000
+              ],
+              [
+                "emp",
+                3,
+                "ops",
+                150000
+              ],
+              [
+                "dept_budget",
+                "eng",
+                500000
+              ],
+              [
+                "dept_budget",
+                "ops",
+                300000
+              ]
+            ],
+            {
+              "averages": [
+                "query",
+                [
+                  "dept_avg",
+                  "?d",
+                  "?m"
+                ]
+              ],
+              "findPlan": [
+                "query",
+                [
+                  "find",
+                  "?id",
+                  [
+                    "and",
+                    [
+                      "dept_budget",
+                      "?d",
+                      "?cap"
+                    ],
+                    [
+                      "emp",
+                      "?id",
+                      "?d",
+                      "?s"
+                    ]
+                  ]
+                ],
+                {
+                  "explain": true
+                }
+              ],
+              "provenance": [
+                "why",
+                [
+                  "dept_avg",
+                  "eng",
+                  190000
+                ]
+              ]
+            }
+          ],
+          "source": "[\n  \"begin\",\n  [\n    \"relation\",\n    \"emp\",\n    [\n      \"id\",\n      \"dept\",\n      \"salary\"\n    ],\n    {\n      \"key\": [\n        \"id\"\n      ]\n    }\n  ],\n  [\n    \"relation\",\n    \"dept_budget\",\n    [\n      \"dept\",\n      \"cap\"\n    ],\n    {\n      \"key\": [\n        \"dept\"\n      ]\n    }\n  ],\n  [\n    \"relation\",\n    \"dept_avg\",\n    [\n      \"dept\",\n      \"mean_salary\"\n    ]\n  ],\n  [\n    \"rule\",\n    [\n      \"dept_avg\",\n      \"?d\",\n      [\n        \"aggregate/mean\",\n        \"?s\"\n      ]\n    ],\n    [\n      \"emp\",\n      \"?_\",\n      \"?d\",\n      \"?s\"\n    ]\n  ],\n  [\n    \"fact\",\n    [\n      \"emp\",\n      1,\n      \"eng\",\n      180000\n    ],\n    [\n      \"emp\",\n      2,\n      \"eng\",\n      200000\n    ],\n    [\n      \"emp\",\n      3,\n      \"ops\",\n      150000\n    ],\n    [\n      \"dept_budget\",\n      \"eng\",\n      500000\n    ],\n    [\n      \"dept_budget\",\n      \"ops\",\n      300000\n    ]\n  ],\n  {\n    \"averages\": [\n      \"query\",\n      [\n        \"dept_avg\",\n        \"?d\",\n        \"?m\"\n      ]\n    ],\n    \"findPlan\": [\n      \"query\",\n      [\n        \"find\",\n        \"?id\",\n        [\n          \"and\",\n          [\n            \"dept_budget\",\n            \"?d\",\n            \"?cap\"\n          ],\n          [\n            \"emp\",\n            \"?id\",\n            \"?d\",\n            \"?s\"\n          ]\n        ]\n      ],\n      {\n        \"explain\": true\n      }\n    ],\n    \"provenance\": [\n      \"why\",\n      [\n        \"dept_avg\",\n        \"eng\",\n        190000\n      ]\n    ]\n  }\n]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      3,
+      "ui",
+      [
+        "quote",
+        {
+          "name": "releases-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
             ],
             [
               "ui/heading",
@@ -75,7 +267,7 @@
     [
       "doc_block",
       "releases",
-      2,
+      4,
       "example",
       [
         "quote",
@@ -176,12 +368,12 @@
     [
       "doc_block",
       "releases",
-      3,
+      5,
       "ui",
       [
         "quote",
         {
-          "name": "releases-section-3",
+          "name": "releases-section-5",
           "program": [
             "ui/prose",
             [
@@ -223,7 +415,7 @@
     [
       "doc_block",
       "releases",
-      4,
+      6,
       "example",
       [
         "quote",
@@ -343,12 +535,12 @@
     [
       "doc_block",
       "releases",
-      5,
+      7,
       "ui",
       [
         "quote",
         {
-          "name": "releases-section-5",
+          "name": "releases-section-7",
           "program": [
             "ui/prose",
             [
@@ -391,7 +583,7 @@
     [
       "doc_block",
       "releases",
-      6,
+      8,
       "example",
       [
         "quote",
@@ -607,12 +799,12 @@
     [
       "doc_block",
       "releases",
-      7,
+      9,
       "ui",
       [
         "quote",
         {
-          "name": "releases-section-7",
+          "name": "releases-section-9",
           "program": [
             "ui/prose",
             [
@@ -655,7 +847,7 @@
     [
       "doc_block",
       "releases",
-      8,
+      10,
       "example",
       [
         "quote",
@@ -926,12 +1118,12 @@
     [
       "doc_block",
       "releases",
-      9,
+      11,
       "ui",
       [
         "quote",
         {
-          "name": "releases-section-9",
+          "name": "releases-section-11",
           "program": [
             "ui/prose",
             [
@@ -974,7 +1166,7 @@
     [
       "doc_block",
       "releases",
-      10,
+      12,
       "example",
       [
         "quote",
@@ -1182,12 +1374,12 @@
     [
       "doc_block",
       "releases",
-      11,
+      13,
       "ui",
       [
         "quote",
         {
-          "name": "releases-section-11",
+          "name": "releases-section-13",
           "program": [
             "ui/prose",
             [
@@ -1230,7 +1422,7 @@
     [
       "doc_block",
       "releases",
-      12,
+      14,
       "example",
       [
         "quote",
@@ -1401,12 +1593,12 @@
     [
       "doc_block",
       "releases",
-      13,
+      15,
       "ui",
       [
         "quote",
         {
-          "name": "releases-section-13",
+          "name": "releases-section-15",
           "program": [
             "ui/prose",
             [
@@ -1449,7 +1641,7 @@
     [
       "doc_block",
       "releases",
-      14,
+      16,
       "example",
       [
         "quote",
@@ -1577,12 +1769,12 @@
     [
       "doc_block",
       "releases",
-      15,
+      17,
       "ui",
       [
         "quote",
         {
-          "name": "releases-section-15",
+          "name": "releases-section-17",
           "program": [
             "ui/prose",
             [
@@ -1625,7 +1817,7 @@
     [
       "doc_block",
       "releases",
-      16,
+      18,
       "example",
       [
         "quote",
@@ -1686,12 +1878,12 @@
     [
       "doc_block",
       "releases",
-      17,
+      19,
       "ui",
       [
         "quote",
         {
-          "name": "releases-section-17",
+          "name": "releases-section-19",
           "program": [
             "ui/prose",
             [
@@ -1734,7 +1926,7 @@
     [
       "doc_block",
       "releases",
-      18,
+      20,
       "example",
       [
         "quote",
@@ -1798,12 +1990,12 @@
     [
       "doc_block",
       "releases",
-      19,
+      21,
       "ui",
       [
         "quote",
         {
-          "name": "releases-section-19",
+          "name": "releases-section-21",
           "program": [
             "ui/prose",
             [
@@ -1846,7 +2038,7 @@
     [
       "doc_block",
       "releases",
-      20,
+      22,
       "example",
       [
         "quote",
@@ -1915,12 +2107,12 @@
     [
       "doc_block",
       "releases",
-      21,
+      23,
       "ui",
       [
         "quote",
         {
-          "name": "releases-section-21",
+          "name": "releases-section-23",
           "program": [
             "ui/prose",
             [
@@ -1963,7 +2155,7 @@
     [
       "doc_block",
       "releases",
-      22,
+      24,
       "example",
       [
         "quote",
@@ -2070,12 +2262,12 @@
     [
       "doc_block",
       "releases",
-      23,
+      25,
       "ui",
       [
         "quote",
         {
-          "name": "releases-section-23",
+          "name": "releases-section-25",
           "program": [
             "ui/prose",
             [
@@ -2118,7 +2310,7 @@
     [
       "doc_block",
       "releases",
-      24,
+      26,
       "example",
       [
         "quote",

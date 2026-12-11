@@ -1,6 +1,6 @@
 {
   "name": "@lionlang/typesafe-ai",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "TypeSafe AI and Jev bindings for Lion expressions.",
   "license": "MIT",
