@@ -29,7 +29,7 @@ integrations:
 
 workerDefaults:
   harness:
-    type: agy
+    type: agy-acp
     model: gemini-4-carbon-medium
     reasoningLevel: medium
   runner: linux-bun-lion

@@ -1,5 +1,5 @@
 /**
- * Real Open Factory Spec prompt assembly and deterministic local shell command builder.
+ * Real Open Factory Spec prompt assembly for Antigravity ACP workers.
  * Reads factory/workers/<worker>/worker.md, factory/stages/<stage>.md, resolved OFS §4
  * skills (including worker-scoped shadows such as reviewer/adversarial-review), and
  * active mandatory intents from factory/intent/intent-db.json.
@@ -24,7 +24,6 @@ export interface StagePromptContext {
     readonly stage: string;
     readonly worker: string;
   }[];
-  readonly shellCommand?: string;
   readonly stage: string;
   readonly taskId: string;
   readonly title: string;

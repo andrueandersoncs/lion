@@ -6,14 +6,14 @@ configurations:
     workers:
       - worker: implementer
         harness:
-          type: agy
+          type: agy-acp
           model: gemini-4-neon-high
           reasoningLevel: high
   - name: agy-carbon-medium
     workers:
       - worker: implementer
         harness:
-          type: agy
+          type: agy-acp
           model: gemini-4-carbon-medium
           reasoningLevel: medium
 tasks:

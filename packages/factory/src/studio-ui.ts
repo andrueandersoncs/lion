@@ -15,7 +15,6 @@ import type {
   FactoryOrchestrator,
   LiveFactoryTask,
 } from "./factory-orchestrator.ts";
-import type { WorkerHarnessKind } from "./runtime-kernel.ts";
 import { runStudioMutation } from "./studio-sim.ts";
 import type { StudioMutationRequest, StudioSnapshot } from "./studio-types.ts";
 import {
@@ -188,7 +187,7 @@ export const evaluateFactoryUiTree = async (
         label: `Intent ${snapshot.intent?.report.obligations.length ?? 0}/5`,
         tone: "ok",
       },
-      { label: "agy Native", tone: "accent" },
+      { label: "Antigravity ACP", tone: "accent" },
       { label: "@lionlang/ui Verified", tone: "ok" },
     ],
     intent: {
@@ -380,9 +379,6 @@ export const dispatchFactoryUiAction = async (params: {
       }
       return;
     }
-    case "set-harness":
-      ui.draftHarness = String(value ?? "agy") as WorkerHarnessKind;
-      return;
     case "toggle-record-intent":
       ui.draftRecordIntent = value === true;
       return;
@@ -394,7 +390,6 @@ export const dispatchFactoryUiAction = async (params: {
         "Audit @lionlang/factory OFS coverage and propose missing property tests";
       ui.draftGoal =
         "Inspect packages/factory and factory/ using Lion context and active user intents, identify any uncovered Open Factory Spec v0.1 edge cases or missing property tests, and scope a Lion-first fix.";
-      ui.draftHarness = "agy";
       return;
     case "enqueue-task": {
       if (
@@ -411,7 +406,6 @@ export const dispatchFactoryUiAction = async (params: {
       const created = await orchestrator.createTask({
         autoStart: true,
         goal: ui.draftGoal.trim(),
-        harness: ui.draftHarness,
         recordIntent: ui.draftRecordIntent,
         title: ui.draftTitle.trim(),
       });
@@ -420,7 +414,7 @@ export const dispatchFactoryUiAction = async (params: {
       ui.draftTitle = "";
       ui.draftGoal = "";
       ui.toast = {
-        message: `Created ${created.id} on isolated branch ${created.branch ?? "in-memory"} (${created.harness}).`,
+        message: `Created ${created.id} on isolated branch ${created.branch ?? "in-memory"} (Antigravity ACP).`,
         title: "Factory Task Started",
         tone: "ok",
       };

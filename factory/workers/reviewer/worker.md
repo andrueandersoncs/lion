@@ -2,7 +2,7 @@
 description: Independent clean-context adversarial reviewer that attempts to falsify proofs, specs, and tests.
 workerRole: review
 harness:
-  type: agy
+  type: agy-acp
   model: gemini-4-neon-high
   reasoningLevel: high
 secrets: []

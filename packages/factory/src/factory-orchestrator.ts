@@ -5,7 +5,6 @@
  * SHA-pinned human gate approvals with Intent DB capture, and live proof/trace envelopes.
  */
 
-import type { ChildProcess } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -16,6 +15,7 @@ import {
 import { join, resolve } from "node:path";
 import { generateSigningKeyPair } from "@lionlang/core/logic";
 import { Effect } from "effect";
+import type { AcpActiveSessionHandle, AcpServerCommand } from "./acp-client.ts";
 import {
   createTaskStreamingHarness,
   recordLiveTaskIntent,
@@ -28,7 +28,7 @@ import type {
   LiveFactoryTask,
 } from "./factory-types.ts";
 import { type FactoryRuntime, openFactoryRuntime } from "./runtime.ts";
-import { canMergeOrDismiss, selectWorkerHarness } from "./runtime-kernel.ts";
+import { canMergeOrDismiss } from "./runtime-kernel.ts";
 
 export type {
   CreateFactoryTaskInput,
@@ -39,8 +39,9 @@ export type {
   LiveStageRun,
 } from "./factory-types.ts";
 
-/** Opens a live Open Factory Spec orchestrator managing durable tasks, worktrees, streaming workers, and gates. */
+/** Opens a live Open Factory Spec orchestrator managing durable tasks, worktrees, Antigravity ACP workers, and gates. */
 export const createFactoryOrchestrator = (options: {
+  readonly acpCommand?: AcpServerCommand;
   readonly factoryDir: string;
   readonly intentDbPath?: string;
   readonly repoRoot: string;
@@ -59,7 +60,8 @@ export const createFactoryOrchestrator = (options: {
 
   const tasks = new Map<string, LiveFactoryTask>();
   const runtimes = new Map<string, FactoryRuntime>();
-  const activeProcs = new Map<string, ChildProcess>();
+  const activeSessions = new Map<string, AcpActiveSessionHandle>();
+  const activeLoops = new Map<string, Promise<LiveFactoryTask>>();
   const stopRequested = new Set<string>();
   const listeners = new Set<FactoryEventListener>();
 
@@ -135,7 +137,10 @@ export const createFactoryOrchestrator = (options: {
     const rt = await openFactoryRuntime({
       factoryDir,
       harness: createTaskStreamingHarness({
-        activeProcs,
+        ...(options.acpCommand === undefined
+          ? {}
+          : { acpCommand: options.acpCommand }),
+        activeSessions,
         factoryDir,
         ...(options.intentDbPath === undefined
           ? {}
@@ -193,41 +198,51 @@ export const createFactoryOrchestrator = (options: {
     return task;
   };
 
-  const runTaskUntilPauseInternal = async (
+  const runTaskUntilPauseInternal = (
     taskId: string
   ): Promise<LiveFactoryTask> => {
+    const existing = activeLoops.get(taskId);
+    if (existing !== undefined) {
+      return existing;
+    }
     const task = tasks.get(taskId);
     if (task === undefined) {
-      throw new Error(`Unknown task "${taskId}"`);
+      return Promise.reject(new Error(`Unknown task "${taskId}"`));
     }
-    stopRequested.delete(taskId);
-    task.autoRunning = true;
-    persistAndBroadcast(task);
-    try {
-      for (let i = 0; i < 12; i += 1) {
-        if (
-          stopRequested.has(taskId) ||
-          task.status === "waiting_gate" ||
-          task.status === "completed" ||
-          task.status === "failed"
-        ) {
-          break;
-        }
-        const rt = await ensureRuntime(task);
-        const res = await rt.step();
-        await syncRuntimeState(task, rt);
-        if (res.idle) {
-          break;
-        }
-      }
-      if (task.status === "completed") {
-        await verifyTaskTraceInternal(taskId);
-      }
-    } finally {
-      task.autoRunning = false;
+    const loopPromise = (async (): Promise<LiveFactoryTask> => {
+      stopRequested.delete(taskId);
+      task.autoRunning = true;
       persistAndBroadcast(task);
-    }
-    return task;
+      try {
+        for (let i = 0; i < 12; i += 1) {
+          if (
+            stopRequested.has(taskId) ||
+            task.status === "waiting_gate" ||
+            task.status === "completed" ||
+            task.status === "failed"
+          ) {
+            break;
+          }
+          const rt = await ensureRuntime(task);
+          const res = await rt.step();
+          await syncRuntimeState(task, rt);
+          if (res.idle) {
+            break;
+          }
+        }
+        if (task.status === "completed") {
+          await verifyTaskTraceInternal(taskId);
+        }
+      } finally {
+        task.autoRunning = false;
+        persistAndBroadcast(task);
+      }
+      return task;
+    })().finally(() => {
+      activeLoops.delete(taskId);
+    });
+    activeLoops.set(taskId, loopPromise);
+    return loopPromise;
   };
 
   return {
@@ -252,31 +267,27 @@ export const createFactoryOrchestrator = (options: {
 
     createTask: async (input) => {
       const id = `task-${String(tasks.size + 1).padStart(3, "0")}-${Date.now().toString(36).slice(-4)}`;
-      const harness = selectWorkerHarness(input.harness ?? "agy", "agy");
       const headRes = runGitSync(repoRoot, ["rev-parse", "HEAD"]);
       const baseSha =
         headRes.ok && headRes.stdout.trim().length === 40
           ? headRes.stdout.trim()
           : "0000000000000000000000000000000000000000";
 
-      let branch: string | null = null;
+      let branch: string | null = `factory/${id}`;
       let worktreePath: string | null = null;
-      if (harness !== "mock") {
-        branch = `factory/${id}`;
-        const candidateWt = join(worktreesDir, id);
-        const addRes = runGitSync(repoRoot, [
-          "worktree",
-          "add",
-          "-b",
-          branch,
-          candidateWt,
-          baseSha,
-        ]);
-        if (addRes.ok) {
-          worktreePath = candidateWt;
-        } else {
-          branch = null;
-        }
+      const candidateWt = join(worktreesDir, id);
+      const addRes = runGitSync(repoRoot, [
+        "worktree",
+        "add",
+        "-b",
+        branch,
+        candidateWt,
+        baseSha,
+      ]);
+      if (addRes.ok) {
+        worktreePath = candidateWt;
+      } else {
+        branch = null;
       }
 
       const now = new Date().toISOString();
@@ -291,7 +302,7 @@ export const createFactoryOrchestrator = (options: {
         gitDiff: "",
         gitStatus: "",
         goal: input.goal.trim(),
-        harness,
+        harness: "agy-acp",
         headSha: baseSha,
         id,
         mergeAuthorized: false,
@@ -299,9 +310,6 @@ export const createFactoryOrchestrator = (options: {
         mergedSha: null,
         proposedActs: [],
         revision: 0,
-        ...(input.shellCommand === undefined
-          ? {}
-          : { shellCommand: input.shellCommand }),
         stage: "triage",
         stageRuns: [],
         status: "running",
@@ -376,10 +384,10 @@ export const createFactoryOrchestrator = (options: {
     },
 
     dispose: () => {
-      for (const proc of activeProcs.values()) {
-        proc.kill("SIGTERM");
+      for (const session of activeSessions.values()) {
+        session.cancel();
       }
-      activeProcs.clear();
+      activeSessions.clear();
     },
 
     getTask: (taskId) => tasks.get(taskId),
@@ -440,10 +448,10 @@ export const createFactoryOrchestrator = (options: {
       }
       stopRequested.add(taskId);
       task.autoRunning = false;
-      const proc = activeProcs.get(taskId);
-      if (proc !== undefined) {
-        proc.kill("SIGTERM");
-        activeProcs.delete(taskId);
+      const session = activeSessions.get(taskId);
+      if (session !== undefined) {
+        session.cancel();
+        activeSessions.delete(taskId);
       }
       persistAndBroadcast(task);
       return task;

@@ -1,25 +1,24 @@
 /**
- * Pluggable worker execution boundary for @lionlang/factory:
- * - MockHarness: deterministic scripted/replayable adapter for proofs, benchmarks, and property tests.
- * - LocalCliHarness: real local execution in isolated git worktrees via claude-code, codex, or shell.
+ * Antigravity ACP worker execution boundary for @lionlang/factory:
+ * - AcpHarness: executes worker stages inside isolated git worktrees over Agent Client Protocol (`agy acp`).
+ * - MockHarness: in-memory test double for pure reconciler & proof/trace verification.
  */
 
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { type AcpServerCommand, runAcpStage } from "./acp-client.ts";
 import {
   executionModeForStage,
   type StageExecutionMode,
-  selectWorkerHarness,
   type WorkerHarnessKind,
 } from "./runtime-kernel.ts";
 
 export interface StageRunRequest {
   readonly attempt: number;
-  readonly defaultHarness?: string;
-  readonly explicitHarness?: string;
   readonly headSha: string;
+  readonly modelId?: string;
   readonly prompt: string;
   readonly repoRoot?: string;
   readonly scopeWorker: string;
@@ -34,11 +33,14 @@ export interface StageRunResult {
   readonly executionMode: StageExecutionMode;
   readonly exitCode: number;
   readonly harness: WorkerHarnessKind;
+  readonly modelId?: string;
   readonly nextHeadSha: string;
   readonly ok: boolean;
   readonly output: string;
   readonly requestedNextStage?: string;
   readonly reviewVerdict?: "approved" | "changes_requested";
+  readonly sessionId?: string;
+  readonly stopReason?: string;
 }
 
 export interface WorkerHarness {
@@ -60,7 +62,7 @@ export const buildSanitizedGitEnv = (
   return clean;
 };
 
-/** Deterministic scripted harness for proofs, trajectory verification, and dry-run simulation. */
+/** Deterministic scripted WorkerHarness test double for proofs, trajectory verification, and dry-run simulation. */
 export const createMockHarness = (
   handler?: (
     req: StageRunRequest,
@@ -73,10 +75,7 @@ export const createMockHarness = (
       request.worker,
       request.scopeWorker
     );
-    const harness = selectWorkerHarness(
-      request.explicitHarness ?? "",
-      request.defaultHarness ?? "mock"
-    );
+    const harness: WorkerHarnessKind = "agy-acp";
     const custom = handler?.(request, executionMode, harness) ?? {};
     return Promise.resolve({
       capturedIntentExcerpts: custom.capturedIntentExcerpts ?? [],
@@ -87,10 +86,11 @@ export const createMockHarness = (
       ok: custom.ok ?? true,
       output:
         custom.output ??
-        `[mock:${harness}:${executionMode}] stage=${request.stage} worker=${request.worker} task=${request.taskId}`,
+        `[acp-sim:${executionMode}] stage=${request.stage} worker=${request.worker} task=${request.taskId}`,
       ...(custom.reviewVerdict === undefined
         ? {}
         : { reviewVerdict: custom.reviewVerdict }),
+      stopReason: custom.stopReason ?? "end_turn",
     });
   },
 });
@@ -116,74 +116,21 @@ const runGit = (
   };
 };
 
-const invokeLocalCli = (
-  harness: WorkerHarnessKind,
-  cwd: string,
-  prompt: string,
-  env: Record<string, string>,
-  timeoutMs: number
-): { readonly exitCode: number; readonly output: string } => {
-  const cmdMap: Readonly<
-    Record<
-      Exclude<WorkerHarnessKind, "mock">,
-      readonly [string, readonly string[]]
-    >
-  > = {
-    agy: [
-      "agy",
-      [
-        "-p",
-        prompt,
-        "--output-format",
-        "text",
-        "--mode",
-        "auto",
-        "--sandbox",
-        "--disable-slash-commands",
-      ],
-    ],
-    "claude-code": ["claude", ["-p", prompt, "--output-format", "text"]],
-    codex: ["codex", ["exec", prompt]],
-    shell: ["sh", ["-lc", prompt]],
-  };
-  if (harness === "mock") {
-    return { exitCode: 0, output: `[mock] ${prompt.slice(0, 120)}` };
-  }
-  const [cmd, args] = cmdMap[harness];
-  const res = spawnSync(cmd, args, {
-    cwd,
-    encoding: "utf8",
-    env,
-    timeout: timeoutMs,
-  });
-  const combined =
-    `${res.stdout ?? ""}${res.stderr ? `\n${res.stderr}` : ""}`.trim();
-  return {
-    exitCode: res.status ?? 1,
-    output: combined,
-  };
-};
-
-/** Real local harness executing worker stages inside isolated temporary git worktrees (claude-code / codex / shell). */
-export const createLocalCliHarness = (options?: {
-  readonly defaultHarness?: WorkerHarnessKind;
+/** Executes factory worker stages inside isolated git worktrees over Antigravity ACP (`agy acp --stdio`). */
+export const createAcpHarness = (options?: {
+  readonly acpCommand?: AcpServerCommand;
   readonly isolateWorktree?: boolean;
 }): WorkerHarness => ({
-  executeStage: (request) => {
+  executeStage: async (request) => {
     const executionMode = executionModeForStage(
       request.worker,
       request.scopeWorker
     );
-    const harness = selectWorkerHarness(
-      request.explicitHarness ?? "",
-      request.defaultHarness ?? options?.defaultHarness ?? "shell"
-    );
+    const harness: WorkerHarnessKind = "agy-acp";
     const env = buildSanitizedGitEnv();
-    const timeoutMs = request.timeoutMs ?? 120_000;
+    const timeoutMs = request.timeoutMs ?? 600_000;
     const useWorktree =
-      options?.isolateWorktree === true &&
-      request.repoRoot !== undefined &&
-      harness !== "mock";
+      options?.isolateWorktree === true && request.repoRoot !== undefined;
     let workDir = request.repoRoot ?? process.cwd();
     let tempWorktreeDir: string | undefined;
     try {
@@ -195,7 +142,7 @@ export const createLocalCliHarness = (options?: {
           env
         );
         if (!addRes.ok) {
-          return Promise.resolve({
+          return {
             capturedIntentExcerpts: [],
             executionMode,
             exitCode: 1,
@@ -203,17 +150,30 @@ export const createLocalCliHarness = (options?: {
             nextHeadSha: request.headSha,
             ok: false,
             output: `Failed to create isolated worktree: ${addRes.stderr}`,
-          });
+            stopReason: "worktree_error",
+          };
         }
         workDir = tempWorktreeDir;
       }
-      const { exitCode, output } = invokeLocalCli(
-        harness,
-        workDir,
-        request.prompt,
+
+      const addDirs: string[] = [];
+      const commonDir = runGit(workDir, ["rev-parse", "--git-common-dir"], env);
+      if (commonDir.ok && commonDir.stdout.trim().length > 0) {
+        addDirs.push(commonDir.stdout.trim());
+      }
+
+      const acpRes = await runAcpStage({
+        ...(options?.acpCommand === undefined
+          ? {}
+          : { acpCommand: options.acpCommand }),
+        addDirs,
+        cwd: workDir,
         env,
-        timeoutMs
-      );
+        ...(request.modelId === undefined ? {} : { modelId: request.modelId }),
+        prompt: request.prompt,
+        timeoutMs,
+      });
+
       let nextHeadSha = request.headSha;
       if (useWorktree) {
         const rev = runGit(workDir, ["rev-parse", "HEAD"], env);
@@ -221,15 +181,20 @@ export const createLocalCliHarness = (options?: {
           nextHeadSha = rev.stdout.trim();
         }
       }
-      return Promise.resolve({
+      return {
         capturedIntentExcerpts: [],
         executionMode,
-        exitCode,
+        exitCode: acpRes.exitCode,
         harness,
+        ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
         nextHeadSha,
-        ok: exitCode === 0,
-        output,
-      });
+        ok: acpRes.ok,
+        output: acpRes.output,
+        ...(acpRes.sessionId === undefined
+          ? {}
+          : { sessionId: acpRes.sessionId }),
+        stopReason: acpRes.stopReason,
+      };
     } finally {
       if (tempWorktreeDir !== undefined && request.repoRoot !== undefined) {
         runGit(

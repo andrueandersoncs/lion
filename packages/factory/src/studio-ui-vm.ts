@@ -4,7 +4,6 @@
  */
 
 import type { LiveFactoryTask } from "./factory-orchestrator.ts";
-import type { WorkerHarnessKind } from "./runtime-kernel.ts";
 import type { StudioBreakScenario, StudioSnapshot } from "./studio-types.ts";
 
 export type FactoryUiTab =
@@ -18,7 +17,6 @@ export interface FactoryUiSessionState {
   activeTab: FactoryUiTab;
   customScenario: StudioBreakScenario | null;
   draftGoal: string;
-  draftHarness: WorkerHarnessKind;
   draftRecordIntent: boolean;
   draftTitle: string;
   gateFeedback: string;
@@ -52,7 +50,6 @@ export const createInitialUiState = (
   activeTab: "workbench",
   customScenario: null,
   draftGoal: "",
-  draftHarness: "agy",
   draftRecordIntent: false,
   draftTitle: "",
   gateFeedback: "",
@@ -150,23 +147,13 @@ export const buildWorkbenchVm = (
           },
     activeRunSubtitle:
       activeRun === null
-        ? "Waiting for first stage run"
-        : `worker: ${activeRun.worker} · mode: ${activeRun.executionMode} · harness: ${activeRun.harness} · exit: ${activeRun.exitCode ?? "running"}`,
+        ? "Waiting for first Antigravity ACP stage run"
+        : `worker: ${activeRun.worker} · model: ${activeRun.modelId ?? "OFS default"} · acp: ${activeRun.sessionId?.slice(0, 8) ?? "connecting"} · stop: ${activeRun.stopReason ?? "running"}`,
     draftGoal: ui.draftGoal,
-    draftHarness: ui.draftHarness,
     draftRecordIntent: ui.draftRecordIntent,
     draftTitle: ui.draftTitle,
     gateFeedback: ui.gateFeedback,
     gateRecordIntent: ui.gateRecordIntent,
-    harnessOptions: [
-      {
-        label:
-          "agy — Antigravity CLI (OFS-derived model, headless stream-json)",
-        value: "agy",
-      },
-      { label: "claude-code — Claude Code CLI", value: "claude-code" },
-      { label: "codex — OpenAI Codex CLI", value: "codex" },
-    ],
     hasActiveRun: activeRun !== null,
     hasSelected: sel !== null,
     hasTraceReport: sel?.traceReport !== null && sel?.traceReport !== undefined,

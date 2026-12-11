@@ -5,16 +5,17 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  type AcpServerCommand,
   buildFactoryStudioSnapshot,
   buildSanitizedGitEnv,
   createFactoryOrchestrator,
   createInitialUiState,
   evaluateFactoryUiTree,
   type FactoryUiTab,
-  formatAgyStreamEvent,
+  formatAcpSessionUpdate,
+  isAcpSuccessStopReason,
   renderFactoryStudioHtml,
   type StudioSnapshot,
-  selectWorkerHarness,
   startFactoryStudioServer,
   verifyFactoryUiTree,
 } from "../index.ts";
@@ -41,6 +42,55 @@ const uiTabArb = Arbitrary.schema(
 const liveMutationArb = Arbitrary.schema(
   Schema.Literals(["bypass_gate", "leak_secret", "infinite_loop"])
 );
+
+const makeHermeticAcpCommand = (commitSlug?: string): AcpServerCommand => {
+  const script = `
+import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+const commitSlug = ${JSON.stringify(commitSlug ?? "")};
+let buf = "";
+let cwd = process.cwd();
+let model = "";
+const send = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
+process.stdin.on("data", (d) => {
+  buf += d.toString("utf8");
+  const lines = buf.split("\\n");
+  buf = lines.pop() ?? "";
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const msg = JSON.parse(line);
+    if (msg.method === "initialize") {
+      send({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1, agentInfo: { name: "Antigravity ACP Test Server", version: "1.5.29" } } });
+    } else if (msg.method === "session/new") {
+      cwd = msg.params.cwd;
+      send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "acp-test-0001", models: { currentModelId: "gemini-4-neon-high" } } });
+    } else if (msg.method === "session/set_model") {
+      model = msg.params.modelId;
+      send({ jsonrpc: "2.0", id: msg.id, result: {} });
+    } else if (msg.method === "session/set_mode") {
+      send({ jsonrpc: "2.0", id: msg.id, result: {} });
+    } else if (msg.method === "session/prompt") {
+      const text = msg.params?.prompt?.[0]?.text ?? "";
+      if (commitSlug && text.includes("Stage: implement")) {
+        writeFileSync(cwd + "/" + commitSlug + ".txt", "delivered " + commitSlug + "\\n", "utf8");
+        spawnSync("git", ["add", commitSlug + ".txt"], { cwd });
+        spawnSync("git", ["commit", "-q", "-m", "feat: " + commitSlug], { cwd });
+        send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-test-0001", update: { sessionUpdate: "tool_call_update", name: "run_command", status: "completed", args: { CommandLine: "git commit" } } } });
+      }
+      const reply = text.includes("Stage: review")
+        ? "Clean-context ACP review complete (model=" + model + ").\\nVERDICT: APPROVED"
+        : "ACP stage completed (model=" + model + ").";
+      send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-test-0001", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply } } } });
+      send({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn", usage: { totalTokens: 1200 } } });
+    } else if (msg.method === "session/close") {
+      send({ jsonrpc: "2.0", id: msg.id, result: {} });
+      process.exit(0);
+    }
+  }
+});
+`;
+  return { args: ["-e", script], command: "bun" };
+};
 
 const makeMinimalSnapshot = (payload: string): StudioSnapshot => ({
   generatedAt: "2026-12-10T00:00:00.000Z",
@@ -152,7 +202,7 @@ const makeMinimalSnapshot = (payload: string): StudioSnapshot => ({
   },
 });
 
-describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server & branch merge", () => {
+describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server & Antigravity ACP branch merge", () => {
   it.effect.prop(
     "escapes arbitrary adversarial strings through @lionlang/ui SSR without raw script/HTML injection",
     [adversarialTextArb],
@@ -171,7 +221,7 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
   );
 
   it.effect.prop(
-    "evaluates declarative Lion factory-ui.json and passes @lionlang/ui/verify across every tab",
+    "evaluates declarative Lion factory-ui.json (without multi-harness picker) and passes @lionlang/ui/verify across every tab",
     [uiTabArb],
     ([tab]) =>
       Effect.promise(async () => {
@@ -183,6 +233,8 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
         const ui = createInitialUiState(snapshot);
         ui.activeTab = tab as FactoryUiTab;
         const tree = await evaluateFactoryUiTree(snapshot, [], ui);
+        expect(JSON.stringify(tree)).not.toContain("wb-harness-select");
+        expect(JSON.stringify(tree)).not.toContain("claude-code");
         const report = await verifyFactoryUiTree(tree);
         expect(report.violations).toEqual([]);
         expect(report.hardPassed).toBe(true);
@@ -191,7 +243,7 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
   );
 
   it.effect.prop(
-    "serves @lionlang/ui live-shell assets, CSRF-protected /api/ops/action, counterfactual diffs, and real task lifecycle",
+    "serves @lionlang/ui live-shell assets, CSRF-protected /api/ops/action, counterfactual diffs, and real Antigravity ACP task lifecycle",
     [liveMutationArb],
     ([mutationKind]) =>
       Effect.promise(async () => {
@@ -210,11 +262,31 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
           "completed"
         );
 
+        const tempRoot = mkdtempSync(join(tmpdir(), "lion-srv-repo-"));
         const runtimeDir = mkdtempSync(join(tmpdir(), "lion-srv-rt-"));
+        const env = buildSanitizedGitEnv();
+        spawnSync("git", ["init", "-q"], { cwd: tempRoot, env });
+        spawnSync("git", ["config", "user.email", "test@lion.local"], {
+          cwd: tempRoot,
+          env,
+        });
+        spawnSync("git", ["config", "user.name", "Lion Factory Test"], {
+          cwd: tempRoot,
+          env,
+        });
+        writeFileSync(join(tempRoot, "README.md"), "# temp repo\n", "utf8");
+        spawnSync("git", ["add", "README.md"], { cwd: tempRoot, env });
+        spawnSync("git", ["commit", "-q", "-m", "init"], {
+          cwd: tempRoot,
+          env,
+        });
+
         const handle = await startFactoryStudioServer({
+          acpCommand: makeHermeticAcpCommand(),
           factoryDir: REPO_FACTORY_DIR,
           intentDbPath: REPO_INTENT_DB,
           port: 0,
+          repoRoot: tempRoot,
           runtimeDir,
           specsDir: REPO_SPECS_DIR,
         });
@@ -315,29 +387,30 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
           expect(rtJson.traceReport.proved).toBe(true);
           expect(rtJson.timeline.length).toBeGreaterThanOrEqual(3);
 
-          // 4. Live Factory Workbench HTTP task enqueue + gate pause + approval -> completed + proof/trace
+          // 4. Live Factory Workbench HTTP task enqueue -> ACP triage -> gate -> approval -> completed + proof/trace
           const createRes = await fetch(`${handle.url}/api/factory/tasks`, {
             body: JSON.stringify({
               autoStart: false,
-              goal: `Verify factory task lifecycle for ${mutationKind}`,
-              harness: "mock",
-              title: `Live task ${mutationKind}`,
+              goal: `Verify Antigravity ACP task lifecycle for ${mutationKind}`,
+              title: `Live ACP task ${mutationKind}`,
             }),
             headers: { "content-type": "application/json" },
             method: "POST",
           });
           expect(createRes.status).toBe(201);
           const created = (await createRes.json()) as {
-            readonly task: { readonly id: string };
+            readonly task: { readonly harness: string; readonly id: string };
           };
+          expect(created.task.harness).toBe("agy-acp");
           const paused = await handle.orchestrator.runTaskUntilPause(
             created.task.id
           );
-          expect(paused.status).toBe("waiting_gate");
-          expect(paused.gate?.gateName).toBe("proof_architecture_signoff");
+          const pausedSnap = structuredClone(paused);
+          expect(pausedSnap.status).toBe("waiting_gate");
+          expect(pausedSnap.gate?.gateName).toBe("proof_architecture_signoff");
           await handle.orchestrator.decideGate(created.task.id, {
             decision: "approved",
-            feedback: "Approved after inspecting triage and spec outputs",
+            feedback: "Approved after inspecting ACP triage outputs",
           });
           const completed = await handle.orchestrator.runTaskUntilPause(
             created.task.id
@@ -348,10 +421,10 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
 
           // Verify rendered Lion UI tree passes @lionlang/ui/verify WITH live task states too
           const gateUiState = createInitialUiState(snapshot);
-          gateUiState.selectedTaskId = paused.id;
+          gateUiState.selectedTaskId = pausedSnap.id;
           const gateTree = await evaluateFactoryUiTree(
             snapshot,
-            [{ ...paused, status: "waiting_gate" }],
+            [pausedSnap],
             gateUiState
           );
           const gateReport = await verifyFactoryUiTree(gateTree);
@@ -369,13 +442,14 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
         } finally {
           await handle.close();
           rmSync(runtimeDir, { force: true, recursive: true });
+          rmSync(tempRoot, { force: true, recursive: true });
         }
       }),
     { arbitrary: { runs: 3 } }
   );
 
   it.effect.prop(
-    "FactoryOrchestrator enforces fail-closed mergeTaskBranch and lands real git --no-ff commits only after gate + review + proof/trace",
+    "FactoryOrchestrator executes real ACP stages, enforces fail-closed mergeTaskBranch, and lands real git --no-ff commits",
     [Arbitrary.schema(Schema.Literals(["audit-proofs", "verify-gates"]))],
     ([slug]) =>
       Effect.promise(async () => {
@@ -400,6 +474,7 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
           });
 
           const orch = createFactoryOrchestrator({
+            acpCommand: makeHermeticAcpCommand(slug),
             factoryDir: REPO_FACTORY_DIR,
             intentDbPath: REPO_INTENT_DB,
             repoRoot: tempRoot,
@@ -408,16 +483,16 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
           try {
             const task = await orch.createTask({
               autoStart: false,
-              goal: `Execute real Lion factory task for ${slug}`,
-              harness: "shell",
-              shellCommand: `if [ ! -f ${slug}.txt ]; then echo "delivered ${slug}" > ${slug}.txt && git add ${slug}.txt && git commit -q -m "feat: ${slug}"; fi; echo "VERDICT: APPROVED"`,
+              goal: `Execute real Lion Antigravity ACP task for ${slug}`,
               title: `Task ${slug}`,
             });
+            expect(task.harness).toBe("agy-acp");
             expect(task.branch).toBe(`factory/${task.id}`);
             expect(task.worktreePath).not.toBeNull();
 
             const atGate = await orch.runTaskUntilPause(task.id);
             expect(atGate.status).toBe("waiting_gate");
+            expect(atGate.stageRuns[0]?.sessionId).toBe("acp-test-0001");
             expect(atGate.stageRuns[0]?.promptPreview).toContain(
               "stages/triage.md"
             );
@@ -437,6 +512,7 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
             expect(reviewRun?.promptPreview).toContain(
               "Clean-Context Review Diff"
             );
+            expect(reviewRun?.modelId).toBe("gemini-4-neon-high");
             expect(done.traceReport?.kernelValid).toBe(true);
             expect(done.mergeAuthorized).toBe(true);
 
@@ -460,66 +536,41 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
   );
 
   it.prop(
-    "routes agy and antigravity harnesses cleanly and parses agy stream-json NDJSON events fail-closed",
+    "formats ACP session/update notifications and validates ACP stopReason fail-closed",
     [
-      Arbitrary.schema(Schema.Literals(["agy", "antigravity", " agy "])),
-      Arbitrary.schema(Schema.Literals(["SUCCESS", "ERROR", "CANCELLED"])),
+      Arbitrary.schema(
+        Schema.Literals(["end_turn", "cancelled", "max_tokens", "refusal"])
+      ),
       Arbitrary.schema(
         Schema.Literals(["run_command", "write_to_file", "read_file"])
       ),
     ],
-    ([alias, status, toolName]) => {
-      expect(selectWorkerHarness(alias, "mock")).toBe("agy");
-      expect(selectWorkerHarness("", alias)).toBe("agy");
-
-      const initEv = formatAgyStreamEvent(
-        JSON.stringify({
-          conversation_id: "c3b66b04-872b-4fbe-a3a4-058a026ef20a",
-          event: "init",
-          init: { model: "gemini-4-hydrogen-high", permission_mode: "auto" },
-        })
+    ([stopReason, toolName]) => {
+      expect(isAcpSuccessStopReason(stopReason)).toBe(
+        stopReason === "end_turn"
       );
-      expect(initEv.text).toContain("[agy:init]");
-      expect(initEv.text).toContain("c3b66b04");
 
-      const deltaEv = formatAgyStreamEvent(
-        JSON.stringify({
-          event: "step_update",
-          step_update: {
-            state: "ACTIVE",
-            step_type: "agent_response",
-            text_delta: "VERDICT: APPROVED",
-          },
-        })
-      );
+      const deltaEv = formatAcpSessionUpdate({
+        content: { text: "VERDICT: APPROVED", type: "text" },
+        sessionUpdate: "agent_message_chunk",
+      });
       expect(deltaEv.text).toBe("VERDICT: APPROVED");
 
-      const toolEv = formatAgyStreamEvent(
-        JSON.stringify({
-          event: "step_update",
-          step_update: {
-            state: "DONE",
-            step_type: "tool",
-            tool_info: { name: toolName },
-            tool_name: toolName,
-          },
-        })
-      );
-      expect(toolEv.text).toContain(`[agy:tool:${toolName}]`);
+      const toolEv = formatAcpSessionUpdate({
+        args: { Path: "packages/factory/src/acp-client.ts" },
+        name: toolName,
+        sessionUpdate: "tool_call_update",
+        status: "completed",
+      });
+      expect(toolEv.text).toContain(`[acp:tool:${toolName}]`);
+      expect(toolEv.text).toContain("packages/factory/src/acp-client.ts");
 
-      const resEv = formatAgyStreamEvent(
-        JSON.stringify({
-          event: "result",
-          result: {
-            error: status === "SUCCESS" ? undefined : "denied",
-            status,
-            usage: { total_tokens: 4200 },
-          },
-        })
-      );
-      expect(resEv.failed).toBe(status !== "SUCCESS");
-      expect(resEv.text).toContain(`status=${status}`);
-      expect(resEv.text).toContain("tokens=4200");
+      const usageEv = formatAcpSessionUpdate({
+        sessionUpdate: "usage_update",
+        size: 1_048_576,
+        used: 4200,
+      });
+      expect(usageEv.totalTokens).toBe(4200);
     },
     { arbitrary: { runs: 20 } }
   );

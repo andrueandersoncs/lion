@@ -6,13 +6,16 @@ import { describe, expect, it } from "@effect/vitest";
 import { generateSigningKeyPair } from "@lionlang/core/logic";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  buildAcpSpawnArgs,
   buildSanitizedGitEnv,
-  createLocalCliHarness,
+  createAcpHarness,
   createMockHarness,
-  isAgySuccessStatus,
+  formatAcpSessionUpdate,
+  isAcpSuccessStopReason,
   loadStagePoliciesFromFactory,
   openFactoryRuntime,
   resolveNextStage,
+  selectAcpPermissionOption,
   verifyFactoryEnvelope,
 } from "../index.ts";
 
@@ -30,7 +33,59 @@ const shaHex = Arbitrary.schema(
   ])
 );
 
-describe("Durable Lion Factory runtime, reconciler, WAL idempotency, and live proof/trace conformance", () => {
+const FAKE_ACP_SERVER_SCRIPT = `
+import { readFileSync } from "node:fs";
+let buf = "";
+let cwd = process.cwd();
+let selectedModel = "";
+let permApproved = false;
+const send = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
+process.stdin.on("data", (d) => {
+  buf += d.toString("utf8");
+  const lines = buf.split("\\n");
+  buf = lines.pop() ?? "";
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const msg = JSON.parse(line);
+    if (msg.method === "initialize") {
+      send({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1, agentInfo: { name: "Fake Antigravity ACP", version: "1.5.29" } } });
+    } else if (msg.method === "session/new") {
+      cwd = msg.params.cwd;
+      send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "acp-sess-12345678", models: { currentModelId: "gemini-4-neon-high" } } });
+    } else if (msg.method === "session/set_model") {
+      selectedModel = msg.params.modelId;
+      send({ jsonrpc: "2.0", id: msg.id, result: {} });
+    } else if (msg.method === "session/set_mode") {
+      send({ jsonrpc: "2.0", id: msg.id, result: {} });
+    } else if (msg.method === "session/prompt") {
+      send({
+        jsonrpc: "2.0",
+        id: 9001,
+        method: "session/request_permission",
+        params: {
+          sessionId: "acp-sess-12345678",
+          options: [
+            { optionId: "deny-1", kind: "reject_once", name: "Deny" },
+            { optionId: "allow-1", kind: "allow_once", name: "Allow once" }
+          ]
+        }
+      });
+      globalThis.__promptId = msg.id;
+    } else if (msg.id === 9001) {
+      permApproved = msg.result?.outcome?.optionId === "allow-1";
+      const marker = readFileSync(cwd + "/marker.txt", "utf8").trim();
+      send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-sess-12345678", update: { sessionUpdate: "tool_call_update", name: "read_file", status: "completed", args: { Path: "marker.txt" } } } });
+      send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-sess-12345678", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: marker + "|model=" + selectedModel + "|perm=" + String(permApproved) } } } });
+      send({ jsonrpc: "2.0", id: globalThis.__promptId, result: { stopReason: "end_turn", usage: { totalTokens: 512 } } });
+    } else if (msg.method === "session/close") {
+      send({ jsonrpc: "2.0", id: msg.id, result: {} });
+      process.exit(0);
+    }
+  }
+});
+`;
+
+describe("Durable Lion Factory runtime, reconciler, WAL idempotency, Antigravity ACP, and live proof/trace conformance", () => {
   it.effect.prop(
     "reconciler enforces human gates, SHA-pinned reviews, idempotent webhooks, Datomic time travel, and kernel-valid proof/trace conformance",
     { headSha: shaHex, taskId: taskSlug },
@@ -126,9 +181,14 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, and live pr
   );
 
   it.effect.prop(
-    "LocalCliHarness executes shell stages cleanly inside isolated git worktrees with sanitized git env",
-    { marker: taskSlug },
-    ({ marker }) =>
+    "AcpHarness executes stages over JSON-RPC 2.0 ACP inside isolated git worktrees with model selection and permission approval",
+    {
+      marker: taskSlug,
+      modelId: Arbitrary.schema(
+        Schema.Literals(["gemini-4-neon-high", "gemini-4-carbon-medium"])
+      ),
+    },
+    ({ marker, modelId }) =>
       Effect.promise(async () => {
         const repoDir = mkdtempSync(join(tmpdir(), "lion-factory-repo-"));
         const env = buildSanitizedGitEnv();
@@ -154,15 +214,18 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, and live pr
             env,
           }).stdout.trim();
 
-          const localHarness = createLocalCliHarness({
-            defaultHarness: "shell",
+          const acpHarness = createAcpHarness({
+            acpCommand: {
+              args: ["-e", FAKE_ACP_SERVER_SCRIPT],
+              command: "bun",
+            },
             isolateWorktree: true,
           });
-          const out = await localHarness.executeStage({
+          const out = await acpHarness.executeStage({
             attempt: 0,
-            explicitHarness: "shell",
             headSha: sha,
-            prompt: "cat marker.txt",
+            modelId,
+            prompt: "Inspect marker.txt",
             repoRoot: repoDir,
             scopeWorker: "foreman",
             stage: "verify",
@@ -170,9 +233,13 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, and live pr
             worker: "verifier",
           });
           expect(out.ok).toBe(true);
-          expect(out.harness).toBe("shell");
+          expect(out.harness).toBe("agy-acp");
           expect(out.executionMode).toBe("child_run");
-          expect(out.output.trim()).toBe(marker);
+          expect(out.sessionId).toBe("acp-sess-12345678");
+          expect(out.modelId).toBe(modelId);
+          expect(out.stopReason).toBe("end_turn");
+          expect(out.output).toContain("[acp:tool:read_file] marker.txt");
+          expect(out.output).toContain(`${marker}|model=${modelId}|perm=true`);
           expect(out.nextHeadSha).toBe(sha);
         } finally {
           rmSync(repoDir, { force: true, recursive: true });
@@ -182,17 +249,20 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, and live pr
   );
 
   it.effect.prop(
-    "compiles stage policies directly from factory/factory.yaml via Lion Datalog and routes dynamic transitions with verified runtime-kernel",
+    "compiles stage policies directly from factory/factory.yaml via Lion Datalog and validates verified ACP/routing contracts",
     {
       gateDecision: Arbitrary.schema(
         Schema.Literals(["approved", "revise", ""])
       ),
       requested: Arbitrary.schema(Schema.Literals(["", "end", "implement"])),
+      stopReason: Arbitrary.schema(
+        Schema.Literals(["end_turn", "cancelled", "max_tokens", "refusal", ""])
+      ),
       verdict: Arbitrary.schema(
         Schema.Literals(["approved", "changes_requested", "none"])
       ),
     },
-    ({ gateDecision, requested, verdict }) =>
+    ({ gateDecision, requested, stopReason, verdict }) =>
       Effect.promise(async () => {
         const policies = await loadStagePoliciesFromFactory(REPO_FACTORY_DIR);
         const byStage = new Map(policies.map((p) => [p.stage, p]));
@@ -205,16 +275,13 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, and live pr
         expect(byStage.get("verify")?.nextStage).toBe("handoff");
         expect(byStage.get("handoff")?.requiresReview).toBe(true);
 
-        // Verified kernel routing invariants
+        // Verified kernel routing & fail-closed ACP completion invariants
         expect(
           resolveNextStage("review", "verify", true, verdict, "", requested)
         ).toBe(verdict === "changes_requested" ? "implement" : "verify");
         expect(
           resolveNextStage("triage", "spec", true, "none", "", requested)
         ).toBe(requested === "end" ? "end" : "spec");
-        expect(
-          resolveNextStage("verify", "handoff", false, "none", "", "")
-        ).toBe("implement");
         expect(
           resolveNextStage("spec", "implement", true, "none", "revise", "")
         ).toBe("spec");
@@ -228,10 +295,37 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, and live pr
             requested
           )
         ).toBe(gateDecision === "revise" ? "spec" : "implement");
-        expect(isAgySuccessStatus("SUCCESS")).toBe(true);
-        expect(isAgySuccessStatus("ERROR")).toBe(false);
-        expect(isAgySuccessStatus("CANCELLED")).toBe(false);
+        expect(
+          resolveNextStage("verify", "handoff", false, "none", "", "")
+        ).toBe("implement");
+        expect(isAcpSuccessStopReason(stopReason)).toBe(
+          stopReason === "end_turn"
+        );
+
+        // ACP spawn args, permission selection, and update formatting contracts
+        const args = buildAcpSpawnArgs(["/tmp/git-common"]);
+        expect(args).toEqual([
+          "acp",
+          "--stdio",
+          "--sandbox",
+          "--dangerously-skip-permissions",
+          "--add-dir",
+          "/tmp/git-common",
+        ]);
+        expect(
+          selectAcpPermissionOption([
+            { kind: "reject_once", optionId: "deny" },
+            { kind: "allow_once", optionId: "once" },
+            { kind: "allow_always", optionId: "always" },
+          ])
+        ).toBe("always");
+        expect(
+          formatAcpSessionUpdate({
+            content: { text: "VERDICT: APPROVED", type: "text" },
+            sessionUpdate: "agent_message_chunk",
+          }).text
+        ).toBe("VERDICT: APPROVED");
       }),
-    { arbitrary: { runs: 6 } }
+    { arbitrary: { runs: 8 } }
   );
 });

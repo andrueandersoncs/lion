@@ -52,6 +52,7 @@
     ["agent_session","cc:87b64cc0","claude-code","2026-11-13T14:25:12.201Z",["quote","~/Workspace/lion/.claude/worktrees/strange-borg-f2a881"],["quote","claude/strange-borg-f2a881"],"claude-code:cc:87b64cc0"],
     ["agent_session","cc:743940cd","claude-code","2026-11-19T17:09:37.957Z",["quote","~/Workspace/lion/.claude/worktrees/tufazip-research-review-aecded"],["quote","claude/tufazip-research-review-aecded"],"claude-code:cc:743940cd"],
     ["agent_session","cc:d2524249","claude-code","2026-11-20T10:47:36.050Z",["quote","~/Workspace/lion/.claude/worktrees/vigilant-boyd-24931f"],["quote","claude/vigilant-boyd-24931f"],"claude-code:cc:d2524249"],
+    ["agent_session","agy:e33bf769","antigravity","2026-12-11T08:16:30Z","lion","open_factory_spec_lion","antigravity:e33bf769"],
     ["intent_record","intent_51179d054e0d","ag:e33bf769","open-factory-spec","factory","must",["quote","Build a software factory around Lion strictly conforming to warpdotdev/open-factory-spec v0.1"],"user_prompt",7500,"2026-12-10T18:39:05-05:00",false],
     ["intent_record","intent_158b868b5de8","ag:e33bf769","lion-first-dogfooding","architecture","must","Author factory kernels, OFS semantics, verification, reconciliation, and intent logic primarily in Lion","user_prompt",7500,"2026-12-10T18:39:05-05:00",false],
     ["intent_record","intent_6cb7d2be5b5b","ag:e33bf769","non-vacuous-proofs","verification","must","Maintain extensive non-vacuous kernel-checked proofs across specs, OFS graphs, runtime traces, and intent records","user_prompt",7500,"2026-12-10T18:39:05-05:00",false],
@@ -103,6 +104,7 @@
     ["intent_record","intent_c29ccb8baeab","cc:87b64cc0","session:general-lion-engineering:prefer","general","prefer","let the @[Lion programs as materialized research views] agent know","user_explicit",9000,"2026-11-13T16:07:23.477Z",false],
     ["intent_record","intent_f8dd7df4f57e","cc:743940cd","session:general-lion-engineering:prefer","general","prefer",["quote","what is this? anything we can learn for Lion? https://tufalabs.ai/research/tufazip/"],"user_explicit",9000,"2026-11-19T17:09:37.957Z",false],
     ["intent_record","intent_9a6703a313b9","cc:d2524249","session:formal-verification:prefer","general","prefer","communicate with @[Lion improvements consolidation] about any new work","user_explicit",9000,"2026-11-20T11:56:42.882Z",false],
+    ["intent_record","intent_036c99fc2add","agy:e33bf769","antigravity-acp-transport","factory","must","Remove options for alternative worker harnesses and always execute factory workers using Antigravity over Agent Client Protocol (agy acp).","user_explicit",9000,"2026-12-11T08:16:30Z",false],
     ["intent_evidence","intent_51179d054e0d","session:antigravity:e33bf769","turn:1",["quote","I want to build a software factory around Lion following this spec https://github.com/warpdotdev/open-factory-spec"]],
     ["intent_evidence","intent_158b868b5de8","session:antigravity:e33bf769","turn:3","I want you to lean as heavily into Lion as the primary programming language as possible. Dogfood Lion as much as possible."],
     ["intent_evidence","intent_6cb7d2be5b5b","session:antigravity:e33bf769","turn:3","Keep extensive proofs and fact database cataloging my intent derived from agent sessions"],
@@ -154,6 +156,7 @@
     ["intent_evidence","intent_c29ccb8baeab","claude-code:cc:87b64cc0","line:1029","let the @[Lion programs as materialized research views] agent know"],
     ["intent_evidence","intent_f8dd7df4f57e","claude-code:cc:743940cd","line:3",["quote","what is this? anything we can learn for Lion? https://tufalabs.ai/research/tufazip/"]],
     ["intent_evidence","intent_9a6703a313b9","claude-code:cc:d2524249","line:947","communicate with @[Lion improvements consolidation] about any new work"],
+    ["intent_evidence","intent_036c99fc2add","antigravity:e33bf769","turn:antigravity-acp-only","remove the option for different harnesses and instead always use antigravity through ACP"],
     ["intent_tag","intent_51179d054e0d","open-factory-spec"],
     ["intent_tag","intent_51179d054e0d","factory"],
     ["intent_tag","intent_158b868b5de8","lion-first-dogfooding"],
@@ -301,6 +304,9 @@
     ["intent_tag","intent_9a6703a313b9","general"],
     ["intent_tag","intent_9a6703a313b9","prefer"],
     ["intent_tag","intent_9a6703a313b9","formal-verification"],
+    ["intent_tag","intent_036c99fc2add","factory"],
+    ["intent_tag","intent_036c99fc2add","must"],
+    ["intent_tag","intent_036c99fc2add","antigravity-acp"],
     ["intent_applies_to","intent_51179d054e0d",["quote","factory/factory.yaml"]],
     ["intent_applies_to","intent_158b868b5de8",["quote","specs/factory/"]],
     ["intent_applies_to","intent_6cb7d2be5b5b",["quote","factory/scorers/non-vacuous-proof-quality/scorer.md"]],
@@ -312,5 +318,6 @@
     ["factory_rule_satisfies","extensive-non-vacuous-proofs","intent_6cb7d2be5b5b",["quote","ofs-proofs.json (8 non-vacuous proofs), intent-proofs.json (5 non-vacuous proofs), live proof/trace conformance, and policy/invariants/non-vacuous-proofs.json"]],
     ["factory_rule_satisfies","agent-session-intent-catalog","intent_f776f58b675f",["quote","packages/factory/src/intent-db.ts backfills Antigravity/Claude/Codex/repo history and continuously ingests factory sessions"]],
     ["factory_rule_satisfies","no-unreviewed-or-vacuous-merges","intent_c70e07892677",["quote","Clean-context adversarial reviewer stage dominating handoff (proven via graph/dominators) + mutate.ts --changed"]],
-    ["factory_rule_satisfies","no-secret-leakage","intent_6ed16de3ccd4","intent-kernel.ts isSecretBearingText guard + intent-proofs.json p_zero_secret_leaks + x-lion restrictedSecrets"]]]
+    ["factory_rule_satisfies","no-secret-leakage","intent_6ed16de3ccd4","intent-kernel.ts isSecretBearingText guard + intent-proofs.json p_zero_secret_leaks + x-lion restrictedSecrets"],
+    ["factory_rule_satisfies","antigravity-acp-only","intent_036c99fc2add",["quote","Single-transport Antigravity ACP JSON-RPC 2.0 client (packages/factory/src/acp-client.ts, agy acp --stdio) + verified runtime-kernel isAcpSuccessStopReason; multi-harness picker removed from UI and API."]]]]
 

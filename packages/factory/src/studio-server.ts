@@ -2,8 +2,9 @@
  * Local loopback HTTP + SSE server (`127.0.0.1`) for the live Lion Software Factory.
  * Serves the declarative Lion @lionlang/ui program (`src/lion/factory-ui.json`) via
  * `@lionlang/ui/live-shell.js` (`/api/ops/ui`, `/api/ops/action`, `/api/ops/events`),
- * backed by the real FactoryOrchestrator (agy / claude-code / codex in isolated git
- * worktrees, SHA-pinned gates, proof/trace certificates, and fail-closed branch merge).
+ * backed by the real FactoryOrchestrator running Antigravity over Agent Client Protocol
+ * (`agy acp`) in isolated git worktrees, SHA-pinned gates, proof/trace certificates,
+ * and fail-closed branch merge.
  */
 
 import { readFileSync } from "node:fs";
@@ -14,11 +15,11 @@ import {
   type ServerResponse,
 } from "node:http";
 import { dirname, resolve } from "node:path";
+import type { AcpServerCommand } from "./acp-client.ts";
 import {
   createFactoryOrchestrator,
   type FactoryOrchestrator,
 } from "./factory-orchestrator.ts";
-import type { WorkerHarnessKind } from "./runtime-kernel.ts";
 import {
   renderLiveShellPageHtml,
   resolveLionUiAssetPath,
@@ -99,6 +100,7 @@ const VALID_TABS = new Set<FactoryUiTab>([
 
 /** Starts a loopback-only local HTTP+SSE server hosting the live @lionlang/ui Lion Software Factory. */
 export const startFactoryStudioServer = async (options: {
+  readonly acpCommand?: AcpServerCommand;
   readonly factoryDir: string;
   readonly intentDbPath?: string;
   readonly port?: number;
@@ -129,6 +131,9 @@ export const startFactoryStudioServer = async (options: {
   );
 
   const orchestrator = createFactoryOrchestrator({
+    ...(options.acpCommand === undefined
+      ? {}
+      : { acpCommand: options.acpCommand }),
     factoryDir,
     ...(options.intentDbPath === undefined
       ? {}
@@ -269,18 +274,10 @@ export const startFactoryStudioServer = async (options: {
         if (title.length === 0 || goal.length === 0) {
           throw new Error("Both 'title' and 'goal' are required.");
         }
-        const rawHarness = String(body.harness ?? "agy") as WorkerHarnessKind;
-        const shellCommand =
-          typeof body.shellCommand === "string" &&
-          body.shellCommand.trim().length > 0
-            ? body.shellCommand.trim()
-            : undefined;
         const task = await orchestrator.createTask({
           autoStart: body.autoStart !== false,
           goal,
-          harness: rawHarness,
           recordIntent: body.recordIntent === true,
-          ...(shellCommand === undefined ? {} : { shellCommand }),
           title,
         });
         sendJson(res, 201, { task });

@@ -7,9 +7,17 @@
  */
 
 export {
-  type AgyStreamEventSummary,
-  formatAgyStreamEvent,
-} from "./factory-exec.ts";
+  type AcpActiveSessionHandle,
+  type AcpPermissionOption,
+  type AcpServerCommand,
+  type AcpSessionUpdateSummary,
+  type AcpStageRunOutput,
+  type AcpStageRunParams,
+  buildAcpSpawnArgs,
+  formatAcpSessionUpdate,
+  runAcpStage,
+  selectAcpPermissionOption,
+} from "./acp-client.ts";
 export {
   type CreateFactoryTaskInput,
   createFactoryOrchestrator,
@@ -25,7 +33,7 @@ export {
 } from "./factory-prompts.ts";
 export {
   buildSanitizedGitEnv,
-  createLocalCliHarness,
+  createAcpHarness,
   createMockHarness,
   type StageRunRequest,
   type StageRunResult,
@@ -93,11 +101,10 @@ export {
   canMergeOrDismiss,
   computeIdempotencyKey,
   executionModeForStage,
-  isAgySuccessStatus,
+  isAcpSuccessStopReason,
   type ReviewVerdict,
   resolveNextStage,
   type StageExecutionMode,
-  selectWorkerHarness,
   type WorkerHarnessKind,
 } from "./runtime-kernel.ts";
 export {

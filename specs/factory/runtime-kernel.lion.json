@@ -2,10 +2,10 @@
   "module": "factory-runtime-kernel",
   "target": "packages/factory/src/runtime-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, harness routing, and deterministic journal idempotency keys.",
+  "description": "Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP stop-reason validation, and deterministic journal idempotency keys.",
   "types": {
     "StageExecutionMode": "\"inline\" | \"child_run\"",
-    "WorkerHarnessKind": "\"agy\" | \"claude-code\" | \"codex\" | \"shell\" | \"mock\"",
+    "WorkerHarnessKind": "\"agy-acp\"",
     "ReviewVerdict": "\"approved\" | \"changes_requested\""
   },
   "functions": [
@@ -67,40 +67,6 @@
       ]
     },
     {
-      "name": "selectWorkerHarness",
-      "export": true,
-      "doc": "Selects a supported local harness adapter with explicit override taking precedence over factory default and safe fallback to mock.",
-      "params": [
-        ["explicitHarness", "string"],
-        ["defaultHarness", "string"]
-      ],
-      "returns": "WorkerHarnessKind",
-      "body": [
-        "begin",
-        [
-          "define",
-          "chosen",
-          [
-            "cond",
-            [
-              ["number/greaterThan", ["string/length", ["string/trim", "explicitHarness"]], 0],
-              ["string/trim", "explicitHarness"]
-            ],
-            ["else", ["string/trim", "defaultHarness"]]
-          ]
-        ],
-        [
-          "cond",
-          [["=", "chosen", ["quote", "agy"]], ["quote", "agy"]],
-          [["=", "chosen", ["quote", "antigravity"]], ["quote", "agy"]],
-          [["=", "chosen", ["quote", "claude-code"]], ["quote", "claude-code"]],
-          [["=", "chosen", ["quote", "codex"]], ["quote", "codex"]],
-          [["=", "chosen", ["quote", "shell"]], ["quote", "shell"]],
-          ["else", ["quote", "mock"]]
-        ]
-      ]
-    },
-    {
       "name": "computeIdempotencyKey",
       "export": true,
       "doc": "Builds a deterministic canonical idempotency key for JournaledDatabase commits.",
@@ -123,12 +89,12 @@
       ]
     },
     {
-      "name": "isAgySuccessStatus",
+      "name": "isAcpSuccessStopReason",
       "export": true,
-      "doc": "Fail-closed check for agy stream-json result envelopes: returns true iff status is exactly SUCCESS.",
-      "params": [["status", "string"]],
+      "doc": "Fail-closed check for Antigravity ACP session/prompt responses: returns true iff stopReason is exactly end_turn.",
+      "params": [["stopReason", "string"]],
       "returns": "boolean",
-      "body": ["=", ["string/trim", "status"], ["quote", "SUCCESS"]]
+      "body": ["=", ["string/trim", "stopReason"], ["quote", "end_turn"]]
     },
     {
       "name": "resolveNextStage",
@@ -209,17 +175,11 @@
       ]
     },
     {
-      "name": "executionModeForStage, selectWorkerHarness, and computeIdempotencyKey satisfy exact behavioral contracts",
+      "name": "executionModeForStage and computeIdempotencyKey satisfy exact behavioral contracts",
       "goal": [
         "and",
         ["=", ["executionModeForStage", ["quote", "foreman"], ["quote", "foreman"]], ["quote", "inline"]],
         ["=", ["executionModeForStage", ["quote", "reviewer"], ["quote", "foreman"]], ["quote", "child_run"]],
-        ["=", ["selectWorkerHarness", ["quote", "agy"], ["quote", "mock"]], ["quote", "agy"]],
-        ["=", ["selectWorkerHarness", ["quote", "antigravity"], ["quote", "mock"]], ["quote", "agy"]],
-        ["=", ["selectWorkerHarness", ["quote", "claude-code"], ["quote", "mock"]], ["quote", "claude-code"]],
-        ["=", ["selectWorkerHarness", ["quote", ""], ["quote", "codex"]], ["quote", "codex"]],
-        ["=", ["selectWorkerHarness", ["quote", "shell"], ["quote", "codex"]], ["quote", "shell"]],
-        ["=", ["selectWorkerHarness", ["quote", "unknown"], ["quote", "other"]], ["quote", "mock"]],
         [
           "=",
           ["computeIdempotencyKey", ["quote", "webhook"], ["quote", "del-42"], ["quote", "triage"], 1],
@@ -228,12 +188,15 @@
       ]
     },
     {
-      "name": "resolveNextStage and isAgySuccessStatus enforce OFS loops, short-circuits, and fail-closed agy status checks",
+      "name": "resolveNextStage and isAcpSuccessStopReason enforce OFS loops, short-circuits, and fail-closed ACP completion",
       "goal": [
         "and",
-        ["=", ["isAgySuccessStatus", ["quote", "SUCCESS"]], true],
-        ["=", ["isAgySuccessStatus", ["quote", "ERROR"]], false],
-        ["=", ["isAgySuccessStatus", ["quote", "CANCELLED"]], false],
+        ["=", ["isAcpSuccessStopReason", ["quote", "end_turn"]], true],
+        ["=", ["isAcpSuccessStopReason", ["quote", " end_turn "]], true],
+        ["=", ["isAcpSuccessStopReason", ["quote", "cancelled"]], false],
+        ["=", ["isAcpSuccessStopReason", ["quote", "max_tokens"]], false],
+        ["=", ["isAcpSuccessStopReason", ["quote", "refusal"]], false],
+        ["=", ["isAcpSuccessStopReason", ["quote", ""]], false],
         ["=", ["resolveNextStage", ["quote", "review"], ["quote", "verify"], true, ["quote", "changes_requested"], ["quote", ""], ["quote", ""]], ["quote", "implement"]],
         ["=", ["resolveNextStage", ["quote", "verify"], ["quote", "handoff"], false, ["quote", "approved"], ["quote", ""], ["quote", ""]], ["quote", "implement"]],
         ["=", ["resolveNextStage", ["quote", "spec"], ["quote", "implement"], true, ["quote", ""], ["quote", "revise"], ["quote", ""]], ["quote", "spec"]],

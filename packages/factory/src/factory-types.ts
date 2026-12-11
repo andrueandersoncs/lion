@@ -1,5 +1,5 @@
 /**
- * Shared types for the live Open Factory Spec orchestrator, tasks, streaming stage runs, and gates.
+ * Shared types for the live Open Factory Spec orchestrator, tasks, streaming Antigravity ACP stage runs, and gates.
  */
 
 import type { TraceConformanceReport } from "./runtime.ts";
@@ -14,12 +14,15 @@ export interface LiveStageRun {
   readonly finishedAt: string | null;
   readonly harness: WorkerHarnessKind;
   readonly headSha: string;
+  readonly modelId?: string;
   readonly ok: boolean | null;
   output: string;
   readonly promptPreview: string;
   readonly reviewVerdict?: "approved" | "changes_requested";
+  readonly sessionId?: string;
   readonly stage: string;
   readonly startedAt: string;
+  readonly stopReason?: string;
   readonly worker: string;
 }
 
@@ -55,7 +58,6 @@ export interface LiveFactoryTask {
     readonly payload: unknown;
   }[];
   revision: number;
-  readonly shellCommand?: string;
   stage: string;
   readonly stageRuns: LiveStageRun[];
   status: "completed" | "failed" | "running" | "waiting_gate";
@@ -68,9 +70,7 @@ export interface LiveFactoryTask {
 export interface CreateFactoryTaskInput {
   readonly autoStart?: boolean;
   readonly goal: string;
-  readonly harness?: WorkerHarnessKind;
   readonly recordIntent?: boolean;
-  readonly shellCommand?: string;
   readonly title: string;
 }
 

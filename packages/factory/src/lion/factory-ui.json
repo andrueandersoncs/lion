@@ -52,7 +52,7 @@
               "ui/card",
               {
                 "key": ["quote", "wb-launch-card"],
-                "subtitle": ["quote", "Runs an AI coding agent in an isolated git worktree governed by Lion reconcile-rules.json"],
+                "subtitle": ["quote", "Runs Antigravity via Agent Client Protocol (agy acp) in an isolated git worktree governed by Lion reconcile-rules.json"],
                 "title": ["quote", "Launch Factory Task"]
               },
               [
@@ -74,16 +74,6 @@
                   "placeholder": ["quote", "Describe the engineering task for the OFS workers..."],
                   "rows": 3,
                   "value": ["object/get", "wb", ["quote", "draftGoal"]]
-                }
-              ],
-              [
-                "ui/select",
-                {
-                  "action": ["quote", { "type": "set-harness" }],
-                  "key": ["quote", "wb-harness-select"],
-                  "label": ["quote", "AI Coding Agent Harness (isolated git worktree)"],
-                  "options": ["object/get", "wb", ["quote", "harnessOptions"]],
-                  "value": ["object/get", "wb", ["quote", "draftHarness"]]
                 }
               ],
               [
@@ -126,7 +116,7 @@
                   [
                     { "key": "id", "label": "Task ID" },
                     { "key": "title", "label": "Title" },
-                    { "key": "harness", "label": "Agent" },
+                    { "key": "harness", "label": "Protocol" },
                     { "key": "stage", "label": "Stage" },
                     { "key": "status", "label": "Status" }
                   ]
@@ -157,7 +147,7 @@
                   [
                     "ui/kv",
                     {
-                      "columns": 4,
+                      "columns": 2,
                       "items": ["object/get", "sel", ["quote", "kvItems"]],
                       "key": ["quote", "wb-task-kv"]
                     }
@@ -1036,7 +1026,7 @@
               "badges": ["object/get", "vm", ["quote", "heroBadges"]],
               "eyebrow": ["quote", "Open Factory Spec v0.1 · @lionlang/ui Live Shell"],
               "key": ["quote", "factory-hero"],
-              "subtitle": ["quote", "Lion-authored reactive Software Factory control plane powered by agy, JournaledDatabase WAL, graph/dominators, and non-vacuous formal proofs."],
+              "subtitle": ["quote", "Lion-authored reactive Software Factory control plane powered by Antigravity ACP (agy acp), JournaledDatabase WAL, graph/dominators, and non-vacuous formal proofs."],
               "title": ["quote", "Lion Software Factory"]
             }
           ],
