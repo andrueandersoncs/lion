@@ -18,10 +18,35 @@ It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/site-runtime**, *
 2. **Prove what matters, test the rest with properties.** Use Lion's proofs where a wrong answer is costly, and give every new behavior and every bug a property-based test (`it.prop`/`it.effect.prop`) that fails without the change. See [Write Property-Based Tests](guidelines/testing.md#write-property-based-tests).
 3. **Delete more than you add.** Measure before and after and report the numbers as they are; migrate callers and delete the old path in the same change. See [Measuring Complexity](guidelines/measuring.md#measuring-complexity).
 
+## Rigor & Verification
+
+Scale verification effort to risk and irreversibility: stay light on trivial, reversible edits, and apply full rigor where mistakes are subtle, wide-reaching, or costly. See [Rigor and Verification](guidelines/rigor.md#rigor-and-verification).
+
+- **Verify before trusting:** Follow `runtime output > source files > docs, comments, memory, user premises, or subagent summaries`. Check the underlying artifact before acting on secondhand claims.
+- **Map blast radius first:** Identify invariants, callers, and failure paths before changing shared behavior; check preconditions before irreversible or external actions, and clarify material ambiguity instead of guessing silently.
+- **Falsify, don't rationalize:** State concrete hypotheses when debugging and run the check that distinguishes rival causes; confirm root cause before patching.
+- **Never game checks or hide failures:** Do not weaken tests/assertions, loosen types/schemas, relax baselines, or add silent fallbacks just to turn a check green.
+- **Test the real claim and invalidate stale evidence:** Verify the actual acceptance criterion (including edge and failure cases), ensure checks fail without the change, and re-run affected verification *after* the final edit.
+- **Verify delegated work and survive compaction:** Treat subagent outputs as claims until grounded in concrete artifacts (diffs, command outputs, logs), and externalize key findings/invariants on long tasks.
+- **Report with receipts and honest certainty:** Separate what was verified on the final state from inferences and unverified gaps, cite exact commands/files/outputs, push back when reality contradicts a premise, and report blocks or regressions plainly.
+
+## Analytical Discipline
+
+Scale analytical depth to stakes—avoid both impulsive patching and analysis paralysis: move fast on trivial, reversible edits, and dissect structure, causes, and trade-offs on debugging, design, and cross-cutting work. See [Analytical Discipline](guidelines/analysis.md#analytical-discipline).
+
+- **Frame and decompose before acting:** Separate the underlying goal, constraints, and load-bearing unknowns from the surface ask; split complex work into orthogonal parts and resolve the highest-risk unknown first.
+- **Optimize for information gain:** Avoid shotgun reads and unfocused searches. Hold competing models and pick the smallest probe, read, or experiment that discriminates between them.
+- **Trace mechanisms, not surface patterns:** Follow data flow, state transitions, and invariants to understand *why* the system behaves as it does rather than pattern-matching fixes to symptoms.
+- **Pivot cleanly on model mismatches:** When a test, build, or observation surprises you, stop and update your mental model before editing again—never fall into trial-and-error whack-a-mole or sunk-cost workarounds.
+- **Compare alternatives and second-order effects:** On non-trivial decisions, weigh at least two viable options against explicit criteria (correctness, complexity, coupling, edge cases, reversibility) and trace downstream consequences instead of taking the first workable path.
+- **Quantify trade-offs and report structure:** Replace vague qualifiers (`faster`, `cleaner`, `rare`) with baselines, counts, or bounds; organize answers around the conclusion, causal basis, trade-offs/rejected options, and sharp decision questions when requirements are ambiguous.
+
 ## Guidelines
 
 > **IMPORTANT**: Read the matching guideline in [`guidelines/`](guidelines/) in full before starting that kind of work (generated from `docs-model/repo/guidelines.json`).
 
+- **[Rigor and verification](guidelines/rigor.md)**: read it before starting non-trivial debugging, multi-file changes, audits, or delegated workflows. Rules for epistemic discipline, falsification, non-vacuous verification, evidence freshness, subagent verification, and calibrated reporting.
+- **[Analytical discipline](guidelines/analysis.md)**: read it before investigating complex bugs, planning architecture or refactors, evaluating trade-offs, or tackling open-ended tasks. Rules for problem decomposition, high-information-gain probing, causal modeling, clean pivots on model mismatches, explicit alternative comparison, and structured synthesis.
 - **[Designing features and semantics](guidelines/designing-features.md)**: read it before you add a feature or change how something behaves. Follow the principle of least astonishment: reuse the vocabulary Lion has, apply one rule everywhere, walk through how the change meets each existing feature, add it to the interop grid, and keep equivalent programs equivalent.
 - **[Documentation](guidelines/documentation.md)**: read it before you report a change done. All documentation lives as Lion programs in `docs-model/` organized by the Diátaxis framework (Tutorials, How-to guides, Reference, Explanation). Never edit generated Markdown or HTML files by hand: update `docs-model/` and run `bun run docs` (and `bun run packages/metrics/compare.ts main --docs`).
 - **[Measuring complexity](guidelines/measuring.md)**: read it before you call a change to `@lionlang/core` done. Measure the code, the semantics, the speed, and the growth beside `main`, aim for the numbers to go down, and report them as they are.
