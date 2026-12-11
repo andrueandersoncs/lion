@@ -184,12 +184,15 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, and live pr
   it.effect.prop(
     "compiles stage policies directly from factory/factory.yaml via Lion Datalog and routes dynamic transitions with verified runtime-kernel",
     {
+      gateDecision: Arbitrary.schema(
+        Schema.Literals(["approved", "revise", ""])
+      ),
       requested: Arbitrary.schema(Schema.Literals(["", "end", "implement"])),
       verdict: Arbitrary.schema(
         Schema.Literals(["approved", "changes_requested", "none"])
       ),
     },
-    ({ requested, verdict }) =>
+    ({ gateDecision, requested, verdict }) =>
       Effect.promise(async () => {
         const policies = await loadStagePoliciesFromFactory(REPO_FACTORY_DIR);
         const byStage = new Map(policies.map((p) => [p.stage, p]));
@@ -212,6 +215,19 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, and live pr
         expect(
           resolveNextStage("verify", "handoff", false, "none", "", "")
         ).toBe("implement");
+        expect(
+          resolveNextStage("spec", "implement", true, "none", "revise", "")
+        ).toBe("spec");
+        expect(
+          resolveNextStage(
+            "spec",
+            "implement",
+            true,
+            verdict,
+            gateDecision,
+            requested
+          )
+        ).toBe(gateDecision === "revise" ? "spec" : "implement");
         expect(isAgySuccessStatus("SUCCESS")).toBe(true);
         expect(isAgySuccessStatus("ERROR")).toBe(false);
         expect(isAgySuccessStatus("CANCELLED")).toBe(false);
