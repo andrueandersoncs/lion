@@ -8,6 +8,7 @@
   ["relation", "act_done", ["id", "kind", "payload"], { "certified": true, "key": ["id"], "description": "Completed side-effect acts recorded by the reconciler" }],
   ["relation", "act_failed", ["id", "kind", "payload"], { "certified": true, "key": ["id"], "description": "Failed side-effect acts recorded by the reconciler" }],
   ["relation", "trace_step", ["seq", "idem_key", "task_id", "action", "stage", "status", "head_sha", "retries", "gate_required", "gate_approved", "review_passed"], { "certified": true, "key": ["seq"], "description": "Durable ordered runtime trace steps for crash-safe proof/trace conformance" }],
+  ["relation", "score_record", ["task_id", "scorer_slug", "stage", "label", "score", "passed", "scored_at"], { "certified": true, "key": ["task_id", "scorer_slug", "stage"], "description": "Durable quality scorer evaluations recorded in the WAL" }],
 
   ["relation", "gate_satisfied", ["task_id", "stage"]],
   ["rule", ["gate_satisfied", "?tid", "?st"], ["run_task", "?tid", "?st", "?_", "?_", "?_", "?_", "running"], ["stage_policy", "?st", false, "?_", "?_", "?_"]],

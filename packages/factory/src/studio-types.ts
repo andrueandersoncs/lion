@@ -3,6 +3,7 @@
  * active/disabled guardrails (Intent DB), workers, pipeline stages, automations, and webhooks.
  */
 
+import type { FactoryHealthMetrics } from "./factory-types.ts";
 import type { IntentVerificationReport } from "./intent-db.ts";
 import type { OfsVerificationReport } from "./ofs-verifier.ts";
 
@@ -70,6 +71,7 @@ export interface FactoryRuntimeTelemetry {
   readonly automationRuns: Readonly<
     Record<string, { readonly lastAt: string; readonly lastTaskId: string }>
   >;
+  readonly healthMetrics?: FactoryHealthMetrics;
   readonly secretPresence: Readonly<Record<string, boolean>>;
   readonly webhookDeliveries: Readonly<
     Record<string, { readonly count: number; readonly lastAt: string }>

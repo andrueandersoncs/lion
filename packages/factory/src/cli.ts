@@ -7,7 +7,9 @@
  */
 
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { runFactoryBenchmarkSuite } from "./bench-runner.ts";
+import { createMockHarness } from "./harness.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import { diffFactoryTrees, verifyFactoryTree } from "./ofs-verifier.ts";
 import { startFactoryStudioServer } from "./studio-server.ts";
@@ -64,6 +66,21 @@ export const runFactoryCli = async (
     const report = await handle.verify();
     console.log(JSON.stringify(report, null, 2));
     return report.ok ? 0 : 1;
+  }
+  if (cmd === "bench") {
+    const suiteSlug = arg1 ?? "lion-factory-bench";
+    const factoryDir = resolve("factory");
+    const dryRun = argv.includes("--dry-run");
+    const intentDbPath = join(factoryDir, "intent", "intent-db.json");
+    const report = await runFactoryBenchmarkSuite({
+      factoryDir,
+      ...(dryRun ? { harness: createMockHarness() } : {}),
+      ...(existsSync(intentDbPath) ? { intentDbPath } : {}),
+      repoRoot: dirname(factoryDir),
+      suiteSlug,
+    });
+    console.log(JSON.stringify(report, null, 2));
+    return report.summaryByConfig.every((s) => s.passRate > 0) ? 0 : 1;
   }
   if (cmd === "start" || cmd === "studio") {
     const opts = parseStartFlags(argv.slice(1));

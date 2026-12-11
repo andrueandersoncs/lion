@@ -120,6 +120,7 @@ export const startFactoryStudioServer = async (options: {
     }
     return {
       automationRuns: { ...automationRuns },
+      healthMetrics: orchestrator.getMetrics(),
       secretPresence,
       webhookDeliveries: { ...webhookDeliveries },
     };

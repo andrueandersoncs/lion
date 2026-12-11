@@ -163,13 +163,19 @@ export const buildFactoryVm = (
 ) => {
   const ofsOk = config.ofsReport.ok;
   const intentOk = config.intentReport?.ok ?? true;
-  const allOk = ofsOk && intentOk;
+  const hm = telemetry.healthMetrics;
+  const breakerOpen = hm?.circuitBreakerOpen === true;
+  const allOk = ofsOk && intentOk && !breakerOpen;
+  const autonomySummary =
+    hm === undefined
+      ? ""
+      : ` · Autonomy ${(hm.autonomyRate * 100).toFixed(0)}% (${hm.autoLandedCount}/${hm.totalCompleted}) · Scorers ${(hm.scorerPassRate * 100).toFixed(0)}% (${hm.totalScores}) · Workers ${hm.runningWorkers}/${hm.maxConcurrentWorkers} · Breaker ${breakerOpen ? "OPEN" : "closed"}`;
   const violationsText =
     config.ofsReport.violations.length > 0
       ? config.ofsReport.violations
           .map((v) => `${v.code} (${v.subject}): ${v.detail}`)
           .join(" · ")
-      : `${config.stages.length} stages · ${config.workers.length} workers · ${config.guardrails.length} active guardrails · all pipeline, secret-isolation, and gate checks passing.`;
+      : `${config.stages.length} stages · ${config.workers.length} workers · ${config.guardrails.length} active guardrails${autonomySummary}`;
 
   return {
     automationRows: config.automations.map((a) => {
@@ -194,9 +200,11 @@ export const buildFactoryVm = (
     configSubtitle: `${config.factoryDisplayPath} · Loaded ${config.loadedAt.slice(11, 19)} UTC`,
     configTitle: `Factory Configuration (${config.factoryName})`,
     healthBody: violationsText,
-    healthTitle: allOk
-      ? `Config Valid (${config.ofsReport.obligations.length}/${config.ofsReport.obligations.length} checks passing)`
-      : `Config Invalid (${config.ofsReport.violations.length} violation(s))`,
+    healthTitle: breakerOpen
+      ? `Autonomy Circuit Breaker OPEN (failures=${hm?.consecutiveFailures ?? 0}, reverts=${hm?.consecutiveReverts ?? 0})`
+      : allOk
+        ? `Config Valid (${config.ofsReport.obligations.length}/${config.ofsReport.obligations.length} checks passing)`
+        : `Config Invalid (${config.ofsReport.violations.length} violation(s))`,
     healthTone: allOk ? "ok" : "error",
     stageRows: config.stages.map((s) => ({
       gate: s.requiresGate

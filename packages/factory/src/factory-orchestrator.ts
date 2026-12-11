@@ -38,6 +38,7 @@ import {
   canMergeOrDismiss,
   classifyChangeRisk,
 } from "./runtime-kernel.ts";
+import { recordApplicableTaskScores } from "./scorers.ts";
 
 export type {
   CreateFactoryTaskInput,
@@ -48,6 +49,7 @@ export type {
   LiveFactoryTask,
   LiveGateState,
   LiveStageRun,
+  StageScoreRecord,
 } from "./factory-types.ts";
 
 /** Opens a live Open Factory Spec orchestrator managing durable tasks, worktrees, Antigravity ACP workers, and gates. */
@@ -226,6 +228,16 @@ export const createFactoryOrchestrator = (options: {
             metrics.circuitBreakerOpen
           )
         : canMergeOrDismiss(explicitHumanOk, reviewOk, traceOk);
+    await recordApplicableTaskScores({
+      factoryDir,
+      ...(options.intentDbPath === undefined
+        ? {}
+        : { intentDbPath: options.intentDbPath }),
+      isTaskComplete: task.status === "completed",
+      recordScore: rt.recordScore,
+      stage: task.stage,
+      task,
+    });
     persistAndBroadcast(task);
     return task;
   };
