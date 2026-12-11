@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
-import { Arbitrary, Schema } from "effect";
+import { Arbitrary, Effect, Schema } from "effect";
 import { l } from "@/dsl";
 import {
   assuming,
@@ -185,5 +185,63 @@ describe("@lionlang/core root facade", () => {
       expect(check(prog)).toEqual([]);
     },
     { arbitrary: { runs: 8 } }
+  );
+
+  it.effect.prop(
+    "query() honors queryOptions (limit/explain), evalOptions (limits), and exact-order identity + DP-reordered multi-atom joins",
+    { base: intArb },
+    ({ base }) =>
+      Effect.promise(async () => {
+        const db = createDatabase();
+        await evalLion(
+          [
+            "begin",
+            ["relation", "item", ["id", "val"]],
+            ["relation", "mid", ["id", "m"]],
+            ["relation", "wide", ["id", "w"]],
+            [
+              "fact",
+              ["item", 1, base],
+              ["item", 2, base + 1],
+              ["mid", 1, "m1"],
+              ["mid", 2, "m2"],
+              ["mid", 3, "m3"],
+              ["wide", 2, "b"],
+              ["wide", 1, "a"],
+              ["wide", 3, "c"],
+              ["wide", 4, "d"],
+              ["wide", 5, "e"],
+            ],
+          ],
+          { database: db }
+        );
+        const all = await query(db, ["item", "?id", "?v"]);
+        expect(all.length).toBe(2);
+        const limited = await query(db, ["item", "?id", "?v"], { limit: 1 });
+        expect(limited.length).toBe(1);
+        await expect(
+          query(db, ["item", "?id", "?v"], undefined, {
+            limits: { maxSteps: 1 },
+          })
+        ).rejects.toThrow();
+        // Both identity-order (item(2) -> mid(3) -> wide(5)) and DP-reordered (wide(5) -> mid(3) -> item(2), reversed wide order) preserve exact canonical slot order.
+        const identityGoal = [
+          "and",
+          ["item", "?id", "?v"],
+          ["mid", "?id", "?m"],
+          ["wide", "?id", "?w"],
+        ];
+        const reorderedGoal = [
+          "and",
+          ["wide", "?id", "?w"],
+          ["mid", "?id", "?m"],
+          ["item", "?id", "?v"],
+        ];
+        const idRows = await query(db, identityGoal);
+        expect(idRows.map((r) => r.id)).toEqual([1, 2]);
+        const reRows = await query(db, reorderedGoal);
+        expect(reRows.map((r) => r.id)).toEqual([2, 1]);
+      }),
+    { arbitrary: { runs: 5 } }
   );
 });

@@ -21,7 +21,7 @@ export interface FastProbeOutcome {
   readonly rows: readonly ReadonlyMap<string, unknown>[];
 }
 
-interface CompiledProbeStep {
+export interface CompiledProbeStep {
   readonly atomIndex: number;
   readonly boundConstPos: readonly number[];
   readonly boundConstVals: readonly unknown[];
@@ -37,7 +37,7 @@ interface MatchedRowRecord {
   readonly vars: ReadonlyMap<string, unknown>;
 }
 
-const compileProbeSteps = (
+export const compileProbeSteps = (
   atoms: readonly PlanJoinAtom[],
   order: readonly number[],
   startVars: ReadonlyMap<string, unknown>
@@ -95,6 +95,119 @@ const tuplePassesSelfChecks = (
   return true;
 };
 
+export interface ProbeScratch {
+  readonly pos: readonly (readonly number[])[];
+  readonly vals: unknown[][];
+}
+
+export const makeProbeScratch = (
+  steps: readonly CompiledProbeStep[]
+): ProbeScratch => {
+  const pos = steps.map((step) => [...step.boundConstPos, ...step.boundVarPos]);
+  const vals = steps.map((step) => {
+    const arr = new Array<unknown>(
+      step.boundConstPos.length + step.boundVarPos.length
+    );
+    for (let i = 0; i < step.boundConstPos.length; i += 1) {
+      arr[i] = step.boundConstVals[i];
+    }
+    return arr;
+  });
+  return { pos, vals };
+};
+
+const fillProbeVals = (
+  step: CompiledProbeStep,
+  vals: unknown[],
+  current: ReadonlyMap<string, unknown>
+): void => {
+  const offset = step.boundConstPos.length;
+  for (let i = 0; i < step.boundVarPos.length; i += 1) {
+    vals[offset + i] = current.get(step.boundVarNames[i] as string);
+  }
+};
+
+const applyStepBindings = (
+  step: CompiledProbeStep,
+  tuple: readonly unknown[],
+  current: Map<string, unknown>,
+  matchedTuples?: (readonly unknown[])[]
+): void => {
+  if (matchedTuples !== undefined) {
+    matchedTuples[step.atomIndex] = tuple;
+  }
+  for (const [col, name] of step.freeBindings) {
+    current.set(name, tuple[col]);
+  }
+};
+
+const clearStepBindings = (
+  step: CompiledProbeStep,
+  current: Map<string, unknown>
+): void => {
+  for (const [, name] of step.freeBindings) {
+    current.delete(name);
+  }
+};
+
+/** Walks compiled probe `steps` synchronously, invoking `onLeaf` at each complete match (`"stop"` exits early, `ResourceLimitError` aborts). */
+export const walkCompiledProbeSteps = (
+  steps: readonly CompiledProbeStep[],
+  scratch: ProbeScratch,
+  current: Map<string, unknown>,
+  onLeaf: () => ResourceLimitError | "stop" | undefined,
+  matchedTuples?: (readonly unknown[])[],
+  budget?: ResourceAccount
+): ResourceLimitError | undefined => {
+  let limitErr: ResourceLimitError | undefined;
+  let stopped = false;
+
+  const finishLeaf = (): void => {
+    const outcome = onLeaf();
+    if (outcome === "stop") {
+      stopped = true;
+    } else if (outcome !== undefined) {
+      limitErr = outcome;
+    }
+  };
+
+  const recurse = (depth: number): void => {
+    if (stopped || limitErr !== undefined) {
+      return;
+    }
+    if (depth === steps.length) {
+      finishLeaf();
+      return;
+    }
+    const step = steps[depth] as CompiledProbeStep;
+    const pos = scratch.pos[depth] as readonly number[];
+    const vals = scratch.vals[depth] as unknown[];
+    fillProbeVals(step, vals, current);
+    for (const tuple of step.rows.lookup(pos, vals)) {
+      const tickErr = budget?.tick(1);
+      if (tickErr !== undefined) {
+        limitErr = tickErr;
+        return;
+      }
+      if (
+        step.selfChecks.length > 0 &&
+        !tuplePassesSelfChecks(tuple, step.selfChecks)
+      ) {
+        continue;
+      }
+      applyStepBindings(step, tuple, current, matchedTuples);
+      recurse(depth + 1);
+      clearStepBindings(step, current);
+      if (stopped || limitErr !== undefined) {
+        return;
+      }
+    }
+  };
+
+  recurse(0);
+  return limitErr;
+};
+
 const compareMatchedBySlots = (
   atoms: readonly PlanJoinAtom[],
   a: MatchedRowRecord,
@@ -125,76 +238,22 @@ export const executeOrderedProbeJoin = (
   const isIdentityOrder = order.every((idx, pos) => idx === pos);
   const plainOut: ReadonlyMap<string, unknown>[] = [];
   const keyedOut: MatchedRowRecord[] = [];
-  let limitErr: ResourceLimitError | undefined;
-
-  const probePos = steps.map((step) => [
-    ...step.boundConstPos,
-    ...step.boundVarPos,
-  ]);
-  const probeVals = steps.map((step) => {
-    const arr = new Array<unknown>(
-      step.boundConstPos.length + step.boundVarPos.length
-    );
-    for (let i = 0; i < step.boundConstPos.length; i += 1) {
-      arr[i] = step.boundConstVals[i];
-    }
-    return arr;
-  });
-
-  const emitCompleteMatch = (): void => {
-    const snapshot = new Map(current);
-    if (isIdentityOrder) {
-      plainOut.push(snapshot);
-    } else {
-      keyedOut.push({ tuples: [...matchedTuples], vars: snapshot });
-    }
-    if (budget !== undefined) {
-      limitErr = budget.chargeSlots(current.size || 1, 1);
-    }
-  };
-
-  const recurse = (depth: number): void => {
-    if (limitErr !== undefined) {
-      return;
-    }
-    if (depth === steps.length) {
-      emitCompleteMatch();
-      return;
-    }
-    const step = steps[depth] as CompiledProbeStep;
-    const pos = probePos[depth] as number[];
-    const vals = probeVals[depth] as unknown[];
-    const offset = step.boundConstPos.length;
-    for (let i = 0; i < step.boundVarPos.length; i += 1) {
-      vals[offset + i] = current.get(step.boundVarNames[i] as string);
-    }
-    for (const tuple of step.rows.lookup(pos, vals)) {
-      const tickErr = budget?.tick(1);
-      if (tickErr !== undefined) {
-        limitErr = tickErr;
-        return;
+  const limitErr = walkCompiledProbeSteps(
+    steps,
+    makeProbeScratch(steps),
+    current,
+    () => {
+      const snapshot = new Map(current);
+      if (isIdentityOrder) {
+        plainOut.push(snapshot);
+      } else {
+        keyedOut.push({ tuples: [...matchedTuples], vars: snapshot });
       }
-      if (
-        step.selfChecks.length > 0 &&
-        !tuplePassesSelfChecks(tuple, step.selfChecks)
-      ) {
-        continue;
-      }
-      matchedTuples[step.atomIndex] = tuple;
-      for (const [col, name] of step.freeBindings) {
-        current.set(name, tuple[col]);
-      }
-      recurse(depth + 1);
-      for (const [, name] of step.freeBindings) {
-        current.delete(name);
-      }
-      if (limitErr !== undefined) {
-        return;
-      }
-    }
-  };
-
-  recurse(0);
+      return budget?.chargeSlots(current.size || 1, 1);
+    },
+    isIdentityOrder ? undefined : matchedTuples,
+    budget
+  );
   if (limitErr !== undefined) {
     return { error: limitErr, rows: [] };
   }

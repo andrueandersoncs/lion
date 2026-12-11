@@ -7,6 +7,7 @@ import type {
   ExecutionLimits,
 } from "@lionlang/core/evaluation";
 import type {
+  DistributedStore,
   JournalStore,
   ObjectStoreJournalStore,
   ReadConsistency,
@@ -35,6 +36,8 @@ export interface LionMcpOptions {
   readonly authToken?: string;
   /** Auto-compact the journal after every N committed revisions (0 disables). */
   readonly compactEvery?: number;
+  /** Optional DistributedStore enabling DIS metadata introspection in `lion_inspect`. */
+  readonly distributedStore?: DistributedStore;
   /** Opt-in epoch-gated MCP tools/list_changed capability and polynomial state narrowing. */
   readonly enableEpochListChanged?: boolean;
   readonly environment?: Record<string, unknown>;
@@ -208,6 +211,11 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
           description: "Optional branch name (defaults to main).",
           type: "string",
         },
+        explain: {
+          description:
+            "If true, returns the static cost-based EXPLAIN query plan without executing.",
+          type: "boolean",
+        },
         query: {
           description: "Lion `query`, `find`, or predicate atom form to run.",
         },
@@ -263,6 +271,11 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
         branch: {
           description: "Optional branch name (defaults to main).",
           type: "string",
+        },
+        dis: {
+          description:
+            "If true and a DistributedStore is attached, includes DIS branch heads and commit metadata.",
+          type: "boolean",
         },
         relation: {
           description: "Optional single relation name filter.",
@@ -472,3 +485,70 @@ export const createMcpPolynomialToolController = (
     toolInterfaceStates,
   };
 };
+
+/** Normalizes a raw MCP query argument into a Lion `query`/`find` form, optionally injecting `{ explain: true }`. */
+export const normalizeQueryFormWithExplain = (
+  raw: unknown,
+  explain = false
+): unknown => {
+  if (!Array.isArray(raw)) {
+    return explain ? ["query", raw, { explain: true }] : raw;
+  }
+  const head = raw[0];
+  if (!explain) {
+    if (typeof head === "string" && head !== "query" && head !== "find") {
+      return ["query", raw];
+    }
+    return raw;
+  }
+  if (head === "query") {
+    if (raw.length === 2) {
+      return ["query", raw[1], { explain: true }];
+    }
+    if (
+      raw.length === 3 &&
+      typeof raw[2] === "object" &&
+      raw[2] !== null &&
+      !Array.isArray(raw[2])
+    ) {
+      return [
+        "query",
+        raw[1],
+        { ...(raw[2] as Record<string, unknown>), explain: true },
+      ];
+    }
+    return raw;
+  }
+  if (head === "find") {
+    return raw.length === 3 ? ["query", raw[2], { explain: true }] : raw;
+  }
+  return ["query", raw, { explain: true }];
+};
+
+/** Validates declared boolean property types for an MCP tool call; returns an error message on type mismatch. */
+export const validateDeclaredBooleanArgs = (
+  toolName: unknown,
+  args: Readonly<Record<string, unknown>>
+): string | undefined => {
+  const def = TOOL_DEFINITIONS.find((t) => t.name === toolName);
+  if (def === undefined) {
+    return undefined;
+  }
+  const props = (def.inputSchema.properties ?? {}) as Readonly<
+    Record<string, { readonly type?: string }>
+  >;
+  for (const [key, spec] of Object.entries(props)) {
+    if (
+      spec?.type === "boolean" &&
+      args[key] !== undefined &&
+      typeof args[key] !== "boolean"
+    ) {
+      return `Argument "${key}" for ${String(toolName)} must be a boolean.`;
+    }
+  }
+  return undefined;
+};
+
+/** Normalizes a raw MCP fact argument into a Lion `["why", atom]` form. */
+export const normalizeWhyForm = (raw: unknown): unknown =>
+  Array.isArray(raw) && raw[0] === "why" ? raw : ["why", raw];

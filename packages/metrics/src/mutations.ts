@@ -91,7 +91,7 @@ export const MUTATIONS: readonly Mutation[] = [
   },
   {
     name: "a query that gives something other than data says it in words of its own",
-    file: "packages/core/src/logic/database.ts",
+    file: "packages/core/src/logic/fast-single-query.ts",
     find: 'producedNonData("The query", row)',
     replace: 'producedNonData("The answer", row)',
     tests: ["src/logic/tests/wordings.test.ts"],
@@ -4586,7 +4586,7 @@ export const MUTATIONS: readonly Mutation[] = [
   },
   {
     name: "weights deduplicates values before computing aggregate/median",
-    file: "packages/core/src/logic/weights.ts",
+    file: "packages/core/src/logic/fast-aggregates.ts",
     find: "  const repeats = isMultiplicitySensitive(kind);",
     replace:
       '  const repeats = kind !== "median" && isMultiplicitySensitive(kind);',

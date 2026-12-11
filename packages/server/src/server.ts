@@ -17,7 +17,10 @@ import {
   type ReadConsistency,
 } from "@lionlang/core/logic";
 import { Effect, Exit } from "effect";
-import { DisHttpContext, tryHandleDisHttpRoute } from "./distributed-http.ts";
+import {
+  DisHttpContext,
+  tryHandleDisServerRequest,
+} from "./distributed-http.ts";
 import {
   ApiError,
   classifyLoopbackHttpAdmission,
@@ -89,6 +92,7 @@ export interface LionServerOptions extends LionMcpOptions {
 export interface RunningLionServer {
   readonly close: () => Promise<void>;
   readonly dis: DistributedStore;
+  readonly disContext: DisHttpContext;
   readonly port: number;
   readonly projections?: ProjectionManager;
   readonly session: LionRuntimeSession;
@@ -792,27 +796,19 @@ const dispatchAuthenticatedRequest = async (params: {
 }): Promise<void> => {
   const { ctx, disCtx, method, projections, req, res, session, url } = params;
   if (
-    await tryHandleDisHttpRoute(
-      disCtx,
-      {
-        commitProgram: (program, meta) =>
-          session.commit(program, meta === undefined ? {} : { meta }),
-        environment: session.environment,
-        getDb: () => session.database,
-        ...(session.limits === undefined ? {} : { limits: session.limits }),
-        ...(session.permissions === undefined
-          ? {}
-          : { permissions: session.permissions }),
-        readOnly:
-          session.replica !== undefined ||
-          session.permissions?.readOnly === true,
-      },
+    await tryHandleDisServerRequest({
+      baseHeaders: { ...SECURITY_HEADERS, "x-request-id": ctx.requestId },
+      ctx: disCtx,
       method,
+      onError: (code, message) =>
+        sendError(res, ctx.requestId, { code, message }),
+      onJson: (status, body) => sendJson(res, status, body, ctx.requestId),
+      readBodyJson: () => readOptionalJson(req, ctx.maxBodyBytes),
+      req,
+      res,
+      session,
       url,
-      () => readOptionalJson(req, ctx.maxBodyBytes),
-      (code, message) => sendError(res, ctx.requestId, { code, message }),
-      (status, body) => sendJson(res, status, body, ctx.requestId)
-    )
+    })
   ) {
     return;
   }
@@ -886,9 +882,11 @@ export const startLionServer = async (
       `Refusing to bind unauthenticated Lion server to non-loopback host "${host}". Configure authToken or set allowInsecureNoAuth: true.`
     );
   }
-  const session = await Effect.runPromise(LionRuntimeSession.create(options));
-  const projections = await buildProjectionManager(options, session);
   const disCtx = new DisHttpContext(options.distributedStore);
+  const session = await Effect.runPromise(
+    LionRuntimeSession.create({ ...options, distributedStore: disCtx.store })
+  );
+  const projections = await buildProjectionManager(options, session);
   const timers = setupBackgroundTimers(options, session, projections);
   let boundPort: number = port;
   const server = http.createServer(async (req, res) => {
@@ -935,7 +933,7 @@ export const startLionServer = async (
         res.setHeader("access-control-allow-origin", originHeader);
         res.setHeader(
           "access-control-allow-headers",
-          "authorization, content-type, idempotency-key, x-request-id"
+          "authorization, content-type, idempotency-key, last-event-id, x-request-id"
         );
         res.setHeader(
           "access-control-allow-methods",
@@ -993,6 +991,7 @@ export const startLionServer = async (
       });
     },
     dis: disCtx.store,
+    disContext: disCtx,
     port: actualPort,
     ...(projections === undefined ? {} : { projections }),
     session,

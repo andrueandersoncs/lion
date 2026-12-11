@@ -4,7 +4,7 @@ export default defineConfig([
   {
     copy: [{ from: "../repl/dist", to: "dist", rename: "repl" }],
     deps: {
-      alwaysBundle: [/^@lionlang\/core(?:\/|$)/],
+      alwaysBundle: [/^@lionlang\/core(?:\/|$)/, /^@lionlang\/store(?:\/|$)/],
     },
     entry: ["src/bin.ts"],
     exports: false,
@@ -14,6 +14,7 @@ export default defineConfig([
     deps: {
       neverBundle: [
         /^@lionlang\/core(?:\/|$)/,
+        /^@lionlang\/store(?:\/|$)/,
         /^@lionlang\/typesafe-ai(?:\/|$)/,
       ],
     },

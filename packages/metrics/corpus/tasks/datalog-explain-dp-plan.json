@@ -1,0 +1,45 @@
+{
+  "id": "datalog-explain-dp-plan",
+  "pillar": "logic",
+  "statement": "The inputs items (list of [id, score]) and tags (list of [id, tag]) populate relations item(e, score) and tag(e, label). Return a function (lambda [targetTag] ...) that returns the static DP EXPLAIN plan for querying (and (item ?e ?s) (tag ?e targetTag)) with {\"explain\": true}, without executing the query.",
+  "inputs": {
+    "items": [
+      [1, 10], [2, 20], [3, 30], [4, 40], [5, 50],
+      [6, 60], [7, 70], [8, 80], [9, 90], [10, 100]
+    ],
+    "tags": [
+      [1, "rare"], [2, "common"], [3, "common"], [4, "common"], [5, "common"],
+      [6, "common"], [7, "common"], [8, "common"], [9, "common"], [10, "common"]
+    ]
+  },
+  "check": [
+    "lambda",
+    ["planFor"],
+    [
+      "begin",
+      ["define", "p1", ["planFor", "rare"]],
+      ["define", "p2", ["planFor", "common"]],
+      [
+        "and",
+        ["=", ["object/get", "p1", "outputs"], ["quote", ["e", "s"]]],
+        ["number/greaterThan", ["object/get", "p1", "totalEstimatedCost"], 0],
+        [
+          "=",
+          [
+            "object/get",
+            ["array/at", ["object/get", ["array/at", ["object/get", "p1", "branches"], 0], "steps"], 0],
+            "relation"
+          ],
+          "tag"
+        ],
+        [
+          "number/lessThan",
+          ["object/get", "p1", "totalEstimatedRows"],
+          ["object/get", "p2", "totalEstimatedRows"]
+        ]
+      ]
+    ]
+  ],
+  "tags": ["explain", "planner", "query", "relations"],
+  "origin": "Static DP cost-based EXPLAIN plan & selective clause reordering guard"
+}

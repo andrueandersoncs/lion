@@ -93,20 +93,22 @@ const oneOfNames = () =>
     return misspelledBy(1 + (pick % 3));
   });
 
-/** How many single-letter edits turn one string into another. */
+/** Optimal String Alignment (OSA) edit distance (matches `edit-distance-kernel.ts`): single-letter insert/delete/replace or adjacent transposition. */
 const edits = (a: string, b: string): number => {
   const rows = [Array.from({ length: b.length + 1 }, (_, at) => at)];
   for (let i = 1; i <= a.length; i += 1) {
     const row = [i];
     for (let j = 1; j <= b.length; j += 1) {
       const above = rows[i - 1] as number[];
-      row.push(
-        Math.min(
-          (above[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1),
-          (above[j] as number) + 1,
-          (row[j - 1] as number) + 1
-        )
+      let cost = Math.min(
+        (above[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1),
+        (above[j] as number) + 1,
+        (row[j - 1] as number) + 1
       );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        cost = Math.min(cost, ((rows[i - 2] as number[])[j - 2] as number) + 1);
+      }
+      row.push(cost);
     }
     rows.push(row);
   }

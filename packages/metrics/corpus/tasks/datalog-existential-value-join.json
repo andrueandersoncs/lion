@@ -1,0 +1,54 @@
+{
+  "id": "datalog-existential-value-join",
+  "pillar": "logic",
+  "statement": "The input people is a list of [id, name, age, last] tuples. Return a function (lambda [targetName] ...) that finds all distinct [e1, last, age] triples for every person e1 who shares an age with at least one person named targetName, using an existential semi-join over the hidden witness ?e.",
+  "inputs": {
+    "people": [
+      [1, "Ivan", 30, "Ivanov"],
+      [2, "Ivan", 30, "Petrov"],
+      [3, "Anna", 30, "Smirnova"],
+      [4, "Petr", 40, "Sidorov"],
+      [5, "Olga", 40, "Popova"],
+      [6, "Elena", 50, "Volkova"]
+    ]
+  },
+  "check": [
+    "lambda",
+    ["sharedAgeWith"],
+    [
+      "and",
+      [
+        "=",
+        ["aggregate/unique", ["sharedAgeWith", "Ivan"]],
+        [
+          "aggregate/unique",
+          [
+            "quote",
+            [
+              [1, "Ivanov", 30],
+              [2, "Petrov", 30],
+              [3, "Smirnova", 30]
+            ]
+          ]
+        ]
+      ],
+      [
+        "=",
+        ["aggregate/unique", ["sharedAgeWith", "Petr"]],
+        [
+          "aggregate/unique",
+          [
+            "quote",
+            [
+              [4, "Sidorov", 40],
+              [5, "Popova", 40]
+            ]
+          ]
+        ]
+      ],
+      ["=", ["sharedAgeWith", "Nobody"], ["quote", []]]
+    ]
+  ],
+  "tags": ["exists", "joins", "query", "relations"],
+  "origin": "Existential semi-join projection pushdown parity guard"
+}

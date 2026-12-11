@@ -40,6 +40,11 @@ export interface RemoteTransactResult {
   readonly syncReport: DisSyncReport;
 }
 
+export interface RemoteStreamOptions {
+  readonly onError?: (error: unknown) => void;
+  readonly onEvent?: (event: SyncCommitEvent) => void;
+}
+
 /** Local-first distributed Lion replica: reads execute locally against content-addressed Prolly blocks while writes funnel through the authoritative remote writer with optimistic overlay prediction. */
 export class RemoteDistributedReplica {
   readonly localStore: DistributedStore;
@@ -60,7 +65,15 @@ export class RemoteDistributedReplica {
 
   private lastEventSeq = 0;
 
+  private lastEventEpoch = 0;
+
   private latestCommitId: string | undefined;
+
+  private streamAbort: AbortController | undefined;
+
+  private streamReader: { cancel(): Promise<unknown> } | undefined;
+
+  private syncChain: Promise<unknown> = Promise.resolve();
 
   constructor(options: RemoteReplicaOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
@@ -146,31 +159,59 @@ export class RemoteDistributedReplica {
     return parsed as T;
   }
 
-  /** Pulls ONLY missing content-addressed Prolly blocks & commits via `/v1/dis/walk`, verifies SHA-256 hashes, advances local branch ref, and reconciles optimistic overlays. */
-  async sync(): Promise<DisSyncReport> {
-    const report = await Effect.runPromise(
-      syncDistributedReplica(
-        this.localStore,
-        this.branch,
-        (req) =>
-          Effect.tryPromise({
-            catch: (e) => e as never,
-            try: async () => {
-              const res = await this.postJson<{
-                readonly bundle: DisWalkBundle;
-              }>("/v1/dis/walk", req);
-              return res.bundle;
-            },
-          }),
-        { localBranch: this.branch }
-      )
+  /** Pulls ONLY missing content-addressed Prolly blocks & commits via `/v1/dis/walk`, verifies SHA-256 hashes, advances local branch ref, and reconciles optimistic overlays (serialized to prevent out-of-order overlay races). */
+  sync(): Promise<DisSyncReport> {
+    const runSync = async (): Promise<DisSyncReport> => {
+      const report = await Effect.runPromise(
+        syncDistributedReplica(
+          this.localStore,
+          this.branch,
+          (req) =>
+            Effect.tryPromise({
+              catch: (e) => e as never,
+              try: async () => {
+                const res = await this.postJson<{
+                  readonly bundle: DisWalkBundle;
+                }>("/v1/dis/walk", req);
+                return res.bundle;
+              },
+            }),
+          { localBranch: this.branch }
+        )
+      );
+      this.latestCommitId = report.headCommitId;
+      const confirmed = await Effect.runPromise(
+        this.localStore.branchAsDb(this.branch, this.environment)
+      );
+      await Effect.runPromise(this.overlay.advanceBase(confirmed));
+      return report;
+    };
+    const next = this.syncChain.then(runSync, runSync);
+    this.syncChain = next.then(
+      () => undefined,
+      () => undefined
     );
-    this.latestCommitId = report.headCommitId;
-    const confirmed = await Effect.runPromise(
-      this.localStore.branchAsDb(this.branch, this.environment)
-    );
-    await Effect.runPromise(this.overlay.advanceBase(confirmed));
-    return report;
+    return next;
+  }
+
+  private applyBroadcastEvent(ev: SyncCommitEvent & { readonly seq: number }): {
+    readonly delivered: boolean;
+    readonly needsSync: boolean;
+  } {
+    if (!this.epochController.deliver(ev)) {
+      return { delivered: false, needsSync: false };
+    }
+    if (ev.epoch > this.lastEventEpoch) {
+      this.lastEventEpoch = ev.epoch;
+      this.lastEventSeq = ev.seq;
+    } else if (ev.seq > this.lastEventSeq) {
+      this.lastEventSeq = ev.seq;
+    }
+    return {
+      delivered: true,
+      needsSync:
+        ev.branch === this.branch && ev.commitId !== this.latestCommitId,
+    };
   }
 
   /** Polls commit broadcast events since last seen sequence, epoch-fencing and deduplicating via `EpochSyncController`, and triggers O(delta) `sync()` when new remote commits arrive. */
@@ -181,12 +222,10 @@ export class RemoteDistributedReplica {
     const delivered: SyncCommitEvent[] = [];
     let needsSync = false;
     for (const ev of res.events) {
-      if (ev.seq > this.lastEventSeq) {
-        this.lastEventSeq = ev.seq;
-      }
-      if (this.epochController.deliver(ev)) {
+      const status = this.applyBroadcastEvent(ev);
+      if (status.delivered) {
         delivered.push(ev);
-        if (ev.branch === this.branch && ev.commitId !== this.latestCommitId) {
+        if (status.needsSync) {
           needsSync = true;
         }
       }
@@ -195,6 +234,101 @@ export class RemoteDistributedReplica {
       await this.sync();
     }
     return delivered;
+  }
+
+  /** Opens a live SSE push stream (`GET /v1/dis/events/stream`) that automatically epoch-fences, deduplicates, and triggers O(delta) `sync()` on remote commits. */
+  async startStream(options: RemoteStreamOptions = {}): Promise<void> {
+    this.stopStream();
+    const ctrl = new AbortController();
+    this.streamAbort = ctrl;
+    const res = await this.fetchImpl(
+      `${this.baseUrl}/v1/dis/events/stream?since=${this.lastEventSeq}`,
+      {
+        headers: { ...this.headers, accept: "text/event-stream" },
+        method: "GET",
+        signal: ctrl.signal,
+      }
+    );
+    if (!res.ok || res.body === null) {
+      throw new Error(`HTTP ${res.status} opening DIS event stream`);
+    }
+    const reader = res.body.getReader();
+    this.streamReader = reader;
+    const decoder = new TextDecoder();
+    const consumeLoop = async () => {
+      let buf = "";
+      try {
+        while (!ctrl.signal.aborted) {
+          const chunk = await reader.read();
+          if (chunk.done) {
+            if (!ctrl.signal.aborted) {
+              options.onError?.(
+                new Error("DIS event stream closed unexpectedly by server")
+              );
+            }
+            break;
+          }
+          buf += decoder
+            .decode(chunk.value, { stream: true })
+            .replace(/\r\n/g, "\n");
+          let sep = buf.indexOf("\n\n");
+          while (sep >= 0) {
+            const frame = buf.slice(0, sep);
+            buf = buf.slice(sep + 2);
+            await this.processSseFrame(frame, options);
+            sep = buf.indexOf("\n\n");
+          }
+        }
+      } catch (err) {
+        if (!ctrl.signal.aborted) {
+          options.onError?.(err);
+        }
+      } finally {
+        if (this.streamReader === reader) {
+          this.streamReader = undefined;
+        }
+        reader.releaseLock();
+      }
+    };
+    consumeLoop().catch(() => undefined);
+  }
+
+  private async processSseFrame(
+    frame: string,
+    options: RemoteStreamOptions
+  ): Promise<void> {
+    const dataLines: string[] = [];
+    for (const line of frame.split("\n")) {
+      if (line.startsWith("data:")) {
+        dataLines.push(line.slice(5).trim());
+      }
+    }
+    if (dataLines.length === 0) {
+      return;
+    }
+    const ev = JSON.parse(dataLines.join("\n")) as SyncCommitEvent & {
+      readonly seq: number;
+    };
+    const status = this.applyBroadcastEvent(ev);
+    if (status.delivered) {
+      if (status.needsSync) {
+        await this.sync();
+      }
+      options.onEvent?.(ev);
+    }
+  }
+
+  /** Stops any active SSE push stream opened by `startStream()`. */
+  stopStream(): void {
+    if (this.streamAbort !== undefined) {
+      this.streamAbort.abort();
+      this.streamAbort = undefined;
+    }
+    if (this.streamReader !== undefined) {
+      const reader = this.streamReader;
+      this.streamReader = undefined;
+      reader.cancel().catch(() => undefined);
+    }
   }
 
   /** Applies `program` speculatively on the local `OptimisticOverlay` immediately, submits to the authoritative remote writer (`/v1/eval` + `/v1/dis/commit`), and reconciles on confirmation or rollback. */
@@ -240,6 +374,7 @@ export class RemoteDistributedReplica {
   }
 
   close(): void {
+    this.stopStream();
     this.overlay.close();
   }
 }

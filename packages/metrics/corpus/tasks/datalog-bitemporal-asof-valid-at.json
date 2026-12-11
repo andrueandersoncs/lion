@@ -1,0 +1,36 @@
+{
+  "id": "datalog-bitemporal-asof-valid-at",
+  "pillar": "logic",
+  "statement": "The input updates is a list of [emp, salary] pairs applied in order to a history-tracked relation salary(emp, amount) keyed on emp. Return a function (lambda [txId] ...) that queries salary at transaction txId via db/as-of composed with db/valid-at and returns all [emp, amount] pairs held at that point.",
+  "inputs": {
+    "updates": [
+      ["alice", 100],
+      ["bob", 120],
+      ["alice", 150]
+    ]
+  },
+  "check": [
+    "lambda",
+    ["atTx"],
+    [
+      "and",
+      [
+        "=",
+        ["aggregate/unique", ["atTx", 1]],
+        ["aggregate/unique", ["quote", [["alice", 100]]]]
+      ],
+      [
+        "=",
+        ["aggregate/unique", ["atTx", 2]],
+        ["aggregate/unique", ["quote", [["alice", 100], ["bob", 120]]]]
+      ],
+      [
+        "=",
+        ["aggregate/unique", ["atTx", 3]],
+        ["aggregate/unique", ["quote", [["alice", 150], ["bob", 120]]]]
+      ]
+    ]
+  ],
+  "tags": ["bitemporal", "history", "relations", "time-travel"],
+  "origin": "Bitemporal db/as-of + db/valid-at time-travel regression guard"
+}

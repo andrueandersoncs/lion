@@ -4,7 +4,7 @@
 
 import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
-import { aggregator, isMultiplicitySensitive } from "@/logic/aggregates";
+import { aggregator } from "@/logic/aggregates";
 import { tryAsofRule } from "@/logic/asof-join";
 import {
   type CompiledRule,
@@ -15,6 +15,15 @@ import {
   makesValues,
   planLiterals,
 } from "@/logic/compile";
+import {
+  compilePlainAggregateRule,
+  evalFirstAggregate,
+  expandTallyValues,
+  fastScalarKey,
+  fastTupleKey,
+  makeFastTallies,
+  runPlainAggregateBatch,
+} from "@/logic/fast-aggregates";
 import { guarded } from "@/logic/magic";
 import { originalName } from "@/logic/magic-kernel";
 import {
@@ -104,13 +113,7 @@ import {
   stageOf,
 } from "@/logic/weights-kernel";
 import { tryWindowTreeRule } from "@/logic/window-segment-tree";
-import {
-  isNumber,
-  type LionNumber,
-  product,
-  quotient,
-  sum,
-} from "@/numbers/exact";
+import { isNumber, type LionNumber, product, sum } from "@/numbers/exact";
 
 export interface Entry {
   /** The level the row is held from, or `NEVER`. */
@@ -913,13 +916,6 @@ const weighPair = (
   weigh(run, EDGE, pair, valueKey(pair), level, by);
 };
 
-const tallyOf = (): Tally => ({
-  exact: true,
-  n: 0,
-  total: 0,
-  values: new Map(),
-});
-
 /** Adds what a candidate gives each aggregate of its group, or takes it away. */
 const tally = (
   run: Run,
@@ -927,10 +923,12 @@ const tally = (
   level: number,
   by: number
 ) => {
-  const tallies = getOrSet(fold.levels, level, () => values.map(tallyOf));
+  const tallies = getOrSet(fold.levels, level, () =>
+    makeFastTallies(values.length)
+  );
   for (const [at, value] of values.entries()) {
     const kept = tallies[at] as Tally;
-    const key = valueKey(value);
+    const key = fastScalarKey(value);
     const [, had] = kept.values.get(key) ?? [value, 0];
     if (had + by === 0) {
       kept.values.delete(key);
@@ -998,18 +996,6 @@ const combine = (run: Run, rule: CompiledRule, vars: Vars, by: number) =>
     }
   });
 
-/** The values some candidates give an aggregate, each as often as it is given. */
-const given = (kind: MergeKind, { values: counted }: Tally) => {
-  const repeats = isMultiplicitySensitive(kind);
-  const values: unknown[] = [];
-  for (const [value, times] of counted.values()) {
-    for (let left = repeats ? times : 1; left > 0; left -= 1) {
-      values.push(value);
-    }
-  }
-  return values;
-};
-
 /** Evaluates an aggregate at a level: for the lowest level (`first`), uses running totals for `count`, `sum`, and `mean` of exact numbers and folds sorted values otherwise; for higher levels, joins new values onto `current`. */
 const evalAggregate = (
   rule: CompiledRule,
@@ -1018,18 +1004,11 @@ const evalAggregate = (
   first: boolean,
   current?: unknown
 ) => {
-  if (first) {
-    if (kind === "count") {
-      return kept.n;
-    }
-    if (kept.exact && kind === "sum") {
-      return kept.total;
-    }
-    if (kept.exact && kind === "mean" && kept.n > 0) {
-      return quotient(kept.total, kept.n);
-    }
+  const fast = first ? evalFirstAggregate(kind, kept) : undefined;
+  if (fast !== undefined) {
+    return fast;
   }
-  const raw = given(kind, kept);
+  const raw = expandTallyValues(kind, kept);
   const values = first ? raw.sort(compareValues) : [current, ...raw];
   const problem = aggregateProblem(rule, kind, values);
   if (problem !== undefined) {
@@ -1196,7 +1175,7 @@ const give = (run: Run, rule: CompiledRule, by: number): Sink => {
   const { model } = run;
   const relation = rule.head.relation.name;
   const row = (tuple: Tuple, vars: Vars) => {
-    weigh(run, relation, tuple, valueKey(tuple), levelOf(vars), by);
+    weigh(run, relation, tuple, fastTupleKey(tuple), levelOf(vars), by);
   };
   const one = (vars: Vars) => {
     if (rule.equates) {
@@ -1215,17 +1194,31 @@ const give = (run: Run, rule: CompiledRule, by: number): Sink => {
     );
   };
   const plain = isPlainRule(rule);
+  const plainAgg = run.shared.has(rule.head)
+    ? undefined
+    : compilePlainAggregateRule(rule);
   return (answers) =>
-    Effect.gen(function* () {
-      for (const vars of answers) {
-        const tuple = plain ? plainRow(rule, vars) : undefined;
-        if (tuple === undefined) {
-          yield* one(vars);
-        } else {
-          row(tuple, vars);
-        }
-      }
-    });
+    runPlainAggregateBatch(
+      plainAgg,
+      run,
+      rule,
+      relation,
+      answers,
+      by,
+      NEVER,
+      levelOf
+    )
+      ? Effect.void
+      : Effect.gen(function* () {
+          for (const vars of answers) {
+            const tuple = plain ? plainRow(rule, vars) : undefined;
+            if (tuple === undefined) {
+              yield* one(vars);
+            } else {
+              row(tuple, vars);
+            }
+          }
+        });
 };
 
 const placesOf = (body: readonly Literal[], planned: readonly Literal[]) =>

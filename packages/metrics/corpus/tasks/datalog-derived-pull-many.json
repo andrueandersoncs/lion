@@ -1,0 +1,44 @@
+{
+  "id": "datalog-derived-pull-many",
+  "pillar": "logic",
+  "statement": "The input users is a list of [id, name, score] triples. Declare a base relation user(id, name, score) keyed on id and a derived relation tier(id, label) keyed on id where score >= 80 maps to \"gold\" and score < 80 maps to \"silver\". Return a function (lambda [ids] ...) using db/pull-many over the derived tier relation returning each entity's {id, label} record (or null when absent).",
+  "inputs": {
+    "users": [
+      ["u1", "Ada", 95],
+      ["u2", "Bob", 60],
+      ["u3", "Cara", 80]
+    ]
+  },
+  "check": [
+    "lambda",
+    ["pullTiers"],
+    [
+      "and",
+      [
+        "=",
+        ["pullTiers", ["quote", ["u1", "u2", "missing"]]],
+        [
+          "quote",
+          [
+            { "id": "u1", "label": "gold" },
+            { "id": "u2", "label": "silver" },
+            null
+          ]
+        ]
+      ],
+      [
+        "=",
+        ["pullTiers", ["quote", ["u3", "u1"]]],
+        [
+          "quote",
+          [
+            { "id": "u3", "label": "gold" },
+            { "id": "u1", "label": "gold" }
+          ]
+        ]
+      ]
+    ]
+  ],
+  "tags": ["pull", "derived-relations", "relations", "rules"],
+  "origin": "Declarative db/pull-many over derived Datalog relations"
+}

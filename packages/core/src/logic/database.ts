@@ -9,7 +9,6 @@ import {
   inventsIntoAggregate,
   type LogicError,
   logicError,
-  producedNonData,
   type ResourceLimitError,
   takes,
   whyGroundMsg,
@@ -45,6 +44,11 @@ import {
 } from "@/logic/database-tx";
 import { why } from "@/logic/explain";
 import { explainCompiledQuery } from "@/logic/explain-plan";
+import { cacheUndirectedGoal } from "@/logic/fast-aggregates";
+import {
+  createDistinctQueryRowSink,
+  projectRow,
+} from "@/logic/fast-single-query";
 import { checkOf, misfit } from "@/logic/fit";
 import { rewriteQueries } from "@/logic/magic";
 import { factsName, originalName } from "@/logic/magic-kernel";
@@ -1079,6 +1083,7 @@ const follow = (
     return maintainOrTouch(
       database,
       Effect.gen(function* () {
+        model.undirectedGoals.clear();
         const pass = yield* maintain(
           model,
           givenTo(database, net.gained),
@@ -1111,6 +1116,7 @@ const followBack = (database: LogicDatabase, aside: Aside, net: Net) =>
   Effect.suspend(() => {
     const { goals, model } = aside;
     database.goals.clear();
+    model.undirectedGoals.clear();
     if (database.deltaTap !== undefined) {
       database.deltaTap.pendingDerived = undefined;
     }
@@ -2265,11 +2271,16 @@ const answering = (
     return { bodies, model };
   }
   const key = logicKey(bodies);
-  const known = key === undefined ? undefined : database.goals.get(key);
-  if (known !== undefined && key !== undefined) {
-    database.goals.delete(key);
-    database.goals.set(key, known);
-    return known;
+  if (key !== undefined) {
+    if (model.undirectedGoals.has(key)) {
+      return { bodies, model };
+    }
+    const known = database.goals.get(key);
+    if (known !== undefined) {
+      database.goals.delete(key);
+      database.goals.set(key, known);
+      return known;
+    }
   }
   const program = rewriteQueries(
     database.rules,
@@ -2278,6 +2289,7 @@ const answering = (
     (relation) => readable(model, relation)
   );
   if (program === undefined) {
+    cacheUndirectedGoal(model.undirectedGoals, key);
     return { bodies, model };
   }
   const directed = new Model(database.facts, program.rules, model);
@@ -2304,7 +2316,8 @@ const solve = <A>(
   base: Model,
   alternatives: readonly (readonly Literal[])[],
   taking: () => readonly [A, Sink],
-  observer?: QueryObserver
+  observer?: QueryObserver,
+  projected?: ReadonlySet<string>
 ) =>
   Effect.suspend(() => {
     const run = ({ bodies, model }: Asked) => {
@@ -2312,7 +2325,16 @@ const solve = <A>(
       return Effect.forEach(
         bodies,
         (body) =>
-          each(model, body, sink, undefined, undefined, false, observer),
+          each(
+            model,
+            body,
+            sink,
+            undefined,
+            undefined,
+            false,
+            observer,
+            projected
+          ),
         { discard: true }
       ).pipe(Effect.as(taken));
     };
@@ -2328,16 +2350,6 @@ const solve = <A>(
       )
     );
   });
-
-const projectRow = (outputs: readonly string[], vars: Vars) => {
-  const row: Record<string, unknown> = {};
-  for (const name of outputs) {
-    if (vars.has(name)) {
-      row[name] = vars.get(name);
-    }
-  }
-  return row;
-};
 
 const readingForBodies = <A>(
   database: LogicDatabase,
@@ -2357,21 +2369,9 @@ const runQueryBodies = (
       database,
       model,
       bodies,
-      () => {
-        const rows = new Map<string, Record<string, unknown>>();
-        const sink: Sink = (answers) => {
-          for (const vars of answers) {
-            const row = projectRow(outputs, vars);
-            if (!isGroundValue(row)) {
-              return logicError(producedNonData("The query", row));
-            }
-            rows.set(valueKey(row), row);
-          }
-          return Effect.void;
-        };
-        return [rows, sink] as const;
-      },
-      observer
+      () => createDistinctQueryRowSink(outputs),
+      observer,
+      new Set(outputs)
     ),
     (rows) => [...rows.values()]
   );

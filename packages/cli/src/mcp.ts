@@ -23,6 +23,7 @@ import {
 } from "@lionlang/core/evaluation";
 import {
   analyzeCalm,
+  type DistributedStore,
   databaseToJsonSchema,
   discoverForeignKeys,
   type JournaledDatabase,
@@ -39,9 +40,11 @@ import {
   type JsonRpcRequest,
   type JsonRpcResponse,
   type LionMcpOptions,
+  normalizeQueryFormWithExplain,
   optionalString,
   PROTOCOL_VERSION,
   TOOL_DEFINITIONS,
+  validateDeclaredBooleanArgs,
 } from "./mcp-protocol.ts";
 
 export type {
@@ -177,17 +180,20 @@ const dispatchStdioLine = async (
 
 /** Stateful sandboxed Lion session backing the lean CLI MCP server. */
 export class LionRuntimeSession {
+  readonly distributedStore: DistributedStore | undefined;
   readonly environment: Record<string, unknown>;
   readonly journal: JournaledDatabase;
   readonly limits: ExecutionLimits | undefined;
   readonly permissions: DatabasePermissions | undefined;
 
   private constructor(params: {
+    readonly distributedStore?: DistributedStore;
     readonly environment: Record<string, unknown>;
     readonly journal: JournaledDatabase;
     readonly limits?: ExecutionLimits;
     readonly permissions?: DatabasePermissions;
   }) {
+    this.distributedStore = params.distributedStore;
     this.environment = params.environment;
     this.journal = params.journal;
     this.limits = params.limits;
@@ -211,6 +217,9 @@ export class LionRuntimeSession {
       openJournal(store, environment),
       (journal) =>
         new LionRuntimeSession({
+          ...(options.distributedStore === undefined
+            ? {}
+            : { distributedStore: options.distributedStore }),
           environment,
           journal,
           ...(options.limits === undefined ? {} : { limits: options.limits }),
@@ -342,11 +351,15 @@ export class LionRuntimeSession {
     });
   }
 
-  inspect(branchName?: string, relationFilter?: string) {
+  inspect(
+    branchName?: string,
+    relationFilter?: string,
+    includeDis = false
+  ): Effect.Effect<Record<string, unknown>, unknown> {
     const self = this;
     return Effect.gen(function* () {
       yield* self.assertMainBranch(branchName);
-      const db = self.journal.database;
+      const db = self.database;
       const relations = [...db.relations.values()]
         .filter(
           (r) => relationFilter === undefined || r.name === relationFilter
@@ -362,8 +375,28 @@ export class LionRuntimeSession {
           ...(r.references === undefined ? {} : { references: r.references }),
           ...(r.synonyms === undefined ? {} : { synonyms: r.synonyms }),
         }));
+      let distributed: Record<string, unknown> | undefined;
+      if (includeDis && self.distributedStore !== undefined) {
+        const heads = yield* self.distributedStore.listBranches();
+        const branches: Record<string, unknown> = {};
+        for (const name of Object.keys(heads).sort()) {
+          const commit = yield* self.distributedStore.getCommit(
+            heads[name] as string
+          );
+          branches[name] = {
+            commitId: commit.commitId,
+            fusedRoots: commit.fusedRoots !== undefined,
+            parentCount: commit.parents.length,
+            relationCount: Object.keys(commit.relationRoots).length,
+            timestampMs: commit.timestampMs,
+            tx: commit.tx,
+          };
+        }
+        distributed = { branchCount: Object.keys(branches).length, branches };
+      }
       return {
         calm: analyzeCalm(db),
+        ...(distributed === undefined ? {} : { distributed }),
         foreignKeys: discoverForeignKeys(db),
         invariants: db.invariants.length,
         jsonSchemas: databaseToJsonSchema(db),
@@ -376,18 +409,6 @@ export class LionRuntimeSession {
     });
   }
 }
-
-const normalizeQueryForm = (raw: unknown): unknown => {
-  if (
-    Array.isArray(raw) &&
-    typeof raw[0] === "string" &&
-    raw[0] !== "query" &&
-    raw[0] !== "find"
-  ) {
-    return ["query", raw];
-  }
-  return raw;
-};
 
 const normalizeWhyForm = (raw: unknown): unknown => {
   if (Array.isArray(raw) && raw[0] === "why") {
@@ -410,7 +431,7 @@ const dispatchTool = (
       return session.check(args.program, args.applyFixes === true);
     case "lion_query":
       return session.evalReadOnly(
-        normalizeQueryForm(args.query),
+        normalizeQueryFormWithExplain(args.query, args.explain === true),
         optionalString(args.branch)
       );
     case "lion_why":
@@ -421,7 +442,8 @@ const dispatchTool = (
     case "lion_inspect":
       return session.inspect(
         optionalString(args.branch),
-        optionalString(args.relation)
+        optionalString(args.relation),
+        args.dis === true
       );
     default:
       return undefined;
@@ -446,11 +468,9 @@ const handleToolCall = (
 ): Effect.Effect<JsonRpcResponse> =>
   Effect.gen(function* () {
     const rawArgs = (params.arguments ?? {}) as Record<string, unknown>;
-    const argError = validateToolArguments(
-      ALLOWED_TOOL_ARGS,
-      params.name,
-      rawArgs
-    );
+    const argError =
+      validateToolArguments(ALLOWED_TOOL_ARGS, params.name, rawArgs) ??
+      validateDeclaredBooleanArgs(params.name, rawArgs);
     if (argError !== undefined) {
       return {
         id,

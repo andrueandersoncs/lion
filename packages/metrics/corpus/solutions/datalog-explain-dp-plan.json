@@ -1,0 +1,24 @@
+[
+  "begin",
+  ["relation", "item", ["e", "score"], { "key": ["e"] }],
+  ["relation", "tag", ["e", "label"], { "key": ["e"] }],
+  [
+    "array/map",
+    "items",
+    ["lambda", ["row"], ["fact", ["item", ["array/at", "row", 0], ["array/at", "row", 1]]]]
+  ],
+  [
+    "array/map",
+    "tags",
+    ["lambda", ["row"], ["fact", ["tag", ["array/at", "row", 0], ["array/at", "row", 1]]]]
+  ],
+  [
+    "lambda",
+    ["targetTag"],
+    [
+      "query",
+      ["and", ["item", "?e", "?s"], ["tag", "?e", "targetTag"]],
+      { "explain": true }
+    ]
+  ]
+]

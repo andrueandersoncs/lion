@@ -28,6 +28,7 @@ import {
   type Branch,
   type CalmAnalysis,
   checkAnswerable,
+  type DistributedStore,
   databaseToJsonSchema,
   discoverForeignKeys,
   extractMonotonicDelta,
@@ -59,6 +60,7 @@ import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas";
 import { Cause, Effect, Exit } from "effect";
 import cliPackageJson from "../package.json" with { type: "json" };
+import { inspectDistributedStoreSummary } from "./distributed-context.ts";
 import {
   buildWriterConsistencyMeta,
   createMcpPolynomialToolController,
@@ -68,12 +70,15 @@ import {
   type LionMcpOptions,
   type McpPolynomialToolController,
   type McpToolDefinition,
+  normalizeQueryFormWithExplain,
+  normalizeWhyForm,
   optionalString,
   PROTOCOL_VERSION,
   type ProllyDiffItem,
   prollyEntryKind,
   TOOL_DEFINITIONS,
   TRAILING_SLASHES,
+  validateDeclaredBooleanArgs,
 } from "./mcp-protocol.ts";
 
 export type {
@@ -384,6 +389,7 @@ export class LionRuntimeSession {
   readonly branches = new Map<string, Branch>();
   readonly commitState: McpCommitState;
   readonly compactEvery: number;
+  readonly distributedStore: DistributedStore | undefined;
   readonly environment: Record<string, unknown>;
   readonly groupCommitMs: number;
   readonly journal: JournaledDatabase | undefined;
@@ -398,6 +404,7 @@ export class LionRuntimeSession {
   private constructor(params: {
     readonly authToken?: string;
     readonly compactEvery?: number;
+    readonly distributedStore?: DistributedStore;
     readonly enableEpochListChanged?: boolean;
     readonly environment: Record<string, unknown>;
     readonly groupCommitMs?: number;
@@ -412,6 +419,7 @@ export class LionRuntimeSession {
   }) {
     this.authToken = params.authToken;
     this.compactEvery = Math.max(0, params.compactEvery ?? 0);
+    this.distributedStore = params.distributedStore;
     this.toolController = createMcpPolynomialToolController(
       params.enableEpochListChanged,
       params.initialToolState,
@@ -457,6 +465,7 @@ export class LionRuntimeSession {
         (replica) =>
           new LionRuntimeSession({
             ...stripUndefinedProps({
+              distributedStore: options.distributedStore,
               enableEpochListChanged: options.enableEpochListChanged,
               initialToolState: options.initialToolState,
               limits: options.limits,
@@ -476,6 +485,7 @@ export class LionRuntimeSession {
         ...stripUndefinedProps({
           authToken: options.authToken,
           compactEvery: options.compactEvery,
+          distributedStore: options.distributedStore,
           enableEpochListChanged: options.enableEpochListChanged,
           groupCommitMs: options.groupCommitMs,
           initialToolState: options.initialToolState,
@@ -883,7 +893,7 @@ export class LionRuntimeSession {
     );
   }
 
-  inspect(branchName?: string, relationFilter?: string) {
+  inspect(branchName?: string, relationFilter?: string, includeDis = false) {
     const target = this.resolveReadable(branchName);
     if (target === undefined) {
       return Effect.fail(new Error(`Unknown branch "${branchName}".`));
@@ -900,7 +910,7 @@ export class LionRuntimeSession {
         ...(r.synonyms === undefined ? {} : { synonyms: r.synonyms }),
         name: r.name,
       }));
-    return Effect.succeed({
+    const base = {
       branches: [...this.branches.keys()].sort(),
       calm: analyzeCalm(db),
       foreignKeys: discoverForeignKeys(db),
@@ -912,7 +922,14 @@ export class LionRuntimeSession {
       rules: db.rules.length,
       schemas: [...db.schemas.keys()].sort(),
       totalFacts: countBaseFacts(db),
-    });
+    };
+    if (!includeDis || this.distributedStore === undefined) {
+      return Effect.succeed(base);
+    }
+    return Effect.map(
+      inspectDistributedStoreSummary(this.distributedStore),
+      (distributed) => ({ ...base, distributed })
+    );
   }
 
   searchOntology(query: string, options: McpSearchOntologyOptions = {}) {
@@ -1430,25 +1447,6 @@ export class LionRuntimeSession {
   }
 }
 
-const normalizeQueryForm = (raw: unknown): unknown => {
-  if (
-    Array.isArray(raw) &&
-    typeof raw[0] === "string" &&
-    raw[0] !== "query" &&
-    raw[0] !== "find"
-  ) {
-    return ["query", raw];
-  }
-  return raw;
-};
-
-const normalizeWhyForm = (raw: unknown): unknown => {
-  if (Array.isArray(raw) && raw[0] === "why") {
-    return raw;
-  }
-  return ["why", raw];
-};
-
 const dispatchTool = (
   session: LionRuntimeSession,
   name: unknown,
@@ -1463,7 +1461,7 @@ const dispatchTool = (
       return session.check(args.program, args.applyFixes === true);
     case "lion_query":
       return session.evalReadOnly(
-        normalizeQueryForm(args.query),
+        normalizeQueryFormWithExplain(args.query, args.explain === true),
         optionalString(args.branch)
       );
     case "lion_why":
@@ -1474,7 +1472,8 @@ const dispatchTool = (
     case "lion_inspect":
       return session.inspect(
         optionalString(args.branch),
-        optionalString(args.relation)
+        optionalString(args.relation),
+        args.dis === true
       );
     default:
       return undefined;
@@ -1518,11 +1517,9 @@ const handleToolCall = (
         },
       };
     }
-    const argError = validateToolArguments(
-      ALLOWED_TOOL_ARGS,
-      params.name,
-      rawArgs
-    );
+    const argError =
+      validateToolArguments(ALLOWED_TOOL_ARGS, params.name, rawArgs) ??
+      validateDeclaredBooleanArgs(params.name, rawArgs);
     if (argError !== undefined) {
       return {
         id,
