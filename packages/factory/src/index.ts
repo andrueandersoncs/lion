@@ -16,6 +16,16 @@ export {
   runAcpStage,
 } from "./acp-client.ts";
 export {
+  type BenchmarkConfigSpec,
+  type BenchmarkConfigSummary,
+  type BenchmarkRunOutcome,
+  type BenchmarkTaskSpec,
+  type FactoryBenchReport,
+  type LoadedBenchmarkSuite,
+  loadBenchmarkSuite,
+  runFactoryBenchmarkSuite,
+} from "./bench-runner.ts";
+export {
   type CreateFactoryTaskInput,
   createFactoryOrchestrator,
   type FactoryAutonomyMode,
@@ -25,6 +35,7 @@ export {
   type LiveFactoryTask,
   type LiveGateState,
   type LiveStageRun,
+  type StageScoreRecord,
 } from "./factory-orchestrator.ts";
 export {
   assembleStagePrompt,
@@ -121,6 +132,17 @@ export {
   parseAutomationSchedules,
   type ScheduledAutomation,
 } from "./scheduler.ts";
+export {
+  type CustomScorerEvaluator,
+  deterministicSampleBucket,
+  evaluateApplicableScorers,
+  type LoadedFactoryScorer,
+  type LoadedScorerLabel,
+  loadFactoryScorers,
+  type ScorerEvaluationContext,
+  scorerAppliesToEvent,
+  shouldSampleScorer,
+} from "./scorers.ts";
 export {
   renderLiveShellPageHtml,
   resolveLionUiAssetPath,

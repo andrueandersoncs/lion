@@ -45,6 +45,7 @@ import {
   loadStagePoliciesFromFactory,
   makeTraceStepFact,
   rehydrateTraceFromDatabase,
+  type ScoreRecordInput,
   type TraceConformanceReport,
 } from "./runtime-trace.ts";
 
@@ -85,6 +86,7 @@ export interface FactoryRuntime {
     reviewedSha: string,
     verdict: "approved" | "changes_requested"
   ) => Promise<number>;
+  readonly recordScore: (input: ScoreRecordInput) => Promise<number>;
   readonly step: () => Promise<{
     readonly executedCount: number;
     readonly idle: boolean;
@@ -395,6 +397,35 @@ export const openFactoryRuntime = async (options?: {
       }
       return res.revision;
     },
+
+    recordScore: async (i) =>
+      (
+        await Effect.runPromise(
+          journal.commit(
+            [
+              "fact",
+              quoteFactTuple([
+                "score_record",
+                i.taskId,
+                i.slug,
+                i.stage,
+                i.label,
+                i.score,
+                i.passed,
+                i.scoredAt,
+              ]),
+            ],
+            {
+              idempotencyKey: computeIdempotencyKey(
+                "score",
+                `${i.taskId}-${i.slug}`,
+                i.stage,
+                0
+              ),
+            }
+          )
+        )
+      ).revision,
 
     step: async () => {
       const stepRes = await Effect.runPromise(

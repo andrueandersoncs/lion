@@ -7,6 +7,18 @@ import type { RiskTier, StageExecutionMode } from "./runtime-kernel.ts";
 
 export type FactoryAutonomyMode = "manual" | "risk_tiered";
 
+export interface StageScoreRecord {
+  readonly label: string;
+  readonly name: string;
+  readonly passed: boolean;
+  readonly passingScore: number;
+  readonly rationale: string;
+  readonly score: number;
+  readonly scoredAt: string;
+  readonly slug: string;
+  readonly stage: string;
+}
+
 export interface FactoryHealthMetrics {
   readonly autoLandedCount: number;
   readonly autonomyRate: number;
@@ -19,10 +31,12 @@ export interface FactoryHealthMetrics {
   readonly revertedCount: number;
   readonly revertRate: number;
   readonly runningWorkers: number;
+  readonly scorerPassRate: number;
   readonly scoutEnqueuedCount: number;
   readonly scoutLandedCount: number;
   readonly scoutSignalToNoise: number;
   readonly totalCompleted: number;
+  readonly totalScores: number;
   readonly totalTasks: number;
   readonly totalTokens: number;
 }
@@ -83,6 +97,7 @@ export interface LiveFactoryTask {
   revertedAt?: string | null;
   revision: number;
   riskTier?: RiskTier;
+  scores?: StageScoreRecord[];
   readonly sourceAutomation?: string;
   stage: string;
   readonly stageRuns: LiveStageRun[];

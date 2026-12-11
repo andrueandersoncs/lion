@@ -36,6 +36,16 @@ export interface TraceConformanceReport {
   readonly steps: number;
 }
 
+export interface ScoreRecordInput {
+  readonly label: string;
+  readonly passed: boolean;
+  readonly score: number;
+  readonly scoredAt: string;
+  readonly slug: string;
+  readonly stage: string;
+  readonly taskId: string;
+}
+
 export const DEFAULT_STAGE_POLICIES: readonly FactoryStagePolicy[] = [
   {
     gateName: "",

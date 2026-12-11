@@ -25,6 +25,8 @@ export const computeFactoryHealthMetrics = (params: {
   let scoutEnqueuedCount = 0;
   let scoutLandedCount = 0;
   let totalTokens = 0;
+  let totalScores = 0;
+  let passedScores = 0;
   let consecutiveFailures = 0;
   let consecutiveReverts = 0;
 
@@ -56,6 +58,12 @@ export const computeFactoryHealthMetrics = (params: {
     }
     for (const r of t.stageRuns) {
       totalTokens += r.totalTokens ?? 0;
+    }
+    for (const s of t.scores ?? []) {
+      totalScores += 1;
+      if (s.passed) {
+        passedScores += 1;
+      }
     }
   }
 
@@ -99,11 +107,13 @@ export const computeFactoryHealthMetrics = (params: {
     revertRate: mergedCount > 0 ? revertedCount / mergedCount : 0,
     revertedCount,
     runningWorkers,
+    scorerPassRate: totalScores > 0 ? passedScores / totalScores : 0,
     scoutEnqueuedCount,
     scoutLandedCount,
     scoutSignalToNoise:
       scoutEnqueuedCount > 0 ? scoutLandedCount / scoutEnqueuedCount : 0,
     totalCompleted,
+    totalScores,
     totalTasks: tasks.length,
     totalTokens,
   };
