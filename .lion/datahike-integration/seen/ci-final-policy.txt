@@ -1,0 +1,4 @@
+$ bun run policy
+$ bun run packages/metrics/policy.ts
+Lion repo policy PASSED (7219 facts checked, 0 violations)
+[exit status 0]

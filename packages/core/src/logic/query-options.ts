@@ -33,6 +33,7 @@ interface SortKey {
 
 export interface QueryOptions {
   readonly assert?: Assertion;
+  readonly explain?: boolean;
   readonly limit?: number;
   readonly offset?: number;
   readonly order: readonly SortKey[];
@@ -47,7 +48,7 @@ export const FORM_OPTIONS = {
   invariant: { example: '{"assert": "none"}', names: ["assert"] },
   query: {
     example: '{"order": "-points", "limit": 10}',
-    names: ["order", "limit", "offset", "assert", "stats"],
+    names: ["order", "limit", "offset", "assert", "stats", "explain"],
   },
   relation: {
     example: '{"key": ["id"]}',
@@ -616,18 +617,13 @@ export const parseQueryOptions = (
         const raw = yield* readOptions("query", options);
         const order =
           raw.order === undefined ? [] : yield* parseOrder(raw.order, outputs);
-        if (raw.stats !== undefined && typeof raw.stats !== "boolean") {
-          return yield* booleanOptionError("query", "stats", raw.stats);
+        const badFlag = (["stats", "explain"] as const).find(
+          (f) => raw[f] !== undefined && typeof raw[f] !== "boolean"
+        );
+        if (badFlag !== undefined) {
+          return yield* booleanOptionError("query", badFlag, raw[badFlag]);
         }
-        return {
-          ...(raw.assert === undefined
-            ? {}
-            : { assert: raw.assert as Assertion }),
-          ...(raw.limit === undefined ? {} : { limit: raw.limit as number }),
-          ...(raw.offset === undefined ? {} : { offset: raw.offset as number }),
-          order,
-          ...(raw.stats === undefined ? {} : { stats: raw.stats as boolean }),
-        };
+        return { ...raw, order } as QueryOptions;
       });
 
 /** The answer a message shows as an example: the first in sort order. */

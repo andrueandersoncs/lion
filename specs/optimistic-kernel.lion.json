@@ -1,0 +1,124 @@
+{
+  "module": "optimistic-kernel",
+  "target": "packages/core/src/logic/optimistic-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified optimistic transaction overlay queue-bounding, watermark supersession, and status transition kernel.",
+  "functions": [
+    {
+      "name": "canEnqueueOptimistic",
+      "doc": "True iff pending optimistic queue size is non-negative and strictly below positive `maxPending`.",
+      "params": [
+        ["pendingCount", "number"],
+        ["maxPending", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "pendingCount", 0],
+        ["number/greaterThan", "maxPending", 0],
+        ["number/lessThan", "pendingCount", "maxPending"]
+      ]
+    },
+    {
+      "name": "isPendingSuperseded",
+      "doc": "True iff confirmed `baseTx` has reached or passed a positive `confirmedAtTx` watermark.",
+      "params": [
+        ["confirmedAtTx", "number"],
+        ["baseTx", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "confirmedAtTx", 0],
+        ["number/greaterThanOrEqualTo", "baseTx", "confirmedAtTx"]
+      ]
+    },
+    {
+      "name": "nextOverlayStatus",
+      "doc": "Determines canonical optimistic tx lifecycle status (`abandoned` > `conflict` > `confirmed` > `pending`).",
+      "params": [
+        ["confirmed", "boolean"],
+        ["conflict", "boolean"],
+        ["abandoned", "boolean"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        ["abandoned", ["quote", "abandoned"]],
+        ["conflict", ["quote", "conflict"]],
+        ["confirmed", ["quote", "confirmed"]],
+        ["else", ["quote", "pending"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "canEnqueueOptimistic never admits when pendingCount >= maxPending or maxPending <= 0",
+      "goal": [
+        "and",
+        ["=", ["canEnqueueOptimistic", 0, 16], true],
+        ["=", ["canEnqueueOptimistic", 15, 16], true],
+        ["=", ["canEnqueueOptimistic", 16, 16], false],
+        ["=", ["canEnqueueOptimistic", 0, 0], false],
+        ["=", ["canEnqueueOptimistic", -1, 16], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?p", "?m"],
+            [
+              "and",
+              ["schema/fits?", "?p", "value/integer?"],
+              ["schema/fits?", "?m", "value/integer?"],
+              ["canEnqueueOptimistic", "?p", "?m"],
+              [
+                "or",
+                ["number/lessThan", "?p", 0],
+                ["number/lessThanOrEqualTo", "?m", 0],
+                ["number/greaterThanOrEqualTo", "?p", "?m"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isPendingSuperseded holds iff confirmedAtTx > 0 and baseTx >= confirmedAtTx",
+      "goal": [
+        "and",
+        ["=", ["isPendingSuperseded", 0, 10], false],
+        ["=", ["isPendingSuperseded", 5, 4], false],
+        ["=", ["isPendingSuperseded", 5, 5], true],
+        ["=", ["isPendingSuperseded", 5, 8], true],
+        [
+          "not",
+          [
+            "exists",
+            ["?w", "?b"],
+            [
+              "and",
+              ["schema/fits?", "?w", "value/integer?"],
+              ["schema/fits?", "?b", "value/integer?"],
+              ["isPendingSuperseded", "?w", "?b"],
+              ["or", ["number/lessThanOrEqualTo", "?w", 0], ["number/lessThan", "?b", "?w"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "nextOverlayStatus exhaustively partitions all 8 boolean lifecycle combinations with exact precedence",
+      "goal": [
+        "and",
+        ["value/equals?", ["nextOverlayStatus", false, false, false], ["quote", "pending"]],
+        ["value/equals?", ["nextOverlayStatus", true, false, false], ["quote", "confirmed"]],
+        ["value/equals?", ["nextOverlayStatus", false, true, false], ["quote", "conflict"]],
+        ["value/equals?", ["nextOverlayStatus", true, true, false], ["quote", "conflict"]],
+        ["value/equals?", ["nextOverlayStatus", false, false, true], ["quote", "abandoned"]],
+        ["value/equals?", ["nextOverlayStatus", true, false, true], ["quote", "abandoned"]],
+        ["value/equals?", ["nextOverlayStatus", false, true, true], ["quote", "abandoned"]],
+        ["value/equals?", ["nextOverlayStatus", true, true, true], ["quote", "abandoned"]]
+      ]
+    }
+  ]
+}

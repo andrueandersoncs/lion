@@ -1,0 +1,118 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "distributed-index-space",
+      "explanation",
+      7,
+      "Distributed Index Space, bitemporal views, and verified storage kernels",
+      "How Lion scales across object stores, replicas, and optimistic clients while keeping @lionlang/core 100% pure zero-I/O and preserving exact semantics, why provenance, and proof/valid?."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "distributed-index-space",
+      1,
+      "ui",
+      [
+        "quote",
+        {
+          "name": "distributed-index-space-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Lion's core language evaluates entirely in memory with zero host I/O. Rather than embedding filesystem or network calls into the evaluator, Lion models distribution as a **Distributed Index Space (DIS)** over two pure interfaces (`ObjectStore` and `BlockStore`) in `@lionlang/core/logic`, with concrete I/O adapters (`FsObjectStore`, `SqliteObjectStore`, `HttpObjectStore`, `TieredBlockStore`) in `@lionlang/store` and HTTP replication (`/v1/dis/*`, `RemoteDistributedReplica`) in `@lionlang/server`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Content-addressed Merkle Commit DAG and O(k log N) Prolly trees"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**Per-relation Prolly trees**: Each relation's facts are encoded losslessly (`canonicalWireJson`/`decodeWire`) into a history-independent, SHA-256 content-addressed Prolly tree. Single-key or small-batch mutations splice only the affected path in `O(k log N)` block reads and writes while collapsing single-child wrapper levels canonically.",
+                    "**Merkle Commit DAG & CAS-fenced branches**: Every commit writes immutable Prolly blocks first, verifies block presence, writes an immutable content-addressed `CommitRecord`, and only then advances a CAS-fenced branch pointer (`isCommitPublishOrdered`). Named branches (`main`, feature branches) fork in `O(1)`, diff in `O(delta)` by skipping identical root hashes, and 3-way merge using CALM monotonicity classification (requiring explicit coordination for retractions or non-confluent relations).",
+                    "**O(1) lazy snapshots (`DistributedSnapshot`)**: Opening a branch or commit reads zero relation blocks up front. Queries demand-page only the transitive relations referenced by the goal and its rules via `ProllyRows`, keeping cold relations unhydrated while isolating `assuming`, `db/filter`, and `materializeDatabase()` via `copyOf`.",
+                    "**Write-amplification & cold-open controls**: Optional inline `fusedRoots` (structurally shape- and hash-verified on read), `commitGraph` opt-out, BFS level-parallel `warmProllyTree`/`warmCommit` capped at 80% of L1 cache, and `TieredBlockStore` (L1 hot -> L2 warm -> L3 cold)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Fail-closed GC roots, ordered replica sync, and optimistic clients"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**Lease-guarded `DurableGcRoots`**: Active readers, pins, and checkpoints hold durable TTL leases (`pin`/`checkpoint`/`ref`/`renew`/`assertLive`/`release`) with half-life renewal (`computeRenewalIntervalMs`). `gcDistributedStore` tracks minimum traversal depth across all live branches and unexpired leases (`minDepthSeen`), refuses to sweep if any live ref is unreadable, and clears L1 cache on deletion.",
+                    "**Ordered reachability sync & epoch fencing**: `walkCommitReachable` streams missing blocks bottom-up before commits; `syncDistributedReplica` verifies every block hash and full raw-store block closure before advancing a local branch head. `EpochSyncController` fences out stale pre-reconnect broadcast events (`isSyncEpochCurrent`) and deduplicates self-authored `requestId` echoes.",
+                    "**Reactive `OptimisticOverlay`, `lion://` refs, dependency tokens, and norms**: Local-first clients predict writes immediately with atomic per-transaction rollback on conflict and watermark supersession; `parseCrossDbRef` / `queryAcrossDatabases` federate across immutable snapshots; `DependencyTracker` exposes O(1) validity tokens; `ensureNorms` runs SHA-256 tamper-evident idempotent migrations."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Cost-based DP planning, cooperative budgets, and bitemporal valid-time"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**DP join planner & static `EXPLAIN`**: `AdaptivePlanCache` orders multi-atom joins using exact `O(1)`/`O(log N)` cardinality counts, 64-row predicate sampling, bitmask DP (`<= 12` atoms), and 4× drift replanning, paired with zero-allocation fast probe operators and `{ explain: true }` / `explainQuery`.",
+                    "**Cooperative resource budgets**: Amortized 512-op tick checks and checked safe-integer slot accounting (`AbortSignal`, `maxSteps`, `maxSlots`, `maxDurationMs`) enforce bounds across joins, WCOJ, filters, and recursive strata with negligible hot-path overhead.",
+                    "**Bitemporal valid-time & derived pull**: Half-open `[validFrom, validTo)` intervals (`db/valid-at`, `db/valid-between`, `db/valid-during`, `db/history-view`) compose with `db/as-of`, `db/since`, `db/filter`, `why`, and `assuming`; `db/pull` and `db/pull-many` resolve both base and derived relations across direct and 2-column bridge foreign keys.",
+                    "**Seven verified formal kernels**: All pure boundary, ordering, window, expiry, status, and budget invariants are proved in `specs/{prolly,distributed,planner,resource,bitemporal,optimistic,reference}-kernel.lion.json` (30 kernel-checked theorems verified by `proof/valid?`), complemented by TLA+/BMC safety, liveness, refinement, and live detached-GC trace proofs."
+                  ]
+                }
+              ]
+            ]
+          ]
+        }
+      ]
+    ]
+  ]
+]

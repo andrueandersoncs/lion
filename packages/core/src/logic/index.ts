@@ -3,6 +3,16 @@
  */
 
 export { LATTICE_AGGREGATES } from "./aggregates.ts";
+export type { TimePointInput, ValidTimeWindow } from "./bitemporal.ts";
+export {
+  extractValidTimeMeta,
+  parseTimePoint,
+  resolveTxCutoff,
+  viewDatabaseHistory,
+  viewDatabaseValidAt,
+  viewDatabaseValidBetween,
+  viewDatabaseValidDuring,
+} from "./bitemporal.ts";
 export type {
   CalmAnalysis,
   CalmProofResult,
@@ -59,11 +69,39 @@ export {
   filterDatabase,
   historyOf,
   pullFromDatabase,
+  pullManyFromDatabase,
   txDataOf,
   txRangeOf,
   viewDatabaseAsOf,
   viewDatabaseSince,
 } from "./datomic.ts";
+export type {
+  DependencyRegistration,
+  DependencySelectorGroup,
+} from "./dependency-tracking.ts";
+export { DependencyTracker } from "./dependency-tracking.ts";
+export { DistributedStore, openDistributedStore } from "./distributed.ts";
+export { DistributedSnapshot, ProllyRows } from "./distributed-rows.ts";
+export type {
+  AuditIssue,
+  AuditOutcome,
+  BranchHeadRecord,
+  BranchRegistryRecord,
+  CommitAuditReport,
+  CommitDiffReport,
+  CommitPayload,
+  CommitRecord,
+  DisCommitOptions,
+  DistributedStoreOptions,
+  MergeBranchOptions,
+  MergeBranchResult,
+  RelationCommitDiff,
+} from "./distributed-types.ts";
+export {
+  computeCommitId,
+  validateDisCommitOptions,
+  verifyCommitRecordHash,
+} from "./distributed-types.ts";
 export type {
   EnvelopeVerification,
   ProofEnvelope,
@@ -79,6 +117,22 @@ export {
   verifyProofEnvelope,
 } from "./envelope.ts";
 export { sortCanonicalValue } from "./envelope-kernel.ts";
+export type {
+  ExplainDatabaseView,
+  PhysicalOperator,
+  QueryBranchPlan,
+  QueryExplainPlan,
+  QueryPlanStep,
+} from "./explain-plan.ts";
+export { explainCompiledQuery, explainQuery } from "./explain-plan.ts";
+export type {
+  DisGcOptions,
+  DisGcReport,
+  GcRootAcquireOptions,
+  GcRootKind,
+  GcRootRecord,
+} from "./gc-roots.ts";
+export { DurableGcRoots, gcDistributedStore } from "./gc-roots.ts";
 export type {
   Branch,
   CommitOptions,
@@ -106,6 +160,8 @@ export type {
 } from "./json-schema.ts";
 export { databaseToJsonSchema, lionProgramJsonSchema } from "./json-schema.ts";
 export { keyColumns } from "./model.ts";
+export type { EnsureNormsReport, MigrationNorm } from "./norms.ts";
+export { ensureNorms } from "./norms.ts";
 export type {
   DurableObjectStorageLike,
   GcOptions,
@@ -116,6 +172,7 @@ export {
   DEFAULT_GC_ORPHAN_GRACE_MS,
   DurableObjectObjectStore,
   MemoryObjectStore,
+  ObjectStoreBlockStore,
   ObjectStoreJournalStore,
   openObjectStoreJournal,
   readJsonObject,
@@ -142,6 +199,17 @@ export {
   searchOntology,
 } from "./ontology.ts";
 export type {
+  OptimisticDiffEvent,
+  OptimisticEntry,
+  OptimisticOverlayOptions,
+  OptimisticStatusEvent,
+  OptimisticTxStatus,
+} from "./optimistic.ts";
+export {
+  OptimisticOverlay,
+  openOptimisticOverlay,
+} from "./optimistic.ts";
+export type {
   BlockCachePolicy,
   BlockCacheStats,
   BlockStore,
@@ -160,14 +228,29 @@ export type {
   ProllyRangeOptions,
   ProllyRoot,
   ProllySyncResult,
+  ProllyWarmOptions,
+  ProllyWarmReport,
+  TieredBlockStoreOptions,
 } from "./prolly.ts";
 export {
+  applyProllyMutations,
   buildProllyTree,
+  CachedBlockStore,
+  countProllyRange,
   diffProllyTrees,
   extractProllyDeltaFacts,
+  getProllyEntry,
+  hashProllyNode,
+  loadDatabaseFromProlly,
   MemoryBlockStore,
   readProllyEntries,
+  scanProllyRange,
+  snapshotDatabaseToProlly,
   syncProllyTrees,
+  TieredBlockStore,
+  verifyProllyBlock,
+  warmProllyRoots,
+  warmProllyTree,
 } from "./prolly.ts";
 export { proveRules, verifyProof } from "./proof.ts";
 export { FORM_OPTION_NAMES, FORM_OPTIONS } from "./query-options.ts";
@@ -191,7 +274,41 @@ export {
   reconcileUntilIdle,
   replayTrajectory,
 } from "./reconcile.ts";
+export type {
+  CrossDbRef,
+  DatabaseRegistry,
+  DatabaseRegistryEntry,
+  FederatedRelationSlice,
+  ResolvedCrossDbRef,
+} from "./reference.ts";
+export {
+  formatCrossDbRef,
+  parseCrossDbRef,
+  queryAcrossDatabases,
+  resolveCrossDbRef,
+} from "./reference.ts";
+export type {
+  QueryResourceBudget,
+  ResourceUsageSnapshot,
+} from "./resource.ts";
+export {
+  chargeBudgetSlots,
+  checkBudgetEffect,
+  createResourceBudget,
+  ResourceAccount,
+} from "./resource.ts";
 export { solveSat } from "./sat.ts";
+export type {
+  SecondaryIndex,
+  SecondaryIndexDelta,
+  SecondaryIndexHit,
+  SecondaryIndexQuery,
+} from "./secondary-index.ts";
+export {
+  createInvertedTextIndex,
+  createVectorIndex,
+  SecondaryIndexRegistry,
+} from "./secondary-index.ts";
 export { solveSmt } from "./smt.ts";
 export {
   formatLionProgram,
@@ -199,6 +316,18 @@ export {
   loadDatabase,
   saveDatabase,
 } from "./snapshot.ts";
+export type {
+  DisSyncReport,
+  DisWalkBundle,
+  DisWalkFetcher,
+  OrderedBlockEntry,
+  SyncCommitEvent,
+} from "./sync-walker.ts";
+export {
+  EpochSyncController,
+  syncDistributedReplica,
+  walkCommitReachable,
+} from "./sync-walker.ts";
 export { proveLiveness } from "./temporal.ts";
 export type {
   FormName,

@@ -1,0 +1,241 @@
+{
+  "module": "resource-kernel",
+  "target": "packages/core/src/logic/resource-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified cooperative Datalog cancellation stride, structural slot accounting, and bounded resource-budget clamping kernel.",
+  "constants": [
+    {
+      "name": "WORK_TICK_STRIDE",
+      "doc": "Default cooperative cancellation and clock polling stride (power of two).",
+      "export": true,
+      "type": "number",
+      "value": 512
+    },
+    {
+      "name": "DEFAULT_MAX_SLOTS",
+      "doc": "Default structural intermediate slot ceiling when bounded execution is requested.",
+      "export": true,
+      "type": "number",
+      "value": 2000000
+    }
+  ],
+  "functions": [
+    {
+      "name": "checkedSlotBudget",
+      "doc": "True iff non-negative `usedSlots + addedSlots` fits within positive `maxSlots` without underflow or negative bypass.",
+      "params": [
+        ["usedSlots", "number"],
+        ["addedSlots", "number"],
+        ["maxSlots", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "usedSlots", 0],
+        ["number/greaterThanOrEqualTo", "addedSlots", 0],
+        ["number/greaterThan", "maxSlots", 0],
+        [
+          "number/lessThanOrEqualTo",
+          ["number/add", "usedSlots", "addedSlots"],
+          "maxSlots"
+        ]
+      ]
+    },
+    {
+      "name": "effectiveSlotLimit",
+      "doc": "Clamps a requested slot budget against a hard upper ceiling, returning `0` when either bound is non-positive.",
+      "params": [
+        ["requested", "number"],
+        ["hardMax", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThanOrEqualTo", "requested", 0],
+            ["number/lessThanOrEqualTo", "hardMax", 0]
+          ],
+          0
+        ],
+        ["else", ["number/min", "requested", "hardMax"]]
+      ]
+    },
+    {
+      "name": "tupleSlotCost",
+      "doc": "Structural slot cost of `rowCount` tuples of `arity` columns (`0` when either is non-positive).",
+      "params": [
+        ["arity", "number"],
+        ["rowCount", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThanOrEqualTo", "arity", 0],
+            ["number/lessThanOrEqualTo", "rowCount", 0]
+          ],
+          0
+        ],
+        ["else", ["number/multiply", "arity", "rowCount"]]
+      ]
+    },
+    {
+      "name": "shouldPollBudget",
+      "doc": "True when cooperative work ticker at `ticks` should poll wall-clock deadline / cancellation for `stride`.",
+      "params": [
+        ["ticks", "number"],
+        ["stride", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "stride", 1], true],
+        [["number/lessThanOrEqualTo", "ticks", 0], false],
+        [
+          "else",
+          [
+            "=",
+            [
+              "number/multiply",
+              ["number/floor", ["number/divide", "ticks", "stride"]],
+              "stride"
+            ],
+            "ticks"
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "checkedSlotBudget rejects negative inputs and budgets where used + added > maxSlots",
+      "goal": [
+        "and",
+        ["=", ["checkedSlotBudget", 10, 5, 15], true],
+        ["=", ["checkedSlotBudget", 10, 6, 15], false],
+        ["=", ["checkedSlotBudget", -1, 5, 15], false],
+        ["=", ["checkedSlotBudget", 0, 0, 0], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?u", "?a", "?m"],
+            [
+              "and",
+              ["schema/fits?", "?u", "value/integer?"],
+              ["schema/fits?", "?a", "value/integer?"],
+              ["schema/fits?", "?m", "value/integer?"],
+              ["checkedSlotBudget", "?u", "?a", "?m"],
+              [
+                "or",
+                ["number/lessThan", "?u", 0],
+                ["number/lessThan", "?a", 0],
+                ["number/lessThanOrEqualTo", "?m", 0],
+                ["number/greaterThan", ["number/add", "?u", "?a"], "?m"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "effectiveSlotLimit stays in [0, hardMax] and never exceeds requested when positive",
+      "goal": [
+        "and",
+        ["=", ["effectiveSlotLimit", 500, 1000], 500],
+        ["=", ["effectiveSlotLimit", 2000, 1000], 1000],
+        ["=", ["effectiveSlotLimit", 0, 1000], 0],
+        ["=", ["effectiveSlotLimit", 500, -1], 0],
+        [
+          "not",
+          [
+            "exists",
+            ["?req", "?cap"],
+            [
+              "and",
+              ["schema/fits?", "?req", "value/integer?"],
+              ["schema/fits?", "?cap", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", ["effectiveSlotLimit", "?req", "?cap"], 0],
+                [
+                  "and",
+                  ["number/greaterThan", "?cap", 0],
+                  ["number/greaterThan", ["effectiveSlotLimit", "?req", "?cap"], "?cap"]
+                ],
+                [
+                  "and",
+                  ["number/greaterThan", "?req", 0],
+                  ["number/greaterThan", ["effectiveSlotLimit", "?req", "?cap"], "?req"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "tupleSlotCost is non-negative and grows monotonically with rowCount for positive arity",
+      "goal": [
+        "and",
+        ["=", ["tupleSlotCost", 3, 4], 12],
+        ["=", ["tupleSlotCost", 0, 5], 0],
+        ["=", ["tupleSlotCost", 4, -2], 0],
+        [
+          "not",
+          [
+            "exists",
+            ["?a", "?r"],
+            [
+              "and",
+              ["in", "?a", ["quote", [1, 2, 3, 4, 8]]],
+              ["schema/fits?", "?r", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", ["tupleSlotCost", "?a", "?r"], 0],
+                [
+                  "and",
+                  ["number/greaterThan", "?r", 0],
+                  ["number/lessThan", ["tupleSlotCost", "?a", "?r"], "?r"]
+                ],
+                [
+                  "and",
+                  ["number/lessThanOrEqualTo", "?r", 0],
+                  ["not", ["=", ["tupleSlotCost", "?a", "?r"], 0]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldPollBudget triggers on positive multiples of stride and always when stride <= 1",
+      "goal": [
+        "and",
+        ["=", ["shouldPollBudget", 0, 1], true],
+        ["=", ["shouldPollBudget", 0, 512], false],
+        ["=", ["shouldPollBudget", 512, 512], true],
+        ["=", ["shouldPollBudget", 513, 512], false],
+        ["=", ["shouldPollBudget", 1024, 512], true],
+        [
+          "not",
+          [
+            "exists",
+            ["?t"],
+            [
+              "and",
+              ["schema/fits?", "?t", "value/integer?"],
+              ["number/lessThanOrEqualTo", "?t", 0],
+              ["shouldPollBudget", "?t", 512]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

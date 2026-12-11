@@ -213,6 +213,41 @@
                         "Permanently removes matching facts from live relations, spines, and `txLog` while appending an un-excisable `ExcisionRecord`."
                       ],
                       "entry": "exciseDatabase"
+                    },
+                    {
+                      "label": "`openDistributedStore(objectStore, options?)`",
+                      "value": [
+                        "Opens a pure `DistributedStore` over any `ObjectStore` with per-relation `O(k log N)` Prolly trees, Merkle Commit DAG (`commit`, `branch`, `deleteBranch`, `forceBranch`, `diffCommits`, `mergeBranch`, `verifyCommitChain`, `warmCommit`), and lazy `O(1)` `openSnapshot` (`DistributedSnapshot`). See [Distributed Index Space](#distributed-index-space)."
+                      ],
+                      "entry": "openDistributedStore"
+                    },
+                    {
+                      "label": "`new DurableGcRoots(store)` / `gcDistributedStore(store, options?)`",
+                      "value": [
+                        "Manages durable TTL GC leases (`pin`, `checkpoint`, `ref`, `renew`, `assertLive`, `release`) and runs fail-closed mark-and-sweep GC across all live branches and unexpired leases."
+                      ],
+                      "entry": "gcDistributedStore"
+                    },
+                    {
+                      "label": "`walkCommitReachable(store, targetRef, options?)` / `syncDistributedReplica(localStore, targetRef, fetchWalk)`",
+                      "value": [
+                        "Bottom-up `O(delta)` reachability walker and fail-closed replica synchronizer enforcing block-before-commit hash verification and `EpochSyncController` epoch fencing."
+                      ],
+                      "entry": "syncDistributedReplica"
+                    },
+                    {
+                      "label": "`openOptimisticOverlay(baseDb, options?)`",
+                      "value": [
+                        "Local-first speculative transaction overlay (`transact`, `ack`, `abandon`, `advanceBase`) with atomic per-transaction rollback on conflict and watermark supersession."
+                      ],
+                      "entry": "openOptimisticOverlay"
+                    },
+                    {
+                      "label": "`parseCrossDbRef(uri)` / `queryAcrossDatabases(registry, slices, program)` / `new DependencyTracker()` / `ensureNorms(db, norms)` / `explainQuery(db, goal)`",
+                      "value": [
+                        "Canonical `lion://` cross-database URI references & federated joins, `O(1)` snapshot dependency validity tokens, SHA-256 idempotent migration norms, and static DP cost query plan inspection."
+                      ],
+                      "entry": "explainQuery"
                     }
                   ],
                   "variant": "entries"

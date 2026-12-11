@@ -64,6 +64,7 @@ import {
   keyConflictDerivedMsg,
   keyConflictDiffMsg,
 } from "@/logic/query-options";
+import { checkBudgetEffect } from "@/logic/resource";
 import { trySelfJoinAggregateRule } from "@/logic/self-join-aggregate";
 import { aggregateConvergesMsg, type Stratum } from "@/logic/strata";
 import {
@@ -1755,6 +1756,7 @@ const settle = (run: Run) =>
   Effect.gen(function* () {
     const { dirty, folding, steps } = run;
     while (folding.size > 0 || dirty.size > 0 || steps.size > 0) {
+      yield* checkBudgetEffect(run.model.budget, 1);
       yield* Effect.try({
         catch: (error) => error as LogicError,
         try: () => {
@@ -1975,62 +1977,60 @@ const isFlat = ({ members, rules }: Stratum) => {
   );
 };
 
-/** Attempts threshold-gated partitioned sort-merge ASOF join, fanout-16 Window Segment Tree, or single-pass SelfJoinAggregate execution for a flat rule. Returns true if handled. */
+const emitFastDerivedRows = (
+  run: Run,
+  rule: CompiledRule,
+  rows: readonly (readonly unknown[])[]
+): LogicEffect<boolean> => {
+  run.support.fastAggregateUsed = true;
+  for (const row of rows) {
+    const problem = rowProblem(rule, row);
+    if (problem !== undefined) {
+      return Effect.fail(problem);
+    }
+    weigh(run, rule.head.relation.name, row, valueKey(row), 0, 1);
+  }
+  return Effect.succeed(true);
+};
+
 const tryFastRule = (run: Run, rule: CompiledRule): LogicEffect<boolean> => {
-  if (!run.support.flat || run.optimistic) {
+  if (
+    !run.support.flat ||
+    run.optimistic ||
+    (rule.aggregates.length === 0 && rule.selfJoinAggregate === undefined)
+  ) {
     return Effect.succeed(false);
   }
-  const getRows = (name: string) => rowsOf(run.model, name);
-  const asofMatches = tryAsofRule(rule, getRows);
-  if (asofMatches !== undefined) {
-    run.support.fastAggregateUsed = true;
-    const sink = give(run, rule, 1);
-    return Effect.as(sink(asofMatches), true);
-  }
-  const winRows = tryWindowTreeRule(rule, getRows);
-  if (winRows !== undefined) {
-    run.support.fastAggregateUsed = true;
-    const relName = rule.head.relation.name;
-    for (const row of winRows) {
-      const problem = rowProblem(rule, row);
-      if (problem !== undefined) {
-        throw problem;
-      }
-      weigh(run, relName, row, valueKey(row), 0, 1);
-    }
-    return Effect.succeed(true);
-  }
-  const sjaPlan = rule.selfJoinAggregate;
-  if (
-    sjaPlan !== undefined &&
-    rule.body.length === 3 &&
-    rule.body[0] instanceof Atom
-  ) {
-    return Effect.flatMap(
-      ensure(run.model, (rule.body[0] as Atom).relation),
-      () => {
-        const sjaRows = trySelfJoinAggregateRule(
-          sjaPlan,
-          rule.body.length,
-          getRows
-        );
-        if (sjaRows === undefined) {
-          return Effect.succeed(false);
-        }
+  const rels = new Map(
+    rule.body
+      .filter((lit): lit is Atom => lit instanceof Atom)
+      .map((lit) => [lit.relation.name, lit.relation] as const)
+  );
+  return Effect.flatMap(
+    Effect.forEach([...rels.values()], (rel) => ensure(run.model, rel), {
+      discard: true,
+    }),
+    () => {
+      const getRows = (name: string) => rowsOf(run.model, name);
+      const asofMatches = tryAsofRule(rule, getRows);
+      if (asofMatches !== undefined) {
         run.support.fastAggregateUsed = true;
-        const relName = rule.head.relation.name;
-        for (const row of sjaRows) {
-          const problem = rowProblem(rule, row);
-          if (problem !== undefined) {
-            return Effect.fail(problem);
-          }
-          weigh(run, relName, row, valueKey(row), 0, 1);
-        }
-        return Effect.succeed(true);
+        return Effect.as(give(run, rule, 1)(asofMatches), true);
       }
-    );
-  }
-  return Effect.succeed(false);
+      const winRows = tryWindowTreeRule(rule, getRows);
+      if (winRows !== undefined) {
+        return emitFastDerivedRows(run, rule, winRows);
+      }
+      const sja = rule.selfJoinAggregate;
+      const sjaRows =
+        sja !== undefined && rule.body.length === 3
+          ? trySelfJoinAggregateRule(sja, 3, getRows)
+          : undefined;
+      return sjaRows === undefined
+        ? Effect.succeed(false)
+        : emitFastDerivedRows(run, rule, sjaRows);
+    }
+  );
 };
 
 /** Re-derives a stratum that used ASOF or Window Segment Tree fast paths and computes exact gained/lost tuple deltas for incremental maintenance and `assuming`. */

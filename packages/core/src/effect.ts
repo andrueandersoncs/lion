@@ -27,6 +27,12 @@ export {
   parseWire,
   stringifyWire,
 } from "./evaluation/wire.ts";
+export {
+  viewDatabaseHistory,
+  viewDatabaseValidAt,
+  viewDatabaseValidBetween,
+  viewDatabaseValidDuring,
+} from "./logic/bitemporal.ts";
 export type {
   CalmAnalysis,
   CalmProofResult,
@@ -62,11 +68,17 @@ export {
   filterDatabase,
   historyOf,
   pullFromDatabase,
+  pullManyFromDatabase,
   txDataOf,
   txRangeOf,
   viewDatabaseAsOf,
   viewDatabaseSince,
 } from "./logic/datomic.ts";
+export { DependencyTracker } from "./logic/dependency-tracking.ts";
+export { DistributedStore, openDistributedStore } from "./logic/distributed.ts";
+export { DistributedSnapshot } from "./logic/distributed-rows.ts";
+export { explainQuery } from "./logic/explain-plan.ts";
+export { DurableGcRoots, gcDistributedStore } from "./logic/gc-roots.ts";
 export type {
   Branch,
   CommitOptions,
@@ -95,6 +107,7 @@ export {
   databaseToJsonSchema,
   lionProgramJsonSchema,
 } from "./logic/json-schema.ts";
+export { ensureNorms } from "./logic/norms.ts";
 export type {
   AnswerabilityReport,
   ConceptCoverage,
@@ -110,6 +123,10 @@ export {
   probeEmptyQuery,
   searchOntology,
 } from "./logic/ontology.ts";
+export {
+  OptimisticOverlay,
+  openOptimisticOverlay,
+} from "./logic/optimistic.ts";
 export { verifyProof } from "./logic/proof.ts";
 export type {
   ActOutcome,
@@ -129,9 +146,26 @@ export {
   reconcileUntilIdle,
 } from "./logic/reconcile.ts";
 export {
+  formatCrossDbRef,
+  parseCrossDbRef,
+  queryAcrossDatabases,
+  resolveCrossDbRef,
+} from "./logic/reference.ts";
+export { createResourceBudget, ResourceAccount } from "./logic/resource.ts";
+export {
+  createInvertedTextIndex,
+  createVectorIndex,
+  SecondaryIndexRegistry,
+} from "./logic/secondary-index.ts";
+export {
   formatSnapshot,
   loadDatabase,
   saveDatabase,
 } from "./logic/snapshot.ts";
+export {
+  EpochSyncController,
+  syncDistributedReplica,
+  walkCommitReachable,
+} from "./logic/sync-walker.ts";
 export { safeStdlib, stdlib } from "./modules/index.ts";
 export type { EvaluateResult, EvaluationError } from "./types/evaluation.ts";

@@ -13,6 +13,7 @@ import {
   isPermissionAllowed,
 } from "@/evaluation/sandbox-kernel";
 import type { LogicDatabase } from "@/logic/database";
+import { createResourceBudget, type ResourceAccount } from "@/logic/resource";
 import { sandboxLimitMsg, sandboxPermissionMsg } from "@/logic/solver";
 
 export interface ExecutionLimits {
@@ -20,8 +21,12 @@ export interface ExecutionLimits {
   readonly maxDurationMs?: number;
   /** Maximum total base facts allowed in the database after a mutation. */
   readonly maxFacts?: number;
+  /** Maximum intermediate Datalog structural tuple slots allowed during query/rule evaluation. */
+  readonly maxSlots?: number;
   /** Maximum evaluation steps (calls and logic forms). */
   readonly maxSteps?: number;
+  /** Optional cooperative `AbortSignal` checked during evaluation and Datalog execution. */
+  readonly signal?: AbortSignal;
 }
 
 export interface DatabasePermissions {
@@ -94,16 +99,34 @@ export class ExecutionMeter {
 
   private steps = 0;
 
+  private readonly budget: ResourceAccount | undefined;
+
   constructor(limits?: ExecutionLimits, permissions?: DatabasePermissions) {
     this.limits = limits;
     this.permissions = permissions;
     this.writable = toRelationSet(permissions?.writableRelations);
     this.startedAt = performance.now();
+    this.budget = createResourceBudget(limits);
   }
 
-  /** Advances the step counter and checks `maxSteps` and (periodically) `maxDurationMs`. Returns an uncatchable `ResourceLimitError` on breach. */
+  /** Returns the cooperative Datalog `ResourceAccount` bound to this meter's limits, if any. */
+  resourceBudget(): ResourceAccount | undefined {
+    return this.budget;
+  }
+
+  /** Advances the step counter and checks `signal`, `maxSteps`, and (periodically) `maxDurationMs`. Returns an uncatchable `ResourceLimitError` on breach. */
   tick(count = 1, checkClock = false): ResourceLimitError | undefined {
     this.steps += count;
+    if (this.limits?.signal?.aborted) {
+      return steers(
+        new ResourceLimitError({
+          actual: this.steps,
+          limit: "cancelled",
+          limitValue: 0,
+          message: sandboxLimitMsg("cancelled", this.steps, "ticks"),
+        })
+      );
+    }
     const maxSteps = this.limits?.maxSteps;
     if (maxSteps !== undefined && isLimitExceeded(this.steps, maxSteps)) {
       return steers(

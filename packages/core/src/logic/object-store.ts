@@ -771,13 +771,17 @@ export class ObjectStoreJournalStore implements JournalStore {
     );
   }
 
-  /** Atomically updates the manifest via numbered CAS retry loop. */
   private updateManifest(
-    mutate: (current: ObjectStoreManifest) => ObjectStoreManifest
+    mutate: (current: ObjectStoreManifest) => ObjectStoreManifest,
+    enforceEpoch = false
   ): Effect.Effect<ObjectStoreManifest, LogicError> {
     return Effect.gen({ self: this }, function* () {
       for (let attempt = 0; attempt < 32; attempt += 1) {
         const current = yield* this.readLatestManifest();
+        if (enforceEpoch && current.writerEpoch > this._writerEpoch) {
+          this._fenced = true;
+          return yield* Effect.fail(fencedError(this._writerEpoch));
+        }
         const next: ObjectStoreManifest = {
           ...mutate(current),
           manifestId: current.manifestId + 1,
@@ -888,16 +892,16 @@ export class ObjectStoreJournalStore implements JournalStore {
             this._fenced = true;
             return yield* Effect.fail(fencedError(this._writerEpoch));
           }
-        }
-        if (putResult.failure._tag !== "ConflictError") {
+        } else {
           return yield* Effect.fail(putResult.failure);
         }
       }
       yield* checkFailpoint("wal.put.after_before_manifest");
-      return yield* this.updateManifest((current) => ({
-        ...current,
-        latestRevision: Math.max(current.latestRevision, last.revision),
-      }));
+      const bump = (c: ObjectStoreManifest): ObjectStoreManifest => ({
+        ...c,
+        latestRevision: Math.max(c.latestRevision, last.revision),
+      });
+      return yield* this.updateManifest(bump, true);
     });
   }
 
@@ -982,7 +986,7 @@ export class ObjectStoreJournalStore implements JournalStore {
           ),
           latestRevision: Math.max(current.latestRevision, checkpoint.revision),
         };
-      });
+      }, true);
     });
   }
 
@@ -1257,7 +1261,6 @@ export class ObjectStoreBlockStore implements BlockStore {
 
 export class DurableObjectObjectStore implements ObjectStore {
   private readonly storage: DurableObjectStorageLike;
-
   private readonly prefix: string;
 
   constructor(storage: DurableObjectStorageLike, prefix = "") {
@@ -1265,29 +1268,27 @@ export class DurableObjectObjectStore implements ObjectStore {
     this.prefix = prefix;
   }
 
-  private fullKey(path: string): string {
-    return `${this.prefix}${path}`;
-  }
-
   get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
+    const k = `${this.prefix}${path}`;
     return tryStore(async () =>
-      copyBytes(await this.storage.get<Uint8Array>(this.fullKey(path)))
+      copyBytes(await this.storage.get<Uint8Array>(k))
     );
   }
 
   put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
-    return tryStore(async () => {
-      await this.storage.put(this.fullKey(path), new Uint8Array(data));
-    });
+    const k = `${this.prefix}${path}`;
+    return tryStore(() =>
+      Promise.resolve(this.storage.put(k, new Uint8Array(data)))
+    );
   }
 
   putIfNotExists(
     path: string,
     data: Uint8Array
   ): Effect.Effect<void, ConflictError | LogicError> {
-    const key = this.fullKey(path);
-    return Effect.gen({ self: this }, function* () {
-      const inserted = yield* tryStore(() =>
+    const key = `${this.prefix}${path}`;
+    return Effect.flatMap(
+      tryStore(() =>
         this.storage.transaction(async (txn) => {
           if ((await txn.get<Uint8Array>(key)) !== undefined) {
             return false;
@@ -1295,32 +1296,28 @@ export class DurableObjectObjectStore implements ObjectStore {
           await txn.put(key, new Uint8Array(data));
           return true;
         })
-      );
-      if (!inserted) {
-        return yield* Effect.fail(casConflict(path));
-      }
-    });
+      ),
+      (ok) => (ok ? Effect.void : Effect.fail(casConflict(path)))
+    );
   }
 
   list(prefix: string): Effect.Effect<readonly string[], LogicError> {
-    const fullPrefix = this.fullKey(prefix);
+    const p = `${this.prefix}${prefix}`;
     return tryStore(async () => {
-      const entries = await this.storage.list<Uint8Array>({
-        prefix: fullPrefix,
-      });
-      return [...entries.keys()].map((k) => k.slice(this.prefix.length)).sort();
+      const m = await this.storage.list<Uint8Array>({ prefix: p });
+      return [...m.keys()].map((k) => k.slice(this.prefix.length)).sort();
     });
   }
 
   delete(path: string): Effect.Effect<void, LogicError> {
-    return tryStore(async () => {
-      await this.storage.delete(this.fullKey(path));
-    });
+    const k = `${this.prefix}${path}`;
+    return tryStore(() =>
+      Promise.resolve(this.storage.delete(k)).then(() => undefined)
+    );
   }
 }
 
 const encoder = new TextEncoder();
-
 const decoder = new TextDecoder();
 
 const EMPTY_MANIFEST: ObjectStoreManifest = {

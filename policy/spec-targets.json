@@ -49,12 +49,20 @@
       "target": "packages/core/src/logic/aggregate-kernel.ts"
     },
     {
+      "spec": "specs/bitemporal-kernel.lion.json",
+      "target": "packages/core/src/logic/bitemporal-kernel.ts"
+    },
+    {
       "spec": "specs/calm-kernel.lion.json",
       "target": "packages/core/src/logic/calm-kernel.ts"
     },
     {
       "spec": "specs/certificate-kernel.lion.json",
       "target": "packages/core/src/logic/certificate-kernel.ts"
+    },
+    {
+      "spec": "specs/distributed-kernel.lion.json",
+      "target": "packages/core/src/logic/distributed-kernel.ts"
     },
     {
       "spec": "specs/dpll-t-kernel.lion.json",
@@ -93,8 +101,16 @@
       "target": "packages/core/src/logic/ontology-kernel.ts"
     },
     {
+      "spec": "specs/optimistic-kernel.lion.json",
+      "target": "packages/core/src/logic/optimistic-kernel.ts"
+    },
+    {
       "spec": "specs/pdr-kernel.lion.json",
       "target": "packages/core/src/logic/pdr-kernel.ts"
+    },
+    {
+      "spec": "specs/planner-kernel.lion.json",
+      "target": "packages/core/src/logic/planner-kernel.ts"
     },
     {
       "spec": "specs/polynomial-ops.lion.json",
@@ -119,6 +135,14 @@
     {
       "spec": "specs/range-index-kernel.lion.json",
       "target": "packages/core/src/logic/range-index-kernel.ts"
+    },
+    {
+      "spec": "specs/reference-kernel.lion.json",
+      "target": "packages/core/src/logic/reference-kernel.ts"
+    },
+    {
+      "spec": "specs/resource-kernel.lion.json",
+      "target": "packages/core/src/logic/resource-kernel.ts"
     },
     {
       "spec": "specs/sat-kernel.lion.json",
@@ -382,8 +406,10 @@
     "packages/core/src/evaluation/sandbox-kernel.ts",
     "packages/core/src/evaluation/wire-kernel.ts",
     "packages/core/src/logic/aggregate-kernel.ts",
+    "packages/core/src/logic/bitemporal-kernel.ts",
     "packages/core/src/logic/calm-kernel.ts",
     "packages/core/src/logic/certificate-kernel.ts",
+    "packages/core/src/logic/distributed-kernel.ts",
     "packages/core/src/logic/dpll-t-kernel.ts",
     "packages/core/src/logic/envelope-kernel.ts",
     "packages/core/src/logic/euf-kernel.ts",
@@ -393,13 +419,17 @@
     "packages/core/src/logic/ltl-kernel.ts",
     "packages/core/src/logic/magic-kernel.ts",
     "packages/core/src/logic/ontology-kernel.ts",
+    "packages/core/src/logic/optimistic-kernel.ts",
     "packages/core/src/logic/pdr-kernel.ts",
+    "packages/core/src/logic/planner-kernel.ts",
     "packages/core/src/logic/polynomial-ops.ts",
     "packages/core/src/logic/prolly-kernel.ts",
     "packages/core/src/logic/proof-kernel.ts",
     "packages/core/src/logic/pull-kernel.ts",
     "packages/core/src/logic/query-options-kernel.ts",
     "packages/core/src/logic/range-index-kernel.ts",
+    "packages/core/src/logic/reference-kernel.ts",
+    "packages/core/src/logic/resource-kernel.ts",
     "packages/core/src/logic/sat-kernel.ts",
     "packages/core/src/logic/smt-arena-kernel.ts",
     "packages/core/src/logic/smt-theory-kernel.ts",

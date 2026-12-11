@@ -1123,8 +1123,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a goal-directed query's rows are forgotten on every change",
     file: "packages/core/src/logic/database.ts",
-    find: "if (goals.size > MOST_GOALS) {",
-    replace: "    if (goals.size > -1) {",
+    find: "while (goals.size > MOST_GOALS) {",
+    replace: "    while (goals.size > 0) {",
     tests: [
       "src/logic/tests/maintained.test.ts",
       "src/logic/tests/components.test.ts",
@@ -1409,9 +1409,9 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "derived rows stay as they were through a change to the facts",
     file: "packages/core/src/logic/database.ts",
-    find: "if (model === undefined || isModelRunning(model)) {\n      invalidateDatabaseModel(database);\n      return Effect.succeed(undefined);\n    }\n    if (goals.size",
+    find: "if (model === undefined || isModelRunning(model)) {\n      invalidateDatabaseModel(database);\n      return Effect.succeed(undefined);\n    }\n    while (goals.size",
     replace:
-      "  if (true) {\n    return Effect.succeed(undefined);\n  }\n  if (goals.size",
+      "  if (true) {\n    return Effect.succeed(undefined);\n  }\n  while (goals.size",
   },
   {
     name: "a question may go through recursion when it runs",
@@ -4743,17 +4743,17 @@ export const MUTATIONS: readonly Mutation[] = [
   },
   {
     name: "datomic: SortedColumnIndex.lookupRange ignores strict lower bound",
-    file: "packages/core/src/logic/range-index.ts",
-    find: "const rawStart = bounds.hasLower\n      ? findLowerBound(this.entries, bounds.lower, !bounds.lowerInclusive)\n      : 0;",
+    file: "packages/core/src/logic/btree-index.ts",
+    find: "const start = bounds.hasLower\n      ? this.findValuePos(bounds.lower, !bounds.lowerInclusive)\n      : { item: 0, leaf: 0, rank: 0 };",
     replace:
-      "const rawStart = bounds.hasLower ? findLowerBound(this.entries, bounds.lower, false) : 0;",
+      "const start = bounds.hasLower ? this.findValuePos(bounds.lower, false) : { item: 0, leaf: 0, rank: 0 };",
     tests: ["src/logic/tests/datomic.test.ts"],
   },
   {
     name: "datomic: SortedColumnIndex.lookupRange skips homogeneity check",
-    file: "packages/core/src/logic/range-index.ts",
-    find: "if (!this.isHomogeneous(bounds.kind)) {\n      return undefined;\n    }",
-    replace: "    if (false) {\n      return undefined;\n    }",
+    file: "packages/core/src/logic/btree-index.ts",
+    find: "if (!this.isHomogeneous(bounds.kind)) {\n      return undefined;\n    }\n    const { span, start } = this.resolveSpan(bounds);",
+    replace: "const { span, start } = this.resolveSpan(bounds);",
     tests: ["src/logic/tests/datomic.test.ts"],
   },
   {
@@ -4774,21 +4774,21 @@ export const MUTATIONS: readonly Mutation[] = [
   },
   {
     name: "datomic: pushPullSubframes skips cycle and depth recursion guard",
-    file: "packages/core/src/logic/datomic.ts",
+    file: "packages/core/src/logic/pull.ts",
     find: "if (\n      !shouldRecursePull(\n        frame.depth + 1,\n        nextMaxDepth,\n        frame.ancestors.has(tKey)\n      )\n    ) {\n      continue;\n    }",
     replace: "    if (false) {\n      continue;\n    }",
     tests: ["src/logic/tests/datomic.test.ts"],
   },
   {
     name: "datomic: applyPullRefSpec ignores pull :limit clamping",
-    file: "packages/core/src/logic/datomic.ts",
+    file: "packages/core/src/logic/pull.ts",
     find: 'const takeCount =\n    typeof rawLimit === "number"\n      ? clampPullLimit(resolved.targets.length, rawLimit)\n      : resolved.targets.length;',
     replace: "  const takeCount = resolved.targets.length;",
     tests: ["src/logic/tests/datomic.test.ts"],
   },
   {
     name: "datomic: resolvePullRef skips stripping reverse ref underscore prefix",
-    file: "packages/core/src/logic/datomic.ts",
+    file: "packages/core/src/logic/pull.ts",
     find: "  const targetName = reverse ? refName.slice(1) : refName;",
     replace: "  const targetName = refName;",
     tests: ["src/logic/tests/datomic.test.ts"],
@@ -4809,7 +4809,7 @@ export const MUTATIONS: readonly Mutation[] = [
   },
   {
     name: "datomic: exciseDatabase skips scrubbing matching datoms from txLog",
-    file: "packages/core/src/logic/database.ts",
+    file: "packages/core/src/logic/database-tx.ts",
     find: "if (\n          predicate({\n            relation: datom.relation,\n            tuple: datom.tuple,\n            tx: datom.tx,\n          })\n        ) {",
     replace: "      if (false) {",
     tests: ["src/logic/tests/datomic.test.ts"],

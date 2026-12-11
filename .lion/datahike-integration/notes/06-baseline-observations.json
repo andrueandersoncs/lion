@@ -1,0 +1,82 @@
+{
+  "observations": [
+    {
+      "id": "obs_base_load",
+      "source": "eval-baseline-3",
+      "quote": "\"loadMs\": { \"datahike\": 348.49, \"lion\": 46.47 }",
+      "question": { "baseline load ms N=2000": "lion_vs_dh" },
+      "value": { "datahike": 348.49, "lion": 46.47 }
+    },
+    {
+      "id": "obs_base_five_merge",
+      "source": "eval-baseline-3",
+      "quote": "\"id\": \"ev_q_five_merge\", \"category\": \"eval_queries\", \"desc\": \"5-clause entity join (N=2000)\", \"dhSupported\": true, \"dhMs\": 1.866, \"dhCount\": 1007, \"lionSupported\": true, \"lionMs\": 6.45, \"lionCount\": 1007",
+      "question": { "ev_q_five_merge ms": "lion" },
+      "value": 6.45
+    },
+    {
+      "id": "obs_base_pred_range",
+      "source": "eval-baseline-3",
+      "quote": "\"id\": \"ev_q_pred_range\", \"category\": \"eval_queries\", \"desc\": \"Range predicate 50000 < salary < 80000 (N=2000)\", \"dhSupported\": true, \"dhMs\": 0.501, \"dhCount\": 629, \"lionSupported\": true, \"lionMs\": 1.57, \"lionCount\": 629",
+      "question": { "ev_q_pred_range ms": "lion" },
+      "value": 1.57
+    },
+    {
+      "id": "obs_base_not",
+      "source": "eval-baseline-3",
+      "quote": "\"id\": \"ev_q_not_negation\", \"category\": \"eval_queries\", \"desc\": \"Stratified NOT negation: age, not male (N=2000)\", \"dhSupported\": true, \"dhMs\": 0.848, \"dhCount\": 993, \"lionSupported\": true, \"lionMs\": 1.586, \"lionCount\": 993",
+      "question": { "ev_q_not_negation ms": "lion" },
+      "value": 1.586
+    },
+    {
+      "id": "obs_base_temp_gap",
+      "source": "eval-baseline-3",
+      "quote": "\"notes\": \"DH validAt(Feb,May)=[100000,90000]; Lion valid-at supported=false\"",
+      "question": { "Lion supports bitemporal valid-at": "baseline" },
+      "value": false
+    },
+    {
+      "id": "obs_base_dis_gap",
+      "source": "eval-baseline-3",
+      "quote": "openDistributedStore=false",
+      "question": { "Lion supports Distributed Index Space": "workspace" },
+      "value": false
+    },
+    {
+      "id": "obs_base_opt_gap",
+      "source": "eval-baseline-3",
+      "quote": "\"notes\": \"Lion optimistic=false, crossDbRef=false, depTracker=false\"",
+      "question": { "Lion supports optimistic overlay, cross-DB refs, and dependency tracking": "workspace" },
+      "value": false
+    },
+    {
+      "id": "obs_base_slot_gap",
+      "source": "eval-baseline-3",
+      "quote": "DatalogSlotBudget=false",
+      "question": { "Lion enforces cooperative cancellation and slot limits in Datalog": "packages/core/src/logic" },
+      "value": false
+    },
+    {
+      "id": "obs_base_evals_ran",
+      "source": "eval-baseline-3",
+      "quote": "\"datasetN\": 2000,",
+      "question": { "evals_run": "baseline_lion_vs_datahike" },
+      "value": true
+    }
+  ],
+  "scores": [
+    { "question": { "ev_q_five_merge ms": "lion" }, "better": "lower" },
+    { "question": { "ev_q_pred_range ms": "lion" }, "better": "lower" },
+    { "question": { "ev_q_not_negation ms": "lion" }, "better": "lower" }
+  ],
+  "beliefs": [
+    {
+      "id": "b_five_merge_cost",
+      "statement": "Lion's 5-clause entity join is 3.5x slower than Datahike because orderedJoinMatches materializes/sorts all rows and allocates full Vars Maps per step, and range predicates re-evaluate after slice.",
+      "predicts": [
+        { "question": { "ev_q_five_merge ms": "lion" }, "value": 6.45 },
+        { "question": { "ev_q_pred_range ms": "lion" }, "value": 1.57 }
+      ]
+    }
+  ]
+}

@@ -39,7 +39,6 @@
       "explainFact",
       "factsRule",
       "invalidateDatabaseModel",
-      "reading",
       "relationMetadataOptions"
     ],
     "packages/core/src/logic/datomic.ts": [
@@ -83,9 +82,6 @@
     ],
     "packages/core/src/logic/polynomial.ts": [
       "isqrt"
-    ],
-    "packages/core/src/logic/prolly.ts": [
-      "prollyOpError"
     ],
     "packages/core/src/logic/proof.ts": [
       "boundsGoal",

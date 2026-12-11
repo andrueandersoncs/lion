@@ -1,0 +1,166 @@
+[
+  "begin",
+  [
+    "fact",
+    ["adopted_artifact", ["quote", "dec_prolly_btree"], ["quote", "packages/core/src/logic/prolly-ops.ts"], ["quote", "packages/core/src/logic/tests/prolly-locality.test.ts"], ["quote", "verified-kernel (specs/prolly-kernel.lion.json, 6 theorems) + property tests"]],
+    ["adopted_artifact", ["quote", "dec_dis"], ["quote", "packages/core/src/logic/distributed-rows.ts"], ["quote", "packages/core/src/logic/tests/distributed-dis.test.ts"], ["quote", "verified-kernel (specs/distributed-kernel.lion.json) + lazy demand-paging property tests"]],
+    ["adopted_artifact", ["quote", "dec_versioning_dag"], ["quote", "packages/core/src/logic/distributed.ts"], ["quote", "packages/core/src/logic/tests/distributed-protocol-verification.test.ts"], ["quote", "verified-kernel + TLA+ safety/liveness/refinement/trace proofs"]],
+    ["adopted_artifact", ["quote", "dec_audit"], ["quote", "packages/core/src/logic/distributed-ops.ts"], ["quote", "packages/core/src/logic/tests/distributed-dis.test.ts"], ["quote", "verified-kernel (classifyAuditOutcome universal 4-tier proof) + deep raw-store audit property tests"]],
+    ["adopted_artifact", ["quote", "dec_write_amp"], ["quote", "packages/core/src/logic/distributed-ops.ts"], ["quote", "packages/core/src/logic/tests/distributed-dis.test.ts"], ["quote", "verified fusedRoots shape+hash verification + commitGraph opt-out property tests"]],
+    ["adopted_artifact", ["quote", "dec_warming"], ["quote", "packages/core/src/logic/prolly-warm.ts"], ["quote", "packages/core/src/logic/tests/prolly-locality.test.ts"], ["quote", "verified-kernel (clampWarmBudget + shouldWarmDepth bidirectional proofs) + BFS warming tests"]],
+    ["adopted_artifact", ["quote", "dec_gc_roots"], ["quote", "packages/core/src/logic/gc-roots.ts"], ["quote", "packages/core/src/logic/tests/distributed-protocol-verification.test.ts"], ["quote", "verified-kernel (isGcRootExpired + computeRenewalIntervalMs half-life proofs) + live detached-commit GC trace"]],
+    ["adopted_artifact", ["quote", "dec_tiered_stores"], ["quote", "packages/store/src/http-object-store.ts"], ["quote", "packages/store/src/tests/http-and-list-object-store.test.ts"], ["quote", "TieredBlockStore + HttpObjectStore + prefix-scoped FsObjectStore/SqlObjectStore property parity tests"]],
+    ["adopted_artifact", ["quote", "dec_sync_walker"], ["quote", "packages/core/src/logic/sync-walker.ts"], ["quote", "packages/server/src/tests/distributed-server.test.ts"], ["quote", "verified-kernel (isCommitPublishOrdered + isSyncEpochCurrent) + TLA+ safety/liveness + live HTTP replica sync tests"]],
+    ["adopted_artifact", ["quote", "dec_optimistic"], ["quote", "packages/core/src/logic/optimistic.ts"], ["quote", "packages/core/src/logic/tests/distributed-protocol-verification.test.ts"], ["quote", "verified-kernel (specs/optimistic-kernel.lion.json, exhaustive 8-row truth table) + TLA+ liveness + atomic rollback tests"]],
+    ["adopted_artifact", ["quote", "dec_cross_db_ref"], ["quote", "packages/core/src/logic/reference.ts"], ["quote", "packages/core/src/logic/tests/distributed-dis.test.ts"], ["quote", "verified-kernel (specs/reference-kernel.lion.json) + cross-DB URI & federated join property tests"]],
+    ["adopted_artifact", ["quote", "dec_dep_tracking"], ["quote", "packages/core/src/logic/dependency-tracking.ts"], ["quote", "packages/core/src/logic/tests/distributed-dis.test.ts"], ["quote", "verified-kernel (exceedsDependencyLimit) + token rotation & idempotent attach tests"]],
+    ["adopted_artifact", ["quote", "dec_cost_planner"], ["quote", "packages/core/src/logic/planner.ts"], ["quote", "packages/core/src/logic/tests/planner-resource-bitemporal.test.ts"], ["quote", "verified-kernel (specs/planner-kernel.lion.json, 4 theorems) + explainQuery + DP/fast-operator parity tests"]],
+    ["adopted_artifact", ["quote", "dec_cancel_resource"], ["quote", "packages/core/src/logic/resource.ts"], ["quote", "packages/core/src/logic/tests/planner-resource-bitemporal.test.ts"], ["quote", "verified-kernel (specs/resource-kernel.lion.json, 4 theorems) + WCOJ/join/recursion AbortSignal & maxSlots tests"]],
+    ["adopted_artifact", ["quote", "dec_ordered_agg"], ["quote", "packages/core/src/logic/fast-operators.ts"], ["quote", "packages/core/src/logic/tests/planner-resource-bitemporal.test.ts"], ["quote", "ASOF derived-input ensure fix + zero-alloc fast star-join/anti-probe/compare parity tests"]],
+    ["adopted_artifact", ["quote", "dec_recursive_opt"], ["quote", "packages/core/src/logic/database.ts"], ["quote", "packages/core/src/logic/tests/planner-resource-bitemporal.test.ts"], ["quote", "LRU GoalModel eviction + WFS Magic Sets negation soundness tests"]],
+    ["adopted_artifact", ["quote", "dec_bitemporal"], ["quote", "packages/core/src/logic/bitemporal.ts"], ["quote", "packages/core/src/logic/tests/planner-resource-bitemporal.test.ts"], ["quote", "verified-kernel (specs/bitemporal-kernel.lion.json, 4 theorems incl. inverted-window rejection) + bitemporal composition tests"]],
+    ["adopted_artifact", ["quote", "dec_diff_txrange"], ["quote", "packages/core/src/logic/distributed-ops.ts"], ["quote", "packages/core/src/logic/tests/distributed-dis.test.ts"], ["quote", "O(delta) diffCommits skipping shared Prolly roots + GC-boundary diagnostic tests"]],
+    ["adopted_artifact", ["quote", "dec_pull_upgrade"], ["quote", "packages/core/src/logic/pull.ts"], ["quote", "packages/core/src/logic/tests/planner-resource-bitemporal.test.ts"], ["quote", "verified pull-kernel + derived direct/bridge FK pull + db/pull-many + 2-arg l.pull DSL tests"]],
+    ["adopted_artifact", ["quote", "dec_secondary_idx"], ["quote", "packages/core/src/logic/secondary-index.ts"], ["quote", "packages/core/src/logic/tests/prolly-locality.test.ts"], ["quote", "Chunked B-tree SortedColumnIndex + pure SecondaryIndex registry + FTS/Vector property tests"]],
+    ["adopted_artifact", ["quote", "dec_norms"], ["quote", "packages/core/src/logic/norms.ts"], ["quote", "packages/core/src/logic/tests/distributed-dis.test.ts"], ["quote", "SHA-256 idempotent Norms runner + tamper-detection & quoting tests"]],
+
+    ["eval_measurement", ["quote", "ev_q_simple_lookup"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 0.257],
+    ["eval_measurement", ["quote", "ev_q_simple_lookup"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.316],
+    ["eval_measurement", ["quote", "ev_q_two_clause"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 0.422],
+    ["eval_measurement", ["quote", "ev_q_two_clause"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.491],
+    ["eval_measurement", ["quote", "ev_q_reversed_order"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 0.351],
+    ["eval_measurement", ["quote", "ev_q_reversed_order"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.419],
+    ["eval_measurement", ["quote", "ev_q_five_merge"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 1.619],
+    ["eval_measurement", ["quote", "ev_q_five_merge"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 1.669],
+    ["eval_measurement", ["quote", "ev_q_value_join"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 2.308],
+    ["eval_measurement", ["quote", "ev_q_value_join"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 3.544],
+    ["eval_measurement", ["quote", "ev_q_pred_range"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 0.586],
+    ["eval_measurement", ["quote", "ev_q_pred_range"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.475],
+    ["eval_measurement", ["quote", "ev_q_not_negation"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 0.845],
+    ["eval_measurement", ["quote", "ev_q_not_negation"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.874],
+    ["eval_measurement", ["quote", "ev_q_or_disjunction"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 0.295],
+    ["eval_measurement", ["quote", "ev_q_or_disjunction"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.254],
+    ["eval_measurement", ["quote", "ev_rec_wide_tree"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 6.794],
+    ["eval_measurement", ["quote", "ev_rec_wide_tree"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.792],
+    ["eval_measurement", ["quote", "ev_rec_long_chain"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 8.792],
+    ["eval_measurement", ["quote", "ev_rec_long_chain"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 1.006],
+    ["eval_measurement", ["quote", "ev_rec_single_source"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 3.41],
+    ["eval_measurement", ["quote", "ev_rec_single_source"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.078],
+    ["eval_measurement", ["quote", "ev_agg_grouped"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 0.019],
+    ["eval_measurement", ["quote", "ev_agg_grouped"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.077],
+    ["eval_measurement", ["quote", "ev_agg_filtered"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 0.022],
+    ["eval_measurement", ["quote", "ev_agg_filtered"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.077],
+    ["eval_measurement", ["quote", "ev_temp_asof_history"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 0.724],
+    ["eval_measurement", ["quote", "ev_temp_asof_history"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.187],
+    ["eval_measurement", ["quote", "ev_pull_recursive"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 0.043],
+    ["eval_measurement", ["quote", "ev_pull_recursive"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 0.098],
+    ["eval_measurement", ["quote", "ev_dis_prolly_locality"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 1.472],
+    ["eval_measurement", ["quote", "ev_dis_prolly_locality"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 1.186],
+    ["eval_measurement", ["quote", "ev_sync_optimistic"], ["quote", "datahike"], ["quote", "post_integration"], ["quote", "ms"], 5.32],
+    ["eval_measurement", ["quote", "ev_sync_optimistic"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 1.276],
+    ["eval_measurement", ["quote", "ev_safety_proofs"], ["quote", "lion"], ["quote", "post_integration"], ["quote", "ms"], 13.309],
+
+    ["source", ["quote", "eval-baseline-log"], ["quote", "read"], ["quote", "seen/eval-baseline-3.txt (pre-integration baseline eval log)"]],
+    ["source", ["quote", "eval-post-final"], ["quote", "ran"], ["quote", "bun compare-eval.ts (post-integration final)"]],
+    ["source", ["quote", "ci-extract"], ["quote", "ran"], ["quote", "bun run extract --check && bun run extract --bootstrap --check"]],
+    ["source", ["quote", "ci-final-policy"], ["quote", "ran"], ["quote", "bun run policy"]],
+    ["source", ["quote", "ci-typecheck"], ["quote", "ran"], ["quote", "bun run typecheck"]],
+    ["source", ["quote", "ci-tests"], ["quote", "ran"], ["quote", "bun run test (all 12 packages)"]],
+    ["source", ["quote", "ci-oracle"], ["quote", "ran"], ["quote", "bun run packages/metrics/oracle.ts"]],
+    ["source", ["quote", "ci-quality"], ["quote", "ran"], ["quote", "bun run packages/metrics/quality.ts"]],
+    ["source", ["quote", "adversarial-audit-pass"], ["quote", "ran"], ["quote", "independent clean-context adversarial pre-landing review (55aebb04)"]],
+
+    ["observed", ["quote", "obs_gate_eval_baseline"], ["quote", "eval-baseline-log"], ["quote", "saved as seen/eval-baseline-3.txt (18 cases baseline)"], ["quote", {"evals_run": "baseline_lion_vs_datahike"}], true],
+    ["observed", ["quote", "obs_gate_eval_post"], ["quote", "eval-post-final"], ["quote", "saved as seen/eval-post-final.txt (17/18 match, 1 lion-only, 0 dh-only, 0 mismatch)"], ["quote", {"evals_run": "post_integration_lion_vs_datahike"}], true],
+    ["observed", ["quote", "obs_gate_extract"], ["quote", "ci-extract"], ["quote", "Lion verified extraction CHECK PASSED (95 specs, 432 kernel-checked theorems); Stage 1 === Stage 2"], ["quote", {"passes": "extract --check"}], true],
+    ["observed", ["quote", "obs_gate_policy"], ["quote", "ci-final-policy"], ["quote", "Lion repo policy PASSED (7219 facts checked, 0 violations)"], ["quote", {"passes": "policy"}], true],
+    ["observed", ["quote", "obs_gate_typecheck"], ["quote", "ci-typecheck"], ["quote", "turbo typecheck 21/21 successful across all 12 packages"], ["quote", {"passes": "typecheck"}], true],
+    ["observed", ["quote", "obs_gate_tests"], ["quote", "ci-tests"], ["quote", "turbo test 22/22 successful across all 12 packages (incl. 4 grid shards & 22 adversarial property tests)"], ["quote", {"passes": "full workspace tests"}], true],
+    ["observed", ["quote", "obs_gate_oracle"], ["quote", "ci-oracle"], ["quote", "Solver against plain code: 720 cases agree, 0 undecided, 0 disagreements"], ["quote", {"passes": "oracle"}], true],
+    ["observed", ["quote", "obs_gate_quality"], ["quote", "ci-quality"], ["quote", "Unified Pareto Health: 88.51%, 100.00% literal consistency, 23/23 formal obligations PROVED & VALID"], ["quote", {"passes": "quality"}], true],
+    ["observed", ["quote", "obs_gate_adversarial"], ["quote", "adversarial-audit-pass"], ["quote", "Final Adversarial Pre-Landing Audit Verdict: PASS (all B1-B12, NB1-NB6, R1-R12, NR1-NR5 VERIFIED FIXED; 0 blockers)"], ["quote", {"passes": "adversarial-review"}], true]
+  ],
+  [
+    "invariant",
+    ["adopted_unimplemented", "?did"],
+    {"assert": "none"}
+  ],
+  [
+    "invariant",
+    ["missing_pillar_check", "?did", "?pid"],
+    {"assert": "none"}
+  ],
+  [
+    "relation",
+    "unmeasured_post_eval_case",
+    ["eval_id"]
+  ],
+  [
+    "rule",
+    ["unmeasured_post_eval_case", "?eid"],
+    ["eval_case", "?eid", "?_", "?_"],
+    ["not", ["eval_measurement", "?eid", "lion", "post_integration", "?_", "?_"]]
+  ],
+  [
+    "invariant",
+    ["unmeasured_post_eval_case", "?eid"],
+    {"assert": "none"}
+  ],
+  [
+    "relation",
+    "formal_proof_cert",
+    ["name", "proved", "valid"],
+    {"key": ["name"]}
+  ],
+  [
+    "define",
+    "p_complete_cmp",
+    ["proof/prove", ["forall", ["?id"], ["implies", ["datahike_subsystem", "?id", "?_", "?_", "?_"], ["comparison", "?id", "?_", "?_", "?_", "?_", "?_"]]]]
+  ],
+  [
+    "define",
+    "p_complete_dec",
+    ["proof/prove", ["forall", ["?id"], ["implies", ["datahike_subsystem", "?id", "?_", "?_", "?_"], ["decision", "?_", "?id", "?_", "?_", "?_", "?_"]]]]
+  ],
+  [
+    "define",
+    "p_grounded_assumptions",
+    ["proof/prove", ["forall", ["?aid"], ["implies", ["assumption", "?aid", "?def_id", "?_", "?_"], ["definition", "?def_id", "?_", "?_", "?_"]]]]
+  ],
+  [
+    "define",
+    "p_complete_impl",
+    ["proof/prove", ["forall", ["?did"], ["implies", ["adoption_decision", "?did"], ["adopted_artifact", "?did", "?_", "?_", "?_"]]]]
+  ],
+  [
+    "define",
+    "p_comprehensive_pillars",
+    ["proof/prove", ["forall", ["?did", "?pid"], ["implies", ["and", ["adoption_decision", "?did"], ["lion_pillar", "?pid", "?_"]], ["pillar_check", "?did", "?pid", "?_", "?_"]]]]
+  ],
+  [
+    "define",
+    "p_comprehensive_evals",
+    ["proof/prove", ["forall", ["?cid"], ["implies", ["eval_category", "?cid", "?_"], ["eval_case", "?_", "?cid", "?_"]]]]
+  ],
+  [
+    "define",
+    "p_complete_post_evals",
+    ["proof/prove", ["forall", ["?eid"], ["implies", ["eval_case", "?eid", "?_", "?_"], ["eval_measurement", "?eid", "lion", "post_integration", "?_", "?_"]]]]
+  ],
+  [
+    "fact",
+    ["formal_proof_cert", ["quote", "completeness_all_subsystems_compared"], ["object/get", "p_complete_cmp", "proved"], ["proof/valid?", ["object/get", "p_complete_cmp", "proof"]]],
+    ["formal_proof_cert", ["quote", "completeness_all_subsystems_decided"], ["object/get", "p_complete_dec", "proved"], ["proof/valid?", ["object/get", "p_complete_dec", "proof"]]],
+    ["formal_proof_cert", ["quote", "grounding_all_assumptions_defined"], ["object/get", "p_grounded_assumptions", "proved"], ["proof/valid?", ["object/get", "p_grounded_assumptions", "proof"]]],
+    ["formal_proof_cert", ["quote", "completeness_all_adoptions_implemented"], ["object/get", "p_complete_impl", "proved"], ["proof/valid?", ["object/get", "p_complete_impl", "proof"]]],
+    ["formal_proof_cert", ["quote", "comprehensiveness_all_pillars_verified"], ["object/get", "p_comprehensive_pillars", "proved"], ["proof/valid?", ["object/get", "p_comprehensive_pillars", "proof"]]],
+    ["formal_proof_cert", ["quote", "comprehensiveness_all_eval_categories_covered"], ["object/get", "p_comprehensive_evals", "proved"], ["proof/valid?", ["object/get", "p_comprehensive_evals", "proof"]]],
+    ["formal_proof_cert", ["quote", "completeness_all_evals_measured_post_integration"], ["object/get", "p_complete_post_evals", "proved"], ["proof/valid?", ["object/get", "p_complete_post_evals", "proof"]]]
+  ],
+  [
+    "invariant",
+    ["and", ["formal_proof_cert", "?name", "?proved", "?valid"], ["not", ["and", ["=", "?proved", true], ["=", "?valid", true]]]],
+    {"assert": "none"}
+  ],
+  "post-evals-artifacts-and-formal-proofs-certified"
+]

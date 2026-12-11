@@ -35,7 +35,16 @@ import {
   whereTargetGoal,
   withMerge,
 } from "@/logic/compile";
+import {
+  collectPureInsertDatomsFromLog,
+  exciseDatabaseRecords,
+  failValidTimeMeta,
+  parseCommittedValidTime,
+  propagateSecondaryIndexDeltas,
+  pushDatomsForRowsMap,
+} from "@/logic/database-tx";
 import { why } from "@/logic/explain";
+import { explainCompiledQuery } from "@/logic/explain-plan";
 import { checkOf, misfit } from "@/logic/fit";
 import { rewriteQueries } from "@/logic/magic";
 import { factsName, originalName } from "@/logic/magic-kernel";
@@ -55,6 +64,7 @@ import {
   keyColumns,
   type LogicEffect,
   Model,
+  type Rows as ModelRows,
   type NetCounts,
   type QueryObserver,
   readable,
@@ -86,6 +96,8 @@ import {
   relationNotDeclaredMsg,
   validateRelationParts,
 } from "@/logic/query-options";
+import type { ResourceAccount } from "@/logic/resource";
+import { SecondaryIndexRegistry } from "@/logic/secondary-index";
 import {
   aggregateCycleMsg,
   aggregateThroughRecursionMsg,
@@ -137,7 +149,7 @@ import {
 import { holdsUnknown } from "@/logic/weights";
 import { LionAskerService } from "@/services/asker";
 import { LionDatabaseService } from "@/services/database";
-import type { LionEnvironmentService } from "@/services/evaluation";
+import { LionEnvironmentService } from "@/services/evaluation";
 
 export interface LogicDatabaseOptions {
   /**
@@ -187,6 +199,8 @@ export interface TxRecord {
   readonly timestampMs: number;
   readonly tx: number;
   readonly txData: readonly TxDatom[];
+  readonly validFrom?: number;
+  readonly validTo?: number;
 }
 
 export interface TxReport {
@@ -296,6 +310,16 @@ type Net = ReturnType<FactChange["net"]>;
 type Components = readonly Set<string>[];
 
 let registeredModelProvers: ModelProvers | undefined;
+let registeredStatsObserver:
+  | (() => QueryObserver & { readonly finish: (n: number) => unknown })
+  | undefined;
+
+/** Registers the query-stats observer factory used by `query(..., { stats: true })` (avoids circular runtime import with logic/datomic). */
+export const registerQueryStatsFactory = (
+  factory: () => QueryObserver & { readonly finish: (n: number) => unknown }
+): void => {
+  registeredStatsObserver = factory;
+};
 
 export class LogicDatabase {
   readonly relations = new Map<string, RelationInfo>();
@@ -349,6 +373,15 @@ export class LogicDatabase {
 
   /** Internal flag set while restoring invariants from an already-validated Prolly checkpoint without forcing eager fact hydration. */
   restoringSnapshot = false;
+
+  /** Copy-on-write registry of pluggable pure `SecondaryIndex`es maintained across commits and branches. */
+  secondaryIndexes = new SecondaryIndexRegistry();
+
+  /** Optional host-attached cooperative `ResourceAccount` overriding `Environment.meter`. */
+  activeBudget: ResourceAccount | undefined;
+
+  /** Optional demand-paged external relation view (used by Distributed Index Space `ProllyRows`). */
+  externalView: ((name: string) => ModelRows | undefined) | undefined;
 
   constructor(options: LogicDatabaseOptions = {}) {
     this.goalDirected = options.goalDirected ?? true;
@@ -1036,8 +1069,12 @@ const follow = (
       invalidateDatabaseModel(database);
       return Effect.succeed(undefined);
     }
-    if (goals.size > MOST_GOALS) {
-      goals.clear();
+    while (goals.size > MOST_GOALS) {
+      const oldest = goals.keys().next().value;
+      if (oldest === undefined) {
+        break;
+      }
+      goals.delete(oldest);
     }
     return maintainOrTouch(
       database,
@@ -1265,57 +1302,6 @@ const flushDeltaTap = (
   }
 };
 
-const pushDatomsForRows = (
-  database: LogicDatabase,
-  rowsByRel: Rows,
-  added: boolean,
-  tx: number,
-  txData: TxDatom[],
-  loggedData: TxDatom[]
-): void => {
-  for (const [relName, rows] of rowsByRel) {
-    const keepHistory = database.relations.get(relName)?.history !== false;
-    for (const tuple of rows.values()) {
-      const datom: TxDatom = { added, relation: relName, tuple, tx };
-      txData.push(datom);
-      if (keepHistory) {
-        loggedData.push(datom);
-      }
-    }
-  }
-};
-
-const collectPureInsertDatoms = (
-  database: LogicDatabase,
-  touched: ReadonlySet<string>,
-  rawLog: readonly Change[],
-  tx: number,
-  txData: TxDatom[],
-  loggedData: TxDatom[]
-): void => {
-  const names = new Map<TupleSet, string>();
-  for (const name of touched) {
-    const set = database.facts.get(name);
-    if (set !== undefined) {
-      names.set(set, name);
-    }
-  }
-  for (const entry of rawLog) {
-    const relName = names.get(entry[0]) ?? "";
-    const keepHistory = database.relations.get(relName)?.history !== false;
-    const datom: TxDatom = {
-      added: true,
-      relation: relName,
-      tuple: entry[1],
-      tx,
-    };
-    txData.push(datom);
-    if (keepHistory) {
-      loggedData.push(datom);
-    }
-  }
-};
-
 const recordCommittedFacts = (
   database: LogicDatabase,
   facts: FactChange | undefined
@@ -1331,8 +1317,9 @@ const recordCommittedFacts = (
   const rawLog = facts?.log;
   const entries = rawLog === undefined ? undefined : rawLog();
   if (entries?.every((e) => e[3])) {
-    collectPureInsertDatoms(
-      database,
+    collectPureInsertDatomsFromLog(
+      database.relations,
+      database.facts,
       facts.touched,
       entries,
       tx,
@@ -1341,18 +1328,42 @@ const recordCommittedFacts = (
     );
   } else {
     const { gained, lost } = facts.net();
-    pushDatomsForRows(database, lost, false, tx, txData, loggedData);
-    pushDatomsForRows(database, gained, true, tx, txData, loggedData);
+    pushDatomsForRowsMap(
+      database.relations,
+      lost,
+      false,
+      tx,
+      txData,
+      loggedData
+    );
+    pushDatomsForRowsMap(
+      database.relations,
+      gained,
+      true,
+      tx,
+      txData,
+      loggedData
+    );
   }
   const meta = database.pendingTxMeta;
+  const vt = parseCommittedValidTime(meta);
+  const validFields =
+    "error" in vt
+      ? {}
+      : {
+          ...(vt.validFrom === undefined ? {} : { validFrom: vt.validFrom }),
+          ...(vt.validTo === undefined ? {} : { validTo: vt.validTo }),
+        };
   if (loggedData.length > 0 || meta !== undefined) {
     database.txLog.push({
       ...(meta === undefined ? {} : { meta }),
       timestampMs: Date.now(),
       tx,
       txData: loggedData,
+      ...validFields,
     });
   }
+  propagateSecondaryIndexDeltas(database.secondaryIndexes, txData);
   const report: TxReport = {
     ...(meta === undefined ? {} : { meta }),
     revision: database.revision,
@@ -1369,7 +1380,7 @@ const recordCommittedFacts = (
   }
 };
 
-/** Permanently removes matching facts from live relations, attached spines, and historical `txLog` entries while recording an un-excisable `ExcisionRecord`. */
+/** Permanently removes matching facts from live relations, secondary indexes, and historical `txLog` entries while recording an un-excisable `ExcisionRecord`. */
 export const exciseDatabase = (
   database: LogicDatabase,
   predicate: (datom: {
@@ -1379,60 +1390,12 @@ export const exciseDatabase = (
   }) => boolean,
   reason?: string
 ): Effect.Effect<ExcisionRecord, LogicError> =>
-  Effect.gen(function* () {
-    yield* Effect.void;
-    let excisedCount = 0;
-    const touchedSet = new Set<string>();
-    for (const [name, rows] of database.facts) {
-      const toRemove: Tuple[] = [];
-      for (const tuple of rows.values()) {
-        if (predicate({ relation: name, tuple })) {
-          toRemove.push(tuple);
-        }
-      }
-      if (toRemove.length > 0) {
-        touchedSet.add(name);
-        for (const tuple of toRemove) {
-          if (rows.delete(tuple)) {
-            excisedCount += 1;
-          }
-        }
-        rows.tidy();
-      }
-    }
-    const nextLog: TxRecord[] = [];
-    for (const rec of database.txLog) {
-      const kept: TxDatom[] = [];
-      for (const datom of rec.txData) {
-        if (
-          predicate({
-            relation: datom.relation,
-            tuple: datom.tuple,
-            tx: datom.tx,
-          })
-        ) {
-          touchedSet.add(datom.relation);
-          excisedCount += 1;
-        } else {
-          kept.push(datom);
-        }
-      }
-      nextLog.push({ ...rec, txData: kept });
-    }
-    database.txLog = nextLog;
-    invalidateDatabaseModel(database);
-    database.revision += 1;
-    database.lastTouched = touchedSet;
-    const record: ExcisionRecord = {
-      excisedCount,
-      id: database.excisions.length + 1,
-      ...(reason === undefined ? {} : { reason }),
-      relations: [...touchedSet].sort(),
-      timestampMs: Date.now(),
-    };
-    database.excisions.push(record);
-    return record;
-  });
+  exciseDatabaseRecords(
+    database,
+    () => invalidateDatabaseModel(database),
+    predicate,
+    reason
+  );
 
 const commit = (
   database: LogicDatabase,
@@ -1453,6 +1416,11 @@ const commit = (
     if (limitError !== undefined) {
       undo();
       return Effect.fail(limitError);
+    }
+    const vtCheck = parseCommittedValidTime(database.pendingTxMeta);
+    if ("error" in vtCheck) {
+      undo();
+      return failValidTimeMeta(vtCheck.error.message);
     }
     return upkeep.after.pipe(
       Effect.andThen(
@@ -2141,6 +2109,7 @@ export const copyOf = (
   }
   copy.excisions = [...database.excisions];
   copy.nextTxId = database.nextTxId;
+  copy.secondaryIndexes = database.secondaryIndexes.clone();
   return copy;
 };
 
@@ -2222,6 +2191,7 @@ const assumeIn =
 /** A model of the database's facts and rules, which can ask what it assumes or why. */
 const modelOf = (database: LogicDatabase) => {
   const model = new Model(database.facts, database.rules);
+  model.view = database.externalView;
   model.assume = assumeIn(database);
   model.explain = explainIn(database, model);
   if (registeredModelProvers !== undefined) {
@@ -2237,7 +2207,7 @@ const modelOf = (database: LogicDatabase) => {
   return model;
 };
 
-/** Evaluates a query form (with options and assertions) against `database`, substituting any bound outer variables in `vars`. */
+/** Evaluates a query form (with options, `explain`, `stats`, and assertions) against `database`, substituting any bound outer variables in `vars`. */
 export const queryIn = (
   database: LogicDatabase,
   goal: unknown,
@@ -2249,20 +2219,39 @@ export const queryIn = (
       vars.size > 0 ? replaceVariables(goal, (v) => vars.get(v.name)) : goal;
     const compiled = yield* compileQuery(resolved);
     const parsed = yield* parseQueryOptions(options, compiled.outputs);
-    const rows = yield* queryDatabase(database, compiled);
+    if (parsed.explain === true) {
+      return explainCompiledQuery(database, compiled);
+    }
+    const observer =
+      parsed.stats === true ? registeredStatsObserver?.() : undefined;
+    const rows = yield* queryDatabase(database, compiled, observer);
     yield* checkAssertion(database, "query", parsed.assert, rows, resolved);
-    return applyQueryOptions(rows, parsed);
+    const shaped = applyQueryOptions(rows, parsed);
+    return observer === undefined
+      ? shaped
+      : { rows: shaped, stats: observer.finish(rows.length) };
   });
 
-/** Reads the database's model. While `use` runs, the model also answers the questions that waiting forms ask when they run. */
+/** Reads the database's model, threading cooperative resource limits from `database.activeBudget` or `Environment.meter`. */
 export const reading = <A>(
   database: LogicDatabase,
   use: (model: Model) => LogicEffect<A>
 ): LogicEffect<A> =>
-  Effect.suspend(() => {
+  Effect.gen(function* () {
+    const env = yield* LionEnvironmentService;
     database.model ??= modelOf(database);
-    return withAsker(database.model, use(database.model)).pipe(
-      Effect.provideService(LionDatabaseService, database)
+    const prevBudget = database.model.budget;
+    database.model.budget =
+      database.activeBudget ?? env.meter?.resourceBudget();
+    return yield* withAsker(database.model, use(database.model)).pipe(
+      Effect.provideService(LionDatabaseService, database),
+      Effect.ensuring(
+        Effect.sync(() => {
+          if (database.model !== undefined) {
+            database.model.budget = prevBudget;
+          }
+        })
+      )
     );
   });
 
@@ -2277,7 +2266,9 @@ const answering = (
   }
   const key = logicKey(bodies);
   const known = key === undefined ? undefined : database.goals.get(key);
-  if (known !== undefined) {
+  if (known !== undefined && key !== undefined) {
+    database.goals.delete(key);
+    database.goals.set(key, known);
     return known;
   }
   const program = rewriteQueries(
@@ -2338,10 +2329,15 @@ const solve = <A>(
     );
   });
 
-const projectRow = (outputs: readonly string[], vars: Vars) =>
-  Object.fromEntries(
-    outputs.flatMap((name) => (vars.has(name) ? [[name, vars.get(name)]] : []))
-  );
+const projectRow = (outputs: readonly string[], vars: Vars) => {
+  const row: Record<string, unknown> = {};
+  for (const name of outputs) {
+    if (vars.has(name)) {
+      row[name] = vars.get(name);
+    }
+  }
+  return row;
+};
 
 const readingForBodies = <A>(
   database: LogicDatabase,
@@ -2474,7 +2470,7 @@ const misfitOf = (
   ).pipe(Effect.orElseSucceed(() => ""));
 
 /** Fails when a goal's answers break an assertion, in the words every assertion uses. `subject` names what made the assertion, such as "query" or "invariant", and `context` starts the message. When the goal says an answer fails a schema, the message ends with where it does not fit. */
-export const checkAssertion = (
+const checkAssertion = (
   database: LogicDatabase,
   subject: string,
   assert: Assertion | undefined,

@@ -41,8 +41,23 @@ docs/
 .DS_Store
 
 .turbo
-# Local Lion runtime WAL / store files (keep version-controlled lion-arch files)
+# Local Lion runtime WAL / store files (keep version-controlled lion-arch & formal decision record files)
 .lion/*
 !.lion/conventions.md
 !.lion/evidence.json
 !.lion/model.json
+!.lion/datahike-integration/
+.lion/datahike-integration/*
+!.lion/datahike-integration/steps/
+!.lion/datahike-integration/notes/
+!.lion/datahike-integration/eval/
+!.lion/datahike-integration/checks.json
+!.lion/datahike-integration/model.json
+!.lion/datahike-integration/seen/
+.lion/datahike-integration/seen/*
+!.lion/datahike-integration/seen/eval-baseline-3.txt
+!.lion/datahike-integration/seen/eval-post-final.txt
+!.lion/datahike-integration/seen/ci-extract.txt
+!.lion/datahike-integration/seen/ci-final-policy.txt
+!.lion/datahike-integration/seen/ci-oracle.txt
+!.lion/datahike-integration/seen/ci-quality.txt

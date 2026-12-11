@@ -225,10 +225,12 @@ export const l = {
     relation: string,
     key: unknown,
     pattern?: unknown
-  ): readonly unknown[] =>
-    pattern === undefined
-      ? ["db/pull", relation, key]
-      : ["db/pull", relation, key, pattern],
+  ): readonly unknown[] => [
+    "db/pull",
+    relation,
+    key,
+    pattern ?? ["quote", ["*"]],
+  ],
   query: (
     goal: unknown,
     options?: Readonly<Record<string, unknown>>
