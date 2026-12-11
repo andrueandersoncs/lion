@@ -159,8 +159,16 @@ const ownMutation = (options: MutateCliOptions): Mutation | undefined => {
   if (file === undefined || find === undefined || replace === undefined) {
     return undefined;
   }
+  const pkg = file.match(/^packages\/([^/]+)\//)?.[1];
   const tests = options.tests?.split(",") ?? DEFAULT_TESTS;
-  return { file, find, name: `${find} becomes ${replace}`, replace, tests };
+  return {
+    file,
+    find,
+    name: `${find} becomes ${replace}`,
+    ...(pkg === undefined ? {} : { package: pkg }),
+    replace,
+    tests,
+  };
 };
 
 const applies = (mutation: Mutation) =>
@@ -179,9 +187,14 @@ const run = async (chosen: readonly Mutation[], options: MutateCliOptions) => {
     1,
     Math.min(Number(options.jobs ?? "4"), chosen.length)
   );
-  const build = chosen.some((mutation) => mutation.package === "cli")
-    ? ["@lionlang/core"]
-    : [];
+  const build = [
+    ...new Set(
+      chosen
+        .map((mutation) => mutation.package)
+        .filter((pkg): pkg is string => pkg !== undefined && pkg !== "core")
+        .map((pkg) => `@lionlang/${pkg}^...`)
+    ),
+  ];
   const copies: string[] = [] as string[];
   const clear = () => {
     for (const copy of copies.splice(0)) {

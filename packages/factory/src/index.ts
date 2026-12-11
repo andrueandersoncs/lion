@@ -1,0 +1,184 @@
+/**
+ * Curated public API for @lionlang/factory:
+ * - Verified Lion kernels for OFS v0.1, intent cataloging, and runtime safety guards
+ * - Open Factory Spec YAML/frontmatter parser, Datalog loader, non-vacuous prover, and semantic PR differ
+ * - Durable JournaledDatabase + Effect Reconciler + live proof/trace conformance runtime
+ * - Antigravity ACP JSON-RPC 2.0 execution client, live orchestrator, guardrails DB, and @lionlang/ui console
+ */
+
+export {
+  type AcpActiveSessionHandle,
+  type AcpServerCommand,
+  type AcpSessionUpdateSummary,
+  type AcpStageRunOutput,
+  type AcpStageRunParams,
+  formatAcpSessionUpdate,
+  runAcpStage,
+} from "./acp-client.ts";
+export {
+  type BenchmarkConfigSpec,
+  type BenchmarkConfigSummary,
+  type BenchmarkRunOutcome,
+  type BenchmarkTaskSpec,
+  type FactoryBenchReport,
+  type LoadedBenchmarkSuite,
+  loadBenchmarkSuite,
+  runFactoryBenchmarkSuite,
+} from "./bench-runner.ts";
+export {
+  type CreateFactoryTaskInput,
+  createFactoryOrchestrator,
+  type FactoryAutonomyMode,
+  type FactoryEventListener,
+  type FactoryHealthMetrics,
+  type FactoryOrchestrator,
+  type LiveFactoryTask,
+  type LiveGateState,
+  type LiveStageRun,
+  type StageScoreRecord,
+} from "./factory-orchestrator.ts";
+export {
+  assembleStagePrompt,
+  type StagePromptContext,
+} from "./factory-prompts.ts";
+export {
+  buildSanitizedGitEnv,
+  createAcpHarness,
+  createMockHarness,
+  type StageRunRequest,
+  type StageRunResult,
+  type WorkerHarness,
+} from "./harness.ts";
+export {
+  type AgentSessionMeta,
+  type ExtractedIntentCandidate,
+  extractIntentsFromDecisionMarkdown,
+  extractIntentsFromJsonl,
+  type IntentDatabaseHandle,
+  type IntentProofObligation,
+  type IntentVerificationReport,
+  openIntentDatabase,
+  scanLocalAgentTranscripts,
+} from "./intent-db.ts";
+export {
+  classifyIntentPolarity,
+  classifyIntentScope,
+  type IntentPolarity,
+  type IntentScope,
+  type IntentSourceKind,
+  intentConfidenceBps,
+  isSecretBearingText,
+  shouldSupersedeIntent,
+} from "./intent-kernel.ts";
+export {
+  collectFactoryFacts,
+  type LoadedFactoryTree,
+  loadFactoryDatabase,
+} from "./ofs-loader.ts";
+export {
+  classifyResourceKind,
+  isCredentialHeader,
+  isValidCommitSha,
+  isValidRunnerPlatform,
+  isValidSamplingRate,
+  isValidScorerThresholds,
+  isValidStageName,
+  isValidWebhookAuth,
+  type OfsResourceKind,
+  resolveClearableOverride,
+} from "./ofs-spec-kernel.ts";
+export {
+  diffFactoryTrees,
+  explainFactoryFact,
+  type OfsSemanticDiffReport,
+  type OfsVerificationReport,
+  type OfsViolation,
+  type ProofObligationReport,
+  queryFactory,
+  verifyFactoryEnvelope,
+  verifyFactoryTree,
+} from "./ofs-verifier.ts";
+export {
+  type FactoryRuntime,
+  type FactoryStagePolicy,
+  type FactoryTraceEntry,
+  loadStagePoliciesFromFactory,
+  openFactoryRuntime,
+  type TraceConformanceReport,
+} from "./runtime.ts";
+export {
+  type AcpPermissionOption,
+  buildAcpSpawnArgs,
+  canAutoApproveGate,
+  canAutoMergeBranch,
+  canDispatchStage,
+  canMergeOrDismiss,
+  classifyChangeRisk,
+  computeIdempotencyKey,
+  executionModeForStage,
+  isAcpSuccessStopReason,
+  isCircuitBreakerOpen,
+  isProtectedPath,
+  type ReviewVerdict,
+  type RiskTier,
+  resolveNextStage,
+  type StageExecutionMode,
+  selectAcpPermissionOption,
+} from "./runtime-kernel.ts";
+export {
+  createFactoryScheduler,
+  type FactoryScheduler,
+  matchesCronExpression,
+  parseAutomationSchedules,
+  type ScheduledAutomation,
+} from "./scheduler.ts";
+export {
+  type CustomScorerEvaluator,
+  deterministicSampleBucket,
+  evaluateApplicableScorers,
+  type LoadedFactoryScorer,
+  type LoadedScorerLabel,
+  loadFactoryScorers,
+  type ScorerEvaluationContext,
+  scorerAppliesToEvent,
+  shouldSampleScorer,
+} from "./scorers.ts";
+export {
+  type LocalHealthScoutReport,
+  runLocalHealthScout,
+  type ScoutFinding,
+} from "./scout.ts";
+export {
+  renderLiveShellPageHtml,
+  resolveLionUiAssetPath,
+} from "./studio-html.ts";
+export {
+  type FactoryStudioServerHandle,
+  startFactoryStudioServer,
+} from "./studio-server.ts";
+export {
+  type FactoryAutomationSummary,
+  type FactoryConfigSnapshot,
+  type FactoryGuardrailEntry,
+  type FactoryRuntimeTelemetry,
+  type FactoryStageSummary,
+  type FactoryWebhookSummary,
+  type FactoryWorkerSummary,
+  loadFactoryConfigSnapshot,
+} from "./studio-snapshot.ts";
+export {
+  createInitialUiState,
+  dispatchFactoryUiAction,
+  evaluateFactoryUiTree,
+  type FactoryUiSessionState,
+  type FactoryUiTab,
+  type OutputViewMode,
+  type RunQueueFilter,
+  verifyFactoryUiTree,
+} from "./studio-ui.ts";
+export {
+  type FrontmatterDocument,
+  normalizeLineEndings,
+  parseFrontmatterMarkdown,
+  parseYamlMapping,
+} from "./yaml-frontmatter.ts";

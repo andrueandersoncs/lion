@@ -1,0 +1,134 @@
+schemaVersion: "0.1"
+name: lion-software-factory
+description: >-
+  Open Factory Spec v0.1 software factory for the Lion programming language,
+  powered by Lion verified-kernel specs, non-vacuous formal proofs, live
+  proof/trace conformance, and a continuously updated user-intent fact database.
+
+codeForges:
+  - github
+
+repositories:
+  - owner: andrueandersoncs
+    name: lion
+
+secrets:
+  - GITHUB_TOKEN
+  - NPM_PUBLISH_TOKEN
+
+mcpServers:
+  lion-mcp:
+    command: bun
+    args:
+      - run
+      - packages/cli/src/bin.ts
+      - mcp
+
+integrations:
+  - type: github
+
+workerDefaults:
+  model: gemini-4-carbon-medium
+  runner: linux-bun-lion
+  secrets:
+    - GITHUB_TOKEN
+
+scorerDefaults:
+  model: gemini-4-carbon-low
+  runner: linux-bun-lion
+
+blueprint:
+  worker: foreman
+  start:
+    to: triage
+  stages:
+    triage:
+      worker: triage
+      outputs: >-
+        Scope classification, relevant Lion context output, matching active
+        intents from factory/intent/intent-db.json, and affected specs/packages.
+      prompt:
+        file: stages/triage.md
+      to:
+        - stage: spec
+          when: Scoped engineering work requiring verified-kernel specs, proofs, or code changes.
+        - stage: end
+          when: Out-of-scope request or pure informational question answered directly.
+
+    spec:
+      worker: architect
+      inputs: Triage context, affected specs, and active user intents.
+      outputs: >-
+        Declarative Lion spec plan (specs/**/*.lion.json), non-vacuous theorem
+        obligations, and property-test plan.
+      prompt:
+        file: stages/spec.md
+      gates:
+        proof_architecture_signoff:
+          when: Change modifies @lionlang/core semantics, proof kernels, or recorded architecture decisions.
+          prompt: Review the Lion spec, non-vacuous proof plan, and intent alignment before implementation.
+          outputs: "'approved' to proceed to implementation, or 'revise' with feedback."
+      to:
+        - stage: spec
+          when: Gate returned 'revise' with requested changes.
+        - stage: implement
+          when: Spec and proof plan are approved and ready to implement.
+
+    implement:
+      worker: implementer
+      inputs: Approved Lion spec plan, context summary, and any review findings.
+      outputs: >-
+        Updated Lion specs, regenerated targets via bun run extract --changed,
+        property-based tests (it.prop/it.effect.prop), and local bun run verify output.
+      prompt:
+        file: stages/implement.md
+      to: review
+
+    review:
+      worker: reviewer
+      inputs: Git diff vs main, stated goal, and current head SHA (clean context without author rationale).
+      outputs: >-
+        Reviewed head SHA, adversarial falsifiability findings, diff-scoped
+        mutation results, and clean approval or actionable blockers.
+      prompt:
+        file: stages/review.md
+      to:
+        - stage: implement
+          when: Unambiguous blocker, vacuous proof, surviving critical mutant, or weakened baseline found.
+        - stage: verify
+          when: Clean-context adversarial review passed with zero blockers.
+
+    verify:
+      worker: verifier
+      inputs: Reviewed head SHA, branch diff, and factory runtime trace.
+      outputs: >-
+        Full 11-gate bun run verify:ci report, live proof/trace certificate,
+        intent-DB verification status, and complexity/speed deltas.
+      prompt:
+        file: stages/verify.md
+      to:
+        - stage: implement
+          when: Any verification gate, proof certificate, or intent invariant fails.
+        - stage: handoff
+          when: All 11 verify:ci gates, trace conformance, and intent proofs pass cleanly.
+
+    handoff:
+      worker: foreman
+      inputs: Verified head SHA, verify:ci summary, ProofEnvelope, and intent traceability links.
+      outputs: Final local merge summary with measured complexity deltas and verified proof receipts.
+      prompt:
+        file: stages/handoff.md
+      to: end
+
+x-lion:
+  requiredGateDominators:
+    - targetStage: implement
+      guardStage: spec
+    - targetStage: handoff
+      guardStage: review
+    - targetStage: handoff
+      guardStage: verify
+  restrictedSecrets:
+    NPM_PUBLISH_TOKEN:
+      - foreman
+  intentDatabase: factory/intent/intent-db.json

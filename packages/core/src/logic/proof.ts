@@ -313,7 +313,7 @@ const verifyAbsentNode = (node: Record<string, unknown>): boolean => {
   }
   const hasJustification = justification === "present";
   if (!("because" in node)) {
-    return hasJustification;
+    return hasJustification || isGroundRelationAbsent(node.absent);
   }
   if (!Array.isArray(node.because)) {
     return false;

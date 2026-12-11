@@ -1300,4 +1300,51 @@ describe("non-vacuity and trusted proof-kernel soundness", () => {
       }),
     { arbitrary: { runs: 10 } }
   );
+
+  it.effect.prop(
+    "multi-branch Datalog absence proofs with deduplicated absent base-relation premises pass proof/valid? while bare top-level absent records remain rejected",
+    {
+      a: smallInt(1, 50),
+      b: smallInt(51, 100),
+      rel: relIdent,
+    },
+    ({ a, b, rel }) =>
+      Effect.gen(function* () {
+        const res = (yield* run(
+          [
+            "begin",
+            ["relation", "item", ["id", "tag"]],
+            ["relation", "missing_flag", ["tag", "val"]],
+            ["relation", "bad", ["id"]],
+            [
+              "fact",
+              ["item", a, rel],
+              ["item", b, rel],
+              ["missing_flag", "other_tag", 1],
+            ],
+            [
+              "rule",
+              ["bad", "?x"],
+              ["item", "?x", "?t"],
+              ["missing_flag", "?t", "?_"],
+            ],
+            ["define", "p", ["proof/prove", ["not", ["bad", "?x"]]]],
+            {
+              proved: ["object/get", "p", "proved"],
+              valid: ["proof/valid?", ["object/get", "p", "proof"]],
+            },
+          ],
+          stdlib,
+          { database: new LogicDatabase() }
+        )) as { readonly proved: boolean; readonly valid: boolean };
+        expect(res.proved).toBe(true);
+        expect(res.valid).toBe(true);
+        // Bare top-level absent record without because/certificate must still be rejected.
+        expect(verifyProof({ absent: [rel, a] })).toBe(false);
+        expect(
+          verifyProof({ absent: ["exists", ["?x"], ["=", "?x", a]] })
+        ).toBe(false);
+      }),
+    { arbitrary: { runs: 12 } }
+  );
 });

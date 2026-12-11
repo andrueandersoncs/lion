@@ -1,0 +1,401 @@
+{
+  "module": "factory-ofs-spec-kernel",
+  "target": "packages/factory/src/ofs-spec-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified Open Factory Spec v0.1 scalar, override-inheritance, resource-classification, runner-platform, webhook-auth, and scorer-threshold kernel.",
+  "types": {
+    "OfsResourceKind": "\"factory\" | \"worker\" | \"stage\" | \"automation\" | \"runner\" | \"webhook\" | \"scorer\" | \"benchmark-suite\" | \"benchmark-task\" | \"skill\" | \"unknown\""
+  },
+  "functions": [
+    {
+      "name": "isValidStageName",
+      "export": true,
+      "doc": "Open Factory Spec 5.3 stage name check: non-empty after trim, no slash, and not reserved ('start', 'end', or 'foreman').",
+      "params": [["name", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "trimmed", ["string/trim", "name"]],
+        [
+          "and",
+          ["number/greaterThan", ["string/length", "trimmed"], 0],
+          ["not", ["string/includes", "name", ["quote", "/"]]],
+          ["not", ["=", "trimmed", ["quote", "start"]]],
+          ["not", ["=", "trimmed", ["quote", "end"]]],
+          ["not", ["=", "trimmed", ["quote", "foreman"]]]
+        ]
+      ]
+    },
+    {
+      "name": "isValidCommitSha",
+      "export": true,
+      "doc": "Open Factory Spec 5.8 benchmark repo ref check: exact 40-character hexadecimal commit SHA.",
+      "params": [["sha", "string"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["=", ["string/length", "sha"], 40],
+        [
+          "array/every?",
+          ["string/chars", ["string/toLowerCase", "sha"]],
+          [
+            "lambda",
+            ["ch"],
+            ["string/includes", ["quote", "0123456789abcdef"], "ch"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isCredentialHeader",
+      "export": true,
+      "doc": "Open Factory Spec 5.6 deliveryIdHeader guard: rejects credential-bearing HTTP headers.",
+      "params": [["headerName", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "lower", ["string/toLowerCase", ["string/trim", "headerName"]]],
+        [
+          "or",
+          ["=", "lower", ["quote", "authorization"]],
+          ["=", "lower", ["quote", "proxy-authorization"]],
+          ["=", "lower", ["quote", "cookie"]],
+          ["=", "lower", ["quote", "set-cookie"]],
+          ["=", "lower", ["quote", "x-api-key"]]
+        ]
+      ]
+    },
+    {
+      "name": "isValidWebhookAuth",
+      "export": true,
+      "doc": "Open Factory Spec 5.6 webhook authMode/signatureScheme rule: signature mode requires signatureScheme; token and url-token forbid it.",
+      "params": [
+        ["authMode", "string"],
+        ["hasSignatureScheme", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["=", "authMode", ["quote", "signature"]],
+          ["value/equals?", "hasSignatureScheme", true]
+        ],
+        [
+          [
+            "or",
+            ["=", "authMode", ["quote", "token"]],
+            ["=", "authMode", ["quote", "url-token"]]
+          ],
+          ["value/equals?", "hasSignatureScheme", false]
+        ],
+        ["else", false]
+      ]
+    },
+    {
+      "name": "isValidSamplingRate",
+      "export": true,
+      "doc": "Open Factory Spec 5.7 scorer samplingRate bounds: inclusive [0, 100].",
+      "params": [["rate", "number"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "rate", 0],
+        ["number/lessThanOrEqualTo", "rate", 100]
+      ]
+    },
+    {
+      "name": "isValidScorerThresholds",
+      "export": true,
+      "doc": "Open Factory Spec 5.7 scorer labels and passingScore rule: at least 2 labels, 0 <= passingScore <= 1, at least one label >= passingScore, and at least one < passingScore.",
+      "params": [
+        ["passingScore", "number"],
+        ["minScore", "number"],
+        ["maxScore", "number"],
+        ["labelCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "labelCount", 2],
+        ["number/greaterThanOrEqualTo", "passingScore", 0],
+        ["number/lessThanOrEqualTo", "passingScore", 1],
+        ["number/greaterThanOrEqualTo", "minScore", 0],
+        ["number/lessThanOrEqualTo", "maxScore", 1],
+        ["number/lessThan", "minScore", "passingScore"],
+        ["number/greaterThanOrEqualTo", "maxScore", "passingScore"]
+      ]
+    },
+    {
+      "name": "isValidRunnerPlatform",
+      "export": true,
+      "doc": "Open Factory Spec 5.5 runner platform mutual-exclusion rules for linux, macos, and windows.",
+      "params": [
+        ["os", "string"],
+        ["hasLinuxImage", "boolean"],
+        ["hasLinuxBlock", "boolean"],
+        ["hasMacBlock", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["=", "os", ["quote", "linux"]],
+          [
+            "and",
+            ["value/equals?", "hasLinuxImage", true],
+            ["value/equals?", "hasMacBlock", false]
+          ]
+        ],
+        [
+          ["=", "os", ["quote", "macos"]],
+          ["value/equals?", "hasLinuxBlock", false]
+        ],
+        [
+          ["=", "os", ["quote", "windows"]],
+          [
+            "and",
+            ["value/equals?", "hasLinuxBlock", false],
+            ["value/equals?", "hasMacBlock", false]
+          ]
+        ],
+        ["else", false]
+      ]
+    },
+    {
+      "name": "resolveClearableOverride",
+      "export": true,
+      "doc": "Open Factory Spec 4 clearable field inheritance: omitted inherits parent; explicit null clears to empty string; non-null child value overrides parent.",
+      "params": [
+        ["childPresent", "boolean"],
+        ["childIsNull", "boolean"],
+        ["childValue", "string"],
+        ["parentValue", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["value/equals?", "childPresent", false], "parentValue"],
+        [["value/equals?", "childIsNull", true], ["quote", ""]],
+        ["else", "childValue"]
+      ]
+    },
+    {
+      "name": "classifyResourceKind",
+      "export": true,
+      "doc": "Classifies a normalized factory-relative file path into its Open Factory Spec v0.1 resource kind.",
+      "params": [["relPath", "string"]],
+      "returns": "OfsResourceKind",
+      "body": [
+        "cond",
+        [["=", "relPath", ["quote", "factory.yaml"]], ["quote", "factory"]],
+        [
+          [
+            "and",
+            ["string/startsWith", "relPath", ["quote", "workers/"]],
+            ["string/endsWith", "relPath", ["quote", "/worker.md"]]
+          ],
+          ["quote", "worker"]
+        ],
+        [
+          [
+            "and",
+            ["string/startsWith", "relPath", ["quote", "stages/"]],
+            ["string/endsWith", "relPath", ["quote", ".md"]]
+          ],
+          ["quote", "stage"]
+        ],
+        [
+          [
+            "and",
+            ["string/startsWith", "relPath", ["quote", "automations/"]],
+            ["string/endsWith", "relPath", ["quote", "/automation.md"]]
+          ],
+          ["quote", "automation"]
+        ],
+        [
+          [
+            "and",
+            ["string/startsWith", "relPath", ["quote", "runners/"]],
+            ["string/endsWith", "relPath", ["quote", ".yaml"]]
+          ],
+          ["quote", "runner"]
+        ],
+        [
+          [
+            "and",
+            ["string/startsWith", "relPath", ["quote", "webhooks/"]],
+            ["string/endsWith", "relPath", ["quote", ".yaml"]]
+          ],
+          ["quote", "webhook"]
+        ],
+        [
+          [
+            "and",
+            ["string/startsWith", "relPath", ["quote", "scorers/"]],
+            ["string/endsWith", "relPath", ["quote", "/scorer.md"]]
+          ],
+          ["quote", "scorer"]
+        ],
+        [
+          [
+            "and",
+            ["string/startsWith", "relPath", ["quote", "benchmarks/"]],
+            ["string/endsWith", "relPath", ["quote", "/suite.yaml"]]
+          ],
+          ["quote", "benchmark-suite"]
+        ],
+        [
+          [
+            "and",
+            ["string/startsWith", "relPath", ["quote", "benchmarks/"]],
+            ["string/includes", "relPath", ["quote", "/tasks/"]],
+            ["string/endsWith", "relPath", ["quote", ".yaml"]]
+          ],
+          ["quote", "benchmark-task"]
+        ],
+        [
+          [
+            "and",
+            [
+              "or",
+              ["string/startsWith", "relPath", ["quote", "skills/"]],
+              ["string/includes", "relPath", ["quote", "/skills/"]]
+            ],
+            ["string/endsWith", "relPath", ["quote", "/SKILL.md"]]
+          ],
+          ["quote", "skill"]
+        ],
+        ["else", ["quote", "unknown"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isValidSamplingRate holds iff rate is in [0, 100] for all integers",
+      "goal": [
+        "forall",
+        [["?r", "value/integer?"]],
+        [
+          "=",
+          ["isValidSamplingRate", "?r"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?r", 0],
+            ["number/lessThanOrEqualTo", "?r", 100]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidScorerThresholds requires >= 2 labels, valid [0,1] bounds, and straddling scores around passingScore",
+      "goal": [
+        "and",
+        [
+          "forall",
+          [["?n", "value/integer?"]],
+          [
+            "implies",
+            ["number/lessThan", "?n", 2],
+            ["=", ["isValidScorerThresholds", 0.8, 0, 1, "?n"], false]
+          ]
+        ],
+        [
+          "forall",
+          [["?n", "value/integer?"]],
+          [
+            "implies",
+            ["number/greaterThanOrEqualTo", "?n", 2],
+            ["=", ["isValidScorerThresholds", 0.8, 0, 1, "?n"], true]
+          ]
+        ],
+        ["=", ["isValidScorerThresholds", 0.8, 0.8, 1, 2], false],
+        ["=", ["isValidScorerThresholds", 0.8, 0, 0.7, 2], false],
+        ["=", ["isValidScorerThresholds", 1.1, 0, 1, 2], false],
+        ["=", ["isValidScorerThresholds", -0.1, 0, 1, 2], false]
+      ]
+    },
+    {
+      "name": "isValidWebhookAuth enforces signatureScheme requirement for signature and exclusion for token/url-token",
+      "goal": [
+        "forall",
+        [["?hasScheme", "value/boolean?"]],
+        [
+          "and",
+          ["=", ["isValidWebhookAuth", ["quote", "signature"], "?hasScheme"], "?hasScheme"],
+          ["=", ["isValidWebhookAuth", ["quote", "token"], "?hasScheme"], ["not", "?hasScheme"]],
+          ["=", ["isValidWebhookAuth", ["quote", "url-token"], "?hasScheme"], ["not", "?hasScheme"]],
+          ["=", ["isValidWebhookAuth", ["quote", "bogus"], "?hasScheme"], false]
+        ]
+      ]
+    },
+    {
+      "name": "isValidRunnerPlatform enforces linux, macos, and windows mutual exclusions across all boolean flags",
+      "goal": [
+        "forall",
+        [
+          ["?img", "value/boolean?"],
+          ["?lin", "value/boolean?"],
+          ["?mac", "value/boolean?"]
+        ],
+        [
+          "and",
+          [
+            "=",
+            ["isValidRunnerPlatform", ["quote", "linux"], "?img", "?lin", "?mac"],
+            ["and", ["=", "?img", true], ["=", "?mac", false]]
+          ],
+          [
+            "=",
+            ["isValidRunnerPlatform", ["quote", "macos"], "?img", "?lin", "?mac"],
+            ["=", "?lin", false]
+          ],
+          [
+            "=",
+            ["isValidRunnerPlatform", ["quote", "windows"], "?img", "?lin", "?mac"],
+            ["and", ["=", "?lin", false], ["=", "?mac", false]]
+          ],
+          ["=", ["isValidRunnerPlatform", ["quote", "bsd"], "?img", "?lin", "?mac"], false]
+        ]
+      ]
+    },
+    {
+      "name": "resolveClearableOverride inherits when omitted, clears when null, and overrides when non-null",
+      "goal": [
+        "and",
+        ["=", ["resolveClearableOverride", false, false, ["quote", "high"], ["quote", "medium"]], ["quote", "medium"]],
+        ["=", ["resolveClearableOverride", true, true, ["quote", "high"], ["quote", "medium"]], ["quote", ""]],
+        ["=", ["resolveClearableOverride", true, false, ["quote", "high"], ["quote", "medium"]], ["quote", "high"]]
+      ]
+    },
+    {
+      "name": "isValidStageName, isValidCommitSha, isCredentialHeader, and classifyResourceKind handle valid and invalid inputs accurately",
+      "goal": [
+        "and",
+        ["=", ["isValidStageName", ["quote", "triage"]], true],
+        ["=", ["isValidStageName", ["quote", "start"]], false],
+        ["=", ["isValidStageName", ["quote", "end"]], false],
+        ["=", ["isValidStageName", ["quote", "foreman"]], false],
+        ["=", ["isValidStageName", ["quote", "a/b"]], false],
+        ["=", ["isValidStageName", ["quote", "   "]], false],
+        ["=", ["isValidCommitSha", ["quote", "4b825dc642cb6eb9a060e54bf8d69288fbee4904"]], true],
+        ["=", ["isValidCommitSha", ["quote", "4b825dc642cb6eb9a060e54bf8d69288fbee490z"]], false],
+        ["=", ["isValidCommitSha", ["quote", "short"]], false],
+        ["=", ["isCredentialHeader", ["quote", "Authorization"]], true],
+        ["=", ["isCredentialHeader", ["quote", "Cookie"]], true],
+        ["=", ["isCredentialHeader", ["quote", "X-Delivery-Id"]], false],
+        ["=", ["classifyResourceKind", ["quote", "factory.yaml"]], ["quote", "factory"]],
+        ["=", ["classifyResourceKind", ["quote", "workers/foreman/worker.md"]], ["quote", "worker"]],
+        ["=", ["classifyResourceKind", ["quote", "stages/spec.md"]], ["quote", "stage"]],
+        ["=", ["classifyResourceKind", ["quote", "automations/ci/automation.md"]], ["quote", "automation"]],
+        ["=", ["classifyResourceKind", ["quote", "runners/linux.yaml"]], ["quote", "runner"]],
+        ["=", ["classifyResourceKind", ["quote", "webhooks/sentry.yaml"]], ["quote", "webhook"]],
+        ["=", ["classifyResourceKind", ["quote", "scorers/quality/scorer.md"]], ["quote", "scorer"]],
+        ["=", ["classifyResourceKind", ["quote", "benchmarks/core/suite.yaml"]], ["quote", "benchmark-suite"]],
+        ["=", ["classifyResourceKind", ["quote", "benchmarks/core/tasks/t1.yaml"]], ["quote", "benchmark-task"]],
+        ["=", ["classifyResourceKind", ["quote", "skills/review/SKILL.md"]], ["quote", "skill"]],
+        ["=", ["classifyResourceKind", ["quote", "workers/reviewer/skills/adv/SKILL.md"]], ["quote", "skill"]],
+        ["=", ["classifyResourceKind", ["quote", "README.md"]], ["quote", "unknown"]]
+      ]
+    }
+  ]
+}

@@ -99,6 +99,7 @@ packages/
   store/        @lionlang/store — file://, sqlite://, HTTP, S3/R2 (SigV4), and browser IndexedDB object stores
   contracts/    @lionlang/contracts — AsyncAPI/OpenAPI/Avro ingestion & diffContracts blast radius
   arch/         @lionlang/arch — living architecture Reflexion, anchors, and GeometryScene projection
+  factory/      @lionlang/factory — Open Factory Spec v0.1 verifier, Antigravity ACP runtime, intent DB & @lionlang/ui console
   server/       @lionlang/server — HTTP/SSE/DIS push & Streamable MCP host and RemoteDistributedReplica SDK
   ui/           @lionlang/ui — declarative ui/* primitives, DOM renderer & formal UI/UX verification
   repl/         @lionlang/repl — local-first Vite + @lionlang/ui fold-map graph IDE

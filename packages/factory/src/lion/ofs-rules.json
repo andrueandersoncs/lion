@@ -1,0 +1,507 @@
+[
+  "begin",
+
+  ["relation", "factory_meta", ["schema_version", "name", "has_blueprint"], { "certified": true, "key": ["name"], "description": "Root factory.yaml metadata" }],
+  ["relation", "code_forge", ["forge"], { "certified": true, "key": ["forge"], "description": "Enabled code forges in factory.yaml" }],
+  ["relation", "factory_repo", ["owner", "name", "forge", "deferred"], { "certified": true, "key": ["owner", "name", "forge"], "description": "Repositories attached to the Factory" }],
+  ["relation", "factory_secret", ["name"], { "certified": true, "key": ["name"], "description": "Managed secret names declared in factory.yaml" }],
+  ["relation", "worker_default", ["field", "value"], { "certified": true, "key": ["field"], "description": "Scalar defaults in factory.yaml workerDefaults" }],
+  ["relation", "worker_default_secret", ["secret"], { "certified": true, "key": ["secret"], "description": "Default secrets inherited from workerDefaults" }],
+  ["relation", "scorer_default", ["field", "value"], { "certified": true, "key": ["field"], "description": "Scalar defaults in factory.yaml scorerDefaults" }],
+  ["relation", "worker", ["name", "role", "has_model", "has_harness", "secrets_declared", "has_spawnable_by"], { "certified": true, "key": ["name"], "description": "Worker declarations from workers/<name>/worker.md" }],
+  ["relation", "worker_field", ["worker", "field", "is_null", "value"], { "certified": true, "key": ["worker", "field"], "description": "Explicitly declared worker frontmatter fields (including null overrides)" }],
+  ["relation", "worker_secret", ["worker", "secret"], { "certified": true, "key": ["worker", "secret"], "description": "Secrets explicitly declared on a worker" }],
+  ["relation", "worker_required_repo", ["worker", "owner", "name", "forge"], { "certified": true, "description": "Repositories required by a worker" }],
+  ["relation", "worker_spawnable_by", ["worker", "spawner"], { "certified": true, "description": "Worker spawnableBy allowlist edges" }],
+  ["relation", "runner", ["name", "os", "platform_valid"], { "certified": true, "key": ["name"], "description": "Execution sandbox runners from runners/<name>.yaml" }],
+  ["relation", "webhook", ["name", "auth_mode", "auth_valid", "secret_name", "header_is_cred"], { "certified": true, "key": ["name"], "description": "Inbound webhook definitions from webhooks/<name>.yaml" }],
+  ["relation", "automation", ["name", "target_kind", "target_name", "has_overrides", "trigger_count", "unnamed_schedule_count"], { "certified": true, "key": ["name"], "description": "Automations from automations/<name>/automation.md" }],
+  ["relation", "automation_trigger", ["automation", "idx", "provider", "event", "has_schedule", "has_cron"], { "certified": true, "key": ["automation", "idx"], "description": "Trigger definitions within an automation" }],
+  ["relation", "automation_field", ["automation", "field", "is_null", "value"], { "certified": true, "key": ["automation", "field"], "description": "Explicitly declared automation frontmatter override fields" }],
+  ["relation", "automation_secret", ["automation", "secret"], { "certified": true, "key": ["automation", "secret"], "description": "Secrets explicitly declared on an automation" }],
+  ["relation", "automation_required_repo", ["automation", "owner", "name", "forge"], { "certified": true, "description": "Additive repositories required by an automation" }],
+  ["relation", "skill", ["scope_owner", "skill_name", "path"], { "certified": true, "key": ["scope_owner", "skill_name"], "description": "Factory-wide (*) or worker-scoped Agent Skills" }],
+  ["relation", "blueprint_root", ["worker"], { "certified": true, "description": "Root blueprint orchestrating worker" }],
+  ["relation", "blueprint_scope", ["scope_id", "worker", "start_target"], { "certified": true, "key": ["scope_id"], "description": "Blueprint root and nested scopes" }],
+  ["relation", "blueprint_stage", ["scope_id", "stage", "worker", "kind", "name_valid", "prompt_file"], { "certified": true, "key": ["scope_id", "stage"], "description": "Stages declared inside blueprint scopes" }],
+  ["relation", "blueprint_edge", ["scope_id", "from_stage", "to_stage", "condition"], { "certified": true, "description": "Directed transition edges within a blueprint scope" }],
+  ["relation", "blueprint_gate", ["stage", "gate_name", "when_cond"], { "certified": true, "key": ["stage", "gate_name"], "description": "Human approval gates attached to blueprint stages" }],
+  ["relation", "blueprint_containment", ["parent_worker", "child_worker", "scope_id"], { "certified": true, "description": "Nested worker containment edges across blueprint scopes" }],
+  ["relation", "scorer", ["slug", "name", "target_kind", "body_non_empty", "thresholds_valid", "sampling_valid"], { "certified": true, "key": ["slug"], "description": "Quality scorers from scorers/<slug>/scorer.md" }],
+  ["relation", "scorer_target", ["slug", "target_kind", "target_name"], { "certified": true, "description": "Workers or stages targeted by a scorer" }],
+  ["relation", "scorer_field", ["slug", "field", "is_null", "value"], { "certified": true, "key": ["slug", "field"], "description": "Explicitly declared scorer override fields" }],
+  ["relation", "benchmark_suite", ["slug", "name", "target_kind", "target_name"], { "certified": true, "key": ["slug"], "description": "Benchmark suite manifests from benchmarks/<slug>/suite.yaml" }],
+  ["relation", "benchmark_suite_task_ref", ["suite_slug", "task_slug", "ref_count"], { "certified": true, "key": ["suite_slug", "task_slug"], "description": "Task slugs referenced in suite.yaml" }],
+  ["relation", "benchmark_task_file", ["suite_slug", "task_slug", "title"], { "certified": true, "key": ["suite_slug", "task_slug"], "description": "Task files discovered in benchmarks/<slug>/tasks/" }],
+  ["relation", "benchmark_task_sha", ["suite_slug", "task_slug", "repo_ref", "sha_valid"], { "certified": true, "description": "Pinned startingRepoRefs commit SHAs in benchmark tasks" }],
+  ["relation", "benchmark_config", ["suite_slug", "config_name", "config_count"], { "certified": true, "key": ["suite_slug", "config_name"], "description": "Named comparison configurations in a benchmark suite" }],
+  ["relation", "benchmark_config_worker", ["suite_slug", "config_name", "worker"], { "certified": true, "description": "Worker overrides inside benchmark suite configurations" }],
+  ["relation", "factory_file", ["rel_path"], { "certified": true, "key": ["rel_path"], "description": "Normalized relative file paths present in the Factory tree" }],
+  ["relation", "parse_error", ["rel_path", "message"], { "certified": true, "description": "YAML/frontmatter parse errors (including duplicate keys or symlinks)" }],
+  ["relation", "x_lion_gate_required", ["target_stage", "guard_stage"], { "certified": true, "key": ["target_stage", "guard_stage"], "description": "Optional x-lion formal policy requiring guard_stage to dominate target_stage in the root blueprint" }],
+  ["relation", "x_lion_restricted_secret", ["secret", "allowed_role"], { "certified": true, "key": ["secret", "allowed_role"], "description": "Optional x-lion least-privilege policy restricting a secret to specific worker roles" }],
+
+  ["relation", "effective_worker_model", ["worker", "model"]],
+  ["rule", ["effective_worker_model", "?w", "?m"], ["worker", "?w", "?_", "?_", "?_", "?_", "?_"], ["worker_field", "?w", "model", false, "?m"]],
+  ["rule", ["effective_worker_model", "?w", "?m"], ["worker", "?w", "?_", "?_", "?_", "?_", "?_"], ["worker_field", "?w", "harness_model", false, "?m"]],
+  [
+    "rule",
+    ["effective_worker_model", "?w", "?m"],
+    ["worker", "?w", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["worker_field", "?w", "model", false, "?_"]],
+    ["not", ["worker_field", "?w", "harness_model", false, "?_"]],
+    ["worker_default", "model", "?m"]
+  ],
+  [
+    "rule",
+    ["effective_worker_model", "?w", "?m"],
+    ["worker", "?w", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["worker_field", "?w", "model", false, "?_"]],
+    ["not", ["worker_field", "?w", "harness_model", false, "?_"]],
+    ["not", ["worker_default", "model", "?_"]],
+    ["worker_default", "harness_model", "?m"]
+  ],
+
+  ["relation", "effective_worker_runner", ["worker", "runner"]],
+  ["rule", ["effective_worker_runner", "?w", "?r"], ["worker", "?w", "?_", "?_", "?_", "?_", "?_"], ["worker_field", "?w", ["quote", "runner"], false, "?r"]],
+  [
+    "rule",
+    ["effective_worker_runner", "?w", "?r"],
+    ["worker", "?w", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["worker_field", "?w", ["quote", "runner"], false, "?_"]],
+    ["worker_default", ["quote", "runner"], "?r"]
+  ],
+
+  ["relation", "effective_worker_secret", ["worker", "secret"]],
+  ["rule", ["effective_worker_secret", "?w", "?s"], ["worker", "?w", "?_", "?_", "?_", true, "?_"], ["worker_secret", "?w", "?s"]],
+  ["rule", ["effective_worker_secret", "?w", "?s"], ["worker", "?w", "?_", "?_", "?_", false, "?_"], ["worker_default_secret", "?s"]],
+
+  ["relation", "effective_scorer_model", ["slug", "model"]],
+  ["rule", ["effective_scorer_model", "?slug", "?m"], ["scorer", "?slug", "?_", "?_", "?_", "?_", "?_"], ["scorer_field", "?slug", "model", false, "?m"]],
+  [
+    "rule",
+    ["effective_scorer_model", "?slug", "?m"],
+    ["scorer", "?slug", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["scorer_field", "?slug", "model", false, "?_"]],
+    ["scorer_default", "model", "?m"]
+  ],
+
+  ["relation", "effective_scorer_runner", ["slug", "runner"]],
+  ["rule", ["effective_scorer_runner", "?slug", "?r"], ["scorer", "?slug", "?_", "?_", "?_", "?_", "?_"], ["scorer_field", "?slug", ["quote", "runner"], false, "?r"]],
+  [
+    "rule",
+    ["effective_scorer_runner", "?slug", "?r"],
+    ["scorer", "?slug", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["scorer_field", "?slug", ["quote", "runner"], false, "?_"]],
+    ["scorer_default", ["quote", "runner"], "?r"]
+  ],
+
+  ["relation", "effective_worker_skill", ["worker", "skill_name", "path", "origin"]],
+  ["rule", ["effective_worker_skill", "?w", "?sn", "?p", ["quote", "worker"]], ["worker", "?w", "?_", "?_", "?_", "?_", "?_"], ["skill", "?w", "?sn", "?p"]],
+  [
+    "rule",
+    ["effective_worker_skill", "?w", "?sn", "?p", "factory"],
+    ["worker", "?w", "?_", "?_", "?_", "?_", "?_"],
+    ["skill", "*", "?sn", "?p"],
+    ["not", ["skill", "?w", "?sn", "?_"]]
+  ],
+
+  ["relation", "effective_automation_repo", ["automation", "owner", "name", "forge"]],
+  ["rule", ["effective_automation_repo", "?a", "?o", "?n", "?f"], ["automation_required_repo", "?a", "?o", "?n", "?f"]],
+  [
+    "rule",
+    ["effective_automation_repo", "?a", "?o", "?n", "?f"],
+    ["automation", "?a", ["quote", "worker"], "?w", "?_", "?_", "?_"],
+    ["worker_required_repo", "?w", "?o", "?n", "?f"]
+  ],
+
+  ["relation", "scope_reaches", ["scope_id", "node"]],
+  ["rule", ["scope_reaches", "?sc", "?t"], ["blueprint_scope", "?sc", "?_", "?t"]],
+  ["rule", ["scope_reaches", "?sc", "?dst"], ["scope_reaches", "?sc", "?src"], ["blueprint_edge", "?sc", "?src", "?dst", "?_"]],
+
+  ["relation", "scope_reaches_end", ["scope_id"]],
+  ["rule", ["scope_reaches_end", "?sc"], ["scope_reaches", "?sc", "end"]],
+
+  ["relation", "root_blueprint_edge", ["src", "dst"]],
+  ["rule", ["root_blueprint_edge", "__start__", "?t"], ["blueprint_scope", "root", "?_", "?t"]],
+  ["rule", ["root_blueprint_edge", "?src", "?dst"], ["blueprint_edge", "root", "?src", "?dst", "?_"]],
+
+  ["relation", "stage_idom", ["node", "idom"]],
+  ["rule", ["stage_idom", "?node", "?idom"], ["graph/dominators", "root_blueprint_edge", "__start__", "?node", "?idom"]],
+
+  ["relation", "stage_dominator", ["dom", "node"]],
+  ["rule", ["stage_dominator", "?dom", "?node"], ["stage_idom", "?node", "?dom"], ["not", ["=", "?dom", "?node"]]],
+  [
+    "rule",
+    ["stage_dominator", "?dom", "?node"],
+    ["stage_idom", "?node", "?mid"],
+    ["not", ["=", "?mid", "?node"]],
+    ["stage_dominator", "?dom", "?mid"]
+  ],
+
+  ["relation", "blueprint_scc", ["node", "comp"]],
+  ["rule", ["blueprint_scc", "?node", "?comp"], ["graph/stronglyConnected", "root_blueprint_edge", "?node", "?comp"]],
+
+  ["relation", "blueprint_loop_stage", ["stage", "comp"]],
+  ["rule", ["blueprint_loop_stage", "?s", "?c"], ["blueprint_scc", "?s", "?c"], ["blueprint_scc", "?other", "?c"], ["not", ["=", "?s", "?other"]]],
+  ["rule", ["blueprint_loop_stage", "?s", "?c"], ["blueprint_scc", "?s", "?c"], ["root_blueprint_edge", "?s", "?s"]],
+
+  ["relation", "worker_contains_trans", ["outer_w", "inner_w"]],
+  ["rule", ["worker_contains_trans", "?p", "?c"], ["blueprint_containment", "?p", "?c", "?_"]],
+  ["rule", ["worker_contains_trans", "?p", "?c"], ["blueprint_containment", "?p", "?m", "?_"], ["worker_contains_trans", "?m", "?c"]],
+
+  ["relation", "multi_forge_factory", ["flag"]],
+  ["rule", ["multi_forge_factory", true], ["code_forge", "?f1"], ["code_forge", "?f2"], ["not", ["=", "?f1", "?f2"]]],
+
+  ["relation", "repo_matches", ["owner", "name", "forge"]],
+  ["rule", ["repo_matches", "?o", "?n", "?f"], ["factory_repo", "?o", "?n", "?f", "?_"]],
+  ["rule", ["repo_matches", "?o", "?n", ""], ["factory_repo", "?o", "?n", "?_", "?_"], ["not", ["multi_forge_factory", true]]],
+
+  ["relation", "ofs_violation", ["code", "subject", "detail"]],
+
+  ["rule", ["ofs_violation", "parse-error", "?p", "?msg"], ["parse_error", "?p", "?msg"]],
+
+  [
+    "rule",
+    ["ofs_violation", "invalid-schema-version", "?name", "?ver"],
+    ["factory_meta", "?ver", "?name", "?_"],
+    ["not", ["=", "?ver", "0.1"]]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "missing-foreman", "?name", "Factory MUST declare exactly one worker with workerRole: foreman"],
+    ["factory_meta", "?_", "?name", "?_"],
+    ["not", ["worker", "?_", "foreman", "?_", "?_", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "multiple-foremen", "?w1", "?w2"],
+    ["worker", "?w1", "foreman", "?_", "?_", "?_", "?_"],
+    ["worker", "?w2", "foreman", "?_", "?_", "?_", "?_"],
+    ["string/lessThan", "?w1", "?w2"]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "worker-model-and-harness-conflict", "?w", "model and harness are mutually exclusive on a worker"],
+    ["worker", "?w", "?_", true, true, "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "worker-missing-effective-model", "?w", "worker resolves to neither model nor harness.model"],
+    ["worker", "?w", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["effective_worker_model", "?w", "?_"]]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "spawnable-by-with-blueprint", "?w", "spawnableBy MUST NOT be declared when factory.yaml defines a blueprint"],
+    ["factory_meta", "?_", "?_", true],
+    ["worker", "?w", "?_", "?_", "?_", "?_", true]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "unknown-spawnable-by-worker", "?w", "?spawner"],
+    ["worker_spawnable_by", "?w", "?spawner"],
+    ["not", ["worker", "?spawner", "?_", "?_", "?_", "?_", "?_"]]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "unknown-runner-ref", "?w", "?r"],
+    ["effective_worker_runner", "?w", "?r"],
+    ["not", ["=", "?r", ""]],
+    ["not", ["runner", "?r", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "unknown-scorer-runner-ref", "?slug", "?r"],
+    ["effective_scorer_runner", "?slug", "?r"],
+    ["not", ["=", "?r", ""]],
+    ["not", ["runner", "?r", "?_", "?_"]]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "multi-forge-repo-missing-forge", "?n", "repository MUST declare codeForge when multiple codeForges are enabled"],
+    ["multi_forge_factory", true],
+    ["factory_repo", "?_", "?n", "", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "unknown-worker-required-repo", "?w", "?n"],
+    ["worker_required_repo", "?w", "?o", "?n", "?f"],
+    ["not", ["repo_matches", "?o", "?n", "?f"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "unknown-automation-required-repo", "?a", "?n"],
+    ["automation_required_repo", "?a", "?o", "?n", "?f"],
+    ["not", ["repo_matches", "?o", "?n", "?f"]]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "blueprint-root-not-foreman", "?w", "blueprint.worker MUST name the foreman worker"],
+    ["blueprint_root", "?w"],
+    ["not", ["worker", "?w", "foreman", "?_", "?_", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "foreman-in-nested-scope", "?sc", "?w"],
+    ["blueprint_scope", "?sc", "?w", "?_"],
+    ["not", ["=", "?sc", "root"]],
+    ["worker", "?w", "foreman", "?_", "?_", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "foreman-stage-in-nested-scope", "?sc", "?st"],
+    ["blueprint_stage", "?sc", "?st", "?w", "?_", "?_", "?_"],
+    ["not", ["=", "?sc", "root"]],
+    ["worker", "?w", "foreman", "?_", "?_", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "invalid-stage-name", "?st", "stage name must be non-empty, without '/', and not start/end/foreman"],
+    ["blueprint_stage", "?_", "?st", "?_", "?_", false, "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "duplicate-stage-name", "?st", "?sc1"],
+    ["blueprint_stage", "?sc1", "?st", "?_", "?_", "?_", "?_"],
+    ["blueprint_stage", "?sc2", "?st", "?_", "?_", "?_", "?_"],
+    ["string/lessThan", "?sc1", "?sc2"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "unknown-stage-worker", "?st", "?w"],
+    ["blueprint_stage", "?_", "?st", "?w", "?_", "?_", "?_"],
+    ["not", ["worker", "?w", "?_", "?_", "?_", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "missing-stage-prompt-file", "?st", "?pf"],
+    ["blueprint_stage", "?_", "?st", "?_", "leaf", "?_", "?pf"],
+    ["not", ["=", "?pf", ""]],
+    ["not", ["factory_file", "?pf"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "start-targets-end", "?sc", "start.to MUST target a sibling stage, never end"],
+    ["blueprint_scope", "?sc", "?_", "end"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "invalid-start-target", "?sc", "?t"],
+    ["blueprint_scope", "?sc", "?_", "?t"],
+    ["not", ["=", "?t", "end"]],
+    ["not", ["blueprint_stage", "?sc", "?t", "?_", "?_", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "invalid-edge-target", "?src", "?dst"],
+    ["blueprint_edge", "?sc", "?src", "?dst", "?_"],
+    ["not", ["=", "?dst", "end"]],
+    ["not", ["blueprint_stage", "?sc", "?dst", "?_", "?_", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "end-unreachable-from-start", "?sc", "end MUST be reachable from start in every blueprint scope"],
+    ["blueprint_scope", "?sc", "?_", "?_"],
+    ["not", ["scope_reaches_end", "?sc"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "cyclic-worker-containment", "?w", "worker containment across nested blueprint scopes MUST be acyclic"],
+    ["worker_contains_trans", "?w", "?w"]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "automation-missing-triggers", "?a", "automation MUST declare at least one trigger"],
+    ["automation", "?a", "?_", "?_", "?_", 0, "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "automation-invalid-target-exclusivity", "?a", "automation worker and stage targets are mutually exclusive"],
+    ["automation", "?a", "both", "?_", "?_", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "stage-automation-without-blueprint", "?a", "?st"],
+    ["factory_meta", "?_", "?_", false],
+    ["automation", "?a", "stage", "?st", "?_", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "stage-automation-unknown-stage", "?a", "?st"],
+    ["automation", "?a", "stage", "?st", "?_", "?_", "?_"],
+    ["not", ["blueprint_stage", "?_", "?st", "?_", "?_", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "stage-automation-has-overrides", "?a", "stage-targeted automation MUST NOT declare per-run overrides"],
+    ["automation", "?a", "stage", "?_", true, "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "worker-automation-unknown-worker", "?a", "?w"],
+    ["automation", "?a", ["quote", "worker"], "?w", "?_", "?_", "?_"],
+    ["not", ["worker", "?w", "?_", "?_", "?_", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "schedule-trigger-missing-cron", "?a", "scheduled trigger MUST declare schedule.cron"],
+    ["automation_trigger", "?a", "?_", "schedule", "cron_fired", "?_", false]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "non-schedule-trigger-has-schedule", "?a", "non-schedule trigger MUST NOT declare schedule"],
+    ["automation_trigger", "?a", "?_", "?prov", "?_", true, "?_"],
+    ["not", ["=", "?prov", "schedule"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "multiple-unnamed-schedules", "?a", "at most one inline schedule per automation may omit schedule.name"],
+    ["automation", "?a", "?_", "?_", "?_", "?_", "?n"],
+    ["number/greaterThan", "?n", 1]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "invalid-runner-platform", "?r", "?os"],
+    ["runner", "?r", "?os", false]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "invalid-webhook-auth", "?wh", "?mode"],
+    ["webhook", "?wh", "?mode", false, "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "webhook-missing-secret-name", "?wh", "webhook secretName is required"],
+    ["webhook", "?wh", "?_", "?_", "", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "webhook-credential-delivery-header", "?wh", "deliveryIdHeader MUST NOT name a credential-bearing header"],
+    ["webhook", "?wh", "?_", "?_", "?_", true]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "scorer-empty-body", "?slug", "scorer Markdown rubric body MUST be non-empty"],
+    ["scorer", "?slug", "?_", "?_", false, "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "scorer-invalid-thresholds", "?slug", "scorer labels must have >= 2 unique entries straddling passingScore in [0,1]"],
+    ["scorer", "?slug", "?_", "?_", "?_", false, "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "scorer-invalid-sampling-rate", "?slug", "scorer samplingRate must be in [0, 100]"],
+    ["scorer", "?slug", "?_", "?_", "?_", "?_", false]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "scorer-duplicate-name", "?slug1", "?name"],
+    ["scorer", "?slug1", "?name", "?_", "?_", "?_", "?_"],
+    ["scorer", "?slug2", "?name", "?_", "?_", "?_", "?_"],
+    ["string/lessThan", "?slug1", "?slug2"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "scorer-invalid-target-mode", "?slug", "scorer MUST target exactly one of workers, stages, or scopeMode: task"],
+    ["scorer", "?slug", "?_", "invalid", "?_", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "scorer-unknown-worker", "?slug", "?w"],
+    ["scorer_target", "?slug", "workers", "?w"],
+    ["not", ["worker", "?w", "?_", "?_", "?_", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "scorer-unknown-stage", "?slug", "?st"],
+    ["scorer_target", "?slug", "stages", "?st"],
+    ["not", ["blueprint_stage", "?_", "?st", "?_", "?_", "?_", "?_"]]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "benchmark-duplicate-suite-name", "?s1", "?name"],
+    ["benchmark_suite", "?s1", "?name", "?_", "?_"],
+    ["benchmark_suite", "?s2", "?name", "?_", "?_"],
+    ["string/lessThan", "?s1", "?s2"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "benchmark-invalid-target-mode", "?s", "suite MUST target exactly one of worker, stage, or scopeMode: task"],
+    ["benchmark_suite", "?s", "?_", "invalid", "?_"]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "benchmark-unknown-worker", "?s", "?w"],
+    ["benchmark_suite", "?s", "?_", ["quote", "worker"], "?w"],
+    ["not", ["worker", "?w", "?_", "?_", "?_", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "benchmark-unknown-stage", "?s", "?st"],
+    ["benchmark_suite", "?s", "?_", "stage", "?st"],
+    ["not", ["blueprint_stage", "?_", "?st", "?_", "?_", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "benchmark-missing-task-file", "?s", "?t"],
+    ["benchmark_suite_task_ref", "?s", "?t", "?_"],
+    ["not", ["benchmark_task_file", "?s", "?t", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "benchmark-unlisted-task-file", "?s", "?t"],
+    ["benchmark_task_file", "?s", "?t", "?_"],
+    ["not", ["benchmark_suite_task_ref", "?s", "?t", "?_"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "benchmark-duplicate-task-ref", "?s", "?t"],
+    ["benchmark_suite_task_ref", "?s", "?t", "?c"],
+    ["number/greaterThan", "?c", 1]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "benchmark-invalid-commit-sha", "?t", "?ref"],
+    ["benchmark_task_sha", "?_", "?t", "?ref", false]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "benchmark-duplicate-config-name", "?s", "?cfg"],
+    ["benchmark_config", "?s", "?cfg", "?c"],
+    ["number/greaterThan", "?c", 1]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "benchmark-unknown-config-worker", "?cfg", "?w"],
+    ["benchmark_config_worker", "?_", "?cfg", "?w"],
+    ["not", ["worker", "?w", "?_", "?_", "?_", "?_", "?_"]]
+  ],
+
+  [
+    "rule",
+    ["ofs_violation", "x-lion-gate-not-dominating", "?target", "?guard"],
+    ["x_lion_gate_required", "?target", "?guard"],
+    ["not", ["stage_dominator", "?guard", "?target"]]
+  ],
+  [
+    "rule",
+    ["ofs_violation", "x-lion-restricted-secret-leak", "?w", "?sec"],
+    ["effective_worker_secret", "?w", "?sec"],
+    ["x_lion_restricted_secret", "?sec", "?_"],
+    ["worker", "?w", "?role", "?_", "?_", "?_", "?_"],
+    ["not", ["x_lion_restricted_secret", "?sec", "?role"]]
+  ]
+]

@@ -10,7 +10,7 @@
         [
           "- **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` Custom Element inside opaque `ui/island` boundaries",
           "",
-          "It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, **@lionlang/metrics** (verified-kernel extraction, complexity/speed/mutation/oracle/capability instruments, policy checker, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.",
+          "It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/factory** (Open Factory Spec v0.1 verifier, Antigravity ACP durable runtime, intent fact DB, and `@lionlang/ui` operational console for `factory/`), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, **@lionlang/metrics** (verified-kernel extraction, complexity/speed/mutation/oracle/capability instruments, policy checker, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.",
           "",
           "## Goals for Every Change",
           "",
@@ -64,6 +64,7 @@
           "bun run check && bun run fix                           # ultracite lint/format check & fix",
           "bun run extract [--changed|--check|--bootstrap]        # verify specs & regenerate changed TS",
           "bun run policy [--changed|--files <csv>] && bun run docs # repo policy invariants & docs-model rebuild",
+          "bun run decisions:audit [--base main] && bun run decisions:stats # clean-context decision audit & telemetry",
           "bun run release <status|verify [--attest <dir>]>       # release status & tarball verification",
           "bun run scoreboard                                     # unified language health scoreboard",
           "lion [--incomplete] <file> && lion holes --live <file> # evaluate or inspect typed holes",

@@ -1,0 +1,9 @@
+description: macOS local isolated git worktree runner for interactive agent harnesses.
+instanceShape:
+  vcpus: 4
+  memoryGb: 8
+platform:
+  os: macos
+  arch: arm64
+setupCommands:
+  - bun install --frozen-lockfile

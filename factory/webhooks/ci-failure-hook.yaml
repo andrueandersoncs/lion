@@ -1,0 +1,5 @@
+authMode: signature
+signatureScheme: github-hmac-sha256
+secretName: GITHUB_TOKEN
+deliveryIdHeader: X-GitHub-Delivery
+enabled: true

@@ -1,0 +1,148 @@
+// Generated from specs/factory/runtime-kernel.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] canDispatchStage never permits unapproved required gates, stale head SHAs, or exhausted retry budgets (proved: true, proof/valid?: true)
+ * - [prove] canMergeOrDismiss holds iff explicit human approval, passing review, and verified trace all hold (proved: true, proof/valid?: true)
+ * - [prove] executionModeForStage and computeIdempotencyKey satisfy exact behavioral contracts (proved: true, proof/valid?: true)
+ * - [prove] resolveNextStage and isAcpSuccessStopReason enforce OFS loops, short-circuits, and fail-closed ACP completion (proved: true, proof/valid?: true)
+ * - [prove] buildAcpSpawnArgs always enforces --stdio and --sandbox, skips blank directories, and trims --add-dir entries (proved: true, proof/valid?: true)
+ * - [prove] selectAcpPermissionOption strictly prefers allow_always over allow_once over fallback and returns null when no valid optionId exists (proved: true, proof/valid?: true)
+ * - [prove] isCircuitBreakerOpen opens on any revert, threshold failures, or non-positive threshold (proved: true, proof/valid?: true)
+ * - [prove] canAutoApproveGate and canAutoMergeBranch are fail-closed on high-risk tiers, open circuit breakers, failing scorers, and missing verification gates (proved: true, proof/valid?: true)
+ * - [prove] classifyChangeRisk is fail-closed on empty diffs, oversized diffs, and protected paths while allowing small safe diffs (proved: true, proof/valid?: true)
+ */
+
+export interface AcpPermissionOption {
+  readonly kind?: string;
+  readonly name?: string;
+  readonly optionId?: string;
+}
+
+export type StageExecutionMode = "inline" | "child_run";
+
+export type ReviewVerdict = "approved" | "changes_requested";
+
+export type RiskTier = "low" | "high";
+
+/** Open Factory Spec 5.3 execution model: runs inline when stageWorker equals scopeWorker, otherwise dispatches as a child_run. */
+export const executionModeForStage = (stageWorker: string, scopeWorker: string): StageExecutionMode =>
+  stageWorker === scopeWorker ? "inline" : "child_run";
+
+/** Fail-closed dispatch guard: requires retry budget remaining (0 <= retriesUsed < maxRetries), matching head SHA, and gate approval whenever a gate is required. */
+export const canDispatchStage = (gateRequired: boolean, gateApproved: boolean, retriesUsed: number, maxRetries: number, headShaMatches: boolean): boolean =>
+  (headShaMatches === true) && (retriesUsed >= 0) && (maxRetries > 0) && (retriesUsed < maxRetries) && ((gateRequired === false) || (gateApproved === true));
+
+/** Fail-closed merge/dismissal safety guard: requires explicit human approval, passing clean-context review, and kernel-verified runtime trace conformance. */
+export const canMergeOrDismiss = (explicitHumanApproval: boolean, reviewPassed: boolean, traceVerified: boolean): boolean =>
+  (explicitHumanApproval === true) && (reviewPassed === true) && (traceVerified === true);
+
+/** Builds a deterministic canonical idempotency key for JournaledDatabase commits. */
+export const computeIdempotencyKey = (sourceKind: string, deliveryId: string, stageName: string, attempt: number): string =>
+  `${(sourceKind).trim()}${":"}${(deliveryId).trim()}${":"}${(stageName).trim()}${":"}${String(attempt)}`;
+
+/** Fail-closed check for Antigravity ACP session/prompt responses: returns true iff stopReason is exactly end_turn. */
+export const isAcpSuccessStopReason = (stopReason: string): boolean =>
+  (stopReason).trim() === "end_turn";
+
+/** Builds canonical CLI arguments for spawning agy acp with --stdio, --sandbox, --dangerously-skip-permissions, and trimmed non-empty --add-dir pairs. */
+export const buildAcpSpawnArgs = (addDirs: readonly string[] = []): readonly string[] =>
+  (addDirs).reduce(((acc, dir) => {
+  const trimmed = (dir).trim();
+  if ((trimmed).length > 0) {
+    return [...(acc), "--add-dir", trimmed];
+  }
+  return acc;
+}), ["acp", "--stdio", "--sandbox", "--dangerously-skip-permissions"]);
+
+/** Scans options from index idx and returns the first valid string optionId matching targetKind (or any string optionId when targetKind is empty), else null. */
+const firstOptionIdAt = (options: readonly AcpPermissionOption[], targetKind: string, __init_idx: number): string | null => {
+  let idx = __init_idx;
+  while (true) {
+    if (idx >= (options).length) {
+      return null;
+    }
+    const o = (options).at(idx);
+    const oid = (typeof (o) === "object" && (o) !== null && !Array.isArray(o)) && Object.hasOwn(o, "optionId") ? (o).optionId : null;
+    const okind = (typeof (o) === "object" && (o) !== null && !Array.isArray(o)) && Object.hasOwn(o, "kind") ? (o).kind : null;
+    if ((typeof (oid) === "string") && ((targetKind === "") || (okind === targetKind))) {
+      return oid;
+    }
+    idx += 1;
+  }
+};
+
+/** Selects the safest auto-allow optionId for an inbound ACP session/request_permission request (allow_always > allow_once > first valid string optionId > null). */
+export const selectAcpPermissionOption = (options: readonly AcpPermissionOption[]): string | null => {
+  const allowAlways = firstOptionIdAt(options, "allow_always", 0);
+  const allowOnce = firstOptionIdAt(options, "allow_once", 0);
+  const fallback = firstOptionIdAt(options, "", 0);
+  if (typeof (allowAlways) === "string") {
+    return allowAlways;
+  }
+  if (typeof (allowOnce) === "string") {
+    return allowOnce;
+  }
+  if (typeof (fallback) === "string") {
+    return fallback;
+  }
+  return null;
+};
+
+/** Pure OFS blueprint stage transition router covering review rejection loops, verify failure loops, spec revision loops, triage short-circuit to end, and normal progression. */
+export const resolveNextStage = (currentStage: string, defaultNextStage: string, stageOk: boolean, reviewVerdict: string, gateDecision: string, requestedNextStage: string): string => {
+  if ((currentStage === "spec") && (gateDecision === "revise")) {
+    return "spec";
+  }
+  if ((currentStage === "review") && (reviewVerdict === "changes_requested")) {
+    return "implement";
+  }
+  if ((currentStage === "verify") && (stageOk === false)) {
+    return "implement";
+  }
+  if ((currentStage === "triage") && (requestedNextStage === "end")) {
+    return "end";
+  }
+  if (stageOk === true) {
+    return defaultNextStage;
+  }
+  return currentStage;
+};
+
+/** Fail-closed check returning true for empty paths or protected blast-radius surfaces (core/factory specs, policies, factory config, metrics, workflows, root manifests). */
+export const isProtectedPath = (filePath: string): boolean => {
+  const p = (filePath).trim();
+  return ((p).length === 0) || (p).startsWith("specs/core/") || (p).startsWith("specs/factory/") || (p).startsWith("policy/") || (p).startsWith("factory/") || (p).startsWith("packages/metrics/") || (p).startsWith(".github/") || (p === "package.json") || (p === "bun.lock") || (p === "turbo.json") || (p === "tsconfig.json");
+};
+
+/** Scans changedPaths from index idx and returns true iff any entry is a protected path. */
+const hasProtectedPathAt = (changedPaths: readonly string[], __init_idx: number): boolean => {
+  let idx = __init_idx;
+  while (true) {
+    if (idx >= (changedPaths).length) {
+      return false;
+    }
+    const item = (changedPaths).at(idx);
+    if (!((typeof (item) === "string")) || isProtectedPath(item)) {
+      return true;
+    }
+    idx += 1;
+  }
+};
+
+/** Fail-closed change risk classifier: returns high for empty diffs, oversized diffs (> maxAutoFiles or maxAutoFiles <= 0), or any diff touching a protected path; otherwise low. */
+export const classifyChangeRisk = (changedPaths: readonly string[], maxAutoFiles: number): RiskTier =>
+  ((changedPaths).length <= 0) || (maxAutoFiles <= 0) || ((changedPaths).length > maxAutoFiles) || hasProtectedPathAt(changedPaths, 0) ? "high" : "low";
+
+/** Fail-closed autonomy circuit breaker: opens immediately on any revert (>= 1), when consecutiveFailures reaches failureThreshold, or when failureThreshold <= 0. */
+export const isCircuitBreakerOpen = (consecutiveFailures: number, consecutiveReverts: number, failureThreshold: number): boolean =>
+  (failureThreshold <= 0) || (consecutiveReverts >= 1) || (consecutiveFailures >= failureThreshold);
+
+/** Fail-closed automatic gate approval: permits auto-approval iff riskTier is low and the autonomy circuit breaker is closed. */
+export const canAutoApproveGate = (riskTier: RiskTier, circuitBreakerOpen: boolean): boolean =>
+  (riskTier === "low") && (circuitBreakerOpen === false);
+
+/** Fail-closed 5-key local merge guard: requires passing review, verified trace, passing verify:ci, passing OFS scorers, closed circuit breaker, and either explicit human approval or low-risk tier. */
+export const canAutoMergeBranch = (riskTier: RiskTier, explicitHumanApproval: boolean, reviewPassed: boolean, traceVerified: boolean, verifyCiPassed: boolean, scoresPassed: boolean, circuitBreakerOpen: boolean): boolean =>
+  (reviewPassed === true) && (traceVerified === true) && (verifyCiPassed === true) && (scoresPassed === true) && (circuitBreakerOpen === false) && ((explicitHumanApproval === true) || (riskTier === "low"));

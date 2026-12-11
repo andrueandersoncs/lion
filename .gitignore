@@ -44,6 +44,8 @@ docs/
 # Local Lion runtime WAL / store files (keep version-controlled lion-arch & formal decision record files)
 .lion/*
 !.lion/conventions.md
+!.lion/decisions/
+!.lion/decisions/**
 !.lion/evidence.json
 !.lion/model.json
 !.lion/datahike-integration/

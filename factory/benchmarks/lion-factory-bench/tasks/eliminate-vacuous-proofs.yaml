@@ -1,0 +1,10 @@
+title: Enforce fail-closed non-vacuity on universal proofs and kernel certificates
+prompt: >-
+  Eliminate vacuous proof passes across forall/implies and proof/valid?,
+  rejecting 0-state certificates and silently ignored option keys while keeping
+  all 2,322 interop grid cells green.
+successCriteria: >-
+  All property-based non-vacuity tests pass, bun run verify:ci passes all 11
+  gates, and no constant/projection stub survives spec extraction.
+startingRepoRefs:
+  - github.com:andrueandersoncs/lion@833a96d204bcd59f28d6be420c5de1a747093d9a

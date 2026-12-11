@@ -1,0 +1,272 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "@effect/vitest";
+import { Arbitrary, Effect, Schema } from "effect";
+import {
+  buildSanitizedGitEnv,
+  createFactoryOrchestrator,
+  createFactoryScheduler,
+  createMockHarness,
+  deterministicSampleBucket,
+  evaluateApplicableScorers,
+  type LiveFactoryTask,
+  loadBenchmarkSuite,
+  loadFactoryScorers,
+  runFactoryBenchmarkSuite,
+  runLocalHealthScout,
+  shouldSampleScorer,
+} from "../index.ts";
+
+const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
+const FACTORY_DIR = join(REPO_ROOT, "factory");
+const INTENT_DB_PATH = join(FACTORY_DIR, "intent", "intent-db.json");
+
+const initTempRepo = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), "lion-factory-bench-test-"));
+  const run = (args: readonly string[]) => {
+    const r = spawnSync("git", args, {
+      cwd: dir,
+      encoding: "utf8",
+      env: buildSanitizedGitEnv(),
+    });
+    if (r.status !== 0) {
+      throw new Error(`git ${args.join(" ")} failed: ${r.stderr}`);
+    }
+  };
+  run(["init", "-b", "main"]);
+  run(["config", "user.email", "bench-test@lion.local"]);
+  run(["config", "user.name", "Lion Bench Test"]);
+  writeFileSync(join(dir, "README.md"), "# bench repo\n", "utf8");
+  run(["add", "README.md"]);
+  run(["commit", "-m", "init"]);
+  return dir;
+};
+
+describe("Live OFS scorers and local benchmark suite runner", () => {
+  it.prop(
+    "shouldSampleScorer is deterministic, bounded, and monotonic in samplingRate",
+    {
+      rateA: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 100, minimum: 0 }))
+      ),
+      rateB: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 100, minimum: 0 }))
+      ),
+      slug: Arbitrary.schema(
+        Schema.Literals(["intent-alignment", "non-vacuous-proof-quality"])
+      ),
+      stage: Arbitrary.schema(
+        Schema.Literals(["implement", "review", "verify", "task"])
+      ),
+      taskId: Arbitrary.schema(
+        Schema.Literals(["task-001", "task-002", "task-003", "task-004"])
+      ),
+    },
+    ({ rateA, rateB, slug, stage, taskId }) => {
+      const b1 = deterministicSampleBucket(taskId, slug, stage);
+      const b2 = deterministicSampleBucket(taskId, slug, stage);
+      expect(b1).toBe(b2);
+      expect(b1).toBeGreaterThanOrEqual(0);
+      expect(b1).toBeLessThan(100);
+
+      expect(shouldSampleScorer(0, taskId, slug, stage)).toBe(false);
+      expect(shouldSampleScorer(100, taskId, slug, stage)).toBe(true);
+
+      const low = Math.min(rateA, rateB);
+      const high = Math.max(rateA, rateB);
+      if (shouldSampleScorer(low, taskId, slug, stage)) {
+        expect(shouldSampleScorer(high, taskId, slug, stage)).toBe(true);
+      }
+    }
+  );
+
+  it.effect(
+    "loads and evaluates repository OFS scorers for stage and task completion",
+    () =>
+      Effect.promise(async () => {
+        const scorers = loadFactoryScorers(FACTORY_DIR);
+        expect(scorers.map((s) => s.slug)).toEqual([
+          "intent-alignment",
+          "non-vacuous-proof-quality",
+        ]);
+
+        const now = new Date().toISOString();
+        const sha = "a".repeat(40);
+        const task: LiveFactoryTask = {
+          activeStageRunning: false,
+          autoRunning: false,
+          baseSha: sha,
+          branch: "factory/task-score",
+          createdAt: now,
+          envelopeHash: null,
+          gate: null,
+          gitDiff: "",
+          gitStatus: "",
+          goal: "Verify scorer evaluation",
+          headSha: sha,
+          id: "task-score",
+          mergeAuthorized: false,
+          mergedAt: null,
+          mergedSha: null,
+          proposedActs: [],
+          revision: 1,
+          stage: "implement",
+          stageRuns: [
+            {
+              executionMode: "child_run",
+              exitCode: 0,
+              finishedAt: now,
+              headSha: sha,
+              ok: true,
+              output: "ok",
+              promptPreview: "",
+              stage: "implement",
+              startedAt: now,
+              worker: "implementer",
+            },
+          ],
+          status: "completed",
+          title: "Scorer test task",
+          traceReport: null,
+          updatedAt: now,
+          worktreePath: null,
+        };
+
+        const stageScores = await evaluateApplicableScorers({
+          factoryDir: FACTORY_DIR,
+          intentDbPath: INTENT_DB_PATH,
+          isTaskComplete: false,
+          stage: "implement",
+          task,
+          worker: "implementer",
+        });
+        expect(stageScores.length).toBe(1);
+        expect(stageScores[0]?.slug).toBe("non-vacuous-proof-quality");
+        expect(stageScores[0]?.passed).toBe(true);
+        expect(stageScores[0]?.score).toBe(1);
+
+        const taskScores = await evaluateApplicableScorers({
+          factoryDir: FACTORY_DIR,
+          intentDbPath: INTENT_DB_PATH,
+          isTaskComplete: true,
+          stage: "handoff",
+          task,
+        });
+        expect(taskScores.length).toBe(1);
+        expect(taskScores[0]?.slug).toBe("intent-alignment");
+        expect(taskScores[0]?.label).toBe("aligned");
+        expect(taskScores[0]?.passed).toBe(true);
+      })
+  );
+
+  it.effect(
+    "runs lion-factory-bench across model configs in isolated worktrees and ranks configurations",
+    () =>
+      Effect.promise(async () => {
+        const suite = loadBenchmarkSuite(FACTORY_DIR, "lion-factory-bench");
+        expect(suite.configurations.map((c) => c.name)).toEqual([
+          "neon-high",
+          "carbon-medium",
+        ]);
+        expect(suite.tasks.length).toBe(2);
+
+        const tempRepo = initTempRepo();
+        try {
+          const harness = createMockHarness((req) => ({
+            capturedIntentExcerpts: [],
+            executionMode: "child_run",
+            exitCode: req.modelId === "gemini-4-neon-high" ? 0 : 1,
+            nextHeadSha: req.headSha,
+            ok: req.modelId === "gemini-4-neon-high",
+            output: `model=${req.modelId ?? "default"}`,
+          }));
+          const report = await runFactoryBenchmarkSuite({
+            factoryDir: FACTORY_DIR,
+            harness,
+            intentDbPath: INTENT_DB_PATH,
+            repoRoot: tempRepo,
+            suiteSlug: "lion-factory-bench",
+          });
+          expect(report.results.length).toBe(4);
+          expect(report.summaryByConfig[0]?.configName).toBe("neon-high");
+          expect(report.summaryByConfig[0]?.passRate).toBe(1);
+          expect(report.summaryByConfig[0]?.avgScore).toBe(1);
+          expect(report.summaryByConfig[1]?.configName).toBe("carbon-medium");
+          expect(report.summaryByConfig[1]?.passRate).toBe(0);
+          expect(report.summaryByConfig[1]?.avgScore).toBe(0);
+        } finally {
+          rmSync(tempRepo, { force: true, recursive: true });
+        }
+      })
+  );
+
+  it.effect(
+    "runLocalHealthScout verifies clean repo health and deduplicates custom findings via scheduler",
+    () =>
+      Effect.promise(async () => {
+        const cleanReport = await runLocalHealthScout({
+          enqueue: false,
+          factoryDir: FACTORY_DIR,
+          intentDbPath: INTENT_DB_PATH,
+        });
+        expect(cleanReport.healthy).toBe(true);
+        expect(cleanReport.findings).toEqual([]);
+
+        const tempRepo = initTempRepo();
+        const runtimeDir = join(tempRepo, ".lion", "factory");
+        try {
+          const orch = createFactoryOrchestrator({
+            autonomyMode: "manual",
+            factoryDir: FACTORY_DIR,
+            repoRoot: tempRepo,
+            runtimeDir,
+          });
+          const sched = createFactoryScheduler({
+            autoStart: false,
+            cooldownMs: 60_000,
+            factoryDir: FACTORY_DIR,
+            orchestrator: orch,
+            stateFile: join(runtimeDir, "scheduler-state.json"),
+          });
+          const detector = () =>
+            Promise.resolve([
+              {
+                findingKey: "variants:dead-rule:demo",
+                goal: "Remove dead rule",
+                severity: "medium" as const,
+                source: "custom" as const,
+                title: "Clean up dead rule",
+              },
+            ]);
+          const t0 = new Date(Date.UTC(2026, 11, 14, 12, 0, 0));
+          const r1 = await runLocalHealthScout({
+            autoStart: false,
+            detectors: [detector],
+            factoryDir: FACTORY_DIR,
+            intentDbPath: INTENT_DB_PATH,
+            now: t0,
+            scheduler: sched,
+          });
+          expect(r1.healthy).toBe(false);
+          expect(r1.enqueuedTaskIds.length).toBe(1);
+          expect(r1.deduplicatedCount).toBe(0);
+
+          const r2 = await runLocalHealthScout({
+            autoStart: false,
+            detectors: [detector],
+            factoryDir: FACTORY_DIR,
+            intentDbPath: INTENT_DB_PATH,
+            now: new Date(t0.getTime() + 5000),
+            scheduler: sched,
+          });
+          expect(r2.enqueuedTaskIds.length).toBe(0);
+          expect(r2.deduplicatedCount).toBe(1);
+          orch.dispose();
+        } finally {
+          rmSync(tempRepo, { force: true, recursive: true });
+        }
+      })
+  );
+});

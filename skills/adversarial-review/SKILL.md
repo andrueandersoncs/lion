@@ -29,6 +29,7 @@ Give the clean-context reviewer subagent this exact mandate:
    - Did the diff weaken a `policy/invariants/*.json` rule, silence a test assertion, or delete a property test without replacing it?
 4. **Run live adversarial verification:**
    - `bun run verify`
+   - `bun run decisions:audit --base main` — verify every implicit behavioral choice is documented in `.lion/decisions/*.json`, tradeoffs are honest, and no incidental implementation shortcut is laundered as human intent.
    - `bun run packages/metrics/mutate.ts --changed --limit 20` — inspect every surviving mutant on changed lines and verify whether a missing property test lets broken behavior pass.
    - `bun run packages/metrics/measure.ts --against main` — flag unjustified core LOC/complexity growth.
 

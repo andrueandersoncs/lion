@@ -11,10 +11,10 @@ This document gives the essential rules, commands, and guideline index for codin
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 47 of its 201 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 154-file TypeScript host boundary (95 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 47 of its 201 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 154-file TypeScript host boundary (98 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` Custom Element inside opaque `ui/island` boundaries
 
-It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, **@lionlang/metrics** (verified-kernel extraction, complexity/speed/mutation/oracle/capability instruments, policy checker, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.
+It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/factory** (Open Factory Spec v0.1 verifier, Antigravity ACP durable runtime, intent fact DB, and `@lionlang/ui` operational console for `factory/`), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, **@lionlang/metrics** (verified-kernel extraction, complexity/speed/mutation/oracle/capability instruments, policy checker, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.
 
 ## Goals for Every Change
 
@@ -49,6 +49,7 @@ Scale analytical depth to stakes—avoid both impulsive patching and analysis pa
 
 > **IMPORTANT**: Read the matching guideline in [`guidelines/`](guidelines/) in full before starting that kind of work (generated from `docs-model/repo/guidelines.json`).
 
+- **[Decision documentation and human-intent alignment](guidelines/decisions.md)**: read it before introducing new public APIs, defaults, limits, fallbacks, schemas, or behavioral tradeoffs. Rules for recording implicit decisions in .lion/decisions/*.json, listing honest tradeoffs, eliminating incidental limitations, and passing the clean-context agy decision audit.
 - **[Rigor and verification](guidelines/rigor.md)**: read it before starting non-trivial debugging, multi-file changes, audits, or delegated workflows. Rules for epistemic discipline, falsification, non-vacuous verification, evidence freshness, subagent verification, and calibrated reporting.
 - **[Analytical discipline](guidelines/analysis.md)**: read it before investigating complex bugs, planning architecture or refactors, evaluating trade-offs, or tackling open-ended tasks. Rules for problem decomposition, high-information-gain probing, causal modeling, clean pivots on model mismatches, explicit alternative comparison, and structured synthesis.
 - **[Designing features and semantics](guidelines/designing-features.md)**: read it before you add a feature or change how something behaves. Follow the principle of least astonishment: reuse the vocabulary Lion has, apply one rule everywhere, walk through how the change meets each existing feature, add it to the interop grid, and keep equivalent programs equivalent.
@@ -73,6 +74,7 @@ bun run test && bun run build && bun run typecheck     # workspace tests, build,
 bun run check && bun run fix                           # ultracite lint/format check & fix
 bun run extract [--changed|--check|--bootstrap]        # verify specs & regenerate changed TS
 bun run policy [--changed|--files <csv>] && bun run docs # repo policy invariants & docs-model rebuild
+bun run decisions:audit [--base main] && bun run decisions:stats # clean-context decision audit & telemetry
 bun run release <status|verify [--attest <dir>]>       # release status & tarball verification
 bun run scoreboard                                     # unified language health scoreboard
 lion [--incomplete] <file> && lion holes --live <file> # evaluate or inspect typed holes

@@ -1,0 +1,311 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "software-factory",
+      "how-to",
+      29,
+      "Verify and run an Open Factory Spec software factory",
+      "Verify an Open Factory Spec v0.1 tree with Lion Datalog and non-vacuous proofs, audit operator guardrails in the Intent Fact DB, and run isolated Antigravity ACP worker stages from the CLI or operational web console."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "software-factory",
+      1,
+      "ui",
+      [
+        "quote",
+        {
+          "name": "software-factory-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`@lionlang/factory` implements an Open Factory Spec v0.1 verifier, durable reconciler runtime, Intent Fact DB, and 3-tab `@lionlang/ui` operational console (`Runs`, `Guardrails`, `Factory`) executing isolated git-worktree worker stages exclusively over Antigravity ACP (`agy acp --stdio`)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**Static & counterfactual OFS verification**: loads `factory/` without following symlinks into Lion Datalog (`ofs-rules.json`), checks cross-file references, dual model/runner/secret inheritance, secret isolation, and blueprint dominators, and seals verdicts in Ed25519 `ProofEnvelope`s under cooperative `ExecutionLimits` budgets.",
+                    "**Intent Fact DB (`factory/intent/intent-db.json`)**: catalogs operator guardrails with provenance, secret-redaction checks, and non-vacuous conflict/coverage proofs, injecting active rules into every worker prompt.",
+                    "**Durable Antigravity ACP runtime**: dispatches each task in an isolated `factory/<taskId>` git worktree branch with WAL-rehydrated traces, risk-tiered auto-approval & serialized local auto-merge, live OFS scorers, an in-process cron scheduler + local health scout, and fail-closed `canAutoMergeBranch` / `isCircuitBreakerOpen` enforcement backed by `specs/factory/runtime-kernel.lion.json`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Prove stage dominance and fail-closed merge safety in Lion"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This runnable Lion program demonstrates the exact core check used by `@lionlang/factory`: proving with `graph/dominators` and `proof/prove` that both a human gate (`spec`) and clean-context review (`review`) dominate `handoff`, and that a fail-closed merge guard never authorizes an unapproved or unverified branch:"
+                  ]
+                }
+              ]
+            ]
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "software-factory",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Verify blueprint dominance and fail-closed merge authorization",
+          "program": [
+            "begin",
+            [
+              "relation",
+              "stage_edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "stage_edge",
+                "triage",
+                "spec"
+              ],
+              [
+                "stage_edge",
+                "spec",
+                "implement"
+              ],
+              [
+                "stage_edge",
+                "implement",
+                "review"
+              ],
+              [
+                "stage_edge",
+                "review",
+                "verify"
+              ],
+              [
+                "stage_edge",
+                "verify",
+                "handoff"
+              ]
+            ],
+            [
+              "define",
+              "handoff_doms",
+              [
+                "find",
+                "?dom",
+                [
+                  "graph/dominators",
+                  "stage_edge",
+                  "triage",
+                  "handoff",
+                  "?dom"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "can_merge",
+              [
+                "lambda",
+                [
+                  "human_approved",
+                  "review_passed",
+                  "trace_verified"
+                ],
+                [
+                  "and",
+                  [
+                    "value/equals?",
+                    "human_approved",
+                    true
+                  ],
+                  [
+                    "value/equals?",
+                    "review_passed",
+                    true
+                  ],
+                  [
+                    "value/equals?",
+                    "trace_verified",
+                    true
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "merge_cert",
+              [
+                "proof/prove",
+                [
+                  "forall",
+                  [
+                    [
+                      "?h",
+                      "value/boolean?"
+                    ],
+                    [
+                      "?r",
+                      "value/boolean?"
+                    ],
+                    [
+                      "?t",
+                      "value/boolean?"
+                    ]
+                  ],
+                  [
+                    "implies",
+                    [
+                      "can_merge",
+                      "?h",
+                      "?r",
+                      "?t"
+                    ],
+                    [
+                      "and",
+                      [
+                        "=",
+                        "?h",
+                        true
+                      ],
+                      [
+                        "=",
+                        "?r",
+                        true
+                      ],
+                      [
+                        "=",
+                        "?t",
+                        true
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            {
+              "merge_proof_valid": [
+                "proof/valid?",
+                "merge_cert"
+              ],
+              "merge_proof_witness": [
+                "object/get",
+                "merge_cert",
+                "witness"
+              ],
+              "review_dominates_handoff": [
+                "array/includes?",
+                "handoff_doms",
+                "review"
+              ],
+              "spec_dominates_handoff": [
+                "array/includes?",
+                "handoff_doms",
+                "spec"
+              ]
+            }
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "software-factory",
+      3,
+      "ui",
+      [
+        "quote",
+        {
+          "name": "software-factory-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Run the CLI and operational console"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Use the `@lionlang/factory` CLI to verify `factory/`, diff semantic blast radius across two factory trees, inspect `factory/intent/intent-db.json`, or start the local operational console:"
+                  ]
+                }
+              ]
+            ]
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "software-factory",
+      4,
+      "code",
+      [
+        "quote",
+        {
+          "language": "bash",
+          "source": "# Verify Open Factory Spec v0.1 compliance, dominators, and non-vacuous proofs\nbun run packages/factory/src/cli.ts validate factory\n\n# Audit active guardrails and proof obligations in the Intent Fact DB\nbun run packages/factory/src/cli.ts intent-verify factory/intent/intent-db.json\n\n# Run the local health scout and local benchmark suite\nbun run packages/factory/src/cli.ts scout factory\nbun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run\n\n# Launch the autonomous solo local-first daemon + 3-tab operational console (--manual disables auto-merge)\nbun run packages/factory/src/cli.ts start --port 4177"
+        }
+      ]
+    ]
+  ]
+]

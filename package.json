@@ -17,7 +17,11 @@
     "context": "bun run packages/metrics/context.ts",
     "docs": "turbo run docs --filter=@lionlang/site-runtime --",
     "release": "bun run packages/metrics/release.ts",
-    "scoreboard": "bun run packages/metrics/scoreboard.ts"
+    "scoreboard": "bun run packages/metrics/scoreboard.ts",
+    "decisions:audit": "bun run packages/metrics/decision-audit.ts",
+    "decisions:bench": "bun run packages/metrics/decision-audit.ts --bench",
+    "decisions:replay": "bun run packages/metrics/decision-audit.ts --replay",
+    "decisions:stats": "bun run packages/metrics/decision-audit.ts --stats"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.7",

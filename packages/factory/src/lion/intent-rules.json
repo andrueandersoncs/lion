@@ -1,0 +1,72 @@
+[
+  "begin",
+
+  ["relation", "agent_session", ["session_id", "source_tool", "started_at", "cwd", "git_branch", "source_path"], { "certified": true, "key": ["session_id"], "description": "Cataloged AI coding agent sessions across Antigravity, Claude Code, Codex, and factory runs" }],
+  ["relation", "intent_record", ["id", "session_id", "topic", "scope", "polarity", "statement", "source_kind", "confidence_bps", "recorded_at", "secret_flagged"], { "certified": true, "key": ["id"], "description": "Structured user intent facts extracted from agent sessions, gate answers, and decisions" }],
+  ["relation", "intent_evidence", ["intent_id", "source_file", "locator", "excerpt"], { "certified": true, "description": "Grounded source anchors tying every intent fact back to an agent session or repo artifact" }],
+  ["relation", "intent_tag", ["intent_id", "tag"], { "certified": true, "key": ["intent_id", "tag"], "description": "Searchable taxonomy tags on user intent records" }],
+  ["relation", "intent_supersedes", ["newer_id", "older_id", "reason"], { "certified": true, "key": ["newer_id", "older_id"], "description": "Explicit supersession edges when newer user intent refines or overrides an older directive" }],
+  ["relation", "intent_applies_to", ["intent_id", "component"], { "certified": true, "key": ["intent_id", "component"], "description": "Maps user intent facts to Open Factory Spec workers, stages, scorers, or policies" }],
+  ["relation", "factory_rule_satisfies", ["rule_id", "intent_id", "mechanism"], { "certified": true, "key": ["rule_id", "intent_id"], "description": "Traceability links proving which Lion policy, gate, scorer, or kernel enforces each intent" }],
+
+  ["relation", "superseded_intent", ["id"]],
+  ["rule", ["superseded_intent", "?old"], ["intent_supersedes", "?_", "?old", "?_"]],
+
+  ["relation", "active_intent", ["id", "topic", "scope", "polarity", "statement", "confidence_bps"]],
+  [
+    "rule",
+    ["active_intent", "?id", "?topic", "?scope", "?pol", "?stmt", "?conf"],
+    ["intent_record", "?id", "?_", "?topic", "?scope", "?pol", "?stmt", "?_", "?conf", "?_", false],
+    ["not", ["superseded_intent", "?id"]]
+  ],
+
+  ["relation", "intent_conflict", ["id1", "id2", "topic"]],
+  [
+    "rule",
+    ["intent_conflict", "?a", "?b", "?topic"],
+    ["active_intent", "?a", "?topic", "?_", "must", "?_", "?_"],
+    ["active_intent", "?b", "?topic", "?_", "must_not", "?_", "?_"]
+  ],
+
+  ["relation", "intent_has_evidence", ["id"]],
+  ["rule", ["intent_has_evidence", "?id"], ["intent_evidence", "?id", "?_", "?_", "?_"]],
+
+  ["relation", "intent_missing_evidence", ["id", "topic"]],
+  [
+    "rule",
+    ["intent_missing_evidence", "?id", "?topic"],
+    ["active_intent", "?id", "?topic", "?_", "?_", "?_", "?_"],
+    ["not", ["intent_has_evidence", "?id"]]
+  ],
+
+  ["relation", "intent_secret_leak", ["id", "topic"]],
+  ["rule", ["intent_secret_leak", "?id", "?topic"], ["intent_record", "?id", "?_", "?topic", "?_", "?_", "?_", "?_", "?_", "?_", true]],
+
+  ["relation", "mandatory_intent", ["id", "topic", "statement"]],
+  ["rule", ["mandatory_intent", "?id", "?t", "?s"], ["active_intent", "?id", "?t", "?_", "must", "?s", "?_"]],
+  ["rule", ["mandatory_intent", "?id", "?t", "?s"], ["active_intent", "?id", "?t", "?_", "must_not", "?s", "?_"]],
+
+  ["relation", "uncovered_mandatory_intent", ["id", "topic", "statement"]],
+  [
+    "rule",
+    ["uncovered_mandatory_intent", "?id", "?t", "?s"],
+    ["mandatory_intent", "?id", "?t", "?s"],
+    ["intent_applies_to", "?id", "?_"],
+    ["not", ["factory_rule_satisfies", "?_", "?id", "?_"]]
+  ],
+
+  ["relation", "topic_session_evidence", ["topic", "polarity", "session_id"]],
+  [
+    "rule",
+    ["topic_session_evidence", "?t", "?p", "?sid"],
+    ["intent_record", "?id", "?sid", "?t", "?_", "?p", "?_", "?_", "?_", "?_", false],
+    ["not", ["superseded_intent", "?id"]]
+  ],
+
+  ["relation", "intent_corroboration", ["topic", "polarity", "session_count"]],
+  [
+    "rule",
+    ["intent_corroboration", "?t", "?p", ["aggregate/countUnique", "?sid"]],
+    ["topic_session_evidence", "?t", "?p", "?sid"]
+  ]
+]

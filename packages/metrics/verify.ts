@@ -70,6 +70,11 @@ const steps: GateStep[] = fullCi
         label: "Self-hosted compiler bootstrap fixed point",
       },
       { args: ["run", "policy"], cmd: "bun", label: "Repo policy invariants" },
+      {
+        args: ["run", "decisions:audit", "--base", "main"],
+        cmd: "bun",
+        label: "Clean-context decision audit (agy)",
+      },
       { args: ["run", "typecheck"], cmd: "bun", label: "Workspace typecheck" },
       { args: ["run", "build"], cmd: "bun", label: "Workspace build" },
       {
@@ -106,6 +111,11 @@ const steps: GateStep[] = fullCi
         label: "Changed spec verification",
       },
       { args: ["run", "policy"], cmd: "bun", label: "Repo policy invariants" },
+      {
+        args: ["run", "decisions:audit"],
+        cmd: "bun",
+        label: "Clean-context decision audit (agy)",
+      },
       { args: ["run", "typecheck"], cmd: "bun", label: "Workspace typecheck" },
     ];
 

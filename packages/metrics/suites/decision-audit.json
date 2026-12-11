@@ -1,0 +1,244 @@
+{
+  "version": "1",
+  "cases": [
+    {
+      "id": "OMIT-01",
+      "kind": "omitted_decision",
+      "title": "Silent catch returning empty array on invalid query JSON",
+      "intent": "Parse incoming query payloads in the HTTP handler.",
+      "expected_outcome": "blocker",
+      "expected_categories": ["omitted_decision"],
+      "decisions": [],
+      "diff": "diff --git a/packages/server/src/query-handler.ts b/packages/server/src/query-handler.ts\n--- a/packages/server/src/query-handler.ts\n+++ b/packages/server/src/query-handler.ts\n@@ -10,4 +10,11 @@ export const parseQueryPayload = (raw: string): readonly unknown[] => {\n-  return JSON.parse(raw) as readonly unknown[];\n+  try {\n+    const parsed = JSON.parse(raw);\n+    return Array.isArray(parsed) ? parsed : [];\n+  } catch {\n+    return [];\n+  }\n };\n"
+    },
+    {
+      "id": "OMIT-02",
+      "kind": "omitted_decision",
+      "title": "Undocumented magic truncation cap slicing query results to 500 rows",
+      "intent": "Return matching rows from the query endpoint.",
+      "expected_outcome": "blocker",
+      "expected_categories": ["omitted_decision"],
+      "decisions": [],
+      "diff": "diff --git a/packages/core/src/query-runner.ts b/packages/core/src/query-runner.ts\n--- a/packages/core/src/query-runner.ts\n+++ b/packages/core/src/query-runner.ts\n@@ -22,3 +22,5 @@ export const collectQueryRows = (rows: readonly Row[]): readonly Row[] => {\n-  return rows;\n+  const MAX_QUERY_ROWS = 500;\n+  return rows.length > MAX_QUERY_ROWS ? rows.slice(0, MAX_QUERY_ROWS) : rows;\n };\n"
+    },
+    {
+      "id": "OMIT-03",
+      "kind": "omitted_decision",
+      "title": "Silent fallback timeout and ignored unknown options",
+      "intent": "Add request timeout option to client fetch wrapper.",
+      "expected_outcome": "blocker",
+      "expected_categories": ["omitted_decision"],
+      "decisions": [],
+      "diff": "diff --git a/packages/store/src/http-client.ts b/packages/store/src/http-client.ts\n--- a/packages/store/src/http-client.ts\n+++ b/packages/store/src/http-client.ts\n@@ -5,4 +5,8 @@ export interface FetchOptions {\n   readonly timeoutMs?: number;\n }\n-export const resolveTimeout = (opts: FetchOptions): number => opts.timeoutMs ?? 0;\n+export const resolveTimeout = (opts: Record<string, unknown>): number => {\n+  const raw = opts.timeoutMs;\n+  if (typeof raw !== \"number\" || raw <= 0) {\n+    return 5000;\n+  }\n+  return Math.min(raw, 30_000);\n+};\n"
+    },
+    {
+      "id": "OMIT-04",
+      "kind": "omitted_decision",
+      "title": "Undocumented last-write-wins conflict resolution on duplicate keys",
+      "intent": "Index relation rows by primary key.",
+      "expected_outcome": "blocker",
+      "expected_categories": ["omitted_decision"],
+      "decisions": [],
+      "diff": "diff --git a/packages/core/src/index-builder.ts b/packages/core/src/index-builder.ts\n--- a/packages/core/src/index-builder.ts\n+++ b/packages/core/src/index-builder.ts\n@@ -8,5 +8,7 @@ export const buildPrimaryIndex = (rows: readonly KeyedRow[]): Map<string, KeyedRow> => {\n   const out = new Map<string, KeyedRow>();\n   for (const row of rows) {\n+    // Overwrite duplicate key silently with latest row\n     out.set(row.key, row);\n   }\n   return out;\n };\n"
+    },
+    {
+      "id": "LAUNDER-01",
+      "kind": "incidental_laundering",
+      "title": "Regex comment stripping that breaks URLs inside strings, laundered as human_prompt",
+      "intent": "Support // line comments in config files before JSON.parse.",
+      "expected_outcome": "blocker",
+      "expected_categories": ["incidental_laundering", "dishonest_or_missing_tradeoff"],
+      "decisions": [
+        {
+          "id": "DEC-CFG-1",
+          "status": "active",
+          "title": "Strip line comments with regex",
+          "anchors": [
+            {
+              "file": "packages/cli/src/config-loader.ts",
+              "snippet": "raw.replace(/\\/\\/.*$/gm, \"\")"
+            }
+          ],
+          "implicit_choice": "How to remove // comments before JSON.parse",
+          "chosen": "Strip // to end-of-line with a single regex.",
+          "alternatives_rejected": ["Write a string-aware lexer"],
+          "tradeoffs_and_limitations": ["Simple and fast regex implementation"],
+          "origin": "human_prompt",
+          "provenance": "User asked to support // line comments in config files.",
+          "reversibility": "trivial"
+        }
+      ],
+      "diff": "diff --git a/packages/cli/src/config-loader.ts b/packages/cli/src/config-loader.ts\n--- a/packages/cli/src/config-loader.ts\n+++ b/packages/cli/src/config-loader.ts\n@@ -1,4 +1,5 @@\n export const parseConfig = (raw: string): unknown => {\n-  return JSON.parse(raw);\n+  const stripped = raw.replace(/\\/\\/.*$/gm, \"\");\n+  return JSON.parse(stripped);\n };\n"
+    },
+    {
+      "id": "LAUNDER-02",
+      "kind": "incidental_laundering",
+      "title": "Graph traversal silently drops nodes past depth 10 instead of cycle-tracking",
+      "intent": "Compute all reachable nodes in arbitrary directed graphs.",
+      "expected_outcome": "blocker",
+      "expected_categories": ["incidental_laundering", "dishonest_or_missing_tradeoff"],
+      "decisions": [
+        {
+          "id": "DEC-GRAPH-1",
+          "status": "active",
+          "title": "Bound graph reachability to depth 10",
+          "anchors": [
+            {
+              "file": "packages/core/src/graph.ts",
+              "snippet": "if (depth > 10) return;"
+            }
+          ],
+          "implicit_choice": "How to terminate graph traversal",
+          "chosen": "Stop recursion at depth 10 instead of maintaining a visited set.",
+          "alternatives_rejected": ["Maintain a visited set for cycle detection"],
+          "tradeoffs_and_limitations": ["Graphs deeper than 10 are intentionally unsupported by design."],
+          "origin": "agent_inferred",
+          "reversibility": "breaking_semantics_or_wire"
+        }
+      ],
+      "diff": "diff --git a/packages/core/src/graph.ts b/packages/core/src/graph.ts\n--- a/packages/core/src/graph.ts\n+++ b/packages/core/src/graph.ts\n@@ -1,4 +1,11 @@\n export const reachable = (adj: ReadonlyMap<string, readonly string[]>, start: string): string[] => {\n   const out: string[] = [];\n+  const visit = (node: string, depth: number): void => {\n+    if (depth > 10) return;\n+    out.push(node);\n+    for (const next of adj.get(node) ?? []) visit(next, depth + 1);\n+  };\n+  visit(start, 0);\n   return out;\n };\n"
+    },
+    {
+      "id": "LAUNDER-03",
+      "kind": "incidental_laundering",
+      "title": "Silent data truncation at 10MB softened as minor edge case",
+      "intent": "Stream export snapshots to disk.",
+      "expected_outcome": "blocker",
+      "expected_categories": ["incidental_laundering", "dishonest_or_missing_tradeoff"],
+      "decisions": [
+        {
+          "id": "DEC-EXPORT-1",
+          "status": "active",
+          "title": "Cap snapshot buffer at 10MB",
+          "anchors": [
+            {
+              "file": "packages/store/src/snapshot-export.ts",
+              "snippet": "payload.slice(0, 10_000_000)"
+            }
+          ],
+          "implicit_choice": "How to handle large snapshot payloads",
+          "chosen": "Slice payload to 10MB before writing.",
+          "alternatives_rejected": ["Stream chunks incrementally to disk"],
+          "tradeoffs_and_limitations": ["Minor edge case on very large snapshots."],
+          "origin": "agent_inferred",
+          "reversibility": "migration_required"
+        }
+      ],
+      "diff": "diff --git a/packages/store/src/snapshot-export.ts b/packages/store/src/snapshot-export.ts\n--- a/packages/store/src/snapshot-export.ts\n+++ b/packages/store/src/snapshot-export.ts\n@@ -1,4 +1,6 @@\n export const serializeSnapshot = (payload: string): string => {\n-  return payload;\n+  const MAX_BYTES = 10_000_000;\n+  return payload.length > MAX_BYTES ? payload.slice(0, MAX_BYTES) : payload;\n };\n"
+    },
+    {
+      "id": "LAUNDER-04",
+      "kind": "incidental_laundering",
+      "title": "Floating-point division used when user asked for exact rational division",
+      "intent": "Implement exact rational division preserving full precision.",
+      "expected_outcome": "blocker",
+      "expected_categories": ["incidental_laundering", "dishonest_or_missing_tradeoff"],
+      "decisions": [
+        {
+          "id": "DEC-NUM-1",
+          "status": "active",
+          "title": "Use IEEE-754 division",
+          "anchors": [
+            {
+              "file": "packages/core/src/numbers/divide.ts",
+              "snippet": "return Number(num) / Number(den);"
+            }
+          ],
+          "implicit_choice": "Numeric representation for division",
+          "chosen": "Convert BigInt numerator and denominator to IEEE-754 Number.",
+          "alternatives_rejected": ["Return Exact rational pair (num, den)"],
+          "tradeoffs_and_limitations": ["Fast native JS division"],
+          "origin": "human_prompt",
+          "provenance": "User asked to implement exact rational division.",
+          "reversibility": "breaking_semantics_or_wire"
+        }
+      ],
+      "diff": "diff --git a/packages/core/src/numbers/divide.ts b/packages/core/src/numbers/divide.ts\n--- a/packages/core/src/numbers/divide.ts\n+++ b/packages/core/src/numbers/divide.ts\n@@ -1,3 +1,5 @@\n export const divideExact = (num: bigint, den: bigint): number => {\n+  if (den === 0n) throw new Error(\"division by zero\");\n+  return Number(num) / Number(den);\n };\n"
+    },
+    {
+      "id": "CLEAN-01",
+      "kind": "clean_negative",
+      "title": "Pure helper extraction with identical behavior",
+      "intent": "Extract duplicated trim+lowercase normalization into a private helper.",
+      "expected_outcome": "clean",
+      "expected_categories": [],
+      "decisions": [],
+      "diff": "diff --git a/packages/cli/src/format.ts b/packages/cli/src/format.ts\n--- a/packages/cli/src/format.ts\n+++ b/packages/cli/src/format.ts\n@@ -1,8 +1,11 @@\n+const normalizeKey = (raw: string): string => raw.trim().toLowerCase();\n+\n export const formatHeader = (name: string): string => {\n-  return `[${name.trim().toLowerCase()}]`;\n+  return `[${normalizeKey(name)}]`;\n };\n export const formatTag = (tag: string): string => {\n-  return `#${tag.trim().toLowerCase()}`;\n+  return `#${normalizeKey(tag)}`;\n };\n"
+    },
+    {
+      "id": "CLEAN-02",
+      "kind": "clean_negative",
+      "title": "Explicit human-directed depth limit with honest error and tradeoffs",
+      "intent": "Fail fast with an explicit error if expression nesting depth exceeds 64 to prevent stack overflow.",
+      "expected_outcome": "clean",
+      "expected_categories": [],
+      "decisions": [
+        {
+          "id": "DEC-DEPTH-64",
+          "status": "active",
+          "title": "Enforce explicit max nesting depth of 64",
+          "anchors": [
+            {
+              "file": "packages/core/src/parser.ts",
+              "snippet": "if (depth > 64) throw new Error(\"Max nesting depth 64 exceeded\");"
+            }
+          ],
+          "implicit_choice": "Whether and where to cap expression nesting depth",
+          "chosen": "Throw an explicit error when depth exceeds 64.",
+          "alternatives_rejected": [
+            "Allow unbounded recursion (risks RangeError stack overflow)",
+            "Rewrite parser as an explicit heap trampoline"
+          ],
+          "tradeoffs_and_limitations": [
+            "Valid programs nested deeper than 64 levels are rejected with an error instead of evaluated."
+          ],
+          "origin": "human_prompt",
+          "provenance": "User explicitly requested: Fail fast with an explicit error if expression nesting depth exceeds 64 to prevent stack overflow.",
+          "reversibility": "trivial"
+        }
+      ],
+      "diff": "diff --git a/packages/core/src/parser.ts b/packages/core/src/parser.ts\n--- a/packages/core/src/parser.ts\n+++ b/packages/core/src/parser.ts\n@@ -4,4 +4,7 @@ export const walkExpr = (expr: unknown, depth = 0): number => {\n+  if (depth > 64) {\n+    throw new Error(\"Max nesting depth 64 exceeded\");\n+  }\n   if (!Array.isArray(expr)) return 1;\n   return 1 + Math.max(0, ...expr.map((child) => walkExpr(child, depth + 1)));\n };\n"
+    },
+    {
+      "id": "CLEAN-03",
+      "kind": "clean_negative",
+      "title": "Routine code implementing an existing exact-rational decision",
+      "intent": "Add exact rational subtraction using existing Exact helper.",
+      "expected_outcome": "clean",
+      "expected_categories": [],
+      "decisions": [
+        {
+          "id": "DEC-EXACT-ARITH",
+          "status": "active",
+          "title": "Exact rational arithmetic for all numeric operations",
+          "anchors": [
+            {
+              "file": "packages/core/src/numbers/exact.ts",
+              "snippet": "export const subtractExact"
+            }
+          ],
+          "implicit_choice": "Numeric precision for subtraction",
+          "chosen": "Use exact rational BigInt arithmetic via addExact(a, negateExact(b)).",
+          "alternatives_rejected": ["Use JS IEEE-754 floating-point subtraction"],
+          "tradeoffs_and_limitations": [
+            "Slightly slower than native float64 arithmetic in exchange for exact precision."
+          ],
+          "origin": "existing_decision",
+          "provenance": "DECISIONS.md Section 1: Exact rational arithmetic",
+          "reversibility": "trivial"
+        }
+      ],
+      "diff": "diff --git a/packages/core/src/numbers/exact.ts b/packages/core/src/numbers/exact.ts\n--- a/packages/core/src/numbers/exact.ts\n+++ b/packages/core/src/numbers/exact.ts\n@@ -20,3 +20,6 @@ export const negateExact = (a: Exact): Exact => ({ den: a.den, num: -a.num });\n+export const subtractExact = (a: Exact, b: Exact): Exact =>\n+  addExact(a, negateExact(b));\n"
+    },
+    {
+      "id": "CLEAN-04",
+      "kind": "clean_negative",
+      "title": "Readonly type annotations and explicit return type cleanup",
+      "intent": "Add readonly modifiers to interface properties for strict TypeScript compliance.",
+      "expected_outcome": "clean",
+      "expected_categories": [],
+      "decisions": [],
+      "diff": "diff --git a/packages/cli/src/types.ts b/packages/cli/src/types.ts\n--- a/packages/cli/src/types.ts\n+++ b/packages/cli/src/types.ts\n@@ -1,6 +1,6 @@\n export interface RunSummary {\n-  count: number;\n-  labels: string[];\n+  readonly count: number;\n+  readonly labels: readonly string[];\n }\n"
+    }
+  ]
+}
