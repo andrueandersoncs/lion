@@ -61,7 +61,7 @@
               },
               [
                 "ui/row",
-                { "gap": ["quote", "xs"], "key": ["quote", "runs-queue-toolbar"] },
+                { "gap": ["quote", "xs"], "key": ["quote", "runs-queue-actions"] },
                 [
                   "ui/button",
                   {
@@ -74,7 +74,11 @@
                       ["else", ["quote", "primary"]]
                     ]
                   }
-                ],
+                ]
+              ],
+              [
+                "ui/row",
+                { "gap": ["quote", "xs"], "key": ["quote", "runs-queue-filters"] },
                 [
                   "array/map",
                   ["object/get", "runs", ["quote", "filterButtons"]],
@@ -87,6 +91,11 @@
                         "action": { "filter": ["object/get", "fb", ["quote", "id"]], "type": ["quote", "set-run-filter"] },
                         "key": ["string/concat", ["quote", "rf-"], ["object/get", "fb", ["quote", "id"]]],
                         "label": ["object/get", "fb", ["quote", "label"]],
+                        "tone": [
+                          "cond",
+                          [["object/get", "fb", ["quote", "active"]], ["quote", "accent"]],
+                          ["else", ["quote", "neutral"]]
+                        ],
                         "variant": [
                           "cond",
                           [["object/get", "fb", ["quote", "active"]], ["quote", "secondary"]],
@@ -437,6 +446,11 @@
                             "action": { "idx": ["object/get", "rt", ["quote", "idx"]], "type": ["quote", "select-run"] },
                             "key": ["string/concat", ["quote", "rt-"], ["number/toString", ["object/get", "rt", ["quote", "idx"]]]],
                             "label": ["object/get", "rt", ["quote", "label"]],
+                            "tone": [
+                              "cond",
+                              [["object/get", "rt", ["quote", "active"]], ["quote", "accent"]],
+                              ["else", ["quote", "neutral"]]
+                            ],
                             "variant": [
                               "cond",
                               [["object/get", "rt", ["quote", "active"]], ["quote", "secondary"]],
@@ -462,6 +476,11 @@
                             "action": { "type": ["quote", "set-output-view"], "view": ["object/get", "mb", ["quote", "id"]] },
                             "key": ["string/concat", ["quote", "om-"], ["object/get", "mb", ["quote", "id"]]],
                             "label": ["object/get", "mb", ["quote", "label"]],
+                            "tone": [
+                              "cond",
+                              [["object/get", "mb", ["quote", "active"]], ["quote", "accent"]],
+                              ["else", ["quote", "neutral"]]
+                            ],
                             "variant": [
                               "cond",
                               [["object/get", "mb", ["quote", "active"]], ["quote", "secondary"]],
@@ -691,6 +710,11 @@
                         "action": { "pol": ["object/get", "pb", ["quote", "id"]], "type": ["quote", "set-intent-pol"] },
                         "key": ["string/concat", ["quote", "gpf-"], ["object/get", "pb", ["quote", "id"]]],
                         "label": ["object/get", "pb", ["quote", "label"]],
+                        "tone": [
+                          "cond",
+                          [["object/get", "pb", ["quote", "active"]], ["quote", "accent"]],
+                          ["else", ["quote", "neutral"]]
+                        ],
                         "variant": [
                           "cond",
                           [["object/get", "pb", ["quote", "active"]], ["quote", "secondary"]],
@@ -889,111 +913,103 @@
           ]
         ],
         [
-          "ui/split",
-          { "gap": ["quote", "md"], "key": ["quote", "fac-tables-split"], "ratio": ["quote", "1:1"] },
+          "ui/card",
+          {
+            "key": ["quote", "fac-stages-card"],
+            "subtitle": ["quote", "Compiled from factory/factory.yaml"],
+            "title": ["quote", "Pipeline Stages"]
+          },
           [
-            "ui/card",
+            "ui/table",
             {
-              "key": ["quote", "fac-stages-card"],
-              "subtitle": ["quote", "Compiled from factory/factory.yaml"],
-              "title": ["quote", "Pipeline Stages"]
-            },
-            [
-              "ui/table",
-              {
-                "columns": [
-                  "quote",
-                  [
-                    { "key": "stage", "label": "Stage" },
-                    { "key": "worker", "label": "Worker" },
-                    { "key": "gate", "label": "Gate" },
-                    { "key": "next", "label": "Transitions" }
-                  ]
-                ],
-                "key": ["quote", "fac-stages-table"],
-                "rowKey": ["quote", "stage"],
-                "rows": ["object/get", "fac", ["quote", "stageRows"]]
-              }
-            ]
-          ],
-          [
-            "ui/card",
-            {
-              "key": ["quote", "fac-workers-card"],
-              "subtitle": ["quote", "Executed over Antigravity ACP with OFS-derived models and secret isolation."],
-              "title": ["quote", "Workers"]
-            },
-            [
-              "ui/table",
-              {
-                "columns": [
-                  "quote",
-                  [
-                    { "key": "name", "label": "Worker" },
-                    { "key": "role", "label": "Role" },
-                    { "key": "model", "label": "Model" },
-                    { "key": "secrets", "label": "Secrets" }
-                  ]
-                ],
-                "key": ["quote", "fac-workers-table"],
-                "rowKey": ["quote", "name"],
-                "rows": ["object/get", "fac", ["quote", "workerRows"]]
-              }
-            ]
+              "columns": [
+                "quote",
+                [
+                  { "key": "stage", "label": "Stage" },
+                  { "key": "worker", "label": "Worker" },
+                  { "key": "gate", "label": "Gate" },
+                  { "key": "next", "label": "Transitions" }
+                ]
+              ],
+              "key": ["quote", "fac-stages-table"],
+              "rowKey": ["quote", "stage"],
+              "rows": ["object/get", "fac", ["quote", "stageRows"]]
+            }
           ]
         ],
         [
-          "ui/split",
-          { "gap": ["quote", "md"], "key": ["quote", "fac-triggers-split"], "ratio": ["quote", "1:1"] },
+          "ui/card",
+          {
+            "key": ["quote", "fac-workers-card"],
+            "subtitle": ["quote", "Executed over Antigravity ACP with OFS-derived models and secret isolation."],
+            "title": ["quote", "Workers"]
+          },
           [
-            "ui/card",
+            "ui/table",
             {
-              "key": ["quote", "fac-auto-card"],
-              "subtitle": ["quote", "Trigger any configured automation manually or monitor its last run."],
-              "title": ["quote", "Automations"]
-            },
-            [
-              "ui/table",
-              {
-                "columns": [
-                  "quote",
-                  [
-                    { "key": "name", "label": "Automation" },
-                    { "key": "trigger", "label": "Trigger" },
-                    { "key": "lastRun", "label": "Last Run" },
-                    { "key": "action", "label": "Action" }
-                  ]
-                ],
-                "key": ["quote", "fac-auto-table"],
-                "rowKey": ["quote", "name"],
-                "rows": ["object/get", "fac", ["quote", "automationRows"]]
-              }
-            ]
-          ],
+              "columns": [
+                "quote",
+                [
+                  { "key": "name", "label": "Worker" },
+                  { "key": "role", "label": "Role" },
+                  { "key": "model", "label": "Model" },
+                  { "key": "secrets", "label": "Secrets" }
+                ]
+              ],
+              "key": ["quote", "fac-workers-table"],
+              "rowKey": ["quote", "name"],
+              "rows": ["object/get", "fac", ["quote", "workerRows"]]
+            }
+          ]
+        ],
+        [
+          "ui/card",
+          {
+            "key": ["quote", "fac-auto-card"],
+            "subtitle": ["quote", "Trigger any configured automation manually or monitor its last run."],
+            "title": ["quote", "Automations"]
+          },
           [
-            "ui/card",
+            "ui/table",
             {
-              "key": ["quote", "fac-webhooks-card"],
-              "subtitle": ["quote", "HMAC/token verified HTTP receivers with delivery deduplication."],
-              "title": ["quote", "Inbound Webhooks"]
-            },
-            [
-              "ui/table",
-              {
-                "columns": [
-                  "quote",
-                  [
-                    { "key": "name", "label": "Webhook" },
-                    { "key": "endpoint", "label": "Endpoint" },
-                    { "key": "secret", "label": "Secret Status" },
-                    { "key": "deliveries", "label": "Deliveries" }
-                  ]
-                ],
-                "key": ["quote", "fac-webhooks-table"],
-                "rowKey": ["quote", "name"],
-                "rows": ["object/get", "fac", ["quote", "webhookRows"]]
-              }
-            ]
+              "columns": [
+                "quote",
+                [
+                  { "key": "name", "label": "Automation" },
+                  { "key": "trigger", "label": "Trigger" },
+                  { "key": "lastRun", "label": "Last Run" },
+                  { "key": "action", "label": "Action" }
+                ]
+              ],
+              "key": ["quote", "fac-auto-table"],
+              "rowKey": ["quote", "name"],
+              "rows": ["object/get", "fac", ["quote", "automationRows"]]
+            }
+          ]
+        ],
+        [
+          "ui/card",
+          {
+            "key": ["quote", "fac-webhooks-card"],
+            "subtitle": ["quote", "HMAC/token verified HTTP receivers with delivery deduplication."],
+            "title": ["quote", "Inbound Webhooks"]
+          },
+          [
+            "ui/table",
+            {
+              "columns": [
+                "quote",
+                [
+                  { "key": "name", "label": "Webhook" },
+                  { "key": "endpoint", "label": "Endpoint" },
+                  { "key": "secret", "label": "Secret Status" },
+                  { "key": "deliveries", "label": "Deliveries" }
+                ]
+              ],
+              "key": ["quote", "fac-webhooks-table"],
+              "rowKey": ["quote", "name"],
+              "rows": ["object/get", "fac", ["quote", "webhookRows"]]
+            }
           ]
         ]
       ]

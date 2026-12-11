@@ -118,13 +118,15 @@ export const formatAcpSessionUpdate = (
     }
     const name = String(update.name ?? update.kind ?? "tool");
     const args = (update.args ?? {}) as Record<string, unknown>;
+    const singleLine = (s: string): string =>
+      s.replaceAll(/\s*\n\s*/g, " ").trim();
     const detail =
       typeof args.CommandLine === "string"
-        ? ` $ ${args.CommandLine}`
+        ? ` $ ${singleLine(args.CommandLine)}`
         : typeof args.Path === "string"
-          ? ` ${args.Path}`
+          ? ` ${singleLine(args.Path)}`
           : typeof update.title === "string" && update.title.length > 0
-            ? ` ${update.title}`
+            ? ` ${singleLine(update.title)}`
             : "";
     const suffix = status === "failed" ? " ERROR" : "";
     return { text: `\n[acp:tool:${name}]${detail}${suffix}\n` };

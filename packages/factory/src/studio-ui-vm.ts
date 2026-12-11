@@ -111,6 +111,60 @@ const extractRunDurationMs = (run: LiveStageRun): number => {
 };
 
 const WORKTREE_PREFIX_RE = /\/[^\s]+\/\.lion\/factory\/worktrees\/[^/\s]+\//g;
+const FILE_MD_LINK_RE = /\[(`?[^\]`]+`?)\]\(file:\/\/[^)]+\)/g;
+
+const countUnescapedQuote = (line: string, quote: "'" | '"'): number => {
+  let count = 0;
+  for (let i = 0; i < line.length; i += 1) {
+    if (line[i] === quote && line[i - 1] !== "\\") {
+      count += 1;
+    }
+  }
+  return count;
+};
+
+const formatSummaryParagraphs = (raw: string): readonly string[] => {
+  const cleanedLinks = raw.replaceAll(FILE_MD_LINK_RE, (_m, label: string) =>
+    label.startsWith("`") ? label : `\`${label}\``
+  );
+  const paragraphs: string[] = [];
+  let pending: string[] = [];
+
+  const flushPending = (): void => {
+    if (pending.length > 0) {
+      paragraphs.push(pending.join(" "));
+      pending = [];
+    }
+  };
+
+  for (const rawLine of cleanedLinks.split("\n")) {
+    const trimmed = rawLine.trim();
+    if (trimmed.length === 0) {
+      flushPending();
+      continue;
+    }
+    const headingMatch = trimmed.match(/^#{1,6}\s+(.+)$/);
+    if (headingMatch?.[1] !== undefined) {
+      flushPending();
+      paragraphs.push(`**${headingMatch[1].trim()}**`);
+      continue;
+    }
+    const bulletMatch = trimmed.match(/^[-*]\s+(.+)$/);
+    if (bulletMatch?.[1] !== undefined) {
+      flushPending();
+      paragraphs.push(`• ${bulletMatch[1].trim()}`);
+      continue;
+    }
+    if (/^\d+\.\s+/.test(trimmed)) {
+      flushPending();
+      paragraphs.push(trimmed);
+      continue;
+    }
+    pending.push(trimmed);
+  }
+  flushPending();
+  return paragraphs;
+};
 
 const splitStageOutput = (
   rawOutput: string,
@@ -127,43 +181,65 @@ const splitStageOutput = (
   const cleaned = normalized.replaceAll(WORKTREE_PREFIX_RE, "");
 
   const traceLines: string[] = [];
-  const summaryLines: string[] = [];
+  const allSummaryLines: string[] = [];
+  let postToolSummaryLines: string[] = [];
+  let sawTool = false;
   let toolCount = 0;
+  let openQuote: "'" | '"' | null = null;
+  let continuedBackslash = false;
 
   for (const line of cleaned.split("\n")) {
     const trimmed = line.trim();
     if (trimmed.startsWith("[acp:")) {
+      openQuote = null;
+      continuedBackslash = false;
       traceLines.push(trimmed);
       if (trimmed.startsWith("[acp:tool:")) {
         toolCount += 1;
+        sawTool = true;
+        postToolSummaryLines = [];
+        if (countUnescapedQuote(trimmed, "'") % 2 === 1) {
+          openQuote = "'";
+        } else if (countUnescapedQuote(trimmed, '"') % 2 === 1) {
+          openQuote = '"';
+        } else if (trimmed.endsWith("\\")) {
+          continuedBackslash = true;
+        }
+      } else if (trimmed.startsWith("[acp:init]")) {
+        postToolSummaryLines = [];
       }
-    } else if (trimmed.length > 0 || summaryLines.length > 0) {
-      summaryLines.push(line);
+      continue;
+    }
+    if (openQuote !== null) {
+      traceLines.push(line);
+      if (countUnescapedQuote(line, openQuote) % 2 === 1) {
+        openQuote = null;
+      }
+      continue;
+    }
+    if (continuedBackslash) {
+      traceLines.push(line);
+      continuedBackslash = trimmed.endsWith("\\");
+      continue;
+    }
+    if (trimmed.length > 0 || allSummaryLines.length > 0) {
+      allSummaryLines.push(line);
+    }
+    if (sawTool && (trimmed.length > 0 || postToolSummaryLines.length > 0)) {
+      postToolSummaryLines.push(line);
     }
   }
 
-  const rawSummary = summaryLines.join("\n").trim();
-  const paragraphs: string[] = [];
-  if (rawSummary.length > 0) {
-    for (const block of rawSummary.split(/\n{2,}/)) {
-      const compact = block
-        .split("\n")
-        .map((l) =>
-          l
-            .trim()
-            .replace(/^#{1,6}\s+/, "**")
-            .replace(/^(\*\*[^*]+)$/, "$1**")
-        )
-        .filter((l) => l.length > 0)
-        .join(" ");
-      if (compact.length > 0) {
-        paragraphs.push(compact);
-      }
-    }
-  }
+  const postSummaryRaw = postToolSummaryLines.join("\n").trim();
+  const rawSummary =
+    postSummaryRaw.length > 0
+      ? postSummaryRaw
+      : allSummaryLines.join("\n").trim();
+  const paragraphs =
+    rawSummary.length > 0 ? formatSummaryParagraphs(rawSummary) : [];
 
   return {
-    summaryParagraphs: paragraphs.slice(0, 14),
+    summaryParagraphs: paragraphs.slice(0, 40),
     toolCount,
     traceText:
       traceLines.length > 0
@@ -376,7 +452,7 @@ export const buildRunsVm = (
     })),
     gateBriefParagraphs:
       parsedActive.summaryParagraphs.length > 0
-        ? parsedActive.summaryParagraphs.slice(0, 6)
+        ? parsedActive.summaryParagraphs.slice(0, 8)
         : ["Triage completed — inspect Tool Trace below for full details."],
     gateFeedback: ui.gateFeedback,
     gateRecordIntent: ui.gateRecordIntent,

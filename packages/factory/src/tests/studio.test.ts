@@ -486,13 +486,16 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
       expect(deltaEv.text).toBe("VERDICT: APPROVED");
 
       const toolEv = formatAcpSessionUpdate({
-        args: { Path: "packages/factory/src/acp-client.ts" },
+        args: {
+          CommandLine: `bun -e '\nconst x = "${toolName}";\nconsole.log(x);\n'`,
+          Path: "packages/factory/src/acp-client.ts",
+        },
         name: toolName,
         sessionUpdate: "tool_call_update",
         status: "completed",
       });
       expect(toolEv.text).toContain(`[acp:tool:${toolName}]`);
-      expect(toolEv.text).toContain("packages/factory/src/acp-client.ts");
+      expect(toolEv.text.trim().includes("\n")).toBe(false);
 
       const usageEv = formatAcpSessionUpdate({
         sessionUpdate: "usage_update",
@@ -502,5 +505,120 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
       expect(usageEv.totalTokens).toBe(4200);
     },
     { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "isolates multiline [acp:tool:*] commands from Decision Brief / Summary prose and strips file:// links",
+    [
+      Arbitrary.schema(
+        Schema.Literals(["openIntentDatabase", "verifyFactory", "auditProofs"])
+      ),
+    ],
+    ([leakToken]) =>
+      Effect.promise(async () => {
+        const config = await loadFactoryConfigSnapshot({
+          factoryDir: REPO_FACTORY_DIR,
+          intentDbPath: REPO_INTENT_DB,
+        });
+        const ui = createInitialUiState(config);
+        ui.selectedTaskId = "task-multiline-test";
+        const mockTask = {
+          activeStageRunning: false,
+          autoRunning: false,
+          baseSha: "111111111111",
+          branch: "factory/task-multiline-test",
+          createdAt: "2026-12-11T14:00:00.000Z",
+          envelopeHash: null,
+          gate: {
+            decision: "pending" as const,
+            gateName: "proof_architecture_signoff",
+            requiredSha: "111111111111",
+            stage: "spec",
+          },
+          gitDiff: "",
+          gitStatus: "",
+          goal: "Verify multiline tool traces stay out of Decision Brief",
+          harness: "agy-acp" as const,
+          headSha: "111111111111",
+          id: "task-multiline-test",
+          mergeAuthorized: false,
+          mergedAt: null,
+          mergedSha: null,
+          proposedActs: [],
+          revision: 1,
+          stage: "spec",
+          stageRuns: [
+            {
+              durationMs: 4200,
+              executionMode: "child_run" as const,
+              exitCode: 0,
+              finishedAt: "2026-12-11T14:00:04.200Z",
+              harness: "agy-acp" as const,
+              headSha: "111111111111",
+              modelId: "gemini-4-carbon-medium",
+              ok: true,
+              output: [
+                '[acp:init] server="Antigravity ACP" session=s1',
+                "[acp:tool:run_command] $ bun -e '",
+                `import { ${leakToken} } from "./packages/factory/src/index.ts";`,
+                "console.log(1);",
+                "'",
+                "[acp:tool:read_file] /tmp/.lion/factory/worktrees/task-multiline-test/factory/factory.yaml",
+                "## Scope Classification",
+                "",
+                "- **Plan**: Update [`factory.yaml`](file:///tmp/repo/factory/factory.yaml#L1-L5) safely.",
+                "[acp:result] stopReason=end_turn tokens=1234",
+              ].join("\n"),
+              promptPreview: "Stage: triage",
+              sessionId: "s1",
+              stage: "triage",
+              startedAt: "2026-12-11T14:00:00.000Z",
+              stopReason: "end_turn",
+              totalTokens: 1234,
+              worker: "foreman",
+            },
+          ],
+          status: "waiting_gate" as const,
+          title: "Multiline test",
+          traceReport: null,
+          updatedAt: "2026-12-11T14:00:04.200Z",
+          worktreePath: "/tmp/.lion/factory/worktrees/task-multiline-test",
+        };
+        const tree = await evaluateFactoryUiTree(config, [mockTask], ui);
+        const findNode = (
+          node: unknown,
+          key: string
+        ): Record<string, unknown> | null => {
+          if (node === null || typeof node !== "object") {
+            return null;
+          }
+          const rec = node as {
+            readonly children?: readonly unknown[];
+            readonly props?: Record<string, unknown>;
+          };
+          if (rec.props?.key === key) {
+            return rec as Record<string, unknown>;
+          }
+          for (const ch of rec.children ?? []) {
+            const hit = findNode(ch, key);
+            if (hit !== null) {
+              return hit;
+            }
+          }
+          return null;
+        };
+        const brief = findNode(tree, "gate-brief-prose");
+        expect(brief).not.toBeNull();
+        const briefText = JSON.stringify(brief);
+        expect(briefText).not.toContain(leakToken);
+        expect(briefText).not.toContain("file://");
+        expect(briefText).toContain("Scope Classification");
+        expect(briefText).toContain("`factory.yaml`");
+
+        const report = await verifyFactoryUiTree(tree);
+        expect(report.violations).toEqual([]);
+        expect(report.hardPassed).toBe(true);
+      }),
+    { arbitrary: { runs: 3 } }
   );
 });

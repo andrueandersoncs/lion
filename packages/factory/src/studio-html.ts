@@ -51,6 +51,27 @@ export const renderLiveShellPageHtml = (
     .lion-ui-table tbody tr.is-selected td:first-child {
       box-shadow: inset 3px 0 0 var(--lion-ui-accent, #f5a524);
     }
+    [data-ui-key="runs-queue-table"] td:nth-child(4),
+    [data-ui-key="runs-queue-table"] th:nth-child(4) {
+      white-space: nowrap;
+    }
+    .lion-ui-button.is-secondary.is-accent {
+      color: var(--lion-ui-fg);
+      background: var(--lion-ui-accent-soft, rgba(245, 158, 11, 0.14));
+      border-color: var(--lion-ui-accent-border, rgba(245, 158, 11, 0.52));
+    }
+    .lion-ui-button.is-secondary.is-ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.1);
+    }
+    .lion-ui-button.is-secondary.is-warn {
+      border-color: rgba(245, 158, 11, 0.48);
+      background: rgba(245, 158, 11, 0.11);
+    }
+    .lion-ui-button.is-secondary.is-error {
+      border-color: rgba(244, 63, 94, 0.55);
+      background: rgba(244, 63, 94, 0.14);
+    }
     .lion-ui-card-subtitle {
       max-width: none;
       overflow-wrap: anywhere;
@@ -63,6 +84,12 @@ export const renderLiveShellPageHtml = (
     [data-ui-key="gate-brief-prose"] {
       max-height: 22rem;
       overflow-y: auto;
+    }
+    [data-ui-key="run-summary-prose"] p,
+    [data-ui-key="gate-brief-prose"] p {
+      margin: 0.35rem 0;
+      font-size: 0.88rem;
+      line-height: 1.5;
     }
   </style>
 </head>
