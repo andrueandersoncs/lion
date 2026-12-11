@@ -28,6 +28,43 @@ export const renderLiveShellPageHtml = (
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${title}</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 1.15rem 1.4rem 2.5rem;
+      font-family: var(--lion-ui-font-sans);
+      color: var(--lion-ui-fg);
+      background: var(--lion-ui-bg, #0d1016);
+    }
+    .lion-ui-table, .lion-ui-table th, .lion-ui-table td, .lion-ui-table-title {
+      font-family: var(--lion-ui-font-sans);
+    }
+    .lion-ui-table tbody tr.is-clickable {
+      cursor: pointer;
+    }
+    .lion-ui-table tbody tr.is-clickable:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .lion-ui-table tbody tr.is-selected {
+      background: rgba(245, 165, 36, 0.13);
+    }
+    .lion-ui-table tbody tr.is-selected td:first-child {
+      box-shadow: inset 3px 0 0 var(--lion-ui-accent, #f5a524);
+    }
+    .lion-ui-card-subtitle {
+      max-width: none;
+      overflow-wrap: anywhere;
+    }
+    [data-ui-key="ops-live-worker-log-code"] {
+      max-height: 26rem;
+      overflow-y: auto;
+    }
+    [data-ui-key="run-summary-prose"],
+    [data-ui-key="gate-brief-prose"] {
+      max-height: 22rem;
+      overflow-y: auto;
+    }
+  </style>
 </head>
 <body>
   <div id="lion-live-root" data-api-base="/api/ops" data-theme="dark" data-lion-tab-hash="1"></div>

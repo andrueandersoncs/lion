@@ -1,11 +1,11 @@
 /**
  * Fast, live-reloadable operational config snapshot loader for Lion Software Factory.
  * Reads `factory/` via Lion Datalog + `verifyFactoryTree` and `factory/intent/intent-db.json`
- * via `openIntentDatabase` without running synthetic break-it demos or mock replays.
+ * via `openIntentDatabase` (including active and disabled guardrails for operator review).
  */
 
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { query } from "@lionlang/core";
 import { openIntentDatabase } from "./intent-db.ts";
 import { loadFactoryDatabase } from "./ofs-loader.ts";
@@ -27,6 +27,7 @@ export type {
   FactoryAutomationSummary,
   FactoryConfigSnapshot,
   FactoryGuardrailEntry,
+  FactoryRuntimeTelemetry,
   FactoryStageSummary,
   FactoryWebhookSummary,
   FactoryWorkerSummary,
@@ -106,20 +107,25 @@ const readWebhookDetails = (
 const loadGuardrails = async (
   intentDbPath: string
 ): Promise<{
+  readonly disabledGuardrails: readonly FactoryGuardrailEntry[];
   readonly guardrails: readonly FactoryGuardrailEntry[];
   readonly intentReport: NonNullable<FactoryConfigSnapshot["intentReport"]>;
 }> => {
   const handle = await openIntentDatabase(intentDbPath);
   const intentReport = await handle.verify();
-  const [activeIntents, evidence, rules] = await Promise.all([
+  const [allRecords, superseded, evidence, rules] = await Promise.all([
     query(handle.database, [
-      "active_intent",
+      "intent_record",
       "?id",
+      "?_",
       "?topic",
       "?scope",
       "?pol",
       "?stmt",
+      "?_",
       "?conf",
+      "?_",
+      false,
     ]) as Promise<
       readonly {
         conf: number;
@@ -130,6 +136,12 @@ const loadGuardrails = async (
         topic: string;
       }[]
     >,
+    query(handle.database, [
+      "intent_supersedes",
+      "?_",
+      "?old",
+      "?reason",
+    ]) as Promise<readonly { old: string; reason: string }[]>,
     query(handle.database, [
       "intent_evidence",
       "?id",
@@ -159,28 +171,40 @@ const loadGuardrails = async (
     evById.set(e.id, arr);
   }
   const ruleByIntent = new Map(rules.map((r) => [r.intent, r]));
+  const supersededReason = new Map(superseded.map((s) => [s.old, s.reason]));
 
-  const guardrails: FactoryGuardrailEntry[] = activeIntents
-    .map((i) => {
-      const rule = ruleByIntent.get(i.id);
-      return {
-        confidenceBps: i.conf,
-        enforcedMechanism: rule?.mechanism ?? null,
-        enforcedRule: rule?.rule ?? null,
-        evidence: evById.get(i.id) ?? [],
-        id: i.id,
-        polarity: i.pol,
-        scope: i.scope,
-        statement: i.stmt,
-        topic: i.topic,
-      };
-    })
-    .sort(
-      (a, b) =>
-        a.polarity.localeCompare(b.polarity) || a.topic.localeCompare(b.topic)
-    );
+  const guardrails: FactoryGuardrailEntry[] = [];
+  const disabledGuardrails: FactoryGuardrailEntry[] = [];
 
-  return { guardrails, intentReport };
+  for (const i of allRecords) {
+    const rule = ruleByIntent.get(i.id);
+    const reason = supersededReason.get(i.id) ?? null;
+    const entry: FactoryGuardrailEntry = {
+      confidenceBps: i.conf,
+      disabled: reason !== null,
+      disabledReason: reason,
+      enforcedMechanism: rule?.mechanism ?? null,
+      enforcedRule: rule?.rule ?? null,
+      evidence: evById.get(i.id) ?? [],
+      id: i.id,
+      polarity: i.pol,
+      scope: i.scope,
+      statement: i.stmt,
+      topic: i.topic,
+    };
+    if (reason === null) {
+      guardrails.push(entry);
+    } else {
+      disabledGuardrails.push(entry);
+    }
+  }
+
+  const byOrder = (a: FactoryGuardrailEntry, b: FactoryGuardrailEntry) =>
+    a.polarity.localeCompare(b.polarity) || a.topic.localeCompare(b.topic);
+  guardrails.sort(byOrder);
+  disabledGuardrails.sort(byOrder);
+
+  return { disabledGuardrails, guardrails, intentReport };
 };
 
 /** Loads a fresh, verified operational snapshot of `factory/` and `factory/intent/intent-db.json`. */
@@ -229,8 +253,8 @@ export const loadFactoryConfigSnapshot = async (options: {
       "root",
       "?from",
       "?to",
-      "?_",
-    ]) as Promise<readonly { from: string; to: string }[]>,
+      "?cond",
+    ]) as Promise<readonly { cond: string; from: string; to: string }[]>,
     query(database, ["blueprint_gate", "?stage", "?name", "?_"]) as Promise<
       readonly { name: string; stage: string }[]
     >,
@@ -281,11 +305,14 @@ export const loadFactoryConfigSnapshot = async (options: {
   ]);
 
   const gateByStage = new Map(rawGates.map((g) => [g.stage, g.name]));
-  const edgesByFrom = new Map<string, string[]>();
+  const edgesByFrom = new Map<
+    string,
+    { readonly to: string; readonly when: string }[]
+  >();
   for (const e of rawEdges) {
     const list = edgesByFrom.get(e.from) ?? [];
-    if (!list.includes(e.to)) {
-      list.push(e.to);
+    if (!list.some((x) => x.to === e.to)) {
+      list.push({ to: e.to, when: e.cond });
     }
     edgesByFrom.set(e.from, list);
   }
@@ -299,14 +326,18 @@ export const loadFactoryConfigSnapshot = async (options: {
     "handoff",
   ];
   const stages: FactoryStageSummary[] = rawStages
-    .map((s) => ({
-      gateName: gateByStage.get(s.stage) ?? "",
-      nextStages: edgesByFrom.get(s.stage) ?? [],
-      promptFile: s.promptFile,
-      requiresGate: gateByStage.has(s.stage),
-      stage: s.stage,
-      worker: s.worker,
-    }))
+    .map((s) => {
+      const transitions = edgesByFrom.get(s.stage) ?? [];
+      return {
+        gateName: gateByStage.get(s.stage) ?? "",
+        nextStages: transitions.map((t) => t.to),
+        promptFile: s.promptFile,
+        requiresGate: gateByStage.has(s.stage),
+        stage: s.stage,
+        transitions,
+        worker: s.worker,
+      };
+    })
     .sort((a, b) => {
       const ia = stageOrder.indexOf(a.stage);
       const ib = stageOrder.indexOf(b.stage);
@@ -336,6 +367,7 @@ export const loadFactoryConfigSnapshot = async (options: {
       isForeman: w.role === "foreman",
       model: modelByWorker.get(w.name) ?? "—",
       name: w.name,
+      role: w.role,
       runner: runnerByWorker.get(w.name) ?? "—",
       secrets: secretsByWorker.get(w.name) ?? [],
       skills: skillsByWorker.get(w.name) ?? [],
@@ -374,13 +406,16 @@ export const loadFactoryConfigSnapshot = async (options: {
     options.intentDbPath !== undefined && existsSync(options.intentDbPath)
       ? await loadGuardrails(resolve(options.intentDbPath))
       : {
+          disabledGuardrails: [] as readonly FactoryGuardrailEntry[],
           guardrails: [] as readonly FactoryGuardrailEntry[],
           intentReport: null,
         };
 
   return {
     automations,
+    disabledGuardrails: intentSection.disabledGuardrails,
     factoryDir,
+    factoryDisplayPath: `${basename(factoryDir)}/`,
     factoryName: metaRows[0]?.name ?? "lion-software-factory",
     guardrails: intentSection.guardrails,
     intentReport: intentSection.intentReport,

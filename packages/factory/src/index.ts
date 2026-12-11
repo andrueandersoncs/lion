@@ -118,6 +118,7 @@ export {
   type FactoryAutomationSummary,
   type FactoryConfigSnapshot,
   type FactoryGuardrailEntry,
+  type FactoryRuntimeTelemetry,
   type FactoryStageSummary,
   type FactoryWebhookSummary,
   type FactoryWorkerSummary,
@@ -129,6 +130,7 @@ export {
   evaluateFactoryUiTree,
   type FactoryUiSessionState,
   type FactoryUiTab,
+  type OutputViewMode,
   type RunQueueFilter,
   verifyFactoryUiTree,
 } from "./studio-ui.ts";

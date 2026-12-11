@@ -1,6 +1,6 @@
 /**
  * Shared TypeScript types for the live Lion Software Factory operational snapshot,
- * active guardrails (Intent DB), workers, pipeline stages, automations, and webhooks.
+ * active/disabled guardrails (Intent DB), workers, pipeline stages, automations, and webhooks.
  */
 
 import type { IntentVerificationReport } from "./intent-db.ts";
@@ -12,6 +12,10 @@ export interface FactoryStageSummary {
   readonly promptFile: string;
   readonly requiresGate: boolean;
   readonly stage: string;
+  readonly transitions: readonly {
+    readonly to: string;
+    readonly when: string;
+  }[];
   readonly worker: string;
 }
 
@@ -20,6 +24,7 @@ export interface FactoryWorkerSummary {
   readonly isForeman: boolean;
   readonly model: string;
   readonly name: string;
+  readonly role: string;
   readonly runner: string;
   readonly secrets: readonly string[];
   readonly skills: readonly string[];
@@ -45,6 +50,8 @@ export interface FactoryWebhookSummary {
 
 export interface FactoryGuardrailEntry {
   readonly confidenceBps: number;
+  readonly disabled: boolean;
+  readonly disabledReason: string | null;
   readonly enforcedMechanism: string | null;
   readonly enforcedRule: string | null;
   readonly evidence: readonly {
@@ -59,9 +66,21 @@ export interface FactoryGuardrailEntry {
   readonly topic: string;
 }
 
+export interface FactoryRuntimeTelemetry {
+  readonly automationRuns: Readonly<
+    Record<string, { readonly lastAt: string; readonly lastTaskId: string }>
+  >;
+  readonly secretPresence: Readonly<Record<string, boolean>>;
+  readonly webhookDeliveries: Readonly<
+    Record<string, { readonly count: number; readonly lastAt: string }>
+  >;
+}
+
 export interface FactoryConfigSnapshot {
   readonly automations: readonly FactoryAutomationSummary[];
+  readonly disabledGuardrails: readonly FactoryGuardrailEntry[];
   readonly factoryDir: string;
+  readonly factoryDisplayPath: string;
   readonly factoryName: string;
   readonly guardrails: readonly FactoryGuardrailEntry[];
   readonly intentReport: IntentVerificationReport | null;

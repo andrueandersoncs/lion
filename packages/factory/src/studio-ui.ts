@@ -1,8 +1,8 @@
 /**
  * Evaluates the 3-tab operational Lion `@lionlang/ui` console (`src/lion/factory-ui.json`),
- * handles live-shell `POST /api/ops/action` dispatches (including editable guardrails,
- * automation triggers, task retry/delete, and live config reload), and verifies rendered
- * UiNode trees with `@lionlang/ui/verify`.
+ * handles live-shell `POST /api/ops/action` dispatches (clickable status jumps, two-step
+ * delete/disable confirmations, guardrail restore, output view modes, automation triggers,
+ * and live config reload), and verifies rendered UiNode trees with `@lionlang/ui/verify`.
  */
 
 import { readFileSync } from "node:fs";
@@ -22,13 +22,17 @@ import {
   type IntentScope,
   isSecretBearingText,
 } from "./intent-kernel.ts";
-import type { FactoryConfigSnapshot } from "./studio-types.ts";
+import type {
+  FactoryConfigSnapshot,
+  FactoryRuntimeTelemetry,
+} from "./studio-types.ts";
 import {
   buildFactoryVm,
   buildGuardrailsVm,
   buildRunsVm,
   type FactoryUiSessionState,
   type FactoryUiTab,
+  type OutputViewMode,
   type RunQueueFilter,
 } from "./studio-ui-vm.ts";
 
@@ -36,6 +40,7 @@ export {
   createInitialUiState,
   type FactoryUiSessionState,
   type FactoryUiTab,
+  type OutputViewMode,
   type RunQueueFilter,
 } from "./studio-ui-vm.ts";
 
@@ -53,12 +58,24 @@ const VALID_RUN_FILTERS = new Set<RunQueueFilter>([
   "merge",
   "done",
 ]);
+const VALID_OUTPUT_VIEWS = new Set<OutputViewMode>([
+  "summary",
+  "trace",
+  "prompt",
+]);
+
+const EMPTY_TELEMETRY: FactoryRuntimeTelemetry = {
+  automationRuns: {},
+  secretPresence: {},
+  webhookDeliveries: {},
+};
 
 /** Evaluates `packages/factory/src/lion/factory-ui.json` and returns the canonical @lionlang/ui UiNode tree. */
 export const evaluateFactoryUiTree = async (
   config: FactoryConfigSnapshot,
   tasks: readonly LiveFactoryTask[],
-  ui: FactoryUiSessionState
+  ui: FactoryUiSessionState,
+  telemetry: FactoryRuntimeTelemetry = EMPTY_TELEMETRY
 ): Promise<UiNode> => {
   const runningCount = tasks.filter(
     (t) => t.status === "running" || t.activeStageRunning
@@ -71,29 +88,33 @@ export const evaluateFactoryUiTree = async (
 
   const uiVm = {
     activeTab: ui.activeTab,
-    factory: buildFactoryVm(config),
+    factory: buildFactoryVm(config, telemetry),
     guardrails: buildGuardrailsVm(config, ui),
     guardrailsTabLabel: `Guardrails (${config.guardrails.length})`,
     hasToast: ui.toast !== null,
     runs: buildRunsVm(config, tasks, ui),
     runsTabLabel: `Runs (${tasks.length})`,
-    statusBadges: [
+    statusPills: [
       {
+        action: { filter: "active", tab: "runs", type: "jump-status" },
         id: "running",
         label: `${runningCount} Running`,
         tone: runningCount > 0 ? "accent" : "neutral",
       },
       {
+        action: { filter: "gate", tab: "runs", type: "jump-status" },
         id: "gate",
         label: `${gateCount} Needs Approval`,
         tone: gateCount > 0 ? "warn" : "neutral",
       },
       {
+        action: { filter: "merge", tab: "runs", type: "jump-status" },
         id: "merge",
         label: `${mergeCount} Ready to Merge`,
         tone: mergeCount > 0 ? "ok" : "neutral",
       },
       {
+        action: { tab: "factory", type: "jump-status" },
         id: "config",
         label: configOk
           ? "Config Valid"
@@ -148,6 +169,12 @@ export const dispatchFactoryUiAction = async (params: {
       : {};
   const type = String(act.type ?? "");
   ui.toast = null;
+  if (type !== "confirm-delete-task" && type !== "delete-task") {
+    ui.confirmDeleteTaskId = "";
+  }
+  if (type !== "confirm-disable-guardrail" && type !== "disable-guardrail") {
+    ui.confirmDisableIntentId = "";
+  }
 
   switch (type) {
     case "set-tab": {
@@ -157,10 +184,39 @@ export const dispatchFactoryUiAction = async (params: {
       }
       return;
     }
+    case "jump-status": {
+      const nextTab = String(act.tab ?? "runs") as FactoryUiTab;
+      if (VALID_TABS.has(nextTab)) {
+        ui.activeTab = nextTab;
+      }
+      if (typeof act.filter === "string") {
+        const nextFilter = act.filter as RunQueueFilter;
+        if (VALID_RUN_FILTERS.has(nextFilter)) {
+          ui.runFilter = nextFilter;
+        }
+      }
+      return;
+    }
     case "set-run-filter": {
       const next = String(act.filter ?? "all") as RunQueueFilter;
       if (VALID_RUN_FILTERS.has(next)) {
         ui.runFilter = next;
+      }
+      return;
+    }
+    case "toggle-new-task":
+      ui.showNewTaskForm = !ui.showNewTaskForm;
+      return;
+    case "toggle-add-guardrail":
+      ui.showAddGuardrailForm = !ui.showAddGuardrailForm;
+      return;
+    case "toggle-disabled-guardrails":
+      ui.showDisabledGuardrails = !ui.showDisabledGuardrails;
+      return;
+    case "set-output-view": {
+      const mode = String(act.view ?? "summary") as OutputViewMode;
+      if (VALID_OUTPUT_VIEWS.has(mode)) {
+        ui.outputView = mode;
       }
       return;
     }
@@ -214,6 +270,8 @@ export const dispatchFactoryUiAction = async (params: {
       ui.selectedRunIdx = -1;
       ui.draftTitle = "";
       ui.draftGoal = "";
+      ui.showNewTaskForm = false;
+      ui.runFilter = "all";
       if (ui.draftRecordIntent) {
         await reloadConfig();
       }
@@ -227,7 +285,7 @@ export const dispatchFactoryUiAction = async (params: {
     case "select-task":
       ui.selectedTaskId = String(value ?? "");
       ui.selectedRunIdx = -1;
-      ui.showPromptPreview = false;
+      ui.outputView = "summary";
       return;
     case "stop-task": {
       const tid = resolveTargetTaskId(ui, orchestrator);
@@ -255,10 +313,22 @@ export const dispatchFactoryUiAction = async (params: {
       }
       return;
     }
+    case "request-delete-task": {
+      const tid = resolveTargetTaskId(ui, orchestrator);
+      if (tid.length > 0) {
+        ui.confirmDeleteTaskId = tid;
+      }
+      return;
+    }
+    case "cancel-delete-task":
+      ui.confirmDeleteTaskId = "";
+      return;
+    case "confirm-delete-task":
     case "delete-task": {
       const tid = resolveTargetTaskId(ui, orchestrator);
       if (tid.length > 0) {
         await orchestrator.deleteTask(tid);
+        ui.confirmDeleteTaskId = "";
         ui.selectedTaskId = orchestrator.listTasks()[0]?.id ?? "";
         ui.selectedRunIdx = -1;
         ui.toast = {
@@ -271,9 +341,6 @@ export const dispatchFactoryUiAction = async (params: {
     }
     case "select-run":
       ui.selectedRunIdx = Number(act.idx ?? -1);
-      return;
-    case "toggle-prompt":
-      ui.showPromptPreview = !ui.showPromptPreview;
       return;
     case "decide-gate": {
       const tid = resolveTargetTaskId(ui, orchestrator);
@@ -291,6 +358,7 @@ export const dispatchFactoryUiAction = async (params: {
           await reloadConfig();
         }
         ui.gateFeedback = "";
+        ui.gateRecordIntent = false;
       }
       return;
     }
@@ -343,6 +411,7 @@ export const dispatchFactoryUiAction = async (params: {
       );
       handle.saveToFile(intentDbPath);
       ui.draftGuardrailStatement = "";
+      ui.showAddGuardrailForm = false;
       ui.selectedIntentId = id;
       await reloadConfig();
       ui.toast = {
@@ -352,6 +421,18 @@ export const dispatchFactoryUiAction = async (params: {
       };
       return;
     }
+    case "request-disable-guardrail": {
+      const targetId =
+        ui.selectedIntentId || getConfig().guardrails[0]?.id || "";
+      if (targetId.length > 0) {
+        ui.confirmDisableIntentId = targetId;
+      }
+      return;
+    }
+    case "cancel-disable-guardrail":
+      ui.confirmDisableIntentId = "";
+      return;
+    case "confirm-disable-guardrail":
     case "disable-guardrail": {
       if (intentDbPath === undefined) {
         throw new Error("No intent-db.json configured for this factory.");
@@ -362,11 +443,30 @@ export const dispatchFactoryUiAction = async (params: {
         const handle = await openIntentDatabase(intentDbPath);
         await handle.disableIntent(targetId, "Disabled from Factory Console");
         handle.saveToFile(intentDbPath);
+        ui.confirmDisableIntentId = "";
         const reloaded = await reloadConfig();
         ui.selectedIntentId = reloaded.guardrails[0]?.id ?? "";
         ui.toast = {
-          message: `Disabled guardrail ${targetId}.`,
+          message: `Disabled guardrail ${targetId}. Toggle "Show Disabled" to restore it anytime.`,
           title: "Guardrail Disabled",
+          tone: "ok",
+        };
+      }
+      return;
+    }
+    case "restore-guardrail": {
+      if (intentDbPath === undefined) {
+        throw new Error("No intent-db.json configured for this factory.");
+      }
+      const targetId = ui.selectedIntentId;
+      if (targetId.length > 0) {
+        const handle = await openIntentDatabase(intentDbPath);
+        await handle.restoreIntent(targetId);
+        handle.saveToFile(intentDbPath);
+        await reloadConfig();
+        ui.toast = {
+          message: `Re-enabled guardrail ${targetId}.`,
+          title: "Guardrail Restored",
           tone: "ok",
         };
       }
@@ -398,6 +498,7 @@ export const dispatchFactoryUiAction = async (params: {
         ui.selectedTaskId = created.id;
         ui.selectedRunIdx = -1;
         ui.activeTab = "runs";
+        ui.runFilter = "all";
         ui.toast = {
           message: `Triggered automation "${name}" as ${created.id}.`,
           title: "Automation Started",

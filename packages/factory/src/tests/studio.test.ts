@@ -245,6 +245,35 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
           });
           expect(disableRes.status).toBe(200);
           expect(handle.getConfig().guardrails.length).toBe(initialCount);
+          expect(handle.getConfig().disabledGuardrails.length).toBe(1);
+
+          // Restore disabled guardrail cleanly via UI action
+          const disabledId = handle.getConfig().disabledGuardrails[0]?.id ?? "";
+          await fetch(`${handle.url}/api/ops/action`, {
+            body: JSON.stringify({
+              action: { type: "select-intent" },
+              value: disabledId,
+            }),
+            headers: {
+              "content-type": "application/json",
+              "x-lion-ops": "1",
+            },
+            method: "POST",
+          });
+          const restoreRes = await fetch(`${handle.url}/api/ops/action`, {
+            body: JSON.stringify({
+              action: { type: "restore-guardrail" },
+              value: null,
+            }),
+            headers: {
+              "content-type": "application/json",
+              "x-lion-ops": "1",
+            },
+            method: "POST",
+          });
+          expect(restoreRes.status).toBe(200);
+          expect(handle.getConfig().guardrails.length).toBe(initialCount + 1);
+          expect(handle.getConfig().disabledGuardrails.length).toBe(0);
 
           // 4. Config hot-reload endpoint
           const reloadRes = await fetch(`${handle.url}/api/factory/reload`, {

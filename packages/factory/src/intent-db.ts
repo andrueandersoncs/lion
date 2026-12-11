@@ -72,6 +72,7 @@ export interface IntentDatabaseHandle {
     candidate: ExtractedIntentCandidate,
     satisfiedBy?: { readonly mechanism: string; readonly ruleId: string }
   ) => Promise<string>;
+  readonly restoreIntent: (intentId: string) => Promise<void>;
   readonly saveToFile: (filePath: string) => void;
   readonly verify: () => Promise<IntentVerificationReport>;
 }
@@ -211,6 +212,21 @@ export const openIntentDatabase = async (
       const quoted = facts.map((f) => quoteFactTuple(f as readonly unknown[]));
       await evalLion(["fact", ...quoted], { database });
       return id;
+    },
+    restoreIntent: async (intentId) => {
+      const edges = (await query(database, [
+        "intent_supersedes",
+        "?newer",
+        intentId,
+        "?reason",
+      ])) as readonly { newer: string; reason: string }[];
+      if (edges.length === 0) {
+        return;
+      }
+      const retractions = edges.map((e) =>
+        quoteFactTuple(["intent_supersedes", e.newer, intentId, e.reason])
+      );
+      await evalLion(["retract", ...retractions], { database });
     },
     saveToFile: (filePath) => {
       writeFileSync(filePath, `${formatSnapshot(database)}\n`, "utf8");

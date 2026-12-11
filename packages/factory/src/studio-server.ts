@@ -26,6 +26,7 @@ import {
 } from "./studio-html.ts";
 import {
   type FactoryConfigSnapshot,
+  type FactoryRuntimeTelemetry,
   loadFactoryConfigSnapshot,
 } from "./studio-snapshot.ts";
 import {
@@ -124,6 +125,38 @@ export const startFactoryStudioServer = async (options: {
   const uiState = createInitialUiState(cachedConfig);
   let uiRev = 1;
   const seenDeliveries = new Set<string>();
+  const webhookDeliveries: Record<
+    string,
+    { readonly count: number; readonly lastAt: string }
+  > = {};
+  const automationRuns: Record<
+    string,
+    { readonly lastAt: string; readonly lastTaskId: string }
+  > = {};
+
+  const buildTelemetry = (): FactoryRuntimeTelemetry => {
+    const secretPresence: Record<string, boolean> = {};
+    const needed = new Set<string>();
+    for (const w of cachedConfig.workers) {
+      for (const s of w.secrets) {
+        needed.add(s);
+      }
+    }
+    for (const wh of cachedConfig.webhooks) {
+      if (wh.secretName.length > 0) {
+        needed.add(wh.secretName);
+      }
+    }
+    for (const key of needed) {
+      const val = options.webhookSecrets?.[key] ?? process.env[key];
+      secretPresence[key] = typeof val === "string" && val.length > 0;
+    }
+    return {
+      automationRuns: { ...automationRuns },
+      secretPresence,
+      webhookDeliveries: { ...webhookDeliveries },
+    };
+  };
 
   const stylesCss = readFileSync(resolveLionUiAssetPath("styles.css"), "utf8");
   const liveShellJs = readFileSync(
@@ -151,7 +184,8 @@ export const startFactoryStudioServer = async (options: {
     const tree = await evaluateFactoryUiTree(
       cachedConfig,
       orchestrator.listTasks(),
-      uiState
+      uiState,
+      buildTelemetry()
     );
     return { activeTab: uiState.activeTab, rev: uiRev, tree };
   };
@@ -197,12 +231,17 @@ export const startFactoryStudioServer = async (options: {
       auto.prompt.length > 0
         ? auto.prompt
         : `Execute automation ${auto.displayName} (${auto.name}).`;
-    return await orchestrator.createTask({
+    const created = await orchestrator.createTask({
       autoStart,
       goal,
       recordIntent: false,
       title: auto.displayName,
     });
+    automationRuns[name] = {
+      lastAt: new Date().toISOString(),
+      lastTaskId: created.id,
+    };
+    return created;
   };
 
   const unsubscribeTasks = orchestrator.subscribe((ev) => {
@@ -374,6 +413,11 @@ export const startFactoryStudioServer = async (options: {
           recordIntent: false,
           title,
         });
+        const prev = webhookDeliveries[name];
+        webhookDeliveries[name] = {
+          count: (prev?.count ?? 0) + 1,
+          lastAt: new Date().toISOString(),
+        };
         sendJson(res, 201, { task });
         return;
       }

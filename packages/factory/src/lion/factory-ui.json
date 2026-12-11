@@ -42,8 +42,10 @@
         ["define", "sel_running", ["object/get", "runs", ["quote", "selectedRunning"]]],
         ["define", "sel_retry", ["object/get", "runs", ["quote", "selectedCanRetry"]]],
         ["define", "sel_diff", ["object/get", "runs", ["quote", "selectedHasDiff"]]],
+        ["define", "show_new", ["object/get", "runs", ["quote", "showNewTask"]]],
+        ["define", "conf_del", ["object/get", "runs", ["quote", "confirmingDelete"]]],
         ["define", "has_run", ["object/get", "runs", ["quote", "hasActiveRun"]]],
-        ["define", "run_info", ["object/get", "runs", ["quote", "activeRun"]]],
+        ["define", "out_sum", ["object/get", "runs", ["quote", "outputIsSummary"]]],
         [
           "ui/split",
           { "gap": ["quote", "md"], "key": ["quote", "runs-split"], "ratio": ["quote", "2:3"] },
@@ -53,95 +55,122 @@
             [
               "ui/card",
               {
-                "key": ["quote", "new-task-card"],
-                "subtitle": ["quote", "Dispatches Antigravity (agy acp) in an isolated git worktree branch."],
-                "title": ["quote", "New Task"]
+                "key": ["quote", "runs-queue-card"],
+                "subtitle": ["quote", "Prioritized by approvals and active work. Click a run to inspect."],
+                "title": ["object/get", "runs", ["quote", "queueTitle"]]
               },
               [
-                "ui/input",
-                {
-                  "action": ["quote", { "debounce": true, "field": "title", "type": "update-draft" }],
-                  "key": ["quote", "task-title-input"],
-                  "label": ["quote", "Title"],
-                  "placeholder": ["quote", "Short task title"],
-                  "value": ["object/get", "runs", ["quote", "draftTitle"]]
-                }
+                "ui/row",
+                { "gap": ["quote", "xs"], "key": ["quote", "runs-queue-toolbar"] },
+                [
+                  "ui/button",
+                  {
+                    "action": ["quote", { "type": "toggle-new-task" }],
+                    "key": ["quote", "btn-toggle-new-task"],
+                    "label": ["object/get", "runs", ["quote", "newTaskToggleLabel"]],
+                    "variant": [
+                      "cond",
+                      ["show_new", ["quote", "secondary"]],
+                      ["else", ["quote", "primary"]]
+                    ]
+                  }
+                ],
+                [
+                  "array/map",
+                  ["object/get", "runs", ["quote", "filterButtons"]],
+                  [
+                    "lambda",
+                    ["fb"],
+                    [
+                      "ui/button",
+                      {
+                        "action": { "filter": ["object/get", "fb", ["quote", "id"]], "type": ["quote", "set-run-filter"] },
+                        "key": ["string/concat", ["quote", "rf-"], ["object/get", "fb", ["quote", "id"]]],
+                        "label": ["object/get", "fb", ["quote", "label"]],
+                        "variant": [
+                          "cond",
+                          [["object/get", "fb", ["quote", "active"]], ["quote", "secondary"]],
+                          ["else", ["quote", "ghost"]]
+                        ]
+                      }
+                    ]
+                  ]
+                ]
               ],
               [
-                "ui/textarea",
+                "ui/table",
                 {
-                  "action": ["quote", { "debounce": true, "field": "goal", "type": "update-draft" }],
-                  "key": ["quote", "task-goal-input"],
-                  "label": ["quote", "Instructions"],
-                  "placeholder": ["quote", "What should the factory build, fix, or verify?"],
-                  "rows": 3,
-                  "value": ["object/get", "runs", ["quote", "draftGoal"]]
-                }
-              ],
-              [
-                "ui/checkbox",
-                {
-                  "action": ["quote", { "type": "toggle-record-intent" }],
-                  "checked": ["object/get", "runs", ["quote", "draftRecordIntent"]],
-                  "key": ["quote", "task-rec-guardrail"],
-                  "label": ["quote", "Save instructions as an active guardrail"]
-                }
-              ],
-              [
-                "ui/button",
-                {
-                  "action": ["quote", { "type": "enqueue-task" }],
-                  "key": ["quote", "btn-start-task"],
-                  "label": ["quote", "Start Task"],
-                  "variant": ["quote", "primary"]
+                  "columns": [
+                    "quote",
+                    [
+                      { "key": "title", "label": "Task" },
+                      { "key": "stage", "label": "Stage" },
+                      { "key": "status", "label": "Status" },
+                      { "key": "usage", "label": "Usage" }
+                    ]
+                  ],
+                  "emptyText": ["quote", "No runs match this filter."],
+                  "key": ["quote", "runs-queue-table"],
+                  "onSelect": ["quote", { "type": "select-task" }],
+                  "rowKey": ["quote", "id"],
+                  "rows": ["object/get", "runs", ["quote", "taskRows"]],
+                  "selected": ["object/get", "runs", ["quote", "selectedId"]]
                 }
               ]
             ],
             [
-              "ui/row",
-              { "gap": ["quote", "xs"], "key": ["quote", "runs-filter-row"] },
+              "cond",
               [
-                "array/map",
-                ["object/get", "runs", ["quote", "filterButtons"]],
+                "show_new",
                 [
-                  "lambda",
-                  ["fb"],
+                  "ui/card",
+                  {
+                    "key": ["quote", "new-task-card"],
+                    "subtitle": ["quote", "Dispatches Antigravity (agy acp) in an isolated git worktree branch."],
+                    "title": ["quote", "New Task"]
+                  },
+                  [
+                    "ui/input",
+                    {
+                      "action": ["quote", { "debounce": true, "field": "title", "type": "update-draft" }],
+                      "key": ["quote", "task-title-input"],
+                      "label": ["quote", "Title"],
+                      "placeholder": ["quote", "Short task title"],
+                      "value": ["object/get", "runs", ["quote", "draftTitle"]]
+                    }
+                  ],
+                  [
+                    "ui/textarea",
+                    {
+                      "action": ["quote", { "debounce": true, "field": "goal", "type": "update-draft" }],
+                      "key": ["quote", "task-goal-input"],
+                      "label": ["quote", "Instructions"],
+                      "placeholder": ["quote", "What should the factory build, fix, or verify?"],
+                      "rows": 3,
+                      "value": ["object/get", "runs", ["quote", "draftGoal"]]
+                    }
+                  ],
+                  [
+                    "ui/checkbox",
+                    {
+                      "action": ["quote", { "type": "toggle-record-intent" }],
+                      "checked": ["object/get", "runs", ["quote", "draftRecordIntent"]],
+                      "key": ["quote", "task-rec-guardrail"],
+                      "label": ["quote", "Save instructions as a persistent guardrail"]
+                    }
+                  ],
                   [
                     "ui/button",
                     {
-                      "action": { "filter": ["object/get", "fb", ["quote", "id"]], "type": ["quote", "set-run-filter"] },
-                      "key": ["string/concat", ["quote", "rf-"], ["object/get", "fb", ["quote", "id"]]],
-                      "label": ["object/get", "fb", ["quote", "label"]],
-                      "variant": [
-                        "cond",
-                        [["object/get", "fb", ["quote", "active"]], ["quote", "secondary"]],
-                        ["else", ["quote", "ghost"]]
-                      ]
+                      "action": ["quote", { "type": "enqueue-task" }],
+                      "key": ["quote", "btn-start-task"],
+                      "label": ["quote", "Start Task"],
+                      "variant": ["quote", "primary"]
                     }
                   ]
                 ]
-              ]
-            ],
-            [
-              "ui/table",
-              {
-                "columns": [
-                  "quote",
-                  [
-                    { "key": "id", "label": "Run" },
-                    { "key": "title", "label": "Task" },
-                    { "key": "stage", "label": "Stage" },
-                    { "key": "status", "label": "Status" }
-                  ]
-                ],
-                "emptyText": ["quote", "No runs match this filter."],
-                "key": ["quote", "runs-queue-table"],
-                "onSelect": ["quote", { "type": "select-task" }],
-                "rowKey": ["quote", "id"],
-                "rows": ["object/get", "runs", ["quote", "taskRows"]],
-                "selectedKey": ["object/get", "runs", ["quote", "selectedId"]],
-                "title": ["object/get", "runs", ["quote", "queueTitle"]]
-              }
+              ],
+              ["else", false]
             ]
           ],
           [
@@ -240,13 +269,45 @@
                       ["else", false]
                     ],
                     [
-                      "ui/button",
-                      {
-                        "action": ["quote", { "type": "delete-task" }],
-                        "key": ["quote", "btn-delete-run"],
-                        "label": ["quote", "Delete Run"],
-                        "variant": ["quote", "ghost"]
-                      }
+                      "cond",
+                      [
+                        "conf_del",
+                        [
+                          "ui/row",
+                          { "gap": ["quote", "xs"], "key": ["quote", "run-del-confirm-row"] },
+                          [
+                            "ui/button",
+                            {
+                              "action": ["quote", { "type": "confirm-delete-task" }],
+                              "key": ["quote", "btn-confirm-del"],
+                              "label": ["quote", "Confirm Delete Run & Branch"],
+                              "tone": ["quote", "error"],
+                              "variant": ["quote", "secondary"]
+                            }
+                          ],
+                          [
+                            "ui/button",
+                            {
+                              "action": ["quote", { "type": "cancel-delete-task" }],
+                              "key": ["quote", "btn-cancel-del"],
+                              "label": ["quote", "Cancel"],
+                              "variant": ["quote", "ghost"]
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "ui/button",
+                          {
+                            "action": ["quote", { "type": "request-delete-task" }],
+                            "key": ["quote", "btn-delete-run"],
+                            "label": ["quote", "Delete Run"],
+                            "variant": ["quote", "ghost"]
+                          }
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -265,10 +326,18 @@
                         "ui/alert",
                         {
                           "key": ["quote", "run-gate-alert"],
-                          "title": ["quote", "Approval Required Before Implementation"],
+                          "title": ["quote", "Review Decision Brief & Approve"],
                           "tone": ["quote", "warn"]
                         },
-                        ["quote", "Review the triage output below and approve or request revisions for this commit SHA."]
+                        ["quote", "Verify scope and plan below before releasing this run into implementation."]
+                      ],
+                      [
+                        "ui/prose",
+                        {
+                          "inline": true,
+                          "key": ["quote", "gate-brief-prose"],
+                          "text": ["object/get", "runs", ["quote", "gateBriefParagraphs"]]
+                        }
                       ],
                       [
                         "ui/textarea",
@@ -276,7 +345,7 @@
                           "action": ["quote", { "debounce": true, "field": "gateFeedback", "type": "update-draft" }],
                           "key": ["quote", "gate-feedback-input"],
                           "label": ["quote", "Feedback (optional)"],
-                          "placeholder": ["quote", "Guidance, constraints, or requested changes..."],
+                          "placeholder": ["quote", "Guidance, constraints, or requested revisions..."],
                           "rows": 2,
                           "value": ["object/get", "runs", ["quote", "gateFeedback"]]
                         }
@@ -287,7 +356,7 @@
                           "action": ["quote", { "type": "toggle-gate-record-intent" }],
                           "checked": ["object/get", "runs", ["quote", "gateRecordIntent"]],
                           "key": ["quote", "gate-rec-guardrail"],
-                          "label": ["quote", "Save feedback as an active guardrail"]
+                          "label": ["quote", "Save feedback as a persistent guardrail"]
                         }
                       ],
                       [
@@ -351,7 +420,7 @@
                   {
                     "key": ["quote", "run-output-card"],
                     "subtitle": ["object/get", "runs", ["quote", "activeRunSubtitle"]],
-                    "title": ["quote", "Worker Output"]
+                    "title": ["quote", "Stage Output"]
                   },
                   [
                     "ui/row",
@@ -376,15 +445,31 @@
                           }
                         ]
                       ]
-                    ],
+                    ]
+                  ],
+                  [
+                    "ui/row",
+                    { "gap": ["quote", "xs"], "key": ["quote", "run-output-modes"] },
                     [
-                      "ui/button",
-                      {
-                        "action": ["quote", { "type": "toggle-prompt" }],
-                        "key": ["quote", "btn-toggle-prompt"],
-                        "label": ["object/get", "runs", ["quote", "promptToggleLabel"]],
-                        "variant": ["quote", "ghost"]
-                      }
+                      "array/map",
+                      ["object/get", "runs", ["quote", "outputModeButtons"]],
+                      [
+                        "lambda",
+                        ["mb"],
+                        [
+                          "ui/button",
+                          {
+                            "action": { "type": ["quote", "set-output-view"], "view": ["object/get", "mb", ["quote", "id"]] },
+                            "key": ["string/concat", ["quote", "om-"], ["object/get", "mb", ["quote", "id"]]],
+                            "label": ["object/get", "mb", ["quote", "label"]],
+                            "variant": [
+                              "cond",
+                              [["object/get", "mb", ["quote", "active"]], ["quote", "secondary"]],
+                              ["else", ["quote", "ghost"]]
+                            ]
+                          }
+                        ]
+                      ]
                     ]
                   ],
                   [
@@ -392,12 +477,29 @@
                     [
                       "has_run",
                       [
-                        "ui/code",
-                        {
-                          "key": ["quote", "ops-live-worker-log-code"],
-                          "language": ["quote", "text"]
-                        },
-                        ["object/get", "run_info", ["quote", "displayText"]]
+                        "cond",
+                        [
+                          "out_sum",
+                          [
+                            "ui/prose",
+                            {
+                              "inline": true,
+                              "key": ["quote", "run-summary-prose"],
+                              "text": ["object/get", "runs", ["quote", "outputSummaryParagraphs"]]
+                            }
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "ui/code",
+                            {
+                              "key": ["quote", "ops-live-worker-log-code"],
+                              "language": ["quote", "text"]
+                            },
+                            ["object/get", "runs", ["quote", "outputCodeText"]]
+                          ]
+                        ]
                       ]
                     ],
                     [
@@ -411,16 +513,16 @@
                   ]
                 ],
                 [
-                  "cond",
+                  "ui/card",
+                  {
+                    "key": ["quote", "run-diff-card"],
+                    "subtitle": ["object/get", "sel", ["quote", "gitStatusSummary"]],
+                    "title": ["quote", "Branch Changes"]
+                  },
                   [
-                    "sel_diff",
+                    "cond",
                     [
-                      "ui/card",
-                      {
-                        "key": ["quote", "run-diff-card"],
-                        "subtitle": ["object/get", "sel", ["quote", "gitStatusSummary"]],
-                        "title": ["quote", "Branch Changes"]
-                      },
+                      "sel_diff",
                       [
                         "ui/diff",
                         {
@@ -430,9 +532,16 @@
                           "title": ["object/get", "sel", ["quote", "diffTitle"]]
                         }
                       ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "ui/text",
+                        { "key": ["quote", "run-diff-clean"], "tone": ["quote", "muted"] },
+                        ["quote", "No files modified on this branch yet."]
+                      ]
                     ]
-                  ],
-                  ["else", false]
+                  ]
                 ]
               ]
             ],
@@ -442,7 +551,7 @@
                 "ui/card",
                 {
                   "key": ["quote", "runs-empty-card"],
-                  "subtitle": ["quote", "Start a task on the left or trigger an automation in the Factory tab."],
+                  "subtitle": ["quote", "Start a task on the left or run an automation from the Factory tab."],
                   "title": ["quote", "No Run Selected"]
                 },
                 [
@@ -466,119 +575,171 @@
       [
         "begin",
         ["define", "has_sel", ["object/get", "gr", ["quote", "hasSelected"]]],
+        ["define", "show_add", ["object/get", "gr", ["quote", "showAddForm"]]],
+        ["define", "is_dis", ["object/get", "gr", ["quote", "detailDisabled"]]],
+        ["define", "conf_dis", ["object/get", "gr", ["quote", "confirmingDisable"]]],
         [
           "ui/split",
-          { "gap": ["quote", "md"], "key": ["quote", "gr-split"], "ratio": ["quote", "2:3"] },
+          { "gap": ["quote", "md"], "key": ["quote", "gr-split"], "ratio": ["quote", "3:2"] },
           [
             "ui/stack",
             { "gap": ["quote", "md"], "key": ["quote", "gr-left"] },
             [
+              "cond",
+              [
+                "show_add",
+                [
+                  "ui/card",
+                  {
+                    "key": ["quote", "gr-add-card"],
+                    "subtitle": ["quote", "Saved to factory/intent/intent-db.json and injected into worker prompts."],
+                    "title": ["quote", "Add Guardrail"]
+                  },
+                  [
+                    "ui/textarea",
+                    {
+                      "action": ["quote", { "debounce": true, "field": "guardrailStatement", "type": "update-draft" }],
+                      "key": ["quote", "gr-stmt-input"],
+                      "label": ["quote", "Rule / Preference"],
+                      "placeholder": ["quote", "e.g. Never bypass property-based tests for new runtime behavior."],
+                      "rows": 2,
+                      "value": ["object/get", "gr", ["quote", "draftStatement"]]
+                    }
+                  ],
+                  [
+                    "ui/row",
+                    { "gap": ["quote", "sm"], "key": ["quote", "gr-add-selects"] },
+                    [
+                      "ui/select",
+                      {
+                        "action": ["quote", { "type": "set-guardrail-polarity" }],
+                        "key": ["quote", "gr-pol-select"],
+                        "label": ["quote", "Strength"],
+                        "options": ["quote", [{ "label": "Must", "value": "must" }, { "label": "Must Not", "value": "must_not" }, { "label": "Prefer", "value": "prefer" }]],
+                        "value": ["object/get", "gr", ["quote", "draftPolarity"]]
+                      }
+                    ],
+                    [
+                      "ui/select",
+                      {
+                        "action": ["quote", { "type": "set-guardrail-scope" }],
+                        "key": ["quote", "gr-scope-select"],
+                        "label": ["quote", "Scope"],
+                        "options": ["quote", [{ "label": "Factory", "value": "factory" }, { "label": "Verification", "value": "verification" }, { "label": "Architecture", "value": "architecture" }, { "label": "Ergonomics", "value": "ergonomics" }, { "label": "Performance", "value": "performance" }, { "label": "General", "value": "general" }]],
+                        "value": ["object/get", "gr", ["quote", "draftScope"]]
+                      }
+                    ]
+                  ],
+                  [
+                    "ui/row",
+                    { "gap": ["quote", "sm"], "key": ["quote", "gr-add-actions"] },
+                    [
+                      "ui/button",
+                      {
+                        "action": ["quote", { "type": "add-guardrail" }],
+                        "key": ["quote", "btn-add-guardrail"],
+                        "label": ["quote", "Save Guardrail"],
+                        "variant": ["quote", "primary"]
+                      }
+                    ],
+                    [
+                      "ui/button",
+                      {
+                        "action": ["quote", { "type": "toggle-add-guardrail" }],
+                        "key": ["quote", "btn-cancel-add-gr"],
+                        "label": ["quote", "Cancel"],
+                        "variant": ["quote", "ghost"]
+                      }
+                    ]
+                  ]
+                ]
+              ],
+              ["else", false]
+            ],
+            [
               "ui/card",
               {
-                "key": ["quote", "gr-add-card"],
-                "subtitle": ["quote", "Injected into worker prompts and verified in factory/intent/intent-db.json."],
-                "title": ["quote", "Add Guardrail"]
+                "key": ["quote", "gr-list-card"],
+                "subtitle": ["quote", "Rules and preferences injected into Antigravity workers. Select a row to inspect or disable."],
+                "title": ["object/get", "gr", ["quote", "tableTitle"]]
               },
               [
-                "ui/textarea",
-                {
-                  "action": ["quote", { "debounce": true, "field": "guardrailStatement", "type": "update-draft" }],
-                  "key": ["quote", "gr-stmt-input"],
-                  "label": ["quote", "Rule / Preference"],
-                  "placeholder": ["quote", "e.g. Never bypass property-based tests for new runtime behavior."],
-                  "rows": 2,
-                  "value": ["object/get", "gr", ["quote", "draftStatement"]]
-                }
-              ],
-              [
                 "ui/row",
-                { "gap": ["quote", "sm"], "key": ["quote", "gr-add-selects"] },
+                { "gap": ["quote", "xs"], "key": ["quote", "gr-toolbar"] },
                 [
-                  "ui/select",
+                  "ui/button",
                   {
-                    "action": ["quote", { "type": "set-guardrail-polarity" }],
-                    "key": ["quote", "gr-pol-select"],
-                    "label": ["quote", "Strength"],
-                    "options": ["quote", [{ "label": "Must", "value": "must" }, { "label": "Must Not", "value": "must_not" }, { "label": "Prefer", "value": "prefer" }]],
-                    "value": ["object/get", "gr", ["quote", "draftPolarity"]]
+                    "action": ["quote", { "type": "toggle-add-guardrail" }],
+                    "key": ["quote", "btn-toggle-add-gr"],
+                    "label": ["object/get", "gr", ["quote", "addToggleLabel"]],
+                    "variant": [
+                      "cond",
+                      ["show_add", ["quote", "secondary"]],
+                      ["else", ["quote", "primary"]]
+                    ]
                   }
                 ],
                 [
-                  "ui/select",
+                  "array/map",
+                  ["object/get", "gr", ["quote", "polButtons"]],
+                  [
+                    "lambda",
+                    ["pb"],
+                    [
+                      "ui/button",
+                      {
+                        "action": { "pol": ["object/get", "pb", ["quote", "id"]], "type": ["quote", "set-intent-pol"] },
+                        "key": ["string/concat", ["quote", "gpf-"], ["object/get", "pb", ["quote", "id"]]],
+                        "label": ["object/get", "pb", ["quote", "label"]],
+                        "variant": [
+                          "cond",
+                          [["object/get", "pb", ["quote", "active"]], ["quote", "secondary"]],
+                          ["else", ["quote", "ghost"]]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "ui/button",
                   {
-                    "action": ["quote", { "type": "set-guardrail-scope" }],
-                    "key": ["quote", "gr-scope-select"],
-                    "label": ["quote", "Scope"],
-                    "options": ["quote", [{ "label": "Factory", "value": "factory" }, { "label": "Verification", "value": "verification" }, { "label": "Architecture", "value": "architecture" }, { "label": "Ergonomics", "value": "ergonomics" }, { "label": "Performance", "value": "performance" }, { "label": "General", "value": "general" }]],
-                    "value": ["object/get", "gr", ["quote", "draftScope"]]
+                    "action": ["quote", { "type": "toggle-disabled-guardrails" }],
+                    "key": ["quote", "btn-toggle-disabled-gr"],
+                    "label": ["object/get", "gr", ["quote", "disabledToggleLabel"]],
+                    "variant": ["quote", "ghost"]
                   }
                 ]
               ],
               [
-                "ui/button",
+                "ui/input",
                 {
-                  "action": ["quote", { "type": "add-guardrail" }],
-                  "key": ["quote", "btn-add-guardrail"],
-                  "label": ["quote", "Add Guardrail"],
-                  "variant": ["quote", "primary"]
+                  "action": ["quote", { "debounce": true, "field": "intentSearch", "type": "update-draft" }],
+                  "key": ["quote", "gr-search"],
+                  "label": ["quote", "Search"],
+                  "placeholder": ["quote", "Filter by keyword, topic, or scope..."],
+                  "value": ["object/get", "gr", ["quote", "search"]]
+                }
+              ],
+              [
+                "ui/table",
+                {
+                  "columns": [
+                    "quote",
+                    [
+                      { "key": "pol", "label": "Strength" },
+                      { "key": "scope", "label": "Scope" },
+                      { "key": "stmt", "label": "Guardrail" },
+                      { "key": "enforced", "label": "Mode" }
+                    ]
+                  ],
+                  "emptyText": ["quote", "No guardrails match this filter."],
+                  "key": ["quote", "gr-table"],
+                  "onSelect": ["quote", { "type": "select-intent" }],
+                  "rowKey": ["quote", "id"],
+                  "rows": ["object/get", "gr", ["quote", "rows"]],
+                  "selected": ["object/get", "gr", ["quote", "selectedId"]]
                 }
               ]
-            ],
-            [
-              "ui/input",
-              {
-                "action": ["quote", { "debounce": true, "field": "intentSearch", "type": "update-draft" }],
-                "key": ["quote", "gr-search"],
-                "label": ["quote", "Filter Guardrails"],
-                "placeholder": ["quote", "Search by keyword, topic, or scope..."],
-                "value": ["object/get", "gr", ["quote", "search"]]
-              }
-            ],
-            [
-              "ui/row",
-              { "gap": ["quote", "xs"], "key": ["quote", "gr-pol-filters"] },
-              [
-                "array/map",
-                ["object/get", "gr", ["quote", "polButtons"]],
-                [
-                  "lambda",
-                  ["pb"],
-                  [
-                    "ui/button",
-                    {
-                      "action": { "pol": ["object/get", "pb", ["quote", "id"]], "type": ["quote", "set-intent-pol"] },
-                      "key": ["string/concat", ["quote", "gpf-"], ["object/get", "pb", ["quote", "id"]]],
-                      "label": ["object/get", "pb", ["quote", "label"]],
-                      "variant": [
-                        "cond",
-                        [["object/get", "pb", ["quote", "active"]], ["quote", "secondary"]],
-                        ["else", ["quote", "ghost"]]
-                      ]
-                    }
-                  ]
-                ]
-              ]
-            ],
-            [
-              "ui/table",
-              {
-                "columns": [
-                  "quote",
-                  [
-                    { "key": "pol", "label": "Strength" },
-                    { "key": "scope", "label": "Scope" },
-                    { "key": "stmt", "label": "Guardrail" },
-                    { "key": "enforced", "label": "Enforced" }
-                  ]
-                ],
-                "emptyText": ["quote", "No active guardrails match this filter."],
-                "key": ["quote", "gr-table"],
-                "onSelect": ["quote", { "type": "select-intent" }],
-                "rowKey": ["quote", "id"],
-                "rows": ["object/get", "gr", ["quote", "rows"]],
-                "selectedKey": ["object/get", "gr", ["quote", "selectedId"]],
-                "title": ["object/get", "gr", ["quote", "tableTitle"]]
-              }
             ]
           ],
           [
@@ -602,19 +763,69 @@
                   ["object/get", "gr", ["quote", "detailRuleBody"]]
                 ],
                 [
+                  "ui/text",
+                  { "key": ["quote", "gr-prov-label"], "tone": ["quote", "muted"] },
+                  ["quote", "Source Provenance"]
+                ],
+                [
                   "ui/code",
                   { "key": ["quote", "gr-source-quote"], "language": ["quote", "text"] },
                   ["object/get", "gr", ["quote", "detailQuote"]]
                 ],
                 [
-                  "ui/button",
-                  {
-                    "action": ["quote", { "type": "disable-guardrail" }],
-                    "key": ["quote", "btn-disable-guardrail"],
-                    "label": ["quote", "Disable Guardrail"],
-                    "tone": ["quote", "warn"],
-                    "variant": ["quote", "secondary"]
-                  }
+                  "cond",
+                  [
+                    "is_dis",
+                    [
+                      "ui/button",
+                      {
+                        "action": ["quote", { "type": "restore-guardrail" }],
+                        "key": ["quote", "btn-restore-guardrail"],
+                        "label": ["quote", "Re-enable Guardrail"],
+                        "tone": ["quote", "ok"],
+                        "variant": ["quote", "secondary"]
+                      }
+                    ]
+                  ],
+                  [
+                    "conf_dis",
+                    [
+                      "ui/row",
+                      { "gap": ["quote", "xs"], "key": ["quote", "gr-dis-confirm-row"] },
+                      [
+                        "ui/button",
+                        {
+                          "action": ["quote", { "type": "confirm-disable-guardrail" }],
+                          "key": ["quote", "btn-confirm-dis-gr"],
+                          "label": ["quote", "Confirm Disable"],
+                          "tone": ["quote", "warn"],
+                          "variant": ["quote", "secondary"]
+                        }
+                      ],
+                      [
+                        "ui/button",
+                        {
+                          "action": ["quote", { "type": "cancel-disable-guardrail" }],
+                          "key": ["quote", "btn-cancel-dis-gr"],
+                          "label": ["quote", "Cancel"],
+                          "variant": ["quote", "ghost"]
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "ui/button",
+                      {
+                        "action": ["quote", { "type": "request-disable-guardrail" }],
+                        "key": ["quote", "btn-disable-guardrail"],
+                        "label": ["quote", "Disable Guardrail"],
+                        "tone": ["quote", "warn"],
+                        "variant": ["quote", "secondary"]
+                      }
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -629,7 +840,7 @@
                 [
                   "ui/text",
                   { "key": ["quote", "gr-empty-text"], "tone": ["quote", "muted"] },
-                  ["quote", "Select an active guardrail to view its enforcement rule, provenance, or disable it."]
+                  ["quote", "Select a guardrail to inspect its enforcement rule, provenance, or disable/restore it."]
                 ]
               ]
             ]
@@ -655,61 +866,80 @@
             "title": ["object/get", "fac", ["quote", "configTitle"]]
           },
           [
-            "ui/alert",
-            {
-              "key": ["quote", "fac-health-alert"],
-              "title": ["object/get", "fac", ["quote", "healthTitle"]],
-              "tone": ["object/get", "fac", ["quote", "healthTone"]]
-            },
-            ["object/get", "fac", ["quote", "healthBody"]]
-          ],
-          [
-            "ui/button",
-            {
-              "action": ["quote", { "type": "reload-config" }],
-              "key": ["quote", "btn-reload-config"],
-              "label": ["quote", "Reload Config"],
-              "variant": ["quote", "primary"]
-            }
+            "ui/row",
+            { "gap": ["quote", "md"], "key": ["quote", "fac-health-row"] },
+            [
+              "ui/alert",
+              {
+                "key": ["quote", "fac-health-alert"],
+                "title": ["object/get", "fac", ["quote", "healthTitle"]],
+                "tone": ["object/get", "fac", ["quote", "healthTone"]]
+              },
+              ["object/get", "fac", ["quote", "healthBody"]]
+            ],
+            [
+              "ui/button",
+              {
+                "action": ["quote", { "type": "reload-config" }],
+                "key": ["quote", "btn-reload-config"],
+                "label": ["quote", "Reload Config"],
+                "variant": ["quote", "primary"]
+              }
+            ]
           ]
         ],
         [
           "ui/split",
           { "gap": ["quote", "md"], "key": ["quote", "fac-tables-split"], "ratio": ["quote", "1:1"] },
           [
-            "ui/table",
+            "ui/card",
             {
-              "columns": [
-                "quote",
-                [
-                  { "key": "stage", "label": "Stage" },
-                  { "key": "worker", "label": "Worker" },
-                  { "key": "gate", "label": "Gate" },
-                  { "key": "next", "label": "Next" }
-                ]
-              ],
-              "key": ["quote", "fac-stages-table"],
-              "rowKey": ["quote", "stage"],
-              "rows": ["object/get", "fac", ["quote", "stageRows"]],
-              "title": ["quote", "Pipeline Stages (factory/factory.yaml)"]
-            }
+              "key": ["quote", "fac-stages-card"],
+              "subtitle": ["quote", "Compiled from factory/factory.yaml"],
+              "title": ["quote", "Pipeline Stages"]
+            },
+            [
+              "ui/table",
+              {
+                "columns": [
+                  "quote",
+                  [
+                    { "key": "stage", "label": "Stage" },
+                    { "key": "worker", "label": "Worker" },
+                    { "key": "gate", "label": "Gate" },
+                    { "key": "next", "label": "Transitions" }
+                  ]
+                ],
+                "key": ["quote", "fac-stages-table"],
+                "rowKey": ["quote", "stage"],
+                "rows": ["object/get", "fac", ["quote", "stageRows"]]
+              }
+            ]
           ],
           [
-            "ui/table",
+            "ui/card",
             {
-              "columns": [
-                "quote",
-                [
-                  { "key": "name", "label": "Worker" },
-                  { "key": "model", "label": "Model" },
-                  { "key": "secrets", "label": "Secrets" }
-                ]
-              ],
-              "key": ["quote", "fac-workers-table"],
-              "rowKey": ["quote", "name"],
-              "rows": ["object/get", "fac", ["quote", "workerRows"]],
-              "title": ["quote", "Workers (Antigravity ACP)"]
-            }
+              "key": ["quote", "fac-workers-card"],
+              "subtitle": ["quote", "Executed over Antigravity ACP with OFS-derived models and secret isolation."],
+              "title": ["quote", "Workers"]
+            },
+            [
+              "ui/table",
+              {
+                "columns": [
+                  "quote",
+                  [
+                    { "key": "name", "label": "Worker" },
+                    { "key": "role", "label": "Role" },
+                    { "key": "model", "label": "Model" },
+                    { "key": "secrets", "label": "Secrets" }
+                  ]
+                ],
+                "key": ["quote", "fac-workers-table"],
+                "rowKey": ["quote", "name"],
+                "rows": ["object/get", "fac", ["quote", "workerRows"]]
+              }
+            ]
           ]
         ],
         [
@@ -719,60 +949,51 @@
             "ui/card",
             {
               "key": ["quote", "fac-auto-card"],
-              "subtitle": ["quote", "Trigger any configured automation immediately as a live factory run."],
+              "subtitle": ["quote", "Trigger any configured automation manually or monitor its last run."],
               "title": ["quote", "Automations"]
             },
             [
-              "ui/stack",
-              { "gap": ["quote", "sm"], "key": ["quote", "fac-auto-list"] },
-              [
-                "array/map",
-                ["object/get", "fac", ["quote", "automations"]],
-                [
-                  "lambda",
-                  ["au"],
+              "ui/table",
+              {
+                "columns": [
+                  "quote",
                   [
-                    "ui/row",
-                    { "gap": ["quote", "sm"], "key": ["string/concat", ["quote", "au-row-"], ["object/get", "au", ["quote", "name"]]] },
-                    [
-                      "ui/button",
-                      {
-                        "action": { "name": ["object/get", "au", ["quote", "name"]], "type": ["quote", "trigger-automation"] },
-                        "key": ["string/concat", ["quote", "btn-run-auto-"], ["object/get", "au", ["quote", "name"]]],
-                        "label": ["string/concat", ["quote", "Run: "], ["object/get", "au", ["quote", "displayName"]]],
-                        "variant": ["quote", "secondary"]
-                      }
-                    ],
-                    [
-                      "ui/badge",
-                      {
-                        "key": ["string/concat", ["quote", "au-trig-"], ["object/get", "au", ["quote", "name"]]],
-                        "tone": ["quote", "neutral"]
-                      },
-                      ["object/get", "au", ["quote", "triggerSummary"]]
-                    ]
+                    { "key": "name", "label": "Automation" },
+                    { "key": "trigger", "label": "Trigger" },
+                    { "key": "lastRun", "label": "Last Run" },
+                    { "key": "action", "label": "Action" }
                   ]
-                ]
-              ]
+                ],
+                "key": ["quote", "fac-auto-table"],
+                "rowKey": ["quote", "name"],
+                "rows": ["object/get", "fac", ["quote", "automationRows"]]
+              }
             ]
           ],
           [
-            "ui/table",
+            "ui/card",
             {
-              "columns": [
-                "quote",
-                [
-                  { "key": "name", "label": "Webhook" },
-                  { "key": "endpoint", "label": "Endpoint" },
-                  { "key": "auth", "label": "Auth" },
-                  { "key": "secret", "label": "Secret Env" }
-                ]
-              ],
-              "key": ["quote", "fac-webhooks-table"],
-              "rowKey": ["quote", "name"],
-              "rows": ["object/get", "fac", ["quote", "webhookRows"]],
+              "key": ["quote", "fac-webhooks-card"],
+              "subtitle": ["quote", "HMAC/token verified HTTP receivers with delivery deduplication."],
               "title": ["quote", "Inbound Webhooks"]
-            }
+            },
+            [
+              "ui/table",
+              {
+                "columns": [
+                  "quote",
+                  [
+                    { "key": "name", "label": "Webhook" },
+                    { "key": "endpoint", "label": "Endpoint" },
+                    { "key": "secret", "label": "Secret Status" },
+                    { "key": "deliveries", "label": "Deliveries" }
+                  ]
+                ],
+                "key": ["quote", "fac-webhooks-table"],
+                "rowKey": ["quote", "name"],
+                "rows": ["object/get", "fac", ["quote", "webhookRows"]]
+              }
+            ]
           ]
         ]
       ]
@@ -793,7 +1014,7 @@
           { "gap": ["quote", "md"], "key": ["quote", "factory-root"] },
           [
             "ui/row",
-            { "gap": ["quote", "md"], "key": ["quote", "factory-topbar"] },
+            { "gap": ["quote", "sm"], "key": ["quote", "factory-topbar"] },
             [
               "ui/heading",
               { "key": ["quote", "factory-title"], "level": 1 },
@@ -801,17 +1022,19 @@
             ],
             [
               "array/map",
-              ["object/get", "vm", ["quote", "statusBadges"]],
+              ["object/get", "vm", ["quote", "statusPills"]],
               [
                 "lambda",
-                ["sb"],
+                ["sp"],
                 [
-                  "ui/badge",
+                  "ui/button",
                   {
-                    "key": ["string/concat", ["quote", "top-badge-"], ["object/get", "sb", ["quote", "id"]]],
-                    "tone": ["object/get", "sb", ["quote", "tone"]]
-                  },
-                  ["object/get", "sb", ["quote", "label"]]
+                    "action": ["object/get", "sp", ["quote", "action"]],
+                    "key": ["string/concat", ["quote", "top-pill-"], ["object/get", "sp", ["quote", "id"]]],
+                    "label": ["object/get", "sp", ["quote", "label"]],
+                    "tone": ["object/get", "sp", ["quote", "tone"]],
+                    "variant": ["quote", "secondary"]
+                  }
                 ]
               ]
             ]
