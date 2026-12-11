@@ -3,7 +3,7 @@
  * - Verified Lion kernels for OFS v0.1, intent cataloging, and runtime safety guards
  * - Open Factory Spec YAML/frontmatter parser, Datalog loader, non-vacuous prover, and semantic PR differ
  * - Durable JournaledDatabase + Effect Reconciler + live proof/trace conformance runtime
- * - Pluggable local/mock worker harnesses and agent-session Intent Fact Database
+ * - Antigravity ACP JSON-RPC 2.0 execution client, live orchestrator, guardrails DB, and @lionlang/ui console
  */
 
 export {
@@ -107,8 +107,6 @@ export {
   type StageExecutionMode,
 } from "./runtime-kernel.ts";
 export {
-  type RenderStudioOptions,
-  renderFactoryStudioHtml,
   renderLiveShellPageHtml,
   resolveLionUiAssetPath,
 } from "./studio-html.ts";
@@ -117,17 +115,13 @@ export {
   startFactoryStudioServer,
 } from "./studio-server.ts";
 export {
-  buildFactoryStudioSnapshot,
-  runStudioMutation,
-  runStudioRuntimeDemo,
-  type StudioBreakScenario,
-  type StudioDeltaEntry,
-  type StudioIntentEntry,
-  type StudioKernelSpec,
-  type StudioMutationRequest,
-  type StudioRuntimeSnapshot,
-  type StudioRuntimeStep,
-  type StudioSnapshot,
+  type FactoryAutomationSummary,
+  type FactoryConfigSnapshot,
+  type FactoryGuardrailEntry,
+  type FactoryStageSummary,
+  type FactoryWebhookSummary,
+  type FactoryWorkerSummary,
+  loadFactoryConfigSnapshot,
 } from "./studio-snapshot.ts";
 export {
   createInitialUiState,
@@ -135,6 +129,7 @@ export {
   evaluateFactoryUiTree,
   type FactoryUiSessionState,
   type FactoryUiTab,
+  type RunQueueFilter,
   verifyFactoryUiTree,
 } from "./studio-ui.ts";
 export {

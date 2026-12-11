@@ -39,11 +39,13 @@ export interface AcpStageRunParams {
   readonly modelId?: string;
   readonly onHandle?: (handle: AcpActiveSessionHandle) => void;
   readonly onText?: (chunk: string) => void;
+  readonly onUsage?: (totalTokens: number) => void;
   readonly prompt: string;
   readonly timeoutMs?: number;
 }
 
 export interface AcpStageRunOutput {
+  readonly durationMs: number;
   readonly exitCode: number;
   readonly modelId?: string;
   readonly ok: boolean;
@@ -144,6 +146,7 @@ export const runAcpStage = (
   const args =
     params.acpCommand?.args ?? buildAcpSpawnArgs(params.addDirs ?? []);
   const timeoutMs = params.timeoutMs ?? 600_000;
+  const startedMs = Date.now();
 
   return new Promise<AcpStageRunOutput>((resolveRun) => {
     const child = spawn(cmd, args, {
@@ -198,7 +201,7 @@ export const runAcpStage = (
       pending.clear();
     };
 
-    const finish = (res: AcpStageRunOutput): void => {
+    const finish = (res: Omit<AcpStageRunOutput, "durationMs">): void => {
       if (settled) {
         return;
       }
@@ -213,7 +216,7 @@ export const runAcpStage = (
       if (child.exitCode === null && !child.killed) {
         child.kill("SIGTERM");
       }
-      resolveRun(res);
+      resolveRun({ ...res, durationMs: Date.now() - startedMs });
     };
 
     const cancel = (): void => {
@@ -304,6 +307,7 @@ export const runAcpStage = (
         const summary = formatAcpSessionUpdate(update);
         if (summary.totalTokens !== undefined) {
           totalTokens = summary.totalTokens;
+          params.onUsage?.(summary.totalTokens);
         }
         append(summary.text);
       }
@@ -413,6 +417,7 @@ export const runAcpStage = (
       const usage = (promptRes.usage ?? {}) as Record<string, unknown>;
       if (typeof usage.totalTokens === "number") {
         totalTokens = usage.totalTokens;
+        params.onUsage?.(usage.totalTokens);
       }
       const ok = !cancelled && isAcpSuccessStopReason(stopReason);
       append(

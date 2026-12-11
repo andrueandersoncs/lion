@@ -1,7 +1,8 @@
 /**
- * Evaluates the declarative Lion @lionlang/ui program (`src/lion/factory-ui.json`),
- * handles live-shell `POST /api/ops/action` dispatches, and verifies rendered UiNode
- * trees with `@lionlang/ui/verify`.
+ * Evaluates the 3-tab operational Lion `@lionlang/ui` console (`src/lion/factory-ui.json`),
+ * handles live-shell `POST /api/ops/action` dispatches (including editable guardrails,
+ * automation triggers, task retry/delete, and live config reload), and verifies rendered
+ * UiNode trees with `@lionlang/ui/verify`.
  */
 
 import { readFileSync } from "node:fs";
@@ -15,19 +16,27 @@ import type {
   FactoryOrchestrator,
   LiveFactoryTask,
 } from "./factory-orchestrator.ts";
-import { runStudioMutation } from "./studio-sim.ts";
-import type { StudioMutationRequest, StudioSnapshot } from "./studio-types.ts";
+import { openIntentDatabase } from "./intent-db.ts";
 import {
-  buildBlueprintVm,
-  buildWorkbenchVm,
+  type IntentPolarity,
+  type IntentScope,
+  isSecretBearingText,
+} from "./intent-kernel.ts";
+import type { FactoryConfigSnapshot } from "./studio-types.ts";
+import {
+  buildFactoryVm,
+  buildGuardrailsVm,
+  buildRunsVm,
   type FactoryUiSessionState,
   type FactoryUiTab,
+  type RunQueueFilter,
 } from "./studio-ui-vm.ts";
 
 export {
   createInitialUiState,
   type FactoryUiSessionState,
   type FactoryUiTab,
+  type RunQueueFilter,
 } from "./studio-ui-vm.ts";
 
 const FACTORY_UI_PATH = join(import.meta.dirname, "lion", "factory-ui.json");
@@ -36,290 +45,65 @@ const FACTORY_UI_PROGRAM = JSON.parse(
 ) as unknown;
 const UI_BINDINGS = makeUiBindings();
 
-const VALID_TABS = new Set<FactoryUiTab>([
-  "workbench",
-  "blueprint",
-  "proofs",
-  "workers",
-  "intent",
+const VALID_TABS = new Set<FactoryUiTab>(["runs", "guardrails", "factory"]);
+const VALID_RUN_FILTERS = new Set<RunQueueFilter>([
+  "all",
+  "active",
+  "gate",
+  "merge",
+  "done",
 ]);
 
-const buildProofRows = (snapshot: StudioSnapshot) => {
-  const out: {
-    readonly cert: unknown;
-    readonly goal: unknown;
-    readonly id: string;
-    readonly layer: string;
-    readonly layerId: "intent" | "kernel" | "ofs";
-    readonly name: string;
-    readonly source: string;
-    readonly status: string;
-    readonly target: string;
-  }[] = [];
-  let kIdx = 0;
-  for (const k of snapshot.kernels) {
-    for (const th of k.theorems) {
-      out.push({
-        cert: null,
-        goal: th.goal,
-        id: `kernel:${kIdx}`,
-        layer: "Verified Kernel",
-        layerId: "kernel",
-        name: th.name,
-        source: k.file,
-        status: "PROVED · non-vacuous",
-        target: k.target,
-      });
-      kIdx += 1;
-    }
-  }
-  for (const o of snapshot.ofs.report.obligations) {
-    out.push({
-      cert: snapshot.ofs.ofsCerts[o.name] ?? null,
-      goal: null,
-      id: `ofs:${o.name}`,
-      layer: "OFS Blueprint",
-      layerId: "ofs",
-      name: o.name,
-      source: "packages/factory/src/lion/ofs-proofs.json",
-      status: o.valid && !o.vacuous ? "PROVED · non-vacuous" : "FAILED",
-      target: "factory/factory.yaml",
-    });
-  }
-  if (snapshot.intent !== null) {
-    for (const o of snapshot.intent.report.obligations) {
-      out.push({
-        cert: snapshot.intent.whySample ?? null,
-        goal: null,
-        id: `intent:${o.name}`,
-        layer: "Intent DB",
-        layerId: "intent",
-        name: o.name,
-        source: "packages/factory/src/lion/intent-proofs.json",
-        status: o.valid && !o.vacuous ? "PROVED · non-vacuous" : "FAILED",
-        target: "factory/intent/intent-db.json",
-      });
-    }
-  }
-  return out;
-};
-
-/** Evaluates `packages/factory/src/lion/factory-ui.json` with live factory state and returns the canonical @lionlang/ui UiNode tree. */
+/** Evaluates `packages/factory/src/lion/factory-ui.json` and returns the canonical @lionlang/ui UiNode tree. */
 export const evaluateFactoryUiTree = async (
-  snapshot: StudioSnapshot,
+  config: FactoryConfigSnapshot,
   tasks: readonly LiveFactoryTask[],
   ui: FactoryUiSessionState
 ): Promise<UiNode> => {
-  const allProofs = buildProofRows(snapshot);
-  const filteredProofs = allProofs.filter(
-    (p) => ui.proofFilter === "all" || p.layerId === ui.proofFilter
-  );
-  const selProof =
-    filteredProofs.find((p) => p.id === ui.selectedProofId) ??
-    filteredProofs[0] ??
-    null;
-
-  const rulesByIntent = new Map(
-    (snapshot.intent?.rules ?? []).map((r) => [r.intent, r])
-  );
-  const q = ui.intentSearch.trim().toLowerCase();
-  const allIntents = snapshot.intent?.intents ?? [];
-  const filteredIntents = allIntents.filter((it) => {
-    if (ui.intentPol !== "all" && it.pol !== ui.intentPol) {
-      return false;
-    }
-    if (ui.intentEnforcedOnly && !rulesByIntent.has(it.id)) {
-      return false;
-    }
-    if (
-      q.length > 0 &&
-      !`${it.id} ${it.topic} ${it.stmt} ${it.ev.map((e) => e.quote).join(" ")}`
-        .toLowerCase()
-        .includes(q)
-    ) {
-      return false;
-    }
-    return true;
-  });
-  const selIntent =
-    filteredIntents.find((i) => i.id === ui.selectedIntentId) ??
-    filteredIntents[0] ??
-    null;
-  const selRule =
-    selIntent === null ? undefined : rulesByIntent.get(selIntent.id);
-
-  const mMap = new Map(snapshot.ofs.effModels.map((x) => [x.w, x.m]));
-  const sMap = new Map<string, string[]>();
-  for (const x of snapshot.ofs.effSecrets) {
-    sMap.set(x.w, [...(sMap.get(x.w) ?? []), x.s]);
-  }
-  const skMap = new Map<string, string[]>();
-  for (const x of snapshot.ofs.effSkills) {
-    skMap.set(x.w, [...(skMap.get(x.w) ?? []), `${x.skill} (${x.origin})`]);
-  }
-  const whyLabels: Record<string, string> = {
-    foremanNpmSecret: "WHY: foreman holds NPM_PUBLISH_TOKEN",
-    reviewDominatesHandoff: "WHY: review dominates handoff",
-    reviewerAdvSkill: "WHY: reviewer shadows adversarial-review",
-    reviewerNoGithubToken: "WHY NOT: reviewer has GITHUB_TOKEN",
-    scorerUsesDefault: "WHY: scorer uses isolated scorerDefaults",
-  };
-
-  const ofsPass = snapshot.ofs.report.obligations.filter(
-    (o) => o.valid && !o.vacuous
+  const runningCount = tasks.filter(
+    (t) => t.status === "running" || t.activeStageRunning
   ).length;
-  const kernelCount = snapshot.kernels.reduce(
-    (sum, k) => sum + k.theorems.length,
-    0
-  );
+  const gateCount = tasks.filter((t) => t.status === "waiting_gate").length;
+  const mergeCount = tasks.filter(
+    (t) => t.mergeAuthorized && t.mergedAt === null
+  ).length;
+  const configOk = config.ofsReport.ok && (config.intentReport?.ok ?? true);
 
   const uiVm = {
     activeTab: ui.activeTab,
-    blueprint: buildBlueprintVm(snapshot, ui),
+    factory: buildFactoryVm(config),
+    guardrails: buildGuardrailsVm(config, ui),
+    guardrailsTabLabel: `Guardrails (${config.guardrails.length})`,
     hasToast: ui.toast !== null,
-    heroBadges: [
+    runs: buildRunsVm(config, tasks, ui),
+    runsTabLabel: `Runs (${tasks.length})`,
+    statusBadges: [
       {
-        label: `OFS ${ofsPass}/${snapshot.ofs.report.obligations.length}`,
-        tone: "ok",
+        id: "running",
+        label: `${runningCount} Running`,
+        tone: runningCount > 0 ? "accent" : "neutral",
       },
-      { label: `Kernels ${kernelCount}/${kernelCount}`, tone: "ok" },
       {
-        label: `Intent ${snapshot.intent?.report.obligations.length ?? 0}/5`,
-        tone: "ok",
+        id: "gate",
+        label: `${gateCount} Needs Approval`,
+        tone: gateCount > 0 ? "warn" : "neutral",
       },
-      { label: "Antigravity ACP", tone: "accent" },
-      { label: "@lionlang/ui Verified", tone: "ok" },
+      {
+        id: "merge",
+        label: `${mergeCount} Ready to Merge`,
+        tone: mergeCount > 0 ? "ok" : "neutral",
+      },
+      {
+        id: "config",
+        label: configOk
+          ? "Config Valid"
+          : `${config.ofsReport.violations.length} Config Error(s)`,
+        tone: configOk ? "ok" : "error",
+      },
     ],
-    intent: {
-      detailMeta:
-        selIntent === null
-          ? "—"
-          : `${selIntent.id} · ${selIntent.pol} · ${selIntent.scope} · ${(selIntent.conf / 100).toFixed(0)}%`,
-      detailQuote:
-        selIntent === null
-          ? ""
-          : selIntent.ev
-              .map((e) => `[${e.src} ${e.loc}]\n"${e.quote}"`)
-              .join("\n\n"),
-      detailRuleBody:
-        selRule === undefined
-          ? "Tracked as active_intent in factory/intent/intent-db.json."
-          : selRule.mechanism,
-      detailRuleTitle:
-        selRule === undefined
-          ? "Cataloged User Directive"
-          : `Enforced by rule: ${selRule.rule}`,
-      detailRuleTone: selRule === undefined ? "info" : "ok",
-      detailTitle: selIntent?.stmt ?? "No matching intent",
-      enforcedOnly: ui.intentEnforcedOnly,
-      polButtons: (["all", "must", "must_not", "prefer"] as const).map((p) => ({
-        active: ui.intentPol === p,
-        id: p,
-        label: p === "all" ? "All" : p,
-      })),
-      proofSummary: snapshot.intent?.report.ok ? "5/5 PROVED" : "FAIL",
-      rows: filteredIntents.slice(0, 60).map((it) => ({
-        enforced: rulesByIntent.has(it.id) ? "ENFORCED" : "—",
-        id: it.id,
-        pol: it.pol,
-        scope: it.scope,
-        stmt: it.stmt.slice(0, 110),
-      })),
-      search: ui.intentSearch,
-      selectedId: selIntent?.id ?? "",
-      tableTitle: `Showing ${filteredIntents.length} of ${allIntents.length} intents`,
-      totalActive: allIntents.length,
-      totalSessions: snapshot.intent?.sessions.length ?? 0,
-    },
-    intentTabLabel: `5. Intent DB (${allIntents.length})`,
-    proofs: {
-      detailCert: selProof?.cert ?? null,
-      detailGoal:
-        selProof?.goal === null || selProof?.goal === undefined
-          ? ""
-          : JSON.stringify(selProof.goal, null, 2),
-      detailKv:
-        selProof === null
-          ? []
-          : [
-              { label: "Layer", value: selProof.layer },
-              { label: "Status", value: selProof.status },
-              { label: "Source", mono: true, value: selProof.source },
-              { label: "Target", mono: true, value: selProof.target },
-            ],
-      detailSource: selProof?.source ?? "",
-      detailTitle: selProof?.name ?? "No proof selected",
-      filterTabs: (
-        [
-          ["all", `All (${allProofs.length})`],
-          ["kernel", `Kernels (${kernelCount})`],
-          ["ofs", `OFS (${snapshot.ofs.report.obligations.length})`],
-          [
-            "intent",
-            `Intent (${snapshot.intent?.report.obligations.length ?? 0})`,
-          ],
-        ] as const
-      ).map(([id, label]) => ({
-        active: ui.proofFilter === id,
-        id,
-        label,
-      })),
-      hasCert: selProof?.cert !== null && selProof?.cert !== undefined,
-      hasGoal: selProof?.goal !== null && selProof?.goal !== undefined,
-      rows: filteredProofs.map((p) => ({
-        id: p.id,
-        layer: p.layer,
-        name: p.name,
-        status: p.status,
-      })),
-      selectedId: selProof?.id ?? "",
-    },
-    proofsTabLabel: `3. Formal Proofs (${allProofs.length})`,
     toastMessage: ui.toast?.message ?? "",
     toastTitle: ui.toast?.title ?? "",
     toastTone: ui.toast?.tone ?? "ok",
-    wbTabLabel: `1. Factory Workbench (${tasks.length})`,
-    workers: {
-      activeWhy:
-        snapshot.ofs.whySamples[ui.selectedWhyKey] ??
-        Object.values(snapshot.ofs.whySamples)[0] ??
-        null,
-      automationRows: [
-        ...snapshot.ofs.automations.map((a) => ({
-          name: a.name,
-          target: `${a.targetKind} -> ${a.targetName}`,
-        })),
-        ...snapshot.ofs.webhooks.map((wh) => ({
-          name: wh.name,
-          target: `webhook (${wh.auth}: ${wh.secret})`,
-        })),
-      ],
-      benchRows: [
-        ...snapshot.ofs.runners.map((r) => ({ detail: r.os, name: r.name })),
-        ...snapshot.ofs.benchTasks.map((b) => ({
-          detail: b.title,
-          name: b.task,
-        })),
-      ],
-      scorerRows: snapshot.ofs.scorers.map((sc) => ({
-        model:
-          snapshot.ofs.scorerModels.find((x) => x.slug === sc.slug)?.m ?? "—",
-        name: sc.name,
-      })),
-      whyButtons: Object.keys(snapshot.ofs.whySamples).map((k) => ({
-        active: ui.selectedWhyKey === k,
-        id: k,
-        label: whyLabels[k] ?? k,
-      })),
-      workerRows: snapshot.ofs.workers.map((w) => ({
-        model: mMap.get(w.name) ?? "—",
-        name: w.name,
-        role: w.isForeman ? "foreman" : "worker",
-        secrets: (sMap.get(w.name) ?? []).join(", ") || "0 secrets (cleared)",
-        skills: (skMap.get(w.name) ?? []).join(", "),
-      })),
-    },
-    workbench: buildWorkbenchVm(snapshot, tasks, ui),
   };
 
   return (await evalLion(FACTORY_UI_PROGRAM, {
@@ -337,15 +121,27 @@ const resolveTargetTaskId = (
   orchestrator: FactoryOrchestrator
 ): string => ui.selectedTaskId || orchestrator.listTasks()[0]?.id || "";
 
-/** Dispatches a live-shell `POST /api/ops/action` event against the real FactoryOrchestrator and UI state. */
+/** Dispatches a live-shell `POST /api/ops/action` event against the orchestrator, Intent DB, and live config. */
 export const dispatchFactoryUiAction = async (params: {
   readonly action: unknown;
-  readonly factoryDir: string;
+  readonly getConfig: () => FactoryConfigSnapshot;
+  readonly intentDbPath?: string;
   readonly orchestrator: FactoryOrchestrator;
+  readonly reloadConfig: () => Promise<FactoryConfigSnapshot>;
+  readonly triggerAutomation: (name: string) => Promise<LiveFactoryTask>;
   readonly ui: FactoryUiSessionState;
   readonly value: unknown;
 }): Promise<void> => {
-  const { action, factoryDir, orchestrator, ui, value } = params;
+  const {
+    action,
+    getConfig,
+    intentDbPath,
+    orchestrator,
+    reloadConfig,
+    triggerAutomation,
+    ui,
+    value,
+  } = params;
   const act =
     typeof action === "object" && action !== null
       ? (action as Record<string, unknown>)
@@ -355,9 +151,16 @@ export const dispatchFactoryUiAction = async (params: {
 
   switch (type) {
     case "set-tab": {
-      const next = String(act.tab ?? value ?? "workbench") as FactoryUiTab;
+      const next = String(act.tab ?? value ?? "runs") as FactoryUiTab;
       if (VALID_TABS.has(next)) {
         ui.activeTab = next;
+      }
+      return;
+    }
+    case "set-run-filter": {
+      const next = String(act.filter ?? "all") as RunQueueFilter;
+      if (VALID_RUN_FILTERS.has(next)) {
+        ui.runFilter = next;
       }
       return;
     }
@@ -370,12 +173,10 @@ export const dispatchFactoryUiAction = async (params: {
         ui.draftGoal = text;
       } else if (field === "gateFeedback") {
         ui.gateFeedback = text;
-      } else if (field === "mutA") {
-        ui.mutA = text;
-      } else if (field === "mutB") {
-        ui.mutB = text;
       } else if (field === "intentSearch") {
         ui.intentSearch = text;
+      } else if (field === "guardrailStatement") {
+        ui.draftGuardrailStatement = text;
       }
       return;
     }
@@ -385,11 +186,11 @@ export const dispatchFactoryUiAction = async (params: {
     case "toggle-gate-record-intent":
       ui.gateRecordIntent = value === true;
       return;
-    case "fill-example":
-      ui.draftTitle =
-        "Audit @lionlang/factory OFS coverage and propose missing property tests";
-      ui.draftGoal =
-        "Inspect packages/factory and factory/ using Lion context and active user intents, identify any uncovered Open Factory Spec v0.1 edge cases or missing property tests, and scope a Lion-first fix.";
+    case "set-guardrail-polarity":
+      ui.draftGuardrailPolarity = String(value ?? "must") as IntentPolarity;
+      return;
+    case "set-guardrail-scope":
+      ui.draftGuardrailScope = String(value ?? "factory") as IntentScope;
       return;
     case "enqueue-task": {
       if (
@@ -397,7 +198,7 @@ export const dispatchFactoryUiAction = async (params: {
         ui.draftGoal.trim().length === 0
       ) {
         ui.toast = {
-          message: "Enter both a Task Title and Goal (or click Fill Example).",
+          message: "Enter both a Title and Instructions.",
           title: "Missing Task Details",
           tone: "warn",
         };
@@ -413,9 +214,12 @@ export const dispatchFactoryUiAction = async (params: {
       ui.selectedRunIdx = -1;
       ui.draftTitle = "";
       ui.draftGoal = "";
+      if (ui.draftRecordIntent) {
+        await reloadConfig();
+      }
       ui.toast = {
-        message: `Created ${created.id} on isolated branch ${created.branch ?? "in-memory"} (Antigravity ACP).`,
-        title: "Factory Task Started",
+        message: `Started ${created.id} on branch ${created.branch ?? "local"}.`,
+        title: "Run Started",
         tone: "ok",
       };
       return;
@@ -425,20 +229,6 @@ export const dispatchFactoryUiAction = async (params: {
       ui.selectedRunIdx = -1;
       ui.showPromptPreview = false;
       return;
-    case "step-task": {
-      const tid = resolveTargetTaskId(ui, orchestrator);
-      if (tid.length > 0) {
-        await orchestrator.stepTask(tid);
-      }
-      return;
-    }
-    case "run-task": {
-      const tid = resolveTargetTaskId(ui, orchestrator);
-      if (tid.length > 0) {
-        orchestrator.runTaskUntilPause(tid).catch(() => undefined);
-      }
-      return;
-    }
     case "stop-task": {
       const tid = resolveTargetTaskId(ui, orchestrator);
       if (tid.length > 0) {
@@ -446,15 +236,10 @@ export const dispatchFactoryUiAction = async (params: {
       }
       return;
     }
-    case "verify-trace": {
+    case "retry-task": {
       const tid = resolveTargetTaskId(ui, orchestrator);
       if (tid.length > 0) {
-        const verified = await orchestrator.verifyTaskTrace(tid);
-        ui.toast = {
-          message: `proof/trace: ${verified.traceReport?.proved ? "PROVED" : "FAILED"} · mergeAuthorized: ${String(verified.mergeAuthorized)}`,
-          title: "Trace Verification Complete",
-          tone: verified.traceReport?.proved ? "ok" : "error",
-        };
+        orchestrator.retryTask(tid).catch(() => undefined);
       }
       return;
     }
@@ -463,17 +248,24 @@ export const dispatchFactoryUiAction = async (params: {
       if (tid.length > 0) {
         const merged = await orchestrator.mergeTaskBranch(tid);
         ui.toast = {
-          message: `Merged ${merged.branch ?? tid} into repo at ${merged.mergedSha?.slice(0, 12) ?? "HEAD"}.`,
+          message: `Merged ${merged.branch ?? tid} at ${merged.mergedSha?.slice(0, 10) ?? "HEAD"}.`,
           title: "Branch Merged",
           tone: "ok",
         };
       }
       return;
     }
-    case "cleanup-worktree": {
+    case "delete-task": {
       const tid = resolveTargetTaskId(ui, orchestrator);
       if (tid.length > 0) {
-        await orchestrator.cleanupWorktree(tid);
+        await orchestrator.deleteTask(tid);
+        ui.selectedTaskId = orchestrator.listTasks()[0]?.id ?? "";
+        ui.selectedRunIdx = -1;
+        ui.toast = {
+          message: `Removed ${tid} and cleaned up its worktree and branch.`,
+          title: "Run Deleted",
+          tone: "ok",
+        };
       }
       return;
     }
@@ -495,64 +287,125 @@ export const dispatchFactoryUiAction = async (params: {
             : {}),
           recordIntent: ui.gateRecordIntent,
         });
+        if (ui.gateRecordIntent && ui.gateFeedback.trim().length > 0) {
+          await reloadConfig();
+        }
         ui.gateFeedback = "";
       }
       return;
     }
-    case "set-scenario":
-      ui.scenario = String(act.id ?? "clean");
-      return;
-    case "select-stage":
-      ui.selectedStage = String(value ?? ui.selectedStage);
-      return;
-    case "set-mut-kind":
-      ui.mutKind = String(
-        value ?? "add_edge"
-      ) as FactoryUiSessionState["mutKind"];
-      return;
-    case "run-live-diff": {
-      const req: StudioMutationRequest =
-        ui.mutKind === "grant_secret"
-          ? {
-              kind: "grant_secret",
-              secret: ui.mutB.trim(),
-              worker: ui.mutA.trim(),
-            }
-          : { from: ui.mutA.trim(), kind: ui.mutKind, to: ui.mutB.trim() };
-      ui.customScenario = await runStudioMutation(factoryDir, req, {
-        description: `Live mutation (${req.kind}) evaluated via Lion diffFactoryTrees.`,
-        id: "custom",
-        label:
-          req.kind === "grant_secret"
-            ? `Live: Grant ${req.secret} -> ${req.worker}`
-            : `Live: ${req.kind} (${req.from} -> ${req.to})`,
-        mutationKind: "custom",
-      });
-      ui.scenario = "custom";
+    case "add-guardrail": {
+      const stmt = ui.draftGuardrailStatement.trim();
+      if (stmt.length < 8) {
+        ui.toast = {
+          message: "Enter a guardrail statement (at least 8 characters).",
+          title: "Guardrail Too Short",
+          tone: "warn",
+        };
+        return;
+      }
+      if (isSecretBearingText(stmt)) {
+        ui.toast = {
+          message: "Rejected secret-bearing text.",
+          title: "Secret Hygiene Guard",
+          tone: "error",
+        };
+        return;
+      }
+      if (intentDbPath === undefined) {
+        throw new Error("No intent-db.json configured for this factory.");
+      }
+      const handle = await openIntentDatabase(intentDbPath);
+      const now = new Date().toISOString();
+      const id = await handle.recordIntent(
+        {
+          cwd: "lion",
+          gitBranch: "operator",
+          sessionId: "operator:ui",
+          sourcePath: "operator:ui",
+          sourceTool: "factory",
+          startedAt: now,
+        },
+        {
+          excerpt: stmt,
+          locator: `ui:${now}`,
+          polarity: ui.draftGuardrailPolarity,
+          recordedAt: now,
+          revision: 1,
+          scope: ui.draftGuardrailScope,
+          sessionId: "operator:ui",
+          sourceFile: "operator:ui",
+          sourceKind: "user_explicit",
+          statement: stmt,
+          tags: ["operator", ui.draftGuardrailScope, ui.draftGuardrailPolarity],
+          topic: `operator:${ui.draftGuardrailScope}:${Date.now().toString(36)}`,
+        }
+      );
+      handle.saveToFile(intentDbPath);
+      ui.draftGuardrailStatement = "";
+      ui.selectedIntentId = id;
+      await reloadConfig();
+      ui.toast = {
+        message: "Guardrail saved to factory/intent/intent-db.json.",
+        title: "Guardrail Added",
+        tone: "ok",
+      };
       return;
     }
-    case "set-proof-filter":
-      ui.proofFilter = String(
-        act.filter ?? "all"
-      ) as FactoryUiSessionState["proofFilter"];
+    case "disable-guardrail": {
+      if (intentDbPath === undefined) {
+        throw new Error("No intent-db.json configured for this factory.");
+      }
+      const targetId =
+        ui.selectedIntentId || getConfig().guardrails[0]?.id || "";
+      if (targetId.length > 0) {
+        const handle = await openIntentDatabase(intentDbPath);
+        await handle.disableIntent(targetId, "Disabled from Factory Console");
+        handle.saveToFile(intentDbPath);
+        const reloaded = await reloadConfig();
+        ui.selectedIntentId = reloaded.guardrails[0]?.id ?? "";
+        ui.toast = {
+          message: `Disabled guardrail ${targetId}.`,
+          title: "Guardrail Disabled",
+          tone: "ok",
+        };
+      }
       return;
-    case "select-proof":
-      ui.selectedProofId = String(value ?? "");
-      return;
-    case "select-why":
-      ui.selectedWhyKey = String(act.key ?? "");
-      return;
+    }
     case "set-intent-pol":
       ui.intentPol = String(
         act.pol ?? "all"
       ) as FactoryUiSessionState["intentPol"];
       return;
-    case "toggle-intent-enforced":
-      ui.intentEnforcedOnly = value === true;
-      return;
     case "select-intent":
       ui.selectedIntentId = String(value ?? "");
       return;
+    case "reload-config": {
+      const reloaded = await reloadConfig();
+      ui.toast = {
+        message: reloaded.ofsReport.ok
+          ? `Reloaded ${reloaded.stages.length} stages, ${reloaded.workers.length} workers, and ${reloaded.guardrails.length} guardrails.`
+          : `Reloaded with ${reloaded.ofsReport.violations.length} config violation(s).`,
+        title: "Config Reloaded",
+        tone: reloaded.ofsReport.ok ? "ok" : "error",
+      };
+      return;
+    }
+    case "trigger-automation": {
+      const name = String(act.name ?? "");
+      if (name.length > 0) {
+        const created = await triggerAutomation(name);
+        ui.selectedTaskId = created.id;
+        ui.selectedRunIdx = -1;
+        ui.activeTab = "runs";
+        ui.toast = {
+          message: `Triggered automation "${name}" as ${created.id}.`,
+          title: "Automation Started",
+          tone: "ok",
+        };
+      }
+      return;
+    }
     default:
       return;
   }

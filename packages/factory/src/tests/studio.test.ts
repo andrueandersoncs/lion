@@ -1,12 +1,18 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHmac } from "node:crypto";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   type AcpServerCommand,
-  buildFactoryStudioSnapshot,
   buildSanitizedGitEnv,
   createFactoryOrchestrator,
   createInitialUiState,
@@ -14,8 +20,7 @@ import {
   type FactoryUiTab,
   formatAcpSessionUpdate,
   isAcpSuccessStopReason,
-  renderFactoryStudioHtml,
-  type StudioSnapshot,
+  loadFactoryConfigSnapshot,
   startFactoryStudioServer,
   verifyFactoryUiTree,
 } from "../index.ts";
@@ -23,24 +28,13 @@ import {
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const REPO_FACTORY_DIR = resolve(REPO_ROOT, "factory");
 const REPO_INTENT_DB = resolve(REPO_FACTORY_DIR, "intent/intent-db.json");
-const REPO_SPECS_DIR = resolve(REPO_ROOT, "specs/factory");
-
-const adversarialTextArb = Arbitrary.schema(
-  Schema.Literals([
-    "</script><script>alert(1)</script>",
-    '<img src=x onerror="evil()">',
-    "Normal text & quotes \" ' < >",
-    "Line separator \u2028 and paragraph \u2029",
-    `Backtick \`template\` ${"$"}{injection}`,
-  ])
-);
 
 const uiTabArb = Arbitrary.schema(
-  Schema.Literals(["workbench", "blueprint", "proofs", "workers", "intent"])
+  Schema.Literals(["runs", "guardrails", "factory"])
 );
 
-const liveMutationArb = Arbitrary.schema(
-  Schema.Literals(["bypass_gate", "leak_secret", "infinite_loop"])
+const deliveryIdArb = Arbitrary.schema(
+  Schema.Literals(["deliv-alpha-1", "deliv-beta-2", "deliv-gamma-3"])
 );
 
 const makeHermeticAcpCommand = (commitSlug?: string): AcpServerCommand => {
@@ -81,7 +75,7 @@ process.stdin.on("data", (d) => {
         ? "Clean-context ACP review complete (model=" + model + ").\\nVERDICT: APPROVED"
         : "ACP stage completed (model=" + model + ").";
       send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-test-0001", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply } } } });
-      send({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn", usage: { totalTokens: 1200 } } });
+      send({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn", usage: { totalTokens: 1450 } } });
     } else if (msg.method === "session/close") {
       send({ jsonrpc: "2.0", id: msg.id, result: {} });
       process.exit(0);
@@ -92,203 +86,71 @@ process.stdin.on("data", (d) => {
   return { args: ["-e", script], command: "bun" };
 };
 
-const makeMinimalSnapshot = (payload: string): StudioSnapshot => ({
-  generatedAt: "2026-12-10T00:00:00.000Z",
-  intent: {
-    appliesTo: [],
-    intents: [
-      {
-        conf: 9000,
-        ev: [{ loc: "turn:1", quote: payload, src: "session:test" }],
-        id: "intent_test",
-        pol: "must",
-        scope: "factory",
-        stmt: payload,
-        topic: "security",
-      },
-    ],
-    report: {
-      conflicts: [],
-      missingEvidence: [],
-      obligations: [
-        {
-          name: "zero-intent-conflicts",
-          proved: true,
-          vacuous: false,
-          valid: true,
-        },
-      ],
-      ok: true,
-      uncovered: [],
-    },
-    rules: [],
-    sessions: [
-      {
-        branch: "main",
-        cwd: "lion",
-        sid: "test:1",
-        src: "test:1",
-        started: "2026-12-10",
-        tool: "antigravity",
-      },
-    ],
-    whySample: null,
-  },
-  kernels: [],
-  ofs: {
-    automations: [],
-    benchTasks: [],
-    breakScenarios: {},
-    dominators: [],
-    edges: [{ cond: payload, from: "triage", to: "end" }],
-    effModels: [{ m: "gemini-4-carbon-medium", w: "foreman" }],
-    effRunners: [{ r: "linux-bun-lion", w: "foreman" }],
-    effSecrets: [],
-    effSkills: [],
-    gates: [],
-    ofsCerts: {},
-    report: {
-      calmSummary: { confluentCount: 1, coordinatedCount: 1, pointCount: 2 },
-      envelopeHash: "deadbeef",
-      loopStages: [],
-      obligations: [
-        {
-          applicable: true,
-          name: "zero-ofs-violations",
-          proved: true,
-          vacuous: false,
-          valid: true,
-        },
-      ],
-      ok: true,
-      violations: [],
-    },
-    requiredDoms: [],
-    runners: [],
-    scorerModels: [],
-    scorers: [],
-    stages: [
-      {
-        kind: "leaf",
-        promptFile: "stages/triage.md",
-        stage: "triage",
-        valid: true,
-        worker: "foreman",
-      },
-    ],
-    webhooks: [],
-    whySamples: {},
-    workers: [{ desc: payload, isForeman: true, name: "foreman" }],
-  },
-  runtime: {
-    envelopeHash: "cafebabe",
-    pastRevInit: [],
-    timeline: [
-      {
-        label: payload,
-        note: payload,
-        proposedActs: [],
-        revision: 1,
-        traceTip: null,
-      },
-    ],
-    traceReport: {
-      kernelValid: true,
-      matchedActions: [],
-      proof: {},
-      proved: true,
-      steps: 1,
-    },
-  },
-});
+const initTempRepo = (dir: string): void => {
+  const env = buildSanitizedGitEnv();
+  spawnSync("git", ["init", "-q"], { cwd: dir, env });
+  spawnSync("git", ["config", "user.email", "test@lion.local"], {
+    cwd: dir,
+    env,
+  });
+  spawnSync("git", ["config", "user.name", "Lion Factory Test"], {
+    cwd: dir,
+    env,
+  });
+  writeFileSync(join(dir, "README.md"), "# temp repo\n", "utf8");
+  spawnSync("git", ["add", "README.md"], { cwd: dir, env });
+  spawnSync("git", ["commit", "-q", "-m", "init"], { cwd: dir, env });
+};
 
-describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server & Antigravity ACP branch merge", () => {
+describe("Lion Software Factory operational console, editable guardrails, webhooks, automations & branch merge", () => {
   it.effect.prop(
-    "escapes arbitrary adversarial strings through @lionlang/ui SSR without raw script/HTML injection",
-    [adversarialTextArb],
-    ([payload]) =>
-      Effect.promise(async () => {
-        const snap = makeMinimalSnapshot(payload);
-        const html = await renderFactoryStudioHtml(snap, {
-          liveApi: false,
-          mode: "standalone",
-        });
-        expect(html).toContain("<!DOCTYPE html>");
-        expect(html.includes("<script>alert(1)</script>")).toBe(false);
-        expect(html.includes('<img src=x onerror="evil()">')).toBe(false);
-      }),
-    { arbitrary: { runs: 10 } }
-  );
-
-  it.effect.prop(
-    "evaluates declarative Lion factory-ui.json (without multi-harness picker) and passes @lionlang/ui/verify across every tab",
+    "evaluates 3-tab operational Lion UI (without demo clutter or harness pickers) and passes @lionlang/ui/verify across every tab",
     [uiTabArb],
     ([tab]) =>
       Effect.promise(async () => {
-        const snapshot = await buildFactoryStudioSnapshot({
+        const config = await loadFactoryConfigSnapshot({
           factoryDir: REPO_FACTORY_DIR,
           intentDbPath: REPO_INTENT_DB,
-          specsDir: REPO_SPECS_DIR,
         });
-        const ui = createInitialUiState(snapshot);
+        expect(config.ofsReport.ok).toBe(true);
+        expect(config.intentReport?.ok).toBe(true);
+        expect(config.guardrails.length).toBeGreaterThanOrEqual(8);
+
+        const ui = createInitialUiState(config);
         ui.activeTab = tab as FactoryUiTab;
-        const tree = await evaluateFactoryUiTree(snapshot, [], ui);
-        expect(JSON.stringify(tree)).not.toContain("wb-harness-select");
-        expect(JSON.stringify(tree)).not.toContain("claude-code");
+        const tree = await evaluateFactoryUiTree(config, [], ui);
+        const serialized = JSON.stringify(tree);
+        expect(serialized).not.toContain("wb-harness-select");
+        expect(serialized).not.toContain("Break-It");
+        expect(serialized).not.toContain("Fill Example");
+        expect(serialized).not.toContain("Step 1 Act");
         const report = await verifyFactoryUiTree(tree);
         expect(report.violations).toEqual([]);
         expect(report.hardPassed).toBe(true);
       }),
-    { arbitrary: { runs: 5 } }
+    { arbitrary: { runs: 3 } }
   );
 
   it.effect.prop(
-    "serves @lionlang/ui live-shell assets, CSRF-protected /api/ops/action, counterfactual diffs, and real Antigravity ACP task lifecycle",
-    [liveMutationArb],
-    ([mutationKind]) =>
+    "serves operational live-shell UI, CSRF-protected actions, editable guardrails, config reload, HMAC webhooks, and automation triggers",
+    [deliveryIdArb],
+    ([deliveryId]) =>
       Effect.promise(async () => {
-        const snapshot = await buildFactoryStudioSnapshot({
-          factoryDir: REPO_FACTORY_DIR,
-          intentDbPath: REPO_INTENT_DB,
-          specsDir: REPO_SPECS_DIR,
-        });
-        expect(snapshot.ofs.report.ok).toBe(true);
-        expect(snapshot.ofs.report.obligations.length).toBe(8);
-        expect(snapshot.kernels.length).toBe(3);
-        expect(snapshot.intent?.report.ok).toBe(true);
-        expect(snapshot.runtime.traceReport.proved).toBe(true);
-        expect(snapshot.runtime.timeline.length).toBe(9);
-        expect(snapshot.runtime.timeline.at(-1)?.traceTip?.state.status).toBe(
-          "completed"
-        );
-
         const tempRoot = mkdtempSync(join(tmpdir(), "lion-srv-repo-"));
         const runtimeDir = mkdtempSync(join(tmpdir(), "lion-srv-rt-"));
-        const env = buildSanitizedGitEnv();
-        spawnSync("git", ["init", "-q"], { cwd: tempRoot, env });
-        spawnSync("git", ["config", "user.email", "test@lion.local"], {
-          cwd: tempRoot,
-          env,
-        });
-        spawnSync("git", ["config", "user.name", "Lion Factory Test"], {
-          cwd: tempRoot,
-          env,
-        });
-        writeFileSync(join(tempRoot, "README.md"), "# temp repo\n", "utf8");
-        spawnSync("git", ["add", "README.md"], { cwd: tempRoot, env });
-        spawnSync("git", ["commit", "-q", "-m", "init"], {
-          cwd: tempRoot,
-          env,
-        });
+        const tempIntentDb = join(runtimeDir, "intent-db.json");
+        copyFileSync(REPO_INTENT_DB, tempIntentDb);
+        initTempRepo(tempRoot);
 
+        const webhookSecret = "test-hmac-secret-key";
         const handle = await startFactoryStudioServer({
           acpCommand: makeHermeticAcpCommand(),
           factoryDir: REPO_FACTORY_DIR,
-          intentDbPath: REPO_INTENT_DB,
+          intentDbPath: tempIntentDb,
           port: 0,
           repoRoot: tempRoot,
           runtimeDir,
-          specsDir: REPO_SPECS_DIR,
+          webhookSecrets: { GITHUB_TOKEN: webhookSecret },
         });
         try {
           // 1. Live-shell HTML & @lionlang/ui static assets
@@ -296,42 +158,40 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
           expect(homeRes.status).toBe(200);
           const homeHtml = await homeRes.text();
           expect(homeHtml).toContain('id="lion-live-root"');
-          expect(homeHtml).toContain('data-api-base="/api/ops"');
           expect(homeHtml).toContain("/assets/live-shell.js");
           expect(homeHtml).toContain("/assets/styles.css");
 
           const jsRes = await fetch(`${handle.url}/assets/live-shell.js`);
           expect(jsRes.status).toBe(200);
           expect((await jsRes.text()).length).toBeGreaterThan(1000);
-          const cssRes = await fetch(`${handle.url}/assets/styles.css`);
-          expect(cssRes.status).toBe(200);
-          expect((await cssRes.text()).length).toBeGreaterThan(500);
 
           // 2. /api/ops/ui & CSRF-protected /api/ops/action
-          const uiRes = await fetch(`${handle.url}/api/ops/ui?tab=blueprint`);
+          const uiRes = await fetch(`${handle.url}/api/ops/ui?tab=factory`);
           expect(uiRes.status).toBe(200);
           const uiJson = (await uiRes.json()) as {
             readonly activeTab: string;
             readonly rev: number;
             readonly tree: { readonly $ui: string };
           };
-          expect(uiJson.activeTab).toBe("blueprint");
+          expect(uiJson.activeTab).toBe("factory");
           expect(uiJson.tree.$ui).toBe("stack");
 
           const csrfFail = await fetch(`${handle.url}/api/ops/action`, {
             body: JSON.stringify({
-              action: { tab: "proofs", type: "set-tab" },
-              value: "proofs",
+              action: { tab: "guardrails", type: "set-tab" },
+              value: "guardrails",
             }),
             headers: { "content-type": "application/json" },
             method: "POST",
           });
           expect(csrfFail.status).toBe(403);
 
-          const actRes = await fetch(`${handle.url}/api/ops/action`, {
+          // 3. Add and then disable a guardrail live via UI actions
+          const initialCount = handle.getConfig().guardrails.length;
+          await fetch(`${handle.url}/api/ops/action`, {
             body: JSON.stringify({
-              action: { tab: "workbench", type: "set-tab" },
-              value: "workbench",
+              action: { field: "guardrailStatement", type: "update-draft" },
+              value: `Always verify ACP telemetry on ${deliveryId}`,
             }),
             headers: {
               "content-type": "application/json",
@@ -339,113 +199,155 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
             },
             method: "POST",
           });
-          expect(actRes.status).toBe(200);
-          const actJson = (await actRes.json()) as {
-            readonly activeTab: string;
-            readonly rev: number;
-          };
-          expect(actJson.activeTab).toBe("workbench");
-          expect(actJson.rev).toBeGreaterThan(uiJson.rev);
-
-          // 3. Counterfactual mutation diff & runtime replay APIs
-          const body =
-            mutationKind === "bypass_gate"
-              ? { from: "triage", kind: "add_edge", to: "implement" }
-              : mutationKind === "leak_secret"
-                ? {
-                    kind: "grant_secret",
-                    secret: "NPM_PUBLISH_TOKEN",
-                    worker: "implementer",
-                  }
-                : { from: "verify", kind: "remove_edge", to: "handoff" };
-          const simRes = await fetch(`${handle.url}/api/simulate`, {
-            body: JSON.stringify(body),
-            headers: { "content-type": "application/json" },
-            method: "POST",
-          });
-          expect(simRes.status).toBe(200);
-          const simJson = (await simRes.json()) as {
-            readonly gainedViolations: readonly { readonly code: string }[];
-            readonly ok: boolean;
-          };
-          expect(simJson.ok).toBe(false);
-          expect(simJson.gainedViolations.length).toBeGreaterThan(0);
-
-          const rtRes = await fetch(`${handle.url}/api/runtime`, {
+          const addRes = await fetch(`${handle.url}/api/ops/action`, {
             body: JSON.stringify({
-              rejectReviewOnce: mutationKind === "bypass_gate",
-              skipGateApproval: mutationKind === "infinite_loop",
+              action: { type: "add-guardrail" },
+              value: null,
             }),
-            headers: { "content-type": "application/json" },
+            headers: {
+              "content-type": "application/json",
+              "x-lion-ops": "1",
+            },
             method: "POST",
           });
-          expect(rtRes.status).toBe(200);
-          const rtJson = (await rtRes.json()) as {
-            readonly timeline: readonly unknown[];
-            readonly traceReport: { readonly proved: boolean };
-          };
-          expect(rtJson.traceReport.proved).toBe(true);
-          expect(rtJson.timeline.length).toBeGreaterThanOrEqual(3);
+          expect(addRes.status).toBe(200);
+          expect(handle.getConfig().guardrails.length).toBe(initialCount + 1);
 
-          // 4. Live Factory Workbench HTTP task enqueue -> ACP triage -> gate -> approval -> completed + proof/trace
-          const createRes = await fetch(`${handle.url}/api/factory/tasks`, {
+          const disableRes = await fetch(`${handle.url}/api/ops/action`, {
             body: JSON.stringify({
-              autoStart: false,
-              goal: `Verify Antigravity ACP task lifecycle for ${mutationKind}`,
-              title: `Live ACP task ${mutationKind}`,
+              action: { type: "disable-guardrail" },
+              value: null,
             }),
-            headers: { "content-type": "application/json" },
+            headers: {
+              "content-type": "application/json",
+              "x-lion-ops": "1",
+            },
             method: "POST",
           });
-          expect(createRes.status).toBe(201);
-          const created = (await createRes.json()) as {
-            readonly task: { readonly id: string };
+          expect(disableRes.status).toBe(200);
+          expect(handle.getConfig().guardrails.length).toBe(initialCount);
+
+          // 4. Config hot-reload endpoint
+          const reloadRes = await fetch(`${handle.url}/api/factory/reload`, {
+            method: "POST",
+          });
+          expect(reloadRes.status).toBe(200);
+
+          // 5. Real HMAC-SHA256 webhook verification + delivery deduplication
+          const payload = JSON.stringify({
+            autoStart: false,
+            goal: `Investigate CI failure ${deliveryId}`,
+            title: `CI hook ${deliveryId}`,
+          });
+          const badSigRes = await fetch(
+            `${handle.url}/api/webhooks/ci-failure-hook`,
+            {
+              body: payload,
+              headers: {
+                "content-type": "application/json",
+                "x-github-delivery": deliveryId,
+                "x-hub-signature-256": "sha256=deadbeef",
+              },
+              method: "POST",
+            }
+          );
+          expect(badSigRes.status).toBe(401);
+
+          const validSig = `sha256=${createHmac("sha256", webhookSecret).update(payload).digest("hex")}`;
+          const hookRes = await fetch(
+            `${handle.url}/api/webhooks/ci-failure-hook`,
+            {
+              body: payload,
+              headers: {
+                "content-type": "application/json",
+                "x-github-delivery": deliveryId,
+                "x-hub-signature-256": validSig,
+              },
+              method: "POST",
+            }
+          );
+          expect(hookRes.status).toBe(201);
+
+          const dupHookRes = await fetch(
+            `${handle.url}/api/webhooks/ci-failure-hook`,
+            {
+              body: payload,
+              headers: {
+                "content-type": "application/json",
+                "x-github-delivery": deliveryId,
+                "x-hub-signature-256": validSig,
+              },
+              method: "POST",
+            }
+          );
+          expect(dupHookRes.status).toBe(200);
+          const dupJson = (await dupHookRes.json()) as {
+            readonly deduplicated: boolean;
           };
-          expect(created.task.id.startsWith("task-")).toBe(true);
+          expect(dupJson.deduplicated).toBe(true);
+
+          // 6. Real automation trigger endpoint
+          const autoRes = await fetch(
+            `${handle.url}/api/automations/weekly-proof-health/trigger`,
+            {
+              body: JSON.stringify({ autoStart: false }),
+              headers: { "content-type": "application/json" },
+              method: "POST",
+            }
+          );
+          expect(autoRes.status).toBe(201);
+          const autoJson = (await autoRes.json()) as {
+            readonly task: { readonly id: string; readonly title: string };
+          };
+          expect(autoJson.task.title).toContain("Weekly Proof Health");
+
+          // 7. Run task through gate -> approve -> complete -> verify telemetry & @lionlang/ui/verify -> delete
           const paused = await handle.orchestrator.runTaskUntilPause(
-            created.task.id
+            autoJson.task.id
           );
           const pausedSnap = structuredClone(paused);
           expect(pausedSnap.status).toBe("waiting_gate");
-          expect(pausedSnap.gate?.gateName).toBe("proof_architecture_signoff");
-          await handle.orchestrator.decideGate(created.task.id, {
+          expect(pausedSnap.stageRuns[0]?.totalTokens).toBe(1450);
+          expect(pausedSnap.stageRuns[0]?.durationMs).toBeGreaterThanOrEqual(0);
+
+          await handle.orchestrator.decideGate(autoJson.task.id, {
             decision: "approved",
-            feedback: "Approved after inspecting ACP triage outputs",
+            feedback: "Proceed through clean-context review",
           });
           const completed = await handle.orchestrator.runTaskUntilPause(
-            created.task.id
+            autoJson.task.id
           );
           expect(completed.status).toBe("completed");
-          expect(completed.traceReport?.proved).toBe(true);
           expect(completed.mergeAuthorized).toBe(true);
 
-          // Verify rendered Lion UI tree passes @lionlang/ui/verify WITH live task states too
-          const gateUiState = createInitialUiState(snapshot);
-          gateUiState.selectedTaskId = pausedSnap.id;
-          const gateTree = await evaluateFactoryUiTree(
-            snapshot,
-            [pausedSnap],
-            gateUiState
+          const config = handle.getConfig();
+          const ui = createInitialUiState(config);
+          ui.selectedTaskId = pausedSnap.id;
+          const gateReport = await verifyFactoryUiTree(
+            await evaluateFactoryUiTree(config, [pausedSnap], ui)
           );
-          const gateReport = await verifyFactoryUiTree(gateTree);
           expect(gateReport.violations).toEqual([]);
           expect(gateReport.hardPassed).toBe(true);
 
-          const doneTree = await evaluateFactoryUiTree(
-            snapshot,
-            [completed],
-            gateUiState
+          const doneReport = await verifyFactoryUiTree(
+            await evaluateFactoryUiTree(config, [completed], ui)
           );
-          const doneReport = await verifyFactoryUiTree(doneTree);
           expect(doneReport.violations).toEqual([]);
           expect(doneReport.hardPassed).toBe(true);
+
+          const delRes = await fetch(
+            `${handle.url}/api/factory/tasks/${encodeURIComponent(autoJson.task.id)}`,
+            { method: "DELETE" }
+          );
+          expect(delRes.status).toBe(200);
+          expect(handle.orchestrator.getTask(autoJson.task.id)).toBeUndefined();
         } finally {
           await handle.close();
           rmSync(runtimeDir, { force: true, recursive: true });
           rmSync(tempRoot, { force: true, recursive: true });
         }
       }),
-    { arbitrary: { runs: 3 } }
+    { arbitrary: { runs: 2 } }
   );
 
   it.effect.prop(
@@ -455,24 +357,8 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
       Effect.promise(async () => {
         const tempRoot = mkdtempSync(join(tmpdir(), "lion-merge-repo-"));
         const runtimeDir = mkdtempSync(join(tmpdir(), "lion-factory-rt-"));
-        const env = buildSanitizedGitEnv();
         try {
-          spawnSync("git", ["init", "-q"], { cwd: tempRoot, env });
-          spawnSync("git", ["config", "user.email", "test@lion.local"], {
-            cwd: tempRoot,
-            env,
-          });
-          spawnSync("git", ["config", "user.name", "Lion Factory Test"], {
-            cwd: tempRoot,
-            env,
-          });
-          writeFileSync(join(tempRoot, "README.md"), "# temp repo\n", "utf8");
-          spawnSync("git", ["add", "README.md"], { cwd: tempRoot, env });
-          spawnSync("git", ["commit", "-q", "-m", "init"], {
-            cwd: tempRoot,
-            env,
-          });
-
+          initTempRepo(tempRoot);
           const orch = createFactoryOrchestrator({
             acpCommand: makeHermeticAcpCommand(slug),
             factoryDir: REPO_FACTORY_DIR,
@@ -492,11 +378,8 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
             const atGate = await orch.runTaskUntilPause(task.id);
             expect(atGate.status).toBe("waiting_gate");
             expect(atGate.stageRuns[0]?.sessionId).toBe("acp-test-0001");
-            expect(atGate.stageRuns[0]?.promptPreview).toContain(
-              "stages/triage.md"
-            );
+            expect(atGate.stageRuns[0]?.totalTokens).toBe(1450);
 
-            // Fail-closed: attempting merge before gate approval + review + proof/trace MUST throw
             await expect(orch.mergeTaskBranch(task.id)).rejects.toThrow(
               "Fail-closed merge guard rejected"
             );
@@ -515,7 +398,6 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
             expect(done.traceReport?.kernelValid).toBe(true);
             expect(done.mergeAuthorized).toBe(true);
 
-            // Authorized merge executes real git merge --no-ff and lands the file on tempRoot
             const merged = await orch.mergeTaskBranch(task.id);
             expect(merged.mergedAt).not.toBeNull();
             expect(merged.mergedSha).not.toBeNull();

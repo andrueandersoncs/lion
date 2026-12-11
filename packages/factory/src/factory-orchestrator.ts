@@ -80,8 +80,7 @@ export const createFactoryOrchestrator = (options: {
     }
   }
 
-  const persistAndBroadcast = (task: LiveFactoryTask): void => {
-    task.updatedAt = new Date().toISOString();
+  const persistTasks = (): void => {
     try {
       writeFileSync(
         tasksFile,
@@ -91,8 +90,13 @@ export const createFactoryOrchestrator = (options: {
     } catch {
       // Best-effort snapshot persistence.
     }
+  };
+
+  const persistAndBroadcast = (task: LiveFactoryTask): void => {
+    task.updatedAt = new Date().toISOString();
+    persistTasks();
     for (const listener of listeners) {
-      listener({ task, type: "task_updated" });
+      listener({ task, taskId: task.id, type: "task_updated" });
     }
   };
 
@@ -382,6 +386,39 @@ export const createFactoryOrchestrator = (options: {
       return task;
     },
 
+    deleteTask: (taskId) => {
+      const task = tasks.get(taskId);
+      if (task === undefined) {
+        return Promise.resolve();
+      }
+      stopRequested.add(taskId);
+      const session = activeSessions.get(taskId);
+      if (session !== undefined) {
+        session.cancel();
+        activeSessions.delete(taskId);
+      }
+      if (task.worktreePath !== null && existsSync(task.worktreePath)) {
+        runGitSync(repoRoot, [
+          "worktree",
+          "remove",
+          "--force",
+          task.worktreePath,
+        ]);
+        rmSync(task.worktreePath, { force: true, recursive: true });
+      }
+      if (task.branch !== null) {
+        runGitSync(repoRoot, ["branch", "-D", task.branch]);
+      }
+      rmSync(join(journalsDir, taskId), { force: true, recursive: true });
+      runtimes.delete(taskId);
+      tasks.delete(taskId);
+      persistTasks();
+      for (const listener of listeners) {
+        listener({ taskId, type: "task_deleted" });
+      }
+      return Promise.resolve();
+    },
+
     dispose: () => {
       for (const session of activeSessions.values()) {
         session.cancel();
@@ -435,6 +472,19 @@ export const createFactoryOrchestrator = (options: {
       }
       persistAndBroadcast(task);
       return task;
+    },
+
+    retryTask: async (taskId) => {
+      const task = tasks.get(taskId);
+      if (task === undefined) {
+        throw new Error(`Unknown task "${taskId}"`);
+      }
+      stopRequested.delete(taskId);
+      if (task.status === "failed") {
+        task.status = "running";
+        persistAndBroadcast(task);
+      }
+      return await runTaskUntilPauseInternal(taskId);
     },
 
     runTaskUntilPause: runTaskUntilPauseInternal,

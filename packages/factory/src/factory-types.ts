@@ -6,6 +6,7 @@ import type { TraceConformanceReport } from "./runtime.ts";
 import type { StageExecutionMode } from "./runtime-kernel.ts";
 
 export interface LiveStageRun {
+  durationMs?: number;
   readonly executionMode: StageExecutionMode;
   readonly exitCode: number | null;
   readonly finishedAt: string | null;
@@ -19,6 +20,7 @@ export interface LiveStageRun {
   readonly stage: string;
   readonly startedAt: string;
   readonly stopReason?: string;
+  totalTokens?: number;
   readonly worker: string;
 }
 
@@ -70,8 +72,9 @@ export interface CreateFactoryTaskInput {
 }
 
 export type FactoryEventListener = (event: {
-  readonly task: LiveFactoryTask;
-  readonly type: "task_updated";
+  readonly task?: LiveFactoryTask;
+  readonly taskId: string;
+  readonly type: "task_deleted" | "task_updated";
 }) => void;
 
 export interface FactoryOrchestrator {
@@ -87,10 +90,12 @@ export interface FactoryOrchestrator {
       readonly recordIntent?: boolean;
     }
   ) => Promise<LiveFactoryTask>;
+  readonly deleteTask: (taskId: string) => Promise<void>;
   readonly dispose: () => void;
   readonly getTask: (taskId: string) => LiveFactoryTask | undefined;
   readonly listTasks: () => readonly LiveFactoryTask[];
   readonly mergeTaskBranch: (taskId: string) => Promise<LiveFactoryTask>;
+  readonly retryTask: (taskId: string) => Promise<LiveFactoryTask>;
   readonly runTaskUntilPause: (taskId: string) => Promise<LiveFactoryTask>;
   readonly stepTask: (taskId: string) => Promise<LiveFactoryTask>;
   readonly stopTask: (taskId: string) => LiveFactoryTask;

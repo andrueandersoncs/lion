@@ -62,6 +62,7 @@ export interface IntentVerificationReport {
 
 export interface IntentDatabaseHandle {
   readonly database: LogicDatabase;
+  readonly disableIntent: (intentId: string, reason?: string) => Promise<void>;
   readonly explain: (goal: unknown) => Promise<unknown>;
   readonly queryIntents: (
     goal: unknown
@@ -114,6 +115,15 @@ export const openIntentDatabase = async (
 
   return {
     database,
+    disableIntent: async (intentId, reason = "Disabled by operator") => {
+      const fact = quoteFactTuple([
+        "intent_supersedes",
+        `operator:disable:${shortHash(`${intentId}|${Date.now()}`)}`,
+        intentId,
+        reason,
+      ]);
+      await evalLion(["fact", fact], { database });
+    },
     explain: (goal) => why(database, goal),
     queryIntents: async (goal) =>
       (await query(database, goal)) as readonly Record<string, unknown>[],

@@ -184,6 +184,10 @@ export const createTaskStreamingHarness = (params: {
           runEntry.output = logBuf;
           onUpdate(task);
         },
+        onUsage: (tokens) => {
+          runEntry.totalTokens = tokens;
+          onUpdate(task);
+        },
         prompt: assembledPrompt,
       });
       activeSessions.delete(task.id);
@@ -198,6 +202,7 @@ export const createTaskStreamingHarness = (params: {
           : undefined;
       const finished: LiveStageRun = {
         ...runEntry,
+        durationMs: acpRes.durationMs,
         exitCode: acpRes.exitCode,
         finishedAt: new Date().toISOString(),
         headSha: task.headSha,
@@ -209,6 +214,9 @@ export const createTaskStreamingHarness = (params: {
           ? {}
           : { sessionId: acpRes.sessionId }),
         stopReason: acpRes.stopReason,
+        ...(acpRes.totalTokens === undefined
+          ? {}
+          : { totalTokens: acpRes.totalTokens }),
       };
       task.stageRuns[task.stageRuns.length - 1] = finished;
       task.activeStageRunning = false;

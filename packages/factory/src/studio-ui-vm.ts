@@ -1,40 +1,31 @@
 /**
- * View-model builders for the declarative Lion `@lionlang/ui` Factory Studio
- * (`src/lion/factory-ui.json`).
+ * Operational view-model builders for the 3-tab Lion `@lionlang/ui` Factory console
+ * (`Runs`, `Guardrails`, `Factory`).
  */
 
 import type { LiveFactoryTask } from "./factory-orchestrator.ts";
-import type { StudioBreakScenario, StudioSnapshot } from "./studio-types.ts";
+import type { IntentPolarity, IntentScope } from "./intent-kernel.ts";
+import type { FactoryConfigSnapshot } from "./studio-types.ts";
 
-export type FactoryUiTab =
-  | "blueprint"
-  | "intent"
-  | "proofs"
-  | "workers"
-  | "workbench";
+export type FactoryUiTab = "factory" | "guardrails" | "runs";
+export type RunQueueFilter = "active" | "all" | "done" | "gate" | "merge";
 
 export interface FactoryUiSessionState {
   activeTab: FactoryUiTab;
-  customScenario: StudioBreakScenario | null;
   draftGoal: string;
+  draftGuardrailPolarity: IntentPolarity;
+  draftGuardrailScope: IntentScope;
+  draftGuardrailStatement: string;
   draftRecordIntent: boolean;
   draftTitle: string;
   gateFeedback: string;
   gateRecordIntent: boolean;
-  intentEnforcedOnly: boolean;
   intentPol: "all" | "must" | "must_not" | "prefer";
   intentSearch: string;
-  mutA: string;
-  mutB: string;
-  mutKind: "add_edge" | "grant_secret" | "remove_edge";
-  proofFilter: "all" | "intent" | "kernel" | "ofs";
-  scenario: string;
+  runFilter: RunQueueFilter;
   selectedIntentId: string;
-  selectedProofId: string;
   selectedRunIdx: number;
-  selectedStage: string;
   selectedTaskId: string;
-  selectedWhyKey: string;
   showPromptPreview: boolean;
   toast: {
     readonly message: string;
@@ -43,36 +34,40 @@ export interface FactoryUiSessionState {
   } | null;
 }
 
-/** Creates initial default UI session state for a Factory Studio instance. */
+/** Creates initial default UI session state for the Factory console. */
 export const createInitialUiState = (
-  snapshot: StudioSnapshot
+  config: FactoryConfigSnapshot
 ): FactoryUiSessionState => ({
-  activeTab: "workbench",
-  customScenario: null,
+  activeTab: "runs",
   draftGoal: "",
+  draftGuardrailPolarity: "must",
+  draftGuardrailScope: "factory",
+  draftGuardrailStatement: "",
   draftRecordIntent: false,
   draftTitle: "",
   gateFeedback: "",
   gateRecordIntent: true,
-  intentEnforcedOnly: false,
   intentPol: "all",
   intentSearch: "",
-  mutA: "triage",
-  mutB: "handoff",
-  mutKind: "add_edge",
-  proofFilter: "all",
-  scenario: "clean",
-  selectedIntentId: snapshot.intent?.intents[0]?.id ?? "",
-  selectedProofId: "kernel:0",
+  runFilter: "all",
+  selectedIntentId: config.guardrails[0]?.id ?? "",
   selectedRunIdx: -1,
-  selectedStage:
-    snapshot.ofs.stages[1]?.stage ?? snapshot.ofs.stages[0]?.stage ?? "triage",
   selectedTaskId: "",
-  selectedWhyKey:
-    Object.keys(snapshot.ofs.whySamples)[0] ?? "reviewerNoGithubToken",
   showPromptPreview: false,
   toast: null,
 });
+
+const formatTokens = (tokens: number): string =>
+  tokens >= 1000 ? `${(tokens / 1000).toFixed(1)}k tok` : `${tokens} tok`;
+
+const formatDuration = (ms: number): string => {
+  const secs = Math.max(0, Math.round(ms / 1000));
+  if (secs < 60) {
+    return `${secs}s`;
+  }
+  const mins = Math.floor(secs / 60);
+  return `${mins}m ${secs % 60}s`;
+};
 
 const parseUnifiedDiffLines = (
   diffText: string
@@ -89,52 +84,104 @@ const parseUnifiedDiffLines = (
       removed.push(line.slice(1));
     }
   }
-  return { added: added.slice(0, 60), removed: removed.slice(0, 60) };
+  return { added: added.slice(0, 80), removed: removed.slice(0, 80) };
 };
 
-export const buildWorkbenchVm = (
-  snapshot: StudioSnapshot,
+const matchesRunFilter = (
+  t: LiveFactoryTask,
+  filter: RunQueueFilter
+): boolean => {
+  switch (filter) {
+    case "active":
+      return t.status === "running" || t.activeStageRunning;
+    case "gate":
+      return t.status === "waiting_gate";
+    case "merge":
+      return t.mergeAuthorized && t.mergedAt === null;
+    case "done":
+      return t.status === "completed" || t.mergedAt !== null;
+    default:
+      return true;
+  }
+};
+
+export const buildRunsVm = (
+  config: FactoryConfigSnapshot,
   tasks: readonly LiveFactoryTask[],
   ui: FactoryUiSessionState
 ) => {
-  const sel = tasks.find((t) => t.id === ui.selectedTaskId) ?? tasks[0] ?? null;
+  const filteredTasks = tasks.filter((t) => matchesRunFilter(t, ui.runFilter));
+  const sel =
+    filteredTasks.find((t) => t.id === ui.selectedTaskId) ??
+    tasks.find((t) => t.id === ui.selectedTaskId) ??
+    filteredTasks[0] ??
+    tasks[0] ??
+    null;
+
   const activeRun =
     sel !== null && sel.stageRuns.length > 0
       ? ((ui.selectedRunIdx >= 0 && ui.selectedRunIdx < sel.stageRuns.length
           ? sel.stageRuns[ui.selectedRunIdx]
           : sel.stageRuns.at(-1)) ?? null)
       : null;
+
+  const totalTokens =
+    sel?.stageRuns.reduce((sum, r) => sum + (r.totalTokens ?? 0), 0) ?? 0;
+  const totalDurationMs =
+    sel?.stageRuns.reduce((sum, r) => sum + (r.durationMs ?? 0), 0) ?? 0;
+  const usageLabel =
+    totalTokens > 0 || totalDurationMs > 0
+      ? `${formatTokens(totalTokens)} · ${formatDuration(totalDurationMs)}`
+      : "—";
+
   const diffLines =
     sel === null
       ? { added: [], removed: [] }
       : parseUnifiedDiffLines(sel.gitDiff);
-  const pipelineNodes = snapshot.ofs.stages.map((st) => {
+  const hasDiff =
+    sel !== null &&
+    (diffLines.added.length > 0 ||
+      diffLines.removed.length > 0 ||
+      sel.gitStatus.length > 0);
+
+  const stagePills = config.stages.map((st) => {
     const runs = sel?.stageRuns.filter((r) => r.stage === st.stage) ?? [];
     const last = runs.at(-1);
     const isCur = sel?.stage === st.stage;
     const isGate = isCur && sel?.status === "waiting_gate";
     const isDone = last?.ok === true || sel?.status === "completed";
+    const isFail = last?.ok === false && !sel?.activeStageRunning;
     return {
       id: st.stage,
-      label: st.stage,
-      subtitle: isGate
-        ? `${st.worker} · HUMAN GATE`
+      label: isGate
+        ? `${st.stage} · GATE`
         : isCur && sel?.activeStageRunning
-          ? `${st.worker} · running...`
+          ? `${st.stage} ...`
           : isDone
-            ? `${st.worker} · passed`
-            : st.worker,
-      tone: isGate ? "warn" : isDone ? "ok" : isCur ? "accent" : "neutral",
+            ? `${st.stage} ✓`
+            : isFail
+              ? `${st.stage} ✗`
+              : st.stage,
+      tone: isGate
+        ? "warn"
+        : isFail
+          ? "error"
+          : isDone
+            ? "ok"
+            : isCur
+              ? "accent"
+              : "neutral",
     };
   });
-  const pipelineEdges = snapshot.ofs.edges
-    .filter((e) => e.to !== "end" && e.from !== e.to)
-    .map((e) => ({
-      from: e.from,
-      label: e.to === "implement" ? "loop" : "",
-      to: e.to,
-      tone: e.to === "implement" ? "warn" : "neutral",
-    }));
+
+  const runTokensText =
+    activeRun?.totalTokens === undefined
+      ? ""
+      : ` · ${formatTokens(activeRun.totalTokens)}`;
+  const runDurText =
+    activeRun?.durationMs === undefined
+      ? ""
+      : ` · ${formatDuration(activeRun.durationMs)}`;
 
   return {
     activeRun:
@@ -143,24 +190,46 @@ export const buildWorkbenchVm = (
         : {
             displayText: ui.showPromptPreview
               ? activeRun.promptPreview
-              : activeRun.output || "(streaming worker output...)",
+              : activeRun.output || "(streaming Antigravity ACP output...)",
           },
     activeRunSubtitle:
       activeRun === null
-        ? "Waiting for first Antigravity ACP stage run"
-        : `worker: ${activeRun.worker} · model: ${activeRun.modelId ?? "OFS default"} · acp: ${activeRun.sessionId?.slice(0, 8) ?? "connecting"} · stop: ${activeRun.stopReason ?? "running"}`,
+        ? "Waiting for first stage run"
+        : `${activeRun.worker} · ${activeRun.modelId ?? "default"}${runTokensText}${runDurText} · ${activeRun.stopReason ?? "running"}`,
     draftGoal: ui.draftGoal,
     draftRecordIntent: ui.draftRecordIntent,
     draftTitle: ui.draftTitle,
+    filterButtons: (
+      [
+        ["all", `All (${tasks.length})`],
+        [
+          "active",
+          `Running (${tasks.filter((t) => matchesRunFilter(t, "active")).length})`,
+        ],
+        [
+          "gate",
+          `Needs Approval (${tasks.filter((t) => matchesRunFilter(t, "gate")).length})`,
+        ],
+        [
+          "merge",
+          `Ready (${tasks.filter((t) => matchesRunFilter(t, "merge")).length})`,
+        ],
+        [
+          "done",
+          `Done (${tasks.filter((t) => matchesRunFilter(t, "done")).length})`,
+        ],
+      ] as const
+    ).map(([id, label]) => ({
+      active: ui.runFilter === id,
+      id,
+      label,
+    })),
     gateFeedback: ui.gateFeedback,
     gateRecordIntent: ui.gateRecordIntent,
     hasActiveRun: activeRun !== null,
     hasSelected: sel !== null,
-    hasTraceReport: sel?.traceReport !== null && sel?.traceReport !== undefined,
-    promptToggleLabel: ui.showPromptPreview
-      ? "Show Live Output"
-      : "Inspect OFS Prompt",
-    queueTitle: `Live Task Queue (${tasks.length})`,
+    promptToggleLabel: ui.showPromptPreview ? "Show Output" : "Inspect Prompt",
+    queueTitle: `Queue (${filteredTasks.length})`,
     selected:
       sel === null
         ? null
@@ -168,245 +237,171 @@ export const buildWorkbenchVm = (
             diffAdded:
               diffLines.added.length > 0
                 ? diffLines.added
-                : ["(no added lines yet)"],
+                : ["(untracked or clean worktree)"],
             diffRemoved: diffLines.removed,
-            diffTitle:
-              sel.gitDiff.trim().length > 0
-                ? `git diff ${sel.baseSha.slice(0, 8)}..HEAD`
-                : "Clean worktree — no file edits yet",
-            gateSubtitle: `Stage: ${sel.gate?.stage ?? sel.stage} · Pinned SHA: ${(sel.gate?.requiredSha ?? sel.headSha).slice(0, 12)}`,
-            gateTitle: `Human Gate Required: ${sel.gate?.gateName ?? "proof_architecture_signoff"}`,
+            diffTitle: `git diff ${sel.baseSha.slice(0, 8)}..HEAD`,
+            gateSubtitle: `Stage: ${sel.gate?.stage ?? sel.stage} · SHA: ${(sel.gate?.requiredSha ?? sel.headSha).slice(0, 10)}`,
+            gateTitle: `Approval Gate: ${sel.gate?.gateName ?? "proof_architecture_signoff"}`,
             gitStatusSummary:
               sel.gitStatus.length > 0
                 ? sel.gitStatus
-                : sel.worktreePath === null
-                  ? "No active worktree"
-                  : `Isolated worktree active on ${sel.branch ?? "branch"}`,
+                : `Branch ${sel.branch ?? "local"}`,
             goal: sel.goal,
-            hasWorktree: sel.worktreePath !== null,
             kvItems: [
               {
                 label: "Status",
                 value: sel.activeStageRunning
                   ? `RUNNING (${sel.stage})`
-                  : sel.status.toUpperCase(),
+                  : sel.mergedAt === null
+                    ? sel.status.toUpperCase()
+                    : "MERGED",
               },
-              {
-                label: "Branch",
-                mono: true,
-                value: sel.branch ?? "in-memory",
-              },
-              {
-                label: "HEAD SHA",
-                mono: true,
-                value: sel.headSha.slice(0, 10),
-              },
-              { label: "WAL Rev", mono: true, value: String(sel.revision) },
+              { label: "Branch", mono: true, value: sel.branch ?? "local" },
+              { label: "HEAD", mono: true, value: sel.headSha.slice(0, 10) },
+              { label: "Usage", mono: true, value: usageLabel },
             ],
-            mergeBadgeText:
-              sel.mergedAt === null
-                ? sel.mergeAuthorized
-                  ? "MERGE AUTHORIZED (canMergeOrDismiss = true)"
-                  : "MERGE LOCKED (requires gate approval, clean-context review, and proof/trace)"
-                : `MERGED (${sel.mergedSha?.slice(0, 10) ?? ""})`,
-            mergedSummary: `Merged branch ${sel.branch ?? ""} at commit ${sel.mergedSha?.slice(0, 12) ?? ""} (${sel.mergedAt ?? ""}).`,
-            pipelineEdges,
-            pipelineNodes,
-            proposedActsJson:
-              sel.proposedActs.length > 0
-                ? JSON.stringify(sel.proposedActs, null, 2)
-                : "// Idle — waiting for human gate or task completed",
-            runDisabled:
-              sel.activeStageRunning ||
-              sel.autoRunning ||
-              sel.status === "completed" ||
-              sel.status === "waiting_gate",
+            mergedSummary: `Merged ${sel.branch ?? ""} at ${sel.mergedSha?.slice(0, 10) ?? ""} (${sel.mergedAt ?? ""}).`,
             runTabs: sel.stageRuns.map((r, idx) => ({
               active: activeRun === r,
               idx,
               label: `${idx + 1}. ${r.stage}${r.ok === null ? " ..." : r.ok ? " ✓" : " ✗"}`,
             })),
-            stage: sel.stage,
-            stepDisabled: sel.activeStageRunning || sel.status === "completed",
-            stopDisabled: !(sel.activeStageRunning || sel.autoRunning),
+            stagePills,
             title: `${sel.title} (${sel.id})`,
-            traceCertView:
-              sel.traceReport === null
-                ? null
-                : {
-                    envelopeHash: sel.envelopeHash,
-                    matchedActions: sel.traceReport.matchedActions,
-                    proved: sel.traceReport.proved,
-                    steps: sel.traceReport.steps,
-                    valid: sel.traceReport.kernelValid,
-                  },
           },
     selectedCanMerge:
       sel?.mergeAuthorized === true &&
       sel.mergedAt === null &&
       sel.branch !== null,
+    selectedCanRetry:
+      sel !== null &&
+      !sel.activeStageRunning &&
+      !sel.autoRunning &&
+      sel.status !== "completed" &&
+      sel.status !== "waiting_gate",
+    selectedHasDiff: hasDiff,
     selectedId: sel?.id ?? "",
     selectedMerged: sel !== null && sel.mergedAt !== null,
+    selectedRunning:
+      sel !== null && (sel.activeStageRunning || sel.autoRunning),
     selectedWaitingGate: sel !== null && sel.status === "waiting_gate",
-    taskRows: tasks.map((t) => ({
+    taskRows: filteredTasks.map((t) => ({
       id: t.id,
       stage: t.stage,
-      status: t.activeStageRunning ? `RUNNING (${t.stage})` : t.status,
+      status: t.activeStageRunning
+        ? "running"
+        : t.mergedAt === null
+          ? t.mergeAuthorized
+            ? "ready to merge"
+            : t.status
+          : "merged",
       title: t.title,
     })),
   };
 };
 
-export const buildBlueprintVm = (
-  snapshot: StudioSnapshot,
+export const buildGuardrailsVm = (
+  config: FactoryConfigSnapshot,
   ui: FactoryUiSessionState
 ) => {
-  const activeSc =
-    ui.scenario === "clean"
-      ? null
-      : ui.scenario === "custom"
-        ? ui.customScenario
-        : (snapshot.ofs.breakScenarios[ui.scenario] ?? null);
-  const obs = activeSc?.obligations ?? snapshot.ofs.report.obligations;
-  const brokenNodes = new Set<string>();
-  for (const v of activeSc?.violations ?? []) {
-    brokenNodes.add(v.subject === "implementer" ? "implement" : v.subject);
-    if (v.detail.length > 0) {
-      brokenNodes.add(v.detail);
+  const q = ui.intentSearch.trim().toLowerCase();
+  const filtered = config.guardrails.filter((g) => {
+    if (ui.intentPol !== "all" && g.polarity !== ui.intentPol) {
+      return false;
     }
-  }
-  const st =
-    snapshot.ofs.stages.find((s) => s.stage === ui.selectedStage) ??
-    snapshot.ofs.stages[0];
-  const wName = st?.worker ?? "";
-  const m = snapshot.ofs.effModels.find((x) => x.w === wName)?.m ?? "—";
-  const r = snapshot.ofs.effRunners.find((x) => x.w === wName)?.r ?? "—";
-  const secs = snapshot.ofs.effSecrets
-    .filter((x) => x.w === wName)
-    .map((x) => x.s);
-  const skills = snapshot.ofs.effSkills
-    .filter((x) => x.w === wName)
-    .map((x) => `${x.skill} (${x.origin})`);
-  const domBy = snapshot.ofs.dominators
-    .filter((d) => d.node === st?.stage)
-    .map((d) => d.dom);
-  const gateStages = new Set(snapshot.ofs.gates.map((g) => g.stage));
-
-  const scenarios = [
-    {
-      active: ui.scenario === "clean",
-      id: "clean",
-      label: "Verified Clean (8/8)",
-      ok: true,
-    },
-    ...Object.values(snapshot.ofs.breakScenarios).map((s) => ({
-      active: ui.scenario === s.id,
-      id: s.id,
-      label: s.label,
-      ok: s.ok,
-    })),
-    ...(ui.customScenario === null
-      ? []
-      : [
-          {
-            active: ui.scenario === "custom",
-            id: "custom",
-            label: ui.customScenario.label,
-            ok: ui.customScenario.ok,
-          },
-        ]),
-  ];
-
-  const deltaAdded = (activeSc?.deltaEntries ?? [])
-    .filter((d) => d.weight > 0)
-    .map(
-      (d) =>
-        `${d.relation}(${d.tuple.map((x) => JSON.stringify(x)).join(", ")})`
-    );
-  const deltaRemoved = (activeSc?.deltaEntries ?? [])
-    .filter((d) => d.weight < 0)
-    .map(
-      (d) =>
-        `${d.relation}(${d.tuple.map((x) => JSON.stringify(x)).join(", ")})`
-    );
-  const firstWhy =
-    activeSc?.deltaEntries.find((d) => d.why !== undefined)?.why ?? null;
+    if (
+      q.length > 0 &&
+      !`${g.topic} ${g.scope} ${g.statement} ${g.evidence.map((e) => e.quote).join(" ")}`
+        .toLowerCase()
+        .includes(q)
+    ) {
+      return false;
+    }
+    return true;
+  });
+  const sel =
+    filtered.find((g) => g.id === ui.selectedIntentId) ?? filtered[0] ?? null;
 
   return {
-    dagTitle:
-      activeSc?.description ??
-      "Blueprint DAG (factory/factory.yaml) — click a stage to inspect OFS §4 resolution",
-    deltaAdded:
-      deltaAdded.length > 0 ? deltaAdded : ["0 violations (baseline clean)"],
-    deltaRemoved,
-    deltaTitle:
-      activeSc === null
-        ? "Semantic Blast Radius (zsetDelta)"
-        : `zsetDelta Blast Radius (${activeSc.violations.length} violation(s))`,
-    deltaWhy: firstWhy,
-    edges: [
-      ...snapshot.ofs.edges
-        .filter((e) => e.from !== e.to)
-        .map((e) => ({
-          from: e.from,
-          label: e.to === "implement" ? "loop" : "",
-          to: e.to,
-          tone:
-            ui.scenario === "infiniteLoop" &&
-            e.from === "verify" &&
-            e.to === "handoff"
-              ? "error"
-              : e.to === "implement"
-                ? "warn"
-                : "neutral",
-        })),
-      ...(ui.scenario === "bypassSpecGate"
-        ? [{ from: "triage", label: "BYPASS", to: "implement", tone: "error" }]
-        : []),
-    ],
-    hasDeltaWhy: firstWhy !== null,
-    mutA: ui.mutA,
-    mutB: ui.mutB,
-    mutKind: ui.mutKind,
-    nodes: [
-      ...snapshot.ofs.stages.map((s) => ({
-        id: s.stage,
-        label: gateStages.has(s.stage) ? `${s.stage} [GATE]` : s.stage,
-        subtitle: s.worker,
-        tone: brokenNodes.has(s.stage)
-          ? "error"
-          : gateStages.has(s.stage)
-            ? "warn"
-            : "ok",
-      })),
-      { id: "end", label: "end", subtitle: "terminal", tone: "neutral" },
-    ],
-    obligationRows: obs.map((o) => ({
-      name: o.name,
-      nonVacuous: o.vacuous ? "VACUOUS" : "non-vacuous",
-      status: o.valid ? "PROVED" : "BROKEN",
+    detailMeta:
+      sel === null ? "—" : `${sel.polarity} · ${sel.scope} · ${sel.topic}`,
+    detailQuote:
+      sel === null
+        ? ""
+        : sel.evidence
+            .map((e) => `[${e.src} · ${e.loc}]\n"${e.quote}"`)
+            .join("\n\n") || "(operator guardrail)",
+    detailRuleBody:
+      sel?.enforcedMechanism ??
+      "Active directive injected into factory worker prompts.",
+    detailRuleTitle:
+      sel?.enforcedRule === null || sel?.enforcedRule === undefined
+        ? "Active Prompt Guardrail"
+        : `Enforced by rule: ${sel.enforcedRule}`,
+    detailRuleTone: sel?.enforcedRule ? "ok" : "info",
+    detailTitle: sel?.statement ?? "No guardrail selected",
+    draftPolarity: ui.draftGuardrailPolarity,
+    draftScope: ui.draftGuardrailScope,
+    draftStatement: ui.draftGuardrailStatement,
+    hasSelected: sel !== null,
+    polButtons: (["all", "must", "must_not", "prefer"] as const).map((p) => ({
+      active: ui.intentPol === p,
+      id: p,
+      label: p === "all" ? "All" : p,
     })),
-    obligationTitle: `OFS Formal Proof Obligations (${obs.filter((o) => o.valid && !o.vacuous).length}/${obs.length} proved)`,
-    scenarios,
-    selectedStage: st?.stage ?? "triage",
-    stageKv: [
-      { label: "Worker", mono: true, value: wName },
-      { label: "Prompt", mono: true, value: st?.promptFile ?? "—" },
-      { label: "OFS Derived Model", mono: true, value: m },
-      { label: "Runner", mono: true, value: r },
-      {
-        label: "Effective Secrets",
-        value: secs.length > 0 ? secs.join(", ") : "0 secrets (cleared)",
-      },
-      { label: "Effective Skills", value: skills.join(", ") || "—" },
-      { label: "Dominated By", mono: true, value: domBy.join(", ") || "entry" },
-      {
-        label: "CALM Points",
-        mono: true,
-        value: `${snapshot.ofs.report.calmSummary.confluentCount} confluent / ${snapshot.ofs.report.calmSummary.coordinatedCount} coord`,
-      },
-    ],
-    stageSubtitle: "Derived by packages/factory/src/lion/ofs-rules.json",
-    stageTitle: `Stage Inspector: ${st?.stage ?? "—"}`,
+    rows: filtered.map((g) => ({
+      enforced: g.enforcedRule === null ? "prompt" : "enforced",
+      id: g.id,
+      pol: g.polarity,
+      scope: g.scope,
+      stmt: g.statement.slice(0, 100),
+    })),
+    search: ui.intentSearch,
+    selectedId: sel?.id ?? "",
+    tableTitle: `Active Guardrails (${filtered.length}/${config.guardrails.length})`,
+  };
+};
+
+export const buildFactoryVm = (config: FactoryConfigSnapshot) => {
+  const ofsOk = config.ofsReport.ok;
+  const intentOk = config.intentReport?.ok ?? true;
+  const allOk = ofsOk && intentOk;
+  const violationsText =
+    config.ofsReport.violations.length > 0
+      ? config.ofsReport.violations
+          .map((v) => `${v.code} (${v.subject}): ${v.detail}`)
+          .join(" · ")
+      : "All pipeline, secret-isolation, dominator, and guardrail checks passed.";
+
+  return {
+    automations: config.automations.map((a) => ({
+      displayName: a.displayName,
+      name: a.name,
+      triggerSummary: a.triggerSummary,
+    })),
+    configSubtitle: `${config.factoryDir} · Loaded ${config.loadedAt.slice(11, 19)} UTC`,
+    configTitle: `Factory Configuration (${config.factoryName})`,
+    healthBody: violationsText,
+    healthTitle: allOk
+      ? `Config Valid (${config.ofsReport.obligations.length} checks passing)`
+      : `Config Invalid (${config.ofsReport.violations.length} violation(s))`,
+    healthTone: allOk ? "ok" : "error",
+    stageRows: config.stages.map((s) => ({
+      gate: s.requiresGate ? s.gateName : "—",
+      next: s.nextStages.join(", ") || "end",
+      stage: s.stage,
+      worker: s.worker,
+    })),
+    webhookRows: config.webhooks.map((w) => ({
+      auth: w.signatureScheme || w.authMode,
+      endpoint: `POST /api/webhooks/${w.name}`,
+      name: w.name,
+      secret: w.secretName,
+    })),
+    workerRows: config.workers.map((w) => ({
+      model: w.model,
+      name: w.isForeman ? `${w.name} (foreman)` : w.name,
+      secrets: w.secrets.join(", ") || "none",
+    })),
   };
 };

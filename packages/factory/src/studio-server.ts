@@ -1,12 +1,11 @@
 /**
- * Local loopback HTTP + SSE server (`127.0.0.1`) for the live Lion Software Factory.
- * Serves the declarative Lion @lionlang/ui program (`src/lion/factory-ui.json`) via
- * `@lionlang/ui/live-shell.js` (`/api/ops/ui`, `/api/ops/action`, `/api/ops/events`),
- * backed by the real FactoryOrchestrator running Antigravity over Agent Client Protocol
- * (`agy acp`) in isolated git worktrees, SHA-pinned gates, proof/trace certificates,
- * and fail-closed branch merge.
+ * Local loopback HTTP + SSE server (`127.0.0.1`) for the Lion Software Factory console.
+ * Serves the 3-tab operational `@lionlang/ui` console (`Runs`, `Guardrails`, `Factory`)
+ * over `/api/ops/*`, live config hot-reload, real HMAC/token-verified `/api/webhooks/:name`,
+ * automation triggers (`/api/automations/:name/trigger`), and task lifecycle endpoints.
  */
 
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   createServer,
@@ -19,16 +18,15 @@ import type { AcpServerCommand } from "./acp-client.ts";
 import {
   createFactoryOrchestrator,
   type FactoryOrchestrator,
+  type LiveFactoryTask,
 } from "./factory-orchestrator.ts";
 import {
   renderLiveShellPageHtml,
   resolveLionUiAssetPath,
 } from "./studio-html.ts";
 import {
-  buildFactoryStudioSnapshot,
-  runStudioMutation,
-  runStudioRuntimeDemo,
-  type StudioMutationRequest,
+  type FactoryConfigSnapshot,
+  loadFactoryConfigSnapshot,
 } from "./studio-snapshot.ts";
 import {
   createInitialUiState,
@@ -39,20 +37,24 @@ import {
 
 export interface FactoryStudioServerHandle {
   readonly close: () => Promise<void>;
+  readonly getConfig: () => FactoryConfigSnapshot;
   readonly orchestrator: FactoryOrchestrator;
   readonly port: number;
+  readonly reloadConfig: () => Promise<FactoryConfigSnapshot>;
   readonly server: Server;
   readonly url: string;
 }
 
-const readJsonBody = async (
-  req: IncomingMessage
-): Promise<Record<string, unknown>> => {
+const readRawBody = async (req: IncomingMessage): Promise<string> => {
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
     chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   }
-  const text = Buffer.concat(chunks).toString("utf8").trim();
+  return Buffer.concat(chunks).toString("utf8");
+};
+
+const parseJsonBody = (raw: string): Record<string, unknown> => {
+  const text = raw.trim();
   return text.length === 0 ? {} : (JSON.parse(text) as Record<string, unknown>);
 };
 
@@ -64,41 +66,40 @@ const sendJson = (res: ServerResponse, status: number, body: unknown): void => {
   res.end(JSON.stringify(body));
 };
 
-const parseMutationRequest = (
-  body: Record<string, unknown>
-): StudioMutationRequest => {
-  const kind = body.kind;
-  if (kind === "add_edge" || kind === "remove_edge") {
-    const from = String(body.from ?? "").trim();
-    const to = String(body.to ?? "").trim();
-    if (from.length === 0 || to.length === 0) {
-      throw new Error("Both 'from' and 'to' stage names are required.");
-    }
-    return { from, kind, to };
+const safeEqualStr = (a: string, b: string): boolean => {
+  const ba = Buffer.from(a, "utf8");
+  const bb = Buffer.from(b, "utf8");
+  return ba.length === bb.length && timingSafeEqual(ba, bb);
+};
+
+const verifyWebhookAuth = (
+  req: IncomingMessage,
+  rawBody: string,
+  authMode: string,
+  secret: string
+): boolean => {
+  if (authMode === "signature") {
+    const header = String(req.headers["x-hub-signature-256"] ?? "").trim();
+    const expected = `sha256=${createHmac("sha256", secret).update(rawBody).digest("hex")}`;
+    return safeEqualStr(header, expected);
   }
-  if (kind === "grant_secret") {
-    const worker = String(body.worker ?? "").trim();
-    const secret = String(body.secret ?? "").trim();
-    if (worker.length === 0 || secret.length === 0) {
-      throw new Error("Both 'worker' and 'secret' are required.");
-    }
-    return { kind, secret, worker };
-  }
-  throw new Error(`Unsupported mutation kind: ${String(kind)}`);
+  const authHeader = String(req.headers.authorization ?? "").trim();
+  const tokenHeader = String(req.headers["x-webhook-token"] ?? "").trim();
+  const bearer = authHeader.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : authHeader;
+  return safeEqualStr(bearer, secret) || safeEqualStr(tokenHeader, secret);
 };
 
 const TASK_ACTION_RE =
-  /^\/api\/factory\/tasks\/([^/]+)\/(step|run|stop|gate|verify-trace|merge|worktree)$/;
+  /^\/api\/factory\/tasks\/([^/]+)\/(step|run|stop|retry|gate|verify-trace|merge|worktree)$/;
+const TASK_ITEM_RE = /^\/api\/factory\/tasks\/([^/]+)$/;
+const WEBHOOK_RE = /^\/api\/webhooks\/([^/]+)$/;
+const AUTOMATION_TRIGGER_RE = /^\/api\/automations\/([^/]+)\/trigger$/;
 
-const VALID_TABS = new Set<FactoryUiTab>([
-  "workbench",
-  "blueprint",
-  "proofs",
-  "workers",
-  "intent",
-]);
+const VALID_TABS = new Set<FactoryUiTab>(["runs", "guardrails", "factory"]);
 
-/** Starts a loopback-only local HTTP+SSE server hosting the live @lionlang/ui Lion Software Factory. */
+/** Starts a loopback-only HTTP+SSE server hosting the Lion Software Factory operational console. */
 export const startFactoryStudioServer = async (options: {
   readonly acpCommand?: AcpServerCommand;
   readonly factoryDir: string;
@@ -106,23 +107,23 @@ export const startFactoryStudioServer = async (options: {
   readonly port?: number;
   readonly repoRoot?: string;
   readonly runtimeDir?: string;
-  readonly specsDir?: string;
+  readonly webhookSecrets?: Readonly<Record<string, string>>;
 }): Promise<FactoryStudioServerHandle> => {
   const factoryDir = resolve(options.factoryDir);
   const repoRoot = resolve(options.repoRoot ?? dirname(factoryDir));
+  const intentDbPath =
+    options.intentDbPath === undefined
+      ? undefined
+      : resolve(options.intentDbPath);
   const snapshotOpts = {
     factoryDir,
-    ...(options.intentDbPath === undefined
-      ? {}
-      : { intentDbPath: resolve(options.intentDbPath) }),
-    ...(options.specsDir === undefined
-      ? {}
-      : { specsDir: resolve(options.specsDir) }),
+    ...(intentDbPath === undefined ? {} : { intentDbPath }),
   };
 
-  let cachedSnapshot = await buildFactoryStudioSnapshot(snapshotOpts);
-  const uiState = createInitialUiState(cachedSnapshot);
+  let cachedConfig = await loadFactoryConfigSnapshot(snapshotOpts);
+  const uiState = createInitialUiState(cachedConfig);
   let uiRev = 1;
+  const seenDeliveries = new Set<string>();
 
   const stylesCss = readFileSync(resolveLionUiAssetPath("styles.css"), "utf8");
   const liveShellJs = readFileSync(
@@ -135,9 +136,7 @@ export const startFactoryStudioServer = async (options: {
       ? {}
       : { acpCommand: options.acpCommand }),
     factoryDir,
-    ...(options.intentDbPath === undefined
-      ? {}
-      : { intentDbPath: resolve(options.intentDbPath) }),
+    ...(intentDbPath === undefined ? {} : { intentDbPath }),
     repoRoot,
     ...(options.runtimeDir === undefined
       ? {}
@@ -150,7 +149,7 @@ export const startFactoryStudioServer = async (options: {
       uiState.activeTab = tabCandidate;
     }
     const tree = await evaluateFactoryUiTree(
-      cachedSnapshot,
+      cachedConfig,
       orchestrator.listTasks(),
       uiState
     );
@@ -158,15 +157,17 @@ export const startFactoryStudioServer = async (options: {
   };
 
   const uiSseClients = new Set<ServerResponse>();
-  let broadcastQueued = false;
-  const broadcastUiNow = (): void => {
-    uiRev += 1;
-    if (uiSseClients.size === 0 || broadcastQueued) {
+  const taskSseClients = new Set<ServerResponse>();
+  let pushScheduled = false;
+
+  const broadcastUiUpdate = (): void => {
+    if (pushScheduled || uiSseClients.size === 0) {
       return;
     }
-    broadcastQueued = true;
+    pushScheduled = true;
     setTimeout(() => {
-      broadcastQueued = false;
+      pushScheduled = false;
+      uiRev += 1;
       buildLivePayload()
         .then((payload) => {
           const frame = `event: ui\ndata: ${JSON.stringify(payload)}\n\n`;
@@ -175,30 +176,63 @@ export const startFactoryStudioServer = async (options: {
           }
         })
         .catch(() => undefined);
-    }, 60);
+    }, 80);
   };
 
-  const unsubscribe = orchestrator.subscribe(() => {
-    broadcastUiNow();
+  const reloadConfig = async (): Promise<FactoryConfigSnapshot> => {
+    cachedConfig = await loadFactoryConfigSnapshot(snapshotOpts);
+    broadcastUiUpdate();
+    return cachedConfig;
+  };
+
+  const triggerAutomation = async (
+    name: string,
+    autoStart = true
+  ): Promise<LiveFactoryTask> => {
+    const auto = cachedConfig.automations.find((a) => a.name === name);
+    if (auto === undefined) {
+      throw new Error(`Unknown automation "${name}"`);
+    }
+    const goal =
+      auto.prompt.length > 0
+        ? auto.prompt
+        : `Execute automation ${auto.displayName} (${auto.name}).`;
+    return await orchestrator.createTask({
+      autoStart,
+      goal,
+      recordIntent: false,
+      title: auto.displayName,
+    });
+  };
+
+  const unsubscribeTasks = orchestrator.subscribe((ev) => {
+    const payload = `data: ${JSON.stringify(ev)}\n\n`;
+    for (const client of taskSseClients) {
+      client.write(payload);
+    }
+    broadcastUiUpdate();
   });
 
   const handleRequest = async (
     req: IncomingMessage,
     res: ServerResponse
   ): Promise<void> => {
+    const url = new URL(req.url ?? "/", "http://127.0.0.1");
     try {
-      const url = new URL(req.url ?? "/", "http://127.0.0.1");
-      if (req.method === "GET" && url.pathname === "/") {
+      if (
+        req.method === "GET" &&
+        (url.pathname === "/" || url.pathname === "/index.html")
+      ) {
         res.writeHead(200, {
           "cache-control": "no-store",
           "content-type": "text/html; charset=utf-8",
         });
-        res.end(renderLiveShellPageHtml("dark"));
+        res.end(renderLiveShellPageHtml());
         return;
       }
       if (req.method === "GET" && url.pathname === "/assets/styles.css") {
         res.writeHead(200, {
-          "cache-control": "no-store",
+          "cache-control": "no-cache",
           "content-type": "text/css; charset=utf-8",
         });
         res.end(stylesCss);
@@ -206,7 +240,7 @@ export const startFactoryStudioServer = async (options: {
       }
       if (req.method === "GET" && url.pathname === "/assets/live-shell.js") {
         res.writeHead(200, {
-          "cache-control": "no-store",
+          "cache-control": "no-cache",
           "content-type": "application/javascript; charset=utf-8",
         });
         res.end(liveShellJs);
@@ -219,16 +253,15 @@ export const startFactoryStudioServer = async (options: {
       }
       if (req.method === "GET" && url.pathname === "/api/ops/events") {
         res.writeHead(200, {
-          "cache-control": "no-store",
+          "cache-control": "no-cache",
           connection: "keep-alive",
           "content-type": "text/event-stream; charset=utf-8",
         });
-        const initial = await buildLivePayload(
-          url.searchParams.get("tab") ?? undefined
-        );
+        const tabParam = url.searchParams.get("tab") ?? undefined;
+        const initial = await buildLivePayload(tabParam);
         res.write(`event: ui\ndata: ${JSON.stringify(initial)}\n\n`);
         uiSseClients.add(res);
-        req.once("close", () => {
+        req.on("close", () => {
           uiSseClients.delete(res);
         });
         return;
@@ -238,12 +271,15 @@ export const startFactoryStudioServer = async (options: {
           sendJson(res, 403, { error: "Missing X-Lion-Ops CSRF header" });
           return;
         }
-        const body = await readJsonBody(req);
+        const body = parseJsonBody(await readRawBody(req));
         try {
           await dispatchFactoryUiAction({
             action: body.action,
-            factoryDir,
+            getConfig: () => cachedConfig,
+            ...(intentDbPath === undefined ? {} : { intentDbPath }),
             orchestrator,
+            reloadConfig,
+            triggerAutomation,
             ui: uiState,
             value: body.value,
           });
@@ -263,12 +299,16 @@ export const startFactoryStudioServer = async (options: {
         sendJson(res, 200, payload);
         return;
       }
+      if (req.method === "POST" && url.pathname === "/api/factory/reload") {
+        sendJson(res, 200, { config: await reloadConfig() });
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/api/factory/tasks") {
         sendJson(res, 200, { tasks: orchestrator.listTasks() });
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/factory/tasks") {
-        const body = await readJsonBody(req);
+        const body = parseJsonBody(await readRawBody(req));
         const title = String(body.title ?? "").trim();
         const goal = String(body.goal ?? "").trim();
         if (title.length === 0 || goal.length === 0) {
@@ -281,6 +321,75 @@ export const startFactoryStudioServer = async (options: {
           title,
         });
         sendJson(res, 201, { task });
+        return;
+      }
+      const webhookMatch = url.pathname.match(WEBHOOK_RE);
+      if (webhookMatch?.[1] !== undefined && req.method === "POST") {
+        const name = decodeURIComponent(webhookMatch[1]);
+        const hook = cachedConfig.webhooks.find((w) => w.name === name);
+        if (hook === undefined || !hook.enabled) {
+          sendJson(res, 404, {
+            error: `Unknown or disabled webhook "${name}"`,
+          });
+          return;
+        }
+        const secret =
+          options.webhookSecrets?.[hook.secretName] ??
+          process.env[hook.secretName];
+        if (secret === undefined || secret.length === 0) {
+          sendJson(res, 503, {
+            error: `Webhook secret env "${hook.secretName}" is not configured.`,
+          });
+          return;
+        }
+        const raw = await readRawBody(req);
+        if (!verifyWebhookAuth(req, raw, hook.authMode, secret)) {
+          sendJson(res, 401, { error: "Invalid webhook signature or token." });
+          return;
+        }
+        const deliveryKey =
+          hook.deliveryIdHeader.length > 0
+            ? String(
+                req.headers[hook.deliveryIdHeader.toLowerCase()] ?? ""
+              ).trim()
+            : "";
+        if (deliveryKey.length > 0) {
+          const composite = `${name}:${deliveryKey}`;
+          if (seenDeliveries.has(composite)) {
+            sendJson(res, 200, { deduplicated: true, deliveryId: deliveryKey });
+            return;
+          }
+          seenDeliveries.add(composite);
+        }
+        const body = parseJsonBody(raw);
+        const title = String(body.title ?? `Webhook: ${name}`).trim();
+        const goal = String(
+          body.goal ??
+            body.summary ??
+            `Handle inbound webhook "${name}" payload: ${raw.slice(0, 1000)}`
+        ).trim();
+        const task = await orchestrator.createTask({
+          autoStart: body.autoStart !== false,
+          goal,
+          recordIntent: false,
+          title,
+        });
+        sendJson(res, 201, { task });
+        return;
+      }
+      const autoMatch = url.pathname.match(AUTOMATION_TRIGGER_RE);
+      if (autoMatch?.[1] !== undefined && req.method === "POST") {
+        const name = decodeURIComponent(autoMatch[1]);
+        const body = parseJsonBody(await readRawBody(req));
+        const task = await triggerAutomation(name, body.autoStart !== false);
+        sendJson(res, 201, { task });
+        return;
+      }
+      const taskItemMatch = url.pathname.match(TASK_ITEM_RE);
+      if (taskItemMatch?.[1] !== undefined && req.method === "DELETE") {
+        const taskId = decodeURIComponent(taskItemMatch[1]);
+        await orchestrator.deleteTask(taskId);
+        sendJson(res, 200, { deleted: taskId });
         return;
       }
       const actionMatch = url.pathname.match(TASK_ACTION_RE);
@@ -300,16 +409,27 @@ export const startFactoryStudioServer = async (options: {
           sendJson(res, 200, { task });
           return;
         }
+        if (action === "retry" && req.method === "POST") {
+          const task = orchestrator.getTask(taskId);
+          if (task === undefined) {
+            throw new Error(`Unknown task "${taskId}"`);
+          }
+          orchestrator.retryTask(taskId).catch(() => undefined);
+          sendJson(res, 200, { task });
+          return;
+        }
         if (action === "stop" && req.method === "POST") {
           sendJson(res, 200, { task: orchestrator.stopTask(taskId) });
           return;
         }
         if (action === "gate" && req.method === "POST") {
-          const body = await readJsonBody(req);
+          const body = parseJsonBody(await readRawBody(req));
           const decision =
             body.decision === "revise" ? "revise" : ("approved" as const);
           const feedback =
-            typeof body.feedback === "string" ? body.feedback : undefined;
+            typeof body.feedback === "string" && body.feedback.trim().length > 0
+              ? body.feedback.trim()
+              : undefined;
           const task = await orchestrator.decideGate(taskId, {
             decision,
             ...(feedback === undefined ? {} : { feedback }),
@@ -337,41 +457,26 @@ export const startFactoryStudioServer = async (options: {
           return;
         }
       }
-      if (req.method === "GET" && url.pathname === "/api/snapshot") {
-        if (url.searchParams.get("refresh") === "1") {
-          cachedSnapshot = await buildFactoryStudioSnapshot(snapshotOpts);
-        }
-        sendJson(res, 200, cachedSnapshot);
-        return;
-      }
-      if (req.method === "POST" && url.pathname === "/api/simulate") {
-        const body = await readJsonBody(req);
-        const mutation = parseMutationRequest(body);
-        const scenario = await runStudioMutation(factoryDir, mutation, {
-          description: `Live mutation (${mutation.kind}) executed against ${factoryDir}.`,
-          id: "custom",
-          label:
-            mutation.kind === "grant_secret"
-              ? `Live: Grant ${mutation.secret} -> ${mutation.worker}`
-              : `Live: ${mutation.kind} (${mutation.from} -> ${mutation.to})`,
-          mutationKind: "custom",
+      if (req.method === "GET" && url.pathname === "/api/factory/events") {
+        res.writeHead(200, {
+          "cache-control": "no-cache",
+          connection: "keep-alive",
+          "content-type": "text/event-stream; charset=utf-8",
         });
-        sendJson(res, 200, scenario);
-        return;
-      }
-      if (req.method === "POST" && url.pathname === "/api/runtime") {
-        const body = await readJsonBody(req);
-        const runtimeSnapshot = await runStudioRuntimeDemo({
-          rejectReviewOnce: body.rejectReviewOnce === true,
-          skipGateApproval: body.skipGateApproval === true,
+        res.write(
+          `data: ${JSON.stringify({ tasks: orchestrator.listTasks(), type: "init" })}\n\n`
+        );
+        taskSseClients.add(res);
+        req.on("close", () => {
+          taskSseClients.delete(res);
         });
-        sendJson(res, 200, runtimeSnapshot);
         return;
       }
       sendJson(res, 404, { error: "Not found" });
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      sendJson(res, 400, { error: message });
+      sendJson(res, 400, {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   };
 
@@ -381,7 +486,7 @@ export const startFactoryStudioServer = async (options: {
 
   await new Promise<void>((resolveListen, rejectListen) => {
     server.once("error", rejectListen);
-    server.listen(options.port ?? 4177, "127.0.0.1", () => {
+    server.listen(options.port ?? 0, "127.0.0.1", () => {
       server.off("error", rejectListen);
       resolveListen();
     });
@@ -389,31 +494,28 @@ export const startFactoryStudioServer = async (options: {
 
   const addr = server.address();
   const actualPort =
-    addr !== null && typeof addr === "object"
-      ? addr.port
-      : (options.port ?? 4177);
-  const url = `http://127.0.0.1:${actualPort}`;
+    addr !== null && typeof addr === "object" ? addr.port : (options.port ?? 0);
+
   return {
-    close: () => {
-      unsubscribe();
-      orchestrator.dispose();
-      for (const client of uiSseClients) {
-        client.end();
-      }
-      uiSseClients.clear();
-      return new Promise<void>((resolveClose, rejectClose) => {
-        server.close((err) => {
-          if (err === undefined) {
-            resolveClose();
-          } else {
-            rejectClose(err);
-          }
-        });
-      });
-    },
+    close: () =>
+      new Promise<void>((resolveClose) => {
+        unsubscribeTasks();
+        orchestrator.dispose();
+        for (const client of uiSseClients) {
+          client.end();
+        }
+        uiSseClients.clear();
+        for (const client of taskSseClients) {
+          client.end();
+        }
+        taskSseClients.clear();
+        server.close(() => resolveClose());
+      }),
+    getConfig: () => cachedConfig,
     orchestrator,
     port: actualPort,
+    reloadConfig,
     server,
-    url,
+    url: `http://127.0.0.1:${actualPort}`,
   };
 };
