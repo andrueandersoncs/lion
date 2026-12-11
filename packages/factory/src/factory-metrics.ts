@@ -5,7 +5,11 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { refreshTaskGitState, runGitSync } from "./factory-exec.ts";
-import type { FactoryHealthMetrics, LiveFactoryTask } from "./factory-types.ts";
+import type {
+  CreateFactoryTaskInput,
+  FactoryHealthMetrics,
+  LiveFactoryTask,
+} from "./factory-types.ts";
 import { isCircuitBreakerOpen } from "./runtime-kernel.ts";
 
 /** Computes the 6 operational factory health metrics (autonomy, escalations, reverts, scout SNR, tokens, breaker). */
@@ -241,4 +245,47 @@ export const persistTasksToFile = (
   } catch {
     // Best-effort snapshot persistence.
   }
+};
+
+/** Constructs a fresh LiveFactoryTask record from input + worktree metadata. */
+export const buildInitialFactoryTask = (params: {
+  readonly baseSha: string;
+  readonly branch: string | null;
+  readonly id: string;
+  readonly input: CreateFactoryTaskInput;
+  readonly worktreePath: string | null;
+}): LiveFactoryTask => {
+  const now = new Date().toISOString();
+  return {
+    activeStageRunning: false,
+    autoRunning: false,
+    baseSha: params.baseSha,
+    branch: params.branch,
+    createdAt: now,
+    envelopeHash: null,
+    gate: null,
+    gitDiff: "",
+    gitStatus: "",
+    goal: params.input.goal.trim(),
+    headSha: params.baseSha,
+    id: params.id,
+    mergeAuthorized: false,
+    mergedAt: null,
+    mergedSha: null,
+    proposedActs: [],
+    revision: 0,
+    ...(params.input.sourceAutomation === undefined
+      ? {}
+      : { sourceAutomation: params.input.sourceAutomation }),
+    stage: "triage",
+    stageRuns: [],
+    status: "running",
+    ...(params.input.targetPaths === undefined
+      ? {}
+      : { targetPaths: [...params.input.targetPaths] }),
+    title: params.input.title.trim(),
+    traceReport: null,
+    updatedAt: now,
+    worktreePath: params.worktreePath,
+  };
 };

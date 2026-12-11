@@ -397,13 +397,14 @@
     {
       "name": "canAutoMergeBranch",
       "export": true,
-      "doc": "Fail-closed 4-key local merge guard: requires passing review, verified trace, passing verify:ci, closed circuit breaker, and either explicit human approval or low-risk tier.",
+      "doc": "Fail-closed 5-key local merge guard: requires passing review, verified trace, passing verify:ci, passing OFS scorers, closed circuit breaker, and either explicit human approval or low-risk tier.",
       "params": [
         ["riskTier", "RiskTier"],
         ["explicitHumanApproval", "boolean"],
         ["reviewPassed", "boolean"],
         ["traceVerified", "boolean"],
         ["verifyCiPassed", "boolean"],
+        ["scoresPassed", "boolean"],
         ["circuitBreakerOpen", "boolean"]
       ],
       "returns": "boolean",
@@ -412,6 +413,7 @@
         ["value/equals?", "reviewPassed", true],
         ["value/equals?", "traceVerified", true],
         ["value/equals?", "verifyCiPassed", true],
+        ["value/equals?", "scoresPassed", true],
         ["value/equals?", "circuitBreakerOpen", false],
         [
           "or",
@@ -585,7 +587,7 @@
       ]
     },
     {
-      "name": "canAutoApproveGate and canAutoMergeBranch are fail-closed on high-risk tiers, open circuit breakers, and missing verification gates",
+      "name": "canAutoApproveGate and canAutoMergeBranch are fail-closed on high-risk tiers, open circuit breakers, failing scorers, and missing verification gates",
       "goal": [
         "forall",
         [
@@ -593,6 +595,7 @@
           ["?rev", "value/boolean?"],
           ["?tr", "value/boolean?"],
           ["?ci", "value/boolean?"],
+          ["?sc", "value/boolean?"],
           ["?cb", "value/boolean?"]
         ],
         [
@@ -609,24 +612,26 @@
           ],
           [
             "=",
-            ["canAutoMergeBranch", ["quote", "high"], "?h", "?rev", "?tr", "?ci", "?cb"],
+            ["canAutoMergeBranch", ["quote", "high"], "?h", "?rev", "?tr", "?ci", "?sc", "?cb"],
             [
               "and",
               ["=", "?h", true],
               ["=", "?rev", true],
               ["=", "?tr", true],
               ["=", "?ci", true],
+              ["=", "?sc", true],
               ["=", "?cb", false]
             ]
           ],
           [
             "=",
-            ["canAutoMergeBranch", ["quote", "low"], "?h", "?rev", "?tr", "?ci", "?cb"],
+            ["canAutoMergeBranch", ["quote", "low"], "?h", "?rev", "?tr", "?ci", "?sc", "?cb"],
             [
               "and",
               ["=", "?rev", true],
               ["=", "?tr", true],
               ["=", "?ci", true],
+              ["=", "?sc", true],
               ["=", "?cb", false]
             ]
           ]

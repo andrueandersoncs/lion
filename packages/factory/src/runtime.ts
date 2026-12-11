@@ -409,6 +409,7 @@ export const openFactoryRuntime = async (options?: {
                 i.taskId,
                 i.slug,
                 i.stage,
+                i.attempt ?? 0,
                 i.label,
                 i.score,
                 i.passed,
@@ -420,7 +421,7 @@ export const openFactoryRuntime = async (options?: {
                 "score",
                 `${i.taskId}-${i.slug}`,
                 i.stage,
-                0
+                i.attempt ?? 0
               ),
             }
           )

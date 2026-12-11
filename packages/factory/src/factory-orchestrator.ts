@@ -17,6 +17,7 @@ import {
   runGitSync,
 } from "./factory-exec.ts";
 import {
+  buildInitialFactoryTask,
   computeFactoryHealthMetrics,
   createTaskWorktree,
   executeLocalVerifiedMerge,
@@ -158,6 +159,20 @@ export const createFactoryOrchestrator = (options: {
         };
       }
     }
+    const lastRun = task.stageRuns.at(-1);
+    if (lastRun !== undefined && lastRun.finishedAt !== null) {
+      await recordApplicableTaskScores({
+        attempt: task.stageRuns.length,
+        factoryDir,
+        ...(options.intentDbPath === undefined
+          ? {}
+          : { intentDbPath: options.intentDbPath }),
+        isTaskComplete: false,
+        recordScore: rt.recordScore,
+        stage: lastRun.stage,
+        task,
+      });
+    }
     refreshTaskGitState(task, repoRoot);
     persistAndBroadcast(task);
   };
@@ -216,19 +231,8 @@ export const createFactoryOrchestrator = (options: {
       task.gate?.decision === "approved" && task.gate.autoApproved !== true;
     const riskTier = classifyChangeRisk(task.changedFiles ?? [], maxAutoFiles);
     task.riskTier = riskTier;
-    const metrics = computeMetrics();
-    task.mergeAuthorized =
-      autonomyMode === "risk_tiered"
-        ? canAutoMergeBranch(
-            riskTier,
-            explicitHumanOk,
-            reviewOk,
-            traceOk,
-            verifyOk,
-            metrics.circuitBreakerOpen
-          )
-        : canMergeOrDismiss(explicitHumanOk, reviewOk, traceOk);
     await recordApplicableTaskScores({
+      attempt: task.stageRuns.length,
       factoryDir,
       ...(options.intentDbPath === undefined
         ? {}
@@ -238,6 +242,20 @@ export const createFactoryOrchestrator = (options: {
       stage: task.stage,
       task,
     });
+    const scoresPassed = (task.scores ?? []).every((s) => s.passed);
+    const metrics = computeMetrics();
+    task.mergeAuthorized =
+      autonomyMode === "risk_tiered"
+        ? canAutoMergeBranch(
+            riskTier,
+            explicitHumanOk,
+            reviewOk,
+            traceOk,
+            verifyOk,
+            scoresPassed,
+            metrics.circuitBreakerOpen
+          )
+        : canMergeOrDismiss(explicitHumanOk, reviewOk, traceOk);
     persistAndBroadcast(task);
     return task;
   };
@@ -397,40 +415,13 @@ export const createFactoryOrchestrator = (options: {
         worktreesDir,
         id
       );
-
-      const now = new Date().toISOString();
-      const task: LiveFactoryTask = {
-        activeStageRunning: false,
-        autoRunning: false,
+      const task = buildInitialFactoryTask({
         baseSha,
         branch,
-        createdAt: now,
-        envelopeHash: null,
-        gate: null,
-        gitDiff: "",
-        gitStatus: "",
-        goal: input.goal.trim(),
-        headSha: baseSha,
         id,
-        mergeAuthorized: false,
-        mergedAt: null,
-        mergedSha: null,
-        proposedActs: [],
-        revision: 0,
-        ...(input.sourceAutomation === undefined
-          ? {}
-          : { sourceAutomation: input.sourceAutomation }),
-        stage: "triage",
-        stageRuns: [],
-        status: "running",
-        ...(input.targetPaths === undefined
-          ? {}
-          : { targetPaths: [...input.targetPaths] }),
-        title: input.title.trim(),
-        traceReport: null,
-        updatedAt: now,
+        input,
         worktreePath,
-      };
+      });
       tasks.set(id, task);
 
       const rt = await ensureRuntime(task);

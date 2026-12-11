@@ -37,6 +37,7 @@ export interface TraceConformanceReport {
 }
 
 export interface ScoreRecordInput {
+  readonly attempt?: number;
   readonly label: string;
   readonly passed: boolean;
   readonly score: number;

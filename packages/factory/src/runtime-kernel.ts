@@ -10,7 +10,7 @@
  * - [prove] buildAcpSpawnArgs always enforces --stdio and --sandbox, skips blank directories, and trims --add-dir entries (proved: true, proof/valid?: true)
  * - [prove] selectAcpPermissionOption strictly prefers allow_always over allow_once over fallback and returns null when no valid optionId exists (proved: true, proof/valid?: true)
  * - [prove] isCircuitBreakerOpen opens on any revert, threshold failures, or non-positive threshold (proved: true, proof/valid?: true)
- * - [prove] canAutoApproveGate and canAutoMergeBranch are fail-closed on high-risk tiers, open circuit breakers, and missing verification gates (proved: true, proof/valid?: true)
+ * - [prove] canAutoApproveGate and canAutoMergeBranch are fail-closed on high-risk tiers, open circuit breakers, failing scorers, and missing verification gates (proved: true, proof/valid?: true)
  * - [prove] classifyChangeRisk is fail-closed on empty diffs, oversized diffs, and protected paths while allowing small safe diffs (proved: true, proof/valid?: true)
  */
 
@@ -143,6 +143,6 @@ export const isCircuitBreakerOpen = (consecutiveFailures: number, consecutiveRev
 export const canAutoApproveGate = (riskTier: RiskTier, circuitBreakerOpen: boolean): boolean =>
   (riskTier === "low") && (circuitBreakerOpen === false);
 
-/** Fail-closed 4-key local merge guard: requires passing review, verified trace, passing verify:ci, closed circuit breaker, and either explicit human approval or low-risk tier. */
-export const canAutoMergeBranch = (riskTier: RiskTier, explicitHumanApproval: boolean, reviewPassed: boolean, traceVerified: boolean, verifyCiPassed: boolean, circuitBreakerOpen: boolean): boolean =>
-  (reviewPassed === true) && (traceVerified === true) && (verifyCiPassed === true) && (circuitBreakerOpen === false) && ((explicitHumanApproval === true) || (riskTier === "low"));
+/** Fail-closed 5-key local merge guard: requires passing review, verified trace, passing verify:ci, passing OFS scorers, closed circuit breaker, and either explicit human approval or low-risk tier. */
+export const canAutoMergeBranch = (riskTier: RiskTier, explicitHumanApproval: boolean, reviewPassed: boolean, traceVerified: boolean, verifyCiPassed: boolean, scoresPassed: boolean, circuitBreakerOpen: boolean): boolean =>
+  (reviewPassed === true) && (traceVerified === true) && (verifyCiPassed === true) && (scoresPassed === true) && (circuitBreakerOpen === false) && ((explicitHumanApproval === true) || (riskTier === "low"));

@@ -47,7 +47,7 @@
                   "items": [
                     "**Static & counterfactual OFS verification**: loads `factory/` without following symlinks into Lion Datalog (`ofs-rules.json`), checks cross-file references, dual model/runner/secret inheritance, secret isolation, and blueprint dominators, and seals verdicts in Ed25519 `ProofEnvelope`s under cooperative `ExecutionLimits` budgets.",
                     "**Intent Fact DB (`factory/intent/intent-db.json`)**: catalogs operator guardrails with provenance, secret-redaction checks, and non-vacuous conflict/coverage proofs, injecting active rules into every worker prompt.",
-                    "**Durable Antigravity ACP runtime**: dispatches each task in an isolated `factory/<taskId>` git worktree branch with SHA-pinned human approval gates, clean-context adversarial review, and fail-closed `canMergeOrDismiss` enforcement backed by `specs/factory/runtime-kernel.lion.json`."
+                    "**Durable Antigravity ACP runtime**: dispatches each task in an isolated `factory/<taskId>` git worktree branch with WAL-rehydrated traces, risk-tiered auto-approval & serialized local auto-merge, live OFS scorers, an in-process cron scheduler + local health scout, and fail-closed `canAutoMergeBranch` / `isCircuitBreakerOpen` enforcement backed by `specs/factory/runtime-kernel.lion.json`."
                   ]
                 }
               ]
@@ -303,7 +303,7 @@
         "quote",
         {
           "language": "bash",
-          "source": "# Verify Open Factory Spec v0.1 compliance, dominators, and non-vacuous proofs\nbun run packages/factory/src/cli.ts verify factory\n\n# Audit active guardrails and proof obligations in the Intent Fact DB\nbun run packages/factory/src/cli.ts intent factory/intent/intent-db.json\n\n# Launch the 3-tab operational console (Runs, Guardrails, Factory)\nbun run packages/factory/src/cli.ts start --port 4177"
+          "source": "# Verify Open Factory Spec v0.1 compliance, dominators, and non-vacuous proofs\nbun run packages/factory/src/cli.ts validate factory\n\n# Audit active guardrails and proof obligations in the Intent Fact DB\nbun run packages/factory/src/cli.ts intent-verify factory/intent/intent-db.json\n\n# Run the local health scout and local benchmark suite\nbun run packages/factory/src/cli.ts scout factory\nbun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run\n\n# Launch the autonomous solo local-first daemon + 3-tab operational console (--manual disables auto-merge)\nbun run packages/factory/src/cli.ts start --port 4177"
         }
       ]
     ]
