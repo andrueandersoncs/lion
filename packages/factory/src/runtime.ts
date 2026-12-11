@@ -14,10 +14,8 @@ import {
   openJournal,
   previewProposedActs,
   safeStdlib,
-  verifyProof,
 } from "@lionlang/core";
 import {
-  createProofEnvelope,
   type JournaledDatabase,
   ObjectStoreJournalStore,
   type ProofEnvelope,
@@ -37,8 +35,8 @@ import {
   resolveNextStage,
 } from "./runtime-kernel.ts";
 import {
+  buildApproveGateCommit,
   buildReconcilerResultFacts,
-  buildTraceConformanceProgram,
   DEFAULT_STAGE_POLICIES,
   type FactoryStagePolicy,
   type FactoryTraceEntry,
@@ -47,6 +45,7 @@ import {
   rehydrateTraceFromDatabase,
   type ScoreRecordInput,
   type TraceConformanceReport,
+  verifyFactoryRunTrace,
 } from "./runtime-trace.ts";
 
 export type {
@@ -87,6 +86,7 @@ export interface FactoryRuntime {
     verdict: "approved" | "changes_requested"
   ) => Promise<number>;
   readonly recordScore: (input: ScoreRecordInput) => Promise<number>;
+  readonly resetTaskForRetry: (taskId: string) => Promise<number>;
   readonly step: () => Promise<{
     readonly executedCount: number;
     readonly idle: boolean;
@@ -210,11 +210,17 @@ export const openFactoryRuntime = async (options?: {
   return {
     approveGate: async (taskId, gateName, approvedSha, decision) => {
       const prev = taskStateCache.get(taskId);
+      const nextRetries =
+        decision === "revise" ? (prev?.retries ?? 0) + 1 : (prev?.retries ?? 0);
+      const nextStatus: FactoryTraceEntry["state"]["status"] =
+        decision === "revise" && nextRetries >= maxRetriesBound
+          ? "failed"
+          : "running";
       const idemKey = computeIdempotencyKey(
         "gate",
-        `${taskId}-${approvedSha}`,
+        `${taskId}-${approvedSha}-${decision}`,
         gateName,
-        0
+        nextRetries
       );
       const nextTrace = computeNextTrace(
         "approve_gate",
@@ -222,43 +228,25 @@ export const openFactoryRuntime = async (options?: {
         {
           gateApproved: decision === "approved",
           headSha: approvedSha,
-          status: "running",
+          retries: nextRetries,
+          status: nextStatus,
         },
         idemKey
       );
       const res = await Effect.runPromise(
         journal.commit(
-          [
-            "begin",
-            [
-              "fact",
-              quoteFactTuple([
-                "gate_approval",
-                taskId,
-                gateName,
-                approvedSha,
-                decision,
-              ]),
-              nextTrace.fact,
-            ],
-            ...(prev === undefined
-              ? []
-              : [
-                  [
-                    "fact",
-                    quoteFactTuple([
-                      "run_task",
-                      taskId,
-                      prev.stage,
-                      policyByStage.get(prev.stage)?.worker ?? "foreman",
-                      approvedSha,
-                      prev.retries,
-                      maxRetriesBound,
-                      "running",
-                    ]),
-                  ],
-                ]),
-          ],
+          buildApproveGateCommit({
+            approvedSha,
+            decision,
+            gateName,
+            maxRetriesBound,
+            nextRetries,
+            nextStatus,
+            policyByStage,
+            ...(prev === undefined ? {} : { prevStage: prev.stage }),
+            taskId,
+            traceFact: nextTrace.fact,
+          }),
           { idempotencyKey: idemKey }
         )
       );
@@ -428,6 +416,38 @@ export const openFactoryRuntime = async (options?: {
         )
       ).revision,
 
+    resetTaskForRetry: async (taskId) => {
+      const prev = taskStateCache.get(taskId);
+      if (prev === undefined) {
+        return journal.revision;
+      }
+      const nextTrace = computeNextTrace("retry_reset", taskId, {
+        retries: 0,
+        status: "running",
+      });
+      const res = await Effect.runPromise(
+        journal.commit([
+          "begin",
+          [
+            "fact",
+            quoteFactTuple([
+              "run_task",
+              taskId,
+              prev.stage,
+              policyByStage.get(prev.stage)?.worker ?? "foreman",
+              prev.headSha,
+              0,
+              maxRetriesBound,
+              "running",
+            ]),
+            nextTrace.fact,
+          ],
+        ])
+      );
+      commitTraceLocal("retry_reset", taskId, nextTrace.state);
+      return res.revision;
+    },
+
     step: async () => {
       const stepRes = await Effect.runPromise(
         reconcileOnce(
@@ -477,18 +497,27 @@ export const openFactoryRuntime = async (options?: {
                   (stage === "review" || stage === "verify") &&
                   nextStage === "implement";
                 const nextPol = policyByStage.get(nextStage);
+                const nextRetries =
+                  !runOut.ok || loopedBack
+                    ? (cur?.retries ?? 0) + 1
+                    : (cur?.retries ?? 0);
+                const exhausted =
+                  nextStage !== "end" && nextRetries >= maxRetriesBound;
+                const nextStatus: FactoryTraceEntry["state"]["status"] =
+                  nextStage === "end"
+                    ? "completed"
+                    : exhausted
+                      ? "failed"
+                      : "running";
                 const nextTrace = computeNextTrace("dispatch_stage", taskId, {
                   gateRequired: nextPol?.requiresGate ?? false,
                   headSha: runOut.nextHeadSha,
-                  retries:
-                    !runOut.ok || loopedBack
-                      ? (cur?.retries ?? 0) + 1
-                      : (cur?.retries ?? 0),
+                  retries: nextRetries,
                   ...(runOut.reviewVerdict === undefined
                     ? {}
                     : { reviewPassed: runOut.reviewVerdict === "approved" }),
                   stage: nextStage,
-                  status: nextStage === "end" ? "completed" : "running",
+                  status: nextStatus,
                 });
                 commitTraceLocal("dispatch_stage", taskId, nextTrace.state);
                 return {
@@ -551,47 +580,12 @@ export const openFactoryRuntime = async (options?: {
 
     trace: () => traceEntries,
 
-    verifyRunTrace: async (keyPair) => {
-      const normalized = traceEntries.map((e, idx) =>
-        idx === 0 ? { state: e.state } : { action: e.action, state: e.state }
-      );
-      const prog = buildTraceConformanceProgram(
-        normalized as readonly FactoryTraceEntry[],
-        maxRetriesBound
-      );
-      const res = (await evalLion(prog)) as {
-        readonly matchedActions?: readonly string[];
-        readonly proof?: unknown;
-        readonly proved?: boolean;
-        readonly steps?: number;
-      };
-      const proved = res.proved === true;
-      const kernelValid = proved && verifyProof(res.proof);
-      const report: TraceConformanceReport = {
-        kernelValid,
-        matchedActions: res.matchedActions ?? [],
-        proof: res.proof,
-        proved,
-        steps: res.steps ?? 0,
-      };
-      let envelope: ProofEnvelope | undefined;
-      if (keyPair !== undefined) {
-        envelope = await Effect.runPromise(
-          createProofEnvelope({
-            database: journal.database,
-            issuer: "@lionlang/factory",
-            keyPair,
-            meta: {
-              claim: "factory/trace-conformance",
-              verified: proved && kernelValid,
-            },
-            proof: res.proof,
-            query: ["proof/trace", "factory-runtime"],
-            result: report,
-          })
-        );
-      }
-      return { ...(envelope === undefined ? {} : { envelope }), report };
-    },
+    verifyRunTrace: (keyPair) =>
+      verifyFactoryRunTrace({
+        database: journal.database,
+        ...(keyPair === undefined ? {} : { keyPair }),
+        maxRetriesBound,
+        traceEntries,
+      }),
   };
 };

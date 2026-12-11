@@ -283,7 +283,7 @@
     {
       "name": "isProtectedPath",
       "export": true,
-      "doc": "Fail-closed check returning true for empty paths or protected blast-radius surfaces (core/factory specs, policies, factory config, metrics, workflows, root manifests).",
+      "doc": "Fail-closed check returning true for empty paths or protected blast-radius surfaces (core/factory specs, core/factory non-test source, docs-model, policies, factory config, metrics, workflows, root manifests).",
       "params": [["filePath", "string"]],
       "returns": "boolean",
       "body": [
@@ -294,6 +294,9 @@
           ["=", ["string/length", "p"], 0],
           ["string/startsWith", "p", ["quote", "specs/core/"]],
           ["string/startsWith", "p", ["quote", "specs/factory/"]],
+          ["and", ["string/startsWith", "p", ["quote", "packages/core/src/"]], ["not", ["string/startsWith", "p", ["quote", "packages/core/src/tests/"]]]],
+          ["and", ["string/startsWith", "p", ["quote", "packages/factory/src/"]], ["not", ["string/startsWith", "p", ["quote", "packages/factory/src/tests/"]]]],
+          ["string/startsWith", "p", ["quote", "docs-model/"]],
           ["string/startsWith", "p", ["quote", "policy/"]],
           ["string/startsWith", "p", ["quote", "factory/"]],
           ["string/startsWith", "p", ["quote", "packages/metrics/"]],
@@ -420,6 +423,140 @@
           ["value/equals?", "explicitHumanApproval", true],
           ["=", "riskTier", ["quote", "low"]]
         ]
+      ]
+    },
+    {
+      "name": "canDispatchWithBudget",
+      "export": true,
+      "doc": "Fail-closed dispatch guard combining gate/retry/head-SHA checks with optional per-task token budget enforcement (maxTaskTokens <= 0 disables hard cap for shadow calibration).",
+      "params": [
+        ["gateRequired", "boolean"],
+        ["gateApproved", "boolean"],
+        ["retriesUsed", "number"],
+        ["maxRetries", "number"],
+        ["headShaMatches", "boolean"],
+        ["tokensUsed", "number"],
+        ["maxTaskTokens", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["canDispatchStage", "gateRequired", "gateApproved", "retriesUsed", "maxRetries", "headShaMatches"],
+        [
+          "or",
+          ["number/lessThanOrEqualTo", "maxTaskTokens", 0],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "tokensUsed", 0],
+            ["number/lessThan", "tokensUsed", "maxTaskTokens"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isTokenBudgetWarning",
+      "export": true,
+      "doc": "Returns true iff a positive token budget is configured and tokensUsed has reached or exceeded 75% (soft self-pacing threshold).",
+      "params": [
+        ["tokensUsed", "number"],
+        ["maxTaskTokens", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "maxTaskTokens", 0],
+        ["number/greaterThanOrEqualTo", "tokensUsed", 0],
+        [
+          "number/greaterThanOrEqualTo",
+          ["number/multiply", "tokensUsed", 4],
+          ["number/multiply", "maxTaskTokens", 3]
+        ]
+      ]
+    },
+    {
+      "name": "selectAcpPermissionOptionForRole",
+      "export": true,
+      "doc": "Role-scoped ACP permission selector: read-only roles (triage, reviewer) fail closed to reject_once > reject_always > null; write-capable roles delegate to selectAcpPermissionOption.",
+      "params": [
+        ["options", "readonly AcpPermissionOption[]"],
+        ["readOnly", "boolean"]
+      ],
+      "returns": "string | null",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "readOnly", true],
+          [
+            "begin",
+            ["define", "rejectOnce", ["firstOptionIdAt", "options", ["quote", "reject_once"], 0]],
+            ["define", "rejectAlways", ["firstOptionIdAt", "options", ["quote", "reject_always"], 0]],
+            [
+              "cond",
+              [["value/string?", "rejectOnce"], "rejectOnce"],
+              [["value/string?", "rejectAlways"], "rejectAlways"],
+              ["else", null]
+            ]
+          ]
+        ],
+        ["else", ["selectAcpPermissionOption", "options"]]
+      ]
+    },
+    {
+      "name": "parseFailClosedReviewVerdict",
+      "export": true,
+      "doc": "Fail-closed clean-context review verdict parser: returns approved iff stageOk is true, VERDICT: APPROVED appears, and VERDICT: CHANGES_REQUESTED does not appear; otherwise changes_requested.",
+      "params": [
+        ["stageOk", "boolean"],
+        ["output", "string"]
+      ],
+      "returns": "ReviewVerdict",
+      "body": [
+        "begin",
+        ["define", "upper", ["string/toUpperCase", "output"]],
+        [
+          "cond",
+          [
+            [
+              "and",
+              ["value/equals?", "stageOk", true],
+              ["string/includes", "upper", ["quote", "VERDICT: APPROVED"]],
+              ["not", ["string/includes", "upper", ["quote", "VERDICT: CHANGES_REQUESTED"]]]
+            ],
+            ["quote", "approved"]
+          ],
+          ["else", ["quote", "changes_requested"]]
+        ]
+      ]
+    },
+    {
+      "name": "isTreeShaVerificationFresh",
+      "export": true,
+      "doc": "Fail-closed freshness check: returns true iff verifiedTreeSha is non-empty and matches currentTreeSha after trimming.",
+      "params": [
+        ["verifiedTreeSha", "string"],
+        ["currentTreeSha", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "v", ["string/trim", "verifiedTreeSha"]],
+        ["define", "c", ["string/trim", "currentTreeSha"]],
+        ["and", ["number/greaterThan", ["string/length", "v"], 0], ["=", "v", "c"]]
+      ]
+    },
+    {
+      "name": "computePassPowK",
+      "export": true,
+      "doc": "Returns true iff rolloutCount > 0 and every rollout passed (passCount === rolloutCount).",
+      "params": [
+        ["passCount", "number"],
+        ["rolloutCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "rolloutCount", 0],
+        ["=", "passCount", "rolloutCount"]
       ]
     }
   ],
@@ -648,7 +785,119 @@
         ["=", ["classifyChangeRisk", ["array/make", ["quote", "specs/core/eval.lion.json"]], 10], ["quote", "high"]],
         ["=", ["classifyChangeRisk", ["array/make", ["quote", "policy/invariants/foo.json"]], 10], ["quote", "high"]],
         ["=", ["classifyChangeRisk", ["array/make", ["quote", "package.json"]], 10], ["quote", "high"]],
-        ["=", ["classifyChangeRisk", ["array/make", ["quote", "packages/factory/src/tests/foo.test.ts"], ["quote", "docs-model/pages/how-to/software-factory.json"]], 10], ["quote", "low"]]
+        ["=", ["classifyChangeRisk", ["array/make", ["quote", "packages/core/src/eval.ts"]], 10], ["quote", "high"]],
+        ["=", ["classifyChangeRisk", ["array/make", ["quote", "packages/factory/src/runtime.ts"]], 10], ["quote", "high"]],
+        ["=", ["classifyChangeRisk", ["array/make", ["quote", "docs-model/pages/how-to/software-factory.json"]], 10], ["quote", "high"]],
+        ["=", ["classifyChangeRisk", ["array/make", ["quote", "packages/factory/src/tests/foo.test.ts"], ["quote", "packages/examples/src/demo.ts"]], 10], ["quote", "low"]]
+      ]
+    },
+    {
+      "name": "canDispatchWithBudget and isTokenBudgetWarning enforce fail-closed token caps and 75% pacing threshold",
+      "goal": [
+        "forall",
+        [
+          ["?req", "value/boolean?"],
+          ["?app", "value/boolean?"],
+          ["?used", "value/integer?"],
+          ["?max", "value/integer?"],
+          ["?sha", "value/boolean?"],
+          ["?tok", "value/integer?"],
+          ["?cap", "value/integer?"]
+        ],
+        [
+          "and",
+          [
+            "=",
+            ["canDispatchWithBudget", "?req", "?app", "?used", "?max", "?sha", "?tok", "?cap"],
+            [
+              "and",
+              ["canDispatchStage", "?req", "?app", "?used", "?max", "?sha"],
+              [
+                "or",
+                ["number/lessThanOrEqualTo", "?cap", 0],
+                [
+                  "and",
+                  ["number/greaterThanOrEqualTo", "?tok", 0],
+                  ["number/lessThan", "?tok", "?cap"]
+                ]
+              ]
+            ]
+          ],
+          [
+            "=",
+            ["isTokenBudgetWarning", "?tok", "?cap"],
+            [
+              "and",
+              ["number/greaterThan", "?cap", 0],
+              ["number/greaterThanOrEqualTo", "?tok", 0],
+              [
+                "number/greaterThanOrEqualTo",
+                ["number/multiply", "?tok", 4],
+                ["number/multiply", "?cap", 3]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectAcpPermissionOptionForRole never allows on readOnly roles and delegates on write roles",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "selectAcpPermissionOptionForRole",
+            [
+              "array/make",
+              { "kind": ["quote", "allow_always"], "optionId": ["quote", "a-1"] },
+              { "kind": ["quote", "reject_once"], "optionId": ["quote", "r-1"] }
+            ],
+            true
+          ],
+          ["quote", "r-1"]
+        ],
+        [
+          "=",
+          [
+            "selectAcpPermissionOptionForRole",
+            [
+              "array/make",
+              { "kind": ["quote", "allow_always"], "optionId": ["quote", "a-1"] }
+            ],
+            true
+          ],
+          null
+        ],
+        [
+          "=",
+          [
+            "selectAcpPermissionOptionForRole",
+            [
+              "array/make",
+              { "kind": ["quote", "allow_always"], "optionId": ["quote", "a-1"] },
+              { "kind": ["quote", "reject_once"], "optionId": ["quote", "r-1"] }
+            ],
+            false
+          ],
+          ["quote", "a-1"]
+        ]
+      ]
+    },
+    {
+      "name": "parseFailClosedReviewVerdict, isTreeShaVerificationFresh, and computePassPowK are strictly fail-closed",
+      "goal": [
+        "and",
+        ["=", ["parseFailClosedReviewVerdict", true, ["quote", "All checks passed.\nVERDICT: APPROVED"]], ["quote", "approved"]],
+        ["=", ["parseFailClosedReviewVerdict", false, ["quote", "VERDICT: APPROVED"]], ["quote", "changes_requested"]],
+        ["=", ["parseFailClosedReviewVerdict", true, ["quote", "Looks good"]], ["quote", "changes_requested"]],
+        ["=", ["parseFailClosedReviewVerdict", true, ["quote", "VERDICT: APPROVED\nVERDICT: CHANGES_REQUESTED"]], ["quote", "changes_requested"]],
+        ["=", ["isTreeShaVerificationFresh", ["quote", "abc123"], ["quote", "abc123"]], true],
+        ["=", ["isTreeShaVerificationFresh", ["quote", ""], ["quote", ""]], false],
+        ["=", ["isTreeShaVerificationFresh", ["quote", "abc123"], ["quote", "def456"]], false],
+        ["=", ["computePassPowK", 3, 3], true],
+        ["=", ["computePassPowK", 2, 3], false],
+        ["=", ["computePassPowK", 0, 0], false]
       ]
     }
   ]

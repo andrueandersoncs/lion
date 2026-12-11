@@ -26,9 +26,13 @@ export interface FactoryHealthMetrics {
   readonly circuitBreakerOpen: boolean;
   readonly consecutiveFailures: number;
   readonly consecutiveReverts: number;
+  readonly escalationPrecision: number;
+  readonly harnessFaultRate: number;
   readonly humanEscalations: number;
   readonly maxConcurrentWorkers: number;
   readonly mergedCount: number;
+  readonly p95ChangedFiles: number;
+  readonly p95StageDurationMs: number;
   readonly revertedCount: number;
   readonly revertRate: number;
   readonly runningWorkers: number;
@@ -40,12 +44,15 @@ export interface FactoryHealthMetrics {
   readonly totalScores: number;
   readonly totalTasks: number;
   readonly totalTokens: number;
+  readonly wastedTokenRatio: number;
+  readonly wouldHaveStoppedByBudget: number;
 }
 
 export interface LiveStageRun {
   durationMs?: number;
   readonly executionMode: StageExecutionMode;
   readonly exitCode: number | null;
+  readonly faultKind?: "harness" | "model";
   readonly finishedAt: string | null;
   readonly headSha: string;
   readonly modelId?: string;
@@ -58,6 +65,7 @@ export interface LiveStageRun {
   readonly startedAt: string;
   readonly stopReason?: string;
   totalTokens?: number;
+  readonly treeSha?: string;
   readonly worker: string;
 }
 
@@ -80,8 +88,10 @@ export interface LiveFactoryTask {
   changedFiles?: readonly string[];
   readonly createdAt: string;
   envelopeHash: string | null;
+  failureKind?: "infra_transient" | "task_failed" | undefined;
   gate: LiveGateState | null;
   gitDiff: string;
+  gitDiffStat?: string;
   gitStatus: string;
   readonly goal: string;
   headSha: string;
@@ -106,6 +116,7 @@ export interface LiveFactoryTask {
   readonly targetPaths?: readonly string[];
   readonly title: string;
   traceReport: TraceConformanceReport | null;
+  treeSha?: string;
   updatedAt: string;
   worktreePath: string | null;
 }

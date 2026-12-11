@@ -8,6 +8,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { LiveFactoryTask, StageScoreRecord } from "./factory-types.ts";
 import { openIntentDatabase } from "./intent-db.ts";
+import { isSecretBearingText } from "./intent-kernel.ts";
+import { isTreeShaVerificationFresh } from "./runtime-kernel.ts";
 import { parseFrontmatterMarkdown } from "./yaml-frontmatter.ts";
 
 export interface LoadedScorerLabel {
@@ -153,28 +155,35 @@ const evaluateBuiltinScorer = async (
   if (scorer.slug === "intent-alignment") {
     if (ctx.intentDbPath === undefined || !existsSync(ctx.intentDbPath)) {
       return {
-        label: "aligned",
-        rationale: "No intent database configured; skipped drift check.",
-        score: 1,
+        label: "drift",
+        rationale:
+          "Fail-closed intent alignment: intent database path is missing or unreadable.",
+        score: 0,
       };
     }
     const handle = await openIntentDatabase(ctx.intentDbPath);
     const report = await handle.verify();
+    const diffHasSecret = isSecretBearingText(ctx.task.gitDiff);
+    const outputHasSecret = ctx.task.stageRuns.some((r) =>
+      isSecretBearingText(r.output)
+    );
     const ok =
       report.ok &&
       report.conflicts.length === 0 &&
       report.uncovered.length === 0 &&
-      report.missingEvidence.length === 0;
+      report.missingEvidence.length === 0 &&
+      !diffHasSecret &&
+      !outputHasSecret;
     return ok
       ? {
           label: "aligned",
           rationale:
-            "Intent DB verified: 0 conflicts, 0 uncovered mandatory intents, 0 missing evidence.",
+            "Intent DB verified (0 conflicts, 0 uncovered, 0 missing evidence) and zero secret leaks in diff/stage outputs.",
           score: 1,
         }
       : {
           label: "drift",
-          rationale: `Intent DB violations: conflicts=${report.conflicts.length}, uncovered=${report.uncovered.length}, missingEvidence=${report.missingEvidence.length}.`,
+          rationale: `Intent alignment violations: conflicts=${report.conflicts.length}, uncovered=${report.uncovered.length}, missingEvidence=${report.missingEvidence.length}, diffSecret=${String(diffHasSecret)}, outputSecret=${String(outputHasSecret)}.`,
           score: 0,
         };
   }
@@ -185,9 +194,12 @@ const evaluateBuiltinScorer = async (
       .find((r) => r.stage === ctx.stage);
     const stageOk = stageRun?.ok === true;
     const traceOk =
-      ctx.task.traceReport === null
-        ? true
-        : ctx.task.traceReport.proved && ctx.task.traceReport.kernelValid;
+      ctx.stage === "verify"
+        ? ctx.task.traceReport?.proved === true &&
+          ctx.task.traceReport.kernelValid
+        : ctx.task.traceReport === null
+          ? true
+          : ctx.task.traceReport.proved && ctx.task.traceReport.kernelValid;
     if (!stageOk) {
       return {
         label: "rejected",
@@ -198,18 +210,27 @@ const evaluateBuiltinScorer = async (
     if (!traceOk) {
       return {
         label: "rejected",
-        rationale: "Live proof/trace conformance failed or was invalid.",
+        rationale:
+          "Live proof/trace conformance is missing, unproved, or kernel-invalid.",
         score: 0,
       };
     }
-    const reviewOk = ctx.task.stageRuns.some(
-      (r) => r.stage === "review" && r.reviewVerdict === "approved"
-    );
+    const reviewOk = ctx.task.stageRuns.some((r) => {
+      if (r.stage !== "review" || r.reviewVerdict !== "approved") {
+        return false;
+      }
+      return ctx.task.treeSha !== undefined &&
+        ctx.task.treeSha.length > 0 &&
+        r.treeSha !== undefined &&
+        r.treeSha.length > 0
+        ? isTreeShaVerificationFresh(r.treeSha, ctx.task.treeSha)
+        : r.headSha === ctx.task.headSha;
+    });
     if (ctx.stage === "verify" && !reviewOk) {
       return {
         label: "partial",
         rationale:
-          "Stage succeeded, but clean-context adversarial review approval is not yet recorded.",
+          "Stage succeeded, but fresh SHA/tree-pinned clean-context adversarial review approval is not recorded.",
         score: 0.5,
       };
     }

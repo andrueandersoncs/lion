@@ -39,7 +39,7 @@
     ["number/lessThan", "?r", "?max"],
     ["stage_policy", "?st", true, "?g", "?_", "?_"],
     ["not", ["gate_approval", "?tid", "?g", "?sha", "approved"]],
-    ["=", "?aid", ["string/concat", "gate:", "?tid", ":", "?st", ":", "?g", ":", "?sha"]]
+    ["=", "?aid", ["string/concat", "gate:", "?tid", ":", "?st", ":", "?g", ":", "?sha", ":", ["number/toString", "?r"]]]
   ],
 
   [
