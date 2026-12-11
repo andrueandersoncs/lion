@@ -16,12 +16,15 @@ const parseStartFlags = (args: readonly string[]) => {
   let factoryDir = "factory";
   let intentDbPath: string | undefined;
   let port = 4177;
+  let manual = false;
   for (let i = 0; i < args.length; i += 1) {
     const tok = args[i];
     if (tok === undefined) {
       continue;
     }
-    if (tok === "--intent" && args[i + 1] !== undefined) {
+    if (tok === "--manual") {
+      manual = true;
+    } else if (tok === "--intent" && args[i + 1] !== undefined) {
       intentDbPath = args[i + 1];
       i += 1;
     } else if (tok === "--port" && args[i + 1] !== undefined) {
@@ -34,6 +37,7 @@ const parseStartFlags = (args: readonly string[]) => {
   const absFactory = resolve(factoryDir);
   const defaultIntent = join(absFactory, "intent", "intent-db.json");
   return {
+    autonomyMode: manual ? ("manual" as const) : ("risk_tiered" as const),
     factoryDir: absFactory,
     intentDbPath:
       intentDbPath ?? (existsSync(defaultIntent) ? defaultIntent : undefined),
@@ -64,13 +68,18 @@ export const runFactoryCli = async (
   if (cmd === "start" || cmd === "studio") {
     const opts = parseStartFlags(argv.slice(1));
     const handle = await startFactoryStudioServer({
+      autoResume: true,
+      autonomyMode: opts.autonomyMode,
+      enableScheduler: true,
       factoryDir: opts.factoryDir,
       ...(opts.intentDbPath === undefined
         ? {}
         : { intentDbPath: opts.intentDbPath }),
       port: opts.port,
     });
-    console.log(`Lion Software Factory running at ${handle.url}`);
+    console.log(
+      `Lion Software Factory running at ${handle.url} (mode=${opts.autonomyMode}, schedules=${handle.scheduler.listSchedules().length})`
+    );
     console.log("Press Ctrl+C to stop.");
     await new Promise<void>((resolveStop) => {
       const stop = () => {

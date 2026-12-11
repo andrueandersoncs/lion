@@ -70,6 +70,22 @@ export const refreshTaskGitState = (
   const wtDiff = runGitSync(cwd, ["diff"]);
   const combined = diff.stdout.trim() || wtDiff.stdout.trim();
   task.gitDiff = combined.slice(0, 24_000);
+  const nameDiff = runGitSync(cwd, ["diff", "--name-only", task.baseSha]);
+  const untracked = runGitSync(cwd, [
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+  ]);
+  const paths = new Set<string>();
+  for (const raw of [nameDiff.stdout, untracked.stdout]) {
+    for (const line of raw.split("\n")) {
+      const trimmed = line.trim();
+      if (trimmed.length > 0) {
+        paths.add(trimmed);
+      }
+    }
+  }
+  task.changedFiles = [...paths].sort();
 };
 
 const parseReviewVerdict = (

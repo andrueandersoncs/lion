@@ -18,7 +18,9 @@ export {
 export {
   type CreateFactoryTaskInput,
   createFactoryOrchestrator,
+  type FactoryAutonomyMode,
   type FactoryEventListener,
+  type FactoryHealthMetrics,
   type FactoryOrchestrator,
   type LiveFactoryTask,
   type LiveGateState,
@@ -96,16 +98,29 @@ export {
 export {
   type AcpPermissionOption,
   buildAcpSpawnArgs,
+  canAutoApproveGate,
+  canAutoMergeBranch,
   canDispatchStage,
   canMergeOrDismiss,
+  classifyChangeRisk,
   computeIdempotencyKey,
   executionModeForStage,
   isAcpSuccessStopReason,
+  isCircuitBreakerOpen,
+  isProtectedPath,
   type ReviewVerdict,
+  type RiskTier,
   resolveNextStage,
   type StageExecutionMode,
   selectAcpPermissionOption,
 } from "./runtime-kernel.ts";
+export {
+  createFactoryScheduler,
+  type FactoryScheduler,
+  matchesCronExpression,
+  parseAutomationSchedules,
+  type ScheduledAutomation,
+} from "./scheduler.ts";
 export {
   renderLiveShellPageHtml,
   resolveLionUiAssetPath,

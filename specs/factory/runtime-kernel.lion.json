@@ -8,7 +8,8 @@
   },
   "types": {
     "StageExecutionMode": "\"inline\" | \"child_run\"",
-    "ReviewVerdict": "\"approved\" | \"changes_requested\""
+    "ReviewVerdict": "\"approved\" | \"changes_requested\"",
+    "RiskTier": "\"low\" | \"high\""
   },
   "functions": [
     {
@@ -278,6 +279,146 @@
         [["value/equals?", "stageOk", true], "defaultNextStage"],
         ["else", "currentStage"]
       ]
+    },
+    {
+      "name": "isProtectedPath",
+      "export": true,
+      "doc": "Fail-closed check returning true for empty paths or protected blast-radius surfaces (core/factory specs, policies, factory config, metrics, workflows, root manifests).",
+      "params": [["filePath", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "p", ["string/trim", "filePath"]],
+        [
+          "or",
+          ["=", ["string/length", "p"], 0],
+          ["string/startsWith", "p", ["quote", "specs/core/"]],
+          ["string/startsWith", "p", ["quote", "specs/factory/"]],
+          ["string/startsWith", "p", ["quote", "policy/"]],
+          ["string/startsWith", "p", ["quote", "factory/"]],
+          ["string/startsWith", "p", ["quote", "packages/metrics/"]],
+          ["string/startsWith", "p", ["quote", ".github/"]],
+          ["=", "p", ["quote", "package.json"]],
+          ["=", "p", ["quote", "bun.lock"]],
+          ["=", "p", ["quote", "turbo.json"]],
+          ["=", "p", ["quote", "tsconfig.json"]]
+        ]
+      ]
+    },
+    {
+      "name": "hasProtectedPathAt",
+      "export": false,
+      "doc": "Scans changedPaths from index idx and returns true iff any entry is a protected path.",
+      "params": [
+        ["changedPaths", "readonly string[]"],
+        ["idx", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "changedPaths"]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "item", ["array/at", "changedPaths", "idx"]],
+            [
+              "cond",
+              [["not", ["value/string?", "item"]], true],
+              [["isProtectedPath", "item"], true],
+              [
+                "else",
+                ["hasProtectedPathAt", "changedPaths", ["number/add", "idx", 1]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyChangeRisk",
+      "export": true,
+      "doc": "Fail-closed change risk classifier: returns high for empty diffs, oversized diffs (> maxAutoFiles or maxAutoFiles <= 0), or any diff touching a protected path; otherwise low.",
+      "params": [
+        ["changedPaths", "readonly string[]"],
+        ["maxAutoFiles", "number"]
+      ],
+      "returns": "RiskTier",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThanOrEqualTo", ["array/length", "changedPaths"], 0],
+            ["number/lessThanOrEqualTo", "maxAutoFiles", 0],
+            ["number/greaterThan", ["array/length", "changedPaths"], "maxAutoFiles"],
+            ["hasProtectedPathAt", "changedPaths", 0]
+          ],
+          ["quote", "high"]
+        ],
+        ["else", ["quote", "low"]]
+      ]
+    },
+    {
+      "name": "isCircuitBreakerOpen",
+      "export": true,
+      "doc": "Fail-closed autonomy circuit breaker: opens immediately on any revert (>= 1), when consecutiveFailures reaches failureThreshold, or when failureThreshold <= 0.",
+      "params": [
+        ["consecutiveFailures", "number"],
+        ["consecutiveReverts", "number"],
+        ["failureThreshold", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/lessThanOrEqualTo", "failureThreshold", 0],
+        ["number/greaterThanOrEqualTo", "consecutiveReverts", 1],
+        ["number/greaterThanOrEqualTo", "consecutiveFailures", "failureThreshold"]
+      ]
+    },
+    {
+      "name": "canAutoApproveGate",
+      "export": true,
+      "doc": "Fail-closed automatic gate approval: permits auto-approval iff riskTier is low and the autonomy circuit breaker is closed.",
+      "params": [
+        ["riskTier", "RiskTier"],
+        ["circuitBreakerOpen", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["=", "riskTier", ["quote", "low"]],
+        ["value/equals?", "circuitBreakerOpen", false]
+      ]
+    },
+    {
+      "name": "canAutoMergeBranch",
+      "export": true,
+      "doc": "Fail-closed 4-key local merge guard: requires passing review, verified trace, passing verify:ci, closed circuit breaker, and either explicit human approval or low-risk tier.",
+      "params": [
+        ["riskTier", "RiskTier"],
+        ["explicitHumanApproval", "boolean"],
+        ["reviewPassed", "boolean"],
+        ["traceVerified", "boolean"],
+        ["verifyCiPassed", "boolean"],
+        ["circuitBreakerOpen", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["value/equals?", "reviewPassed", true],
+        ["value/equals?", "traceVerified", true],
+        ["value/equals?", "verifyCiPassed", true],
+        ["value/equals?", "circuitBreakerOpen", false],
+        [
+          "or",
+          ["value/equals?", "explicitHumanApproval", true],
+          ["=", "riskTier", ["quote", "low"]]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -420,6 +561,89 @@
           null
         ],
         ["=", ["selectAcpPermissionOption", ["array/make"]], null]
+      ]
+    },
+    {
+      "name": "isCircuitBreakerOpen opens on any revert, threshold failures, or non-positive threshold",
+      "goal": [
+        "forall",
+        [
+          ["?f", "value/integer?"],
+          ["?r", "value/integer?"],
+          ["?t", "value/integer?"]
+        ],
+        [
+          "=",
+          ["isCircuitBreakerOpen", "?f", "?r", "?t"],
+          [
+            "or",
+            ["number/lessThanOrEqualTo", "?t", 0],
+            ["number/greaterThanOrEqualTo", "?r", 1],
+            ["number/greaterThanOrEqualTo", "?f", "?t"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canAutoApproveGate and canAutoMergeBranch are fail-closed on high-risk tiers, open circuit breakers, and missing verification gates",
+      "goal": [
+        "forall",
+        [
+          ["?h", "value/boolean?"],
+          ["?rev", "value/boolean?"],
+          ["?tr", "value/boolean?"],
+          ["?ci", "value/boolean?"],
+          ["?cb", "value/boolean?"]
+        ],
+        [
+          "and",
+          [
+            "=",
+            ["canAutoApproveGate", ["quote", "high"], "?cb"],
+            false
+          ],
+          [
+            "=",
+            ["canAutoApproveGate", ["quote", "low"], "?cb"],
+            ["=", "?cb", false]
+          ],
+          [
+            "=",
+            ["canAutoMergeBranch", ["quote", "high"], "?h", "?rev", "?tr", "?ci", "?cb"],
+            [
+              "and",
+              ["=", "?h", true],
+              ["=", "?rev", true],
+              ["=", "?tr", true],
+              ["=", "?ci", true],
+              ["=", "?cb", false]
+            ]
+          ],
+          [
+            "=",
+            ["canAutoMergeBranch", ["quote", "low"], "?h", "?rev", "?tr", "?ci", "?cb"],
+            [
+              "and",
+              ["=", "?rev", true],
+              ["=", "?tr", true],
+              ["=", "?ci", true],
+              ["=", "?cb", false]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyChangeRisk is fail-closed on empty diffs, oversized diffs, and protected paths while allowing small safe diffs",
+      "goal": [
+        "and",
+        ["=", ["classifyChangeRisk", ["array/make"], 10], ["quote", "high"]],
+        ["=", ["classifyChangeRisk", ["array/make", ["quote", "packages/factory/src/tests/a.test.ts"]], 0], ["quote", "high"]],
+        ["=", ["classifyChangeRisk", ["array/make", ["quote", "a.ts"], ["quote", "b.ts"]], 1], ["quote", "high"]],
+        ["=", ["classifyChangeRisk", ["array/make", ["quote", "specs/core/eval.lion.json"]], 10], ["quote", "high"]],
+        ["=", ["classifyChangeRisk", ["array/make", ["quote", "policy/invariants/foo.json"]], 10], ["quote", "high"]],
+        ["=", ["classifyChangeRisk", ["array/make", ["quote", "package.json"]], 10], ["quote", "high"]],
+        ["=", ["classifyChangeRisk", ["array/make", ["quote", "packages/factory/src/tests/foo.test.ts"], ["quote", "docs-model/pages/how-to/software-factory.json"]], 10], ["quote", "low"]]
       ]
     }
   ]

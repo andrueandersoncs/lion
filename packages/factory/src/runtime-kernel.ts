@@ -9,6 +9,9 @@
  * - [prove] resolveNextStage and isAcpSuccessStopReason enforce OFS loops, short-circuits, and fail-closed ACP completion (proved: true, proof/valid?: true)
  * - [prove] buildAcpSpawnArgs always enforces --stdio and --sandbox, skips blank directories, and trims --add-dir entries (proved: true, proof/valid?: true)
  * - [prove] selectAcpPermissionOption strictly prefers allow_always over allow_once over fallback and returns null when no valid optionId exists (proved: true, proof/valid?: true)
+ * - [prove] isCircuitBreakerOpen opens on any revert, threshold failures, or non-positive threshold (proved: true, proof/valid?: true)
+ * - [prove] canAutoApproveGate and canAutoMergeBranch are fail-closed on high-risk tiers, open circuit breakers, and missing verification gates (proved: true, proof/valid?: true)
+ * - [prove] classifyChangeRisk is fail-closed on empty diffs, oversized diffs, and protected paths while allowing small safe diffs (proved: true, proof/valid?: true)
  */
 
 export interface AcpPermissionOption {
@@ -20,6 +23,8 @@ export interface AcpPermissionOption {
 export type StageExecutionMode = "inline" | "child_run";
 
 export type ReviewVerdict = "approved" | "changes_requested";
+
+export type RiskTier = "low" | "high";
 
 /** Open Factory Spec 5.3 execution model: runs inline when stageWorker equals scopeWorker, otherwise dispatches as a child_run. */
 export const executionModeForStage = (stageWorker: string, scopeWorker: string): StageExecutionMode =>
@@ -104,3 +109,40 @@ export const resolveNextStage = (currentStage: string, defaultNextStage: string,
   }
   return currentStage;
 };
+
+/** Fail-closed check returning true for empty paths or protected blast-radius surfaces (core/factory specs, policies, factory config, metrics, workflows, root manifests). */
+export const isProtectedPath = (filePath: string): boolean => {
+  const p = (filePath).trim();
+  return ((p).length === 0) || (p).startsWith("specs/core/") || (p).startsWith("specs/factory/") || (p).startsWith("policy/") || (p).startsWith("factory/") || (p).startsWith("packages/metrics/") || (p).startsWith(".github/") || (p === "package.json") || (p === "bun.lock") || (p === "turbo.json") || (p === "tsconfig.json");
+};
+
+/** Scans changedPaths from index idx and returns true iff any entry is a protected path. */
+const hasProtectedPathAt = (changedPaths: readonly string[], __init_idx: number): boolean => {
+  let idx = __init_idx;
+  while (true) {
+    if (idx >= (changedPaths).length) {
+      return false;
+    }
+    const item = (changedPaths).at(idx);
+    if (!((typeof (item) === "string")) || isProtectedPath(item)) {
+      return true;
+    }
+    idx += 1;
+  }
+};
+
+/** Fail-closed change risk classifier: returns high for empty diffs, oversized diffs (> maxAutoFiles or maxAutoFiles <= 0), or any diff touching a protected path; otherwise low. */
+export const classifyChangeRisk = (changedPaths: readonly string[], maxAutoFiles: number): RiskTier =>
+  ((changedPaths).length <= 0) || (maxAutoFiles <= 0) || ((changedPaths).length > maxAutoFiles) || hasProtectedPathAt(changedPaths, 0) ? "high" : "low";
+
+/** Fail-closed autonomy circuit breaker: opens immediately on any revert (>= 1), when consecutiveFailures reaches failureThreshold, or when failureThreshold <= 0. */
+export const isCircuitBreakerOpen = (consecutiveFailures: number, consecutiveReverts: number, failureThreshold: number): boolean =>
+  (failureThreshold <= 0) || (consecutiveReverts >= 1) || (consecutiveFailures >= failureThreshold);
+
+/** Fail-closed automatic gate approval: permits auto-approval iff riskTier is low and the autonomy circuit breaker is closed. */
+export const canAutoApproveGate = (riskTier: RiskTier, circuitBreakerOpen: boolean): boolean =>
+  (riskTier === "low") && (circuitBreakerOpen === false);
+
+/** Fail-closed 4-key local merge guard: requires passing review, verified trace, passing verify:ci, closed circuit breaker, and either explicit human approval or low-risk tier. */
+export const canAutoMergeBranch = (riskTier: RiskTier, explicitHumanApproval: boolean, reviewPassed: boolean, traceVerified: boolean, verifyCiPassed: boolean, circuitBreakerOpen: boolean): boolean =>
+  (reviewPassed === true) && (traceVerified === true) && (verifyCiPassed === true) && (circuitBreakerOpen === false) && ((explicitHumanApproval === true) || (riskTier === "low"));

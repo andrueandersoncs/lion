@@ -115,7 +115,7 @@ blueprint:
     handoff:
       worker: foreman
       inputs: Verified head SHA, verify:ci summary, ProofEnvelope, and intent traceability links.
-      outputs: Final PR summary with measured complexity deltas and verified proof receipts.
+      outputs: Final local merge summary with measured complexity deltas and verified proof receipts.
       prompt:
         file: stages/handoff.md
       to: end

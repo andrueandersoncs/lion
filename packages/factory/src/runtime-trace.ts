@@ -4,7 +4,7 @@
  */
 
 import { query } from "@lionlang/core";
-import { loadFactoryDatabase } from "./ofs-loader.ts";
+import { loadFactoryDatabase, quoteFactTuple } from "./ofs-loader.ts";
 
 export interface FactoryStagePolicy {
   readonly gateName: string;
@@ -250,3 +250,178 @@ export const buildTraceConformanceProgram = (
     trace: ["quote", entries],
   },
 ];
+
+/** Builds a certified `trace_step` Lion fact tuple for WAL persistence. */
+export const makeTraceStepFact = (
+  seq: number,
+  idemKey: string,
+  taskId: string,
+  action: string,
+  state: FactoryTraceEntry["state"]
+): unknown =>
+  quoteFactTuple([
+    "trace_step",
+    seq,
+    idemKey,
+    taskId,
+    action,
+    state.stage,
+    state.status,
+    state.headSha,
+    state.retries,
+    state.gateRequired,
+    state.gateApproved,
+    state.reviewPassed,
+  ]);
+
+/** Rehydrates ordered trace entries, task state cache, and idempotency sequences from a JournaledDatabase WAL. */
+export const rehydrateTraceFromDatabase = async (
+  database: Parameters<typeof query>[0]
+): Promise<{
+  readonly keyedSeq: Map<string, number>;
+  readonly taskStateCache: Map<string, FactoryTraceEntry["state"]>;
+  readonly traceEntries: FactoryTraceEntry[];
+}> => {
+  const rows = (await query(database, [
+    "trace_step",
+    "?seq",
+    "?idemKey",
+    "?taskId",
+    "?action",
+    "?stage",
+    "?status",
+    "?headSha",
+    "?retries",
+    "?gateRequired",
+    "?gateApproved",
+    "?reviewPassed",
+  ])) as readonly {
+    readonly action: string;
+    readonly gateApproved: boolean;
+    readonly gateRequired: boolean;
+    readonly headSha: string;
+    readonly idemKey: string;
+    readonly retries: number;
+    readonly reviewPassed: boolean;
+    readonly seq: number;
+    readonly stage: string;
+    readonly status: "completed" | "failed" | "running" | "waiting_gate";
+    readonly taskId: string;
+  }[];
+  const traceEntries: FactoryTraceEntry[] = [];
+  const taskStateCache = new Map<string, FactoryTraceEntry["state"]>();
+  const keyedSeq = new Map<string, number>();
+  for (const row of [...rows].sort((a, b) => a.seq - b.seq)) {
+    const state: FactoryTraceEntry["state"] = {
+      gateApproved: row.gateApproved,
+      gateRequired: row.gateRequired,
+      headSha: row.headSha,
+      retries: row.retries,
+      reviewPassed: row.reviewPassed,
+      stage: row.stage,
+      status: row.status,
+    };
+    taskStateCache.set(row.taskId, state);
+    if (row.idemKey.length > 0) {
+      keyedSeq.set(row.idemKey, row.seq);
+    }
+    traceEntries.push({ action: row.action, state });
+  }
+  return { keyedSeq, taskStateCache, traceEntries };
+};
+
+/** Builds the certified Lion `fact` expression committed by `reconcileOnce` after a stage/gate/handoff act completes. */
+export const buildReconcilerResultFacts = (
+  outcome: {
+    readonly kind: string;
+    readonly payload: unknown;
+    readonly result?: unknown;
+  },
+  policyByStage: ReadonlyMap<string, FactoryStagePolicy>,
+  maxRetriesBound: number
+): unknown => {
+  const payload = outcome.payload as Record<string, unknown>;
+  const taskId = String(payload.taskId ?? "");
+  const headSha = String(payload.headSha ?? "");
+  const resWithTrace = outcome.result as
+    | { readonly traceFact?: unknown }
+    | undefined;
+  const extraTrace =
+    resWithTrace?.traceFact === undefined ? [] : [resWithTrace.traceFact];
+  if (outcome.kind === "open_gate") {
+    const stage = String(payload.stage ?? "");
+    const pol = policyByStage.get(stage);
+    return [
+      "fact",
+      quoteFactTuple([
+        "run_task",
+        taskId,
+        stage,
+        pol?.worker ?? "foreman",
+        headSha,
+        0,
+        maxRetriesBound,
+        "waiting_gate",
+      ]),
+      ...extraTrace,
+    ];
+  }
+  if (outcome.kind === "emit_handoff") {
+    return [
+      "fact",
+      quoteFactTuple([
+        "run_task",
+        taskId,
+        "handoff",
+        "foreman",
+        headSha,
+        0,
+        maxRetriesBound,
+        "completed",
+      ]),
+      ...extraTrace,
+    ];
+  }
+  const resObj = outcome.result as
+    | {
+        readonly loopedBack?: boolean;
+        readonly nextStage?: string;
+        readonly runOut?: {
+          readonly nextHeadSha?: string;
+          readonly ok?: boolean;
+          readonly reviewVerdict?: "approved" | "changes_requested";
+        };
+      }
+    | undefined;
+  const nextStage = resObj?.nextStage ?? "end";
+  const nextPol = policyByStage.get(nextStage);
+  const nextSha = resObj?.runOut?.nextHeadSha ?? headSha;
+  const nextRetries =
+    resObj?.runOut?.ok === false || resObj?.loopedBack === true
+      ? Number(payload.attempt ?? 0) + 1
+      : Number(payload.attempt ?? 0);
+  const factsToAdd: unknown[] = [
+    quoteFactTuple([
+      "run_task",
+      taskId,
+      nextStage,
+      nextPol?.worker ?? "foreman",
+      nextSha,
+      nextRetries,
+      maxRetriesBound,
+      nextStage === "end" ? "completed" : "running",
+    ]),
+    ...extraTrace,
+  ];
+  if (resObj?.runOut?.reviewVerdict !== undefined) {
+    factsToAdd.push(
+      quoteFactTuple([
+        "review_verdict",
+        taskId,
+        nextSha,
+        resObj.runOut.reviewVerdict,
+      ])
+    );
+  }
+  return ["fact", ...factsToAdd];
+};

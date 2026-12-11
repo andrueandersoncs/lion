@@ -3,7 +3,29 @@
  */
 
 import type { TraceConformanceReport } from "./runtime.ts";
-import type { StageExecutionMode } from "./runtime-kernel.ts";
+import type { RiskTier, StageExecutionMode } from "./runtime-kernel.ts";
+
+export type FactoryAutonomyMode = "manual" | "risk_tiered";
+
+export interface FactoryHealthMetrics {
+  readonly autoLandedCount: number;
+  readonly autonomyRate: number;
+  readonly circuitBreakerOpen: boolean;
+  readonly consecutiveFailures: number;
+  readonly consecutiveReverts: number;
+  readonly humanEscalations: number;
+  readonly maxConcurrentWorkers: number;
+  readonly mergedCount: number;
+  readonly revertedCount: number;
+  readonly revertRate: number;
+  readonly runningWorkers: number;
+  readonly scoutEnqueuedCount: number;
+  readonly scoutLandedCount: number;
+  readonly scoutSignalToNoise: number;
+  readonly totalCompleted: number;
+  readonly totalTasks: number;
+  readonly totalTokens: number;
+}
 
 export interface LiveStageRun {
   durationMs?: number;
@@ -25,6 +47,7 @@ export interface LiveStageRun {
 }
 
 export interface LiveGateState {
+  readonly autoApproved?: boolean;
   readonly decidedAt?: string;
   readonly decision: "approved" | "pending" | "revise";
   readonly feedback?: string;
@@ -35,9 +58,11 @@ export interface LiveGateState {
 
 export interface LiveFactoryTask {
   activeStageRunning: boolean;
+  autoLanded?: boolean;
   autoRunning: boolean;
   readonly baseSha: string;
   readonly branch: string | null;
+  changedFiles?: readonly string[];
   readonly createdAt: string;
   envelopeHash: string | null;
   gate: LiveGateState | null;
@@ -49,15 +74,20 @@ export interface LiveFactoryTask {
   mergeAuthorized: boolean;
   mergedAt: string | null;
   mergedSha: string | null;
+  preMergeRef?: string | null;
   proposedActs: readonly {
     readonly id: string;
     readonly kind: string;
     readonly payload: unknown;
   }[];
+  revertedAt?: string | null;
   revision: number;
+  riskTier?: RiskTier;
+  readonly sourceAutomation?: string;
   stage: string;
   readonly stageRuns: LiveStageRun[];
   status: "completed" | "failed" | "running" | "waiting_gate";
+  readonly targetPaths?: readonly string[];
   readonly title: string;
   traceReport: TraceConformanceReport | null;
   updatedAt: string;
@@ -68,6 +98,8 @@ export interface CreateFactoryTaskInput {
   readonly autoStart?: boolean;
   readonly goal: string;
   readonly recordIntent?: boolean;
+  readonly sourceAutomation?: string;
+  readonly targetPaths?: readonly string[];
   readonly title: string;
 }
 
@@ -92,9 +124,12 @@ export interface FactoryOrchestrator {
   ) => Promise<LiveFactoryTask>;
   readonly deleteTask: (taskId: string) => Promise<void>;
   readonly dispose: () => void;
+  readonly getMetrics: () => FactoryHealthMetrics;
   readonly getTask: (taskId: string) => LiveFactoryTask | undefined;
   readonly listTasks: () => readonly LiveFactoryTask[];
   readonly mergeTaskBranch: (taskId: string) => Promise<LiveFactoryTask>;
+  readonly recordRevert: (taskId: string) => LiveFactoryTask;
+  readonly resumeInFlightTasks: () => void;
   readonly retryTask: (taskId: string) => Promise<LiveFactoryTask>;
   readonly runTaskUntilPause: (taskId: string) => Promise<LiveFactoryTask>;
   readonly stepTask: (taskId: string) => Promise<LiveFactoryTask>;

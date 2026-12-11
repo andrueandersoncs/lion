@@ -37,11 +37,14 @@ import {
   resolveNextStage,
 } from "./runtime-kernel.ts";
 import {
+  buildReconcilerResultFacts,
   buildTraceConformanceProgram,
   DEFAULT_STAGE_POLICIES,
   type FactoryStagePolicy,
   type FactoryTraceEntry,
   loadStagePoliciesFromFactory,
+  makeTraceStepFact,
+  rehydrateTraceFromDatabase,
   type TraceConformanceReport,
 } from "./runtime-trace.ts";
 
@@ -124,8 +127,9 @@ export const openFactoryRuntime = async (options?: {
   const policyByStage = new Map(policies.map((p) => [p.stage, p]));
   const harness = options?.harness ?? createMockHarness();
   const maxRetriesBound = options?.maxRetries ?? 3;
-  const traceEntries: FactoryTraceEntry[] = [];
-  const taskStateCache = new Map<string, FactoryTraceEntry["state"]>();
+  let traceEntries: FactoryTraceEntry[] = [];
+  let taskStateCache = new Map<string, FactoryTraceEntry["state"]>();
+  let keyedSeq = new Map<string, number>();
 
   if (journal.revision === 0) {
     const rulesProgram = JSON.parse(
@@ -149,13 +153,23 @@ export const openFactoryRuntime = async (options?: {
         }
       )
     );
+  } else {
+    const rehydrated = await rehydrateTraceFromDatabase(journal.database);
+    traceEntries = rehydrated.traceEntries;
+    taskStateCache = rehydrated.taskStateCache;
+    keyedSeq = rehydrated.keyedSeq;
   }
 
-  const recordTrace = (
+  const computeNextTrace = (
     action: string,
     taskId: string,
-    patch: Partial<FactoryTraceEntry["state"]>
-  ): void => {
+    patch: Partial<FactoryTraceEntry["state"]>,
+    idemKey = ""
+  ): {
+    readonly fact: unknown;
+    readonly seq: number;
+    readonly state: FactoryTraceEntry["state"];
+  } => {
     const prev = taskStateCache.get(taskId) ?? {
       gateApproved: false,
       gateRequired: false,
@@ -166,13 +180,50 @@ export const openFactoryRuntime = async (options?: {
       status: "running" as const,
     };
     const next: FactoryTraceEntry["state"] = { ...prev, ...patch };
-    taskStateCache.set(taskId, next);
-    traceEntries.push({ action, state: next });
+    const seq =
+      idemKey.length > 0 && keyedSeq.has(idemKey)
+        ? (keyedSeq.get(idemKey) ?? traceEntries.length)
+        : traceEntries.length;
+    return {
+      fact: makeTraceStepFact(seq, idemKey, taskId, action, next),
+      seq,
+      state: next,
+    };
+  };
+
+  const commitTraceLocal = (
+    action: string,
+    taskId: string,
+    state: FactoryTraceEntry["state"],
+    idemKey = "",
+    seq = traceEntries.length
+  ): void => {
+    taskStateCache.set(taskId, state);
+    if (idemKey.length > 0) {
+      keyedSeq.set(idemKey, seq);
+    }
+    traceEntries.push({ action, state });
   };
 
   return {
     approveGate: async (taskId, gateName, approvedSha, decision) => {
       const prev = taskStateCache.get(taskId);
+      const idemKey = computeIdempotencyKey(
+        "gate",
+        `${taskId}-${approvedSha}`,
+        gateName,
+        0
+      );
+      const nextTrace = computeNextTrace(
+        "approve_gate",
+        taskId,
+        {
+          gateApproved: decision === "approved",
+          headSha: approvedSha,
+          status: "running",
+        },
+        idemKey
+      );
       const res = await Effect.runPromise(
         journal.commit(
           [
@@ -186,6 +237,7 @@ export const openFactoryRuntime = async (options?: {
                 approvedSha,
                 decision,
               ]),
+              nextTrace.fact,
             ],
             ...(prev === undefined
               ? []
@@ -205,21 +257,18 @@ export const openFactoryRuntime = async (options?: {
                   ],
                 ]),
           ],
-          {
-            idempotencyKey: computeIdempotencyKey(
-              "gate",
-              `${taskId}-${approvedSha}`,
-              gateName,
-              0
-            ),
-          }
+          { idempotencyKey: idemKey }
         )
       );
-      recordTrace("approve_gate", taskId, {
-        gateApproved: decision === "approved",
-        headSha: approvedSha,
-        status: "running",
-      });
+      if (!res.deduplicated) {
+        commitTraceLocal(
+          "approve_gate",
+          taskId,
+          nextTrace.state,
+          idemKey,
+          nextTrace.seq
+        );
+      }
       return res.revision;
     },
 
@@ -234,6 +283,29 @@ export const openFactoryRuntime = async (options?: {
 
     enqueueTask: async (input) => {
       const pol = policyByStage.get(input.stage);
+      const idemKey = computeIdempotencyKey(
+        input.sourceKind,
+        input.deliveryId,
+        input.stage,
+        0
+      );
+      const initialState: FactoryTraceEntry["state"] = {
+        gateApproved: false,
+        gateRequired: pol?.requiresGate ?? false,
+        headSha: input.headSha,
+        retries: 0,
+        reviewPassed: false,
+        stage: input.stage,
+        status: "running",
+      };
+      const seq = keyedSeq.get(idemKey) ?? traceEntries.length;
+      const traceFact = makeTraceStepFact(
+        seq,
+        idemKey,
+        input.taskId,
+        "init",
+        initialState
+      );
       const res = await Effect.runPromise(
         journal.commit(
           [
@@ -248,28 +320,14 @@ export const openFactoryRuntime = async (options?: {
               input.maxRetries,
               "running",
             ]),
+            traceFact,
           ],
-          {
-            idempotencyKey: computeIdempotencyKey(
-              input.sourceKind,
-              input.deliveryId,
-              input.stage,
-              0
-            ),
-          }
+          { idempotencyKey: idemKey }
         )
       );
-      const initialState: FactoryTraceEntry["state"] = {
-        gateApproved: false,
-        gateRequired: pol?.requiresGate ?? false,
-        headSha: input.headSha,
-        retries: 0,
-        reviewPassed: false,
-        stage: input.stage,
-        status: "running",
-      };
-      taskStateCache.set(input.taskId, initialState);
-      traceEntries.push({ action: "init", state: initialState });
+      if (!res.deduplicated) {
+        commitTraceLocal("init", input.taskId, initialState, idemKey, seq);
+      }
       return res.revision;
     },
 
@@ -301,26 +359,40 @@ export const openFactoryRuntime = async (options?: {
     },
 
     recordReviewVerdict: async (taskId, reviewedSha, verdict) => {
+      const idemKey = computeIdempotencyKey(
+        "review",
+        `${taskId}-${reviewedSha}`,
+        verdict,
+        0
+      );
+      const nextTrace = computeNextTrace(
+        "record_review",
+        taskId,
+        {
+          headSha: reviewedSha,
+          reviewPassed: verdict === "approved",
+        },
+        idemKey
+      );
       const res = await Effect.runPromise(
         journal.commit(
           [
             "fact",
             quoteFactTuple(["review_verdict", taskId, reviewedSha, verdict]),
+            nextTrace.fact,
           ],
-          {
-            idempotencyKey: computeIdempotencyKey(
-              "review",
-              `${taskId}-${reviewedSha}`,
-              verdict,
-              0
-            ),
-          }
+          { idempotencyKey: idemKey }
         )
       );
-      recordTrace("record_review", taskId, {
-        headSha: reviewedSha,
-        reviewPassed: verdict === "approved",
-      });
+      if (!res.deduplicated) {
+        commitTraceLocal(
+          "record_review",
+          taskId,
+          nextTrace.state,
+          idemKey,
+          nextTrace.seq
+        );
+      }
       return res.revision;
     },
 
@@ -373,7 +445,7 @@ export const openFactoryRuntime = async (options?: {
                   (stage === "review" || stage === "verify") &&
                   nextStage === "implement";
                 const nextPol = policyByStage.get(nextStage);
-                recordTrace("dispatch_stage", taskId, {
+                const nextTrace = computeNextTrace("dispatch_stage", taskId, {
                   gateRequired: nextPol?.requiresGate ?? false,
                   headSha: runOut.nextHeadSha,
                   retries:
@@ -386,113 +458,54 @@ export const openFactoryRuntime = async (options?: {
                   stage: nextStage,
                   status: nextStage === "end" ? "completed" : "running",
                 });
-                return { loopedBack, nextStage, runOut };
+                commitTraceLocal("dispatch_stage", taskId, nextTrace.state);
+                return {
+                  loopedBack,
+                  nextStage,
+                  runOut,
+                  traceFact: nextTrace.fact,
+                };
               }),
             emit_handoff: (rawPayload) =>
               Effect.sync(() => {
                 const payload = rawPayload as Record<string, unknown>;
                 const taskId = String(payload.taskId ?? "");
                 const headSha = String(payload.headSha ?? "");
-                recordTrace("emit_handoff", taskId, {
+                const nextTrace = computeNextTrace("emit_handoff", taskId, {
                   stage: "handoff",
                   status: "completed",
                 });
-                return { completed: true, headSha, taskId };
+                commitTraceLocal("emit_handoff", taskId, nextTrace.state);
+                return {
+                  completed: true,
+                  headSha,
+                  taskId,
+                  traceFact: nextTrace.fact,
+                };
               }),
             open_gate: (rawPayload) =>
               Effect.sync(() => {
                 const payload = rawPayload as Record<string, unknown>;
                 const taskId = String(payload.taskId ?? "");
                 const stage = String(payload.stage ?? "");
-                recordTrace("open_gate", taskId, {
+                const nextTrace = computeNextTrace("open_gate", taskId, {
                   gateRequired: true,
                   stage,
                   status: "waiting_gate",
                 });
-                return { status: "waiting_gate" };
+                commitTraceLocal("open_gate", taskId, nextTrace.state);
+                return { status: "waiting_gate", traceFact: nextTrace.fact };
               }),
           },
           {
             doneRelation: "act_done",
             failedRelation: "act_failed",
-            onResult: (outcome) => {
-              const payload = outcome.payload as Record<string, unknown>;
-              const taskId = String(payload.taskId ?? "");
-              const headSha = String(payload.headSha ?? "");
-              if (outcome.kind === "open_gate") {
-                const stage = String(payload.stage ?? "");
-                const pol = policyByStage.get(stage);
-                return [
-                  "fact",
-                  quoteFactTuple([
-                    "run_task",
-                    taskId,
-                    stage,
-                    pol?.worker ?? "foreman",
-                    headSha,
-                    0,
-                    maxRetriesBound,
-                    "waiting_gate",
-                  ]),
-                ];
-              }
-              if (outcome.kind === "emit_handoff") {
-                return [
-                  "fact",
-                  quoteFactTuple([
-                    "run_task",
-                    taskId,
-                    "handoff",
-                    "foreman",
-                    headSha,
-                    0,
-                    maxRetriesBound,
-                    "completed",
-                  ]),
-                ];
-              }
-              const resObj = outcome.result as
-                | {
-                    readonly loopedBack?: boolean;
-                    readonly nextStage?: string;
-                    readonly runOut?: {
-                      readonly nextHeadSha?: string;
-                      readonly ok?: boolean;
-                      readonly reviewVerdict?: "approved" | "changes_requested";
-                    };
-                  }
-                | undefined;
-              const nextStage = resObj?.nextStage ?? "end";
-              const nextPol = policyByStage.get(nextStage);
-              const nextSha = resObj?.runOut?.nextHeadSha ?? headSha;
-              const nextRetries =
-                resObj?.runOut?.ok === false || resObj?.loopedBack === true
-                  ? Number(payload.attempt ?? 0) + 1
-                  : Number(payload.attempt ?? 0);
-              const factsToAdd: unknown[] = [
-                quoteFactTuple([
-                  "run_task",
-                  taskId,
-                  nextStage,
-                  nextPol?.worker ?? "foreman",
-                  nextSha,
-                  nextRetries,
-                  maxRetriesBound,
-                  nextStage === "end" ? "completed" : "running",
-                ]),
-              ];
-              if (resObj?.runOut?.reviewVerdict !== undefined) {
-                factsToAdd.push(
-                  quoteFactTuple([
-                    "review_verdict",
-                    taskId,
-                    nextSha,
-                    resObj.runOut.reviewVerdict,
-                  ])
-                );
-              }
-              return ["fact", ...factsToAdd];
-            },
+            onResult: (outcome) =>
+              buildReconcilerResultFacts(
+                outcome,
+                policyByStage,
+                maxRetriesBound
+              ),
             wantRelation: "want_act",
           }
         )

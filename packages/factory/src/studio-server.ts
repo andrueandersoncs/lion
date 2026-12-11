@@ -5,7 +5,6 @@
  * automation triggers (`/api/automations/:name/trigger`), and task lifecycle endpoints.
  */
 
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   createServer,
@@ -13,17 +12,25 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { AcpServerCommand } from "./acp-client.ts";
 import {
   createFactoryOrchestrator,
+  type FactoryAutonomyMode,
   type FactoryOrchestrator,
   type LiveFactoryTask,
 } from "./factory-orchestrator.ts";
+import { createFactoryScheduler, type FactoryScheduler } from "./scheduler.ts";
 import {
   renderLiveShellPageHtml,
   resolveLionUiAssetPath,
 } from "./studio-html.ts";
+import {
+  parseJsonBody,
+  readRawBody,
+  sendJson,
+  verifyWebhookAuth,
+} from "./studio-http.ts";
 import {
   type FactoryConfigSnapshot,
   type FactoryRuntimeTelemetry,
@@ -43,58 +50,13 @@ export interface FactoryStudioServerHandle {
   readonly orchestrator: FactoryOrchestrator;
   readonly port: number;
   readonly reloadConfig: () => Promise<FactoryConfigSnapshot>;
+  readonly scheduler: FactoryScheduler;
   readonly server: Server;
   readonly url: string;
 }
 
-const readRawBody = async (req: IncomingMessage): Promise<string> => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  }
-  return Buffer.concat(chunks).toString("utf8");
-};
-
-const parseJsonBody = (raw: string): Record<string, unknown> => {
-  const text = raw.trim();
-  return text.length === 0 ? {} : (JSON.parse(text) as Record<string, unknown>);
-};
-
-const sendJson = (res: ServerResponse, status: number, body: unknown): void => {
-  res.writeHead(status, {
-    "cache-control": "no-store",
-    "content-type": "application/json; charset=utf-8",
-  });
-  res.end(JSON.stringify(body));
-};
-
-const safeEqualStr = (a: string, b: string): boolean => {
-  const ba = Buffer.from(a, "utf8");
-  const bb = Buffer.from(b, "utf8");
-  return ba.length === bb.length && timingSafeEqual(ba, bb);
-};
-
-const verifyWebhookAuth = (
-  req: IncomingMessage,
-  rawBody: string,
-  authMode: string,
-  secret: string
-): boolean => {
-  if (authMode === "signature") {
-    const header = String(req.headers["x-hub-signature-256"] ?? "").trim();
-    const expected = `sha256=${createHmac("sha256", secret).update(rawBody).digest("hex")}`;
-    return safeEqualStr(header, expected);
-  }
-  const authHeader = String(req.headers.authorization ?? "").trim();
-  const tokenHeader = String(req.headers["x-webhook-token"] ?? "").trim();
-  const bearer = authHeader.startsWith("Bearer ")
-    ? authHeader.slice(7).trim()
-    : authHeader;
-  return safeEqualStr(bearer, secret) || safeEqualStr(tokenHeader, secret);
-};
-
 const TASK_ACTION_RE =
-  /^\/api\/factory\/tasks\/([^/]+)\/(step|run|stop|retry|gate|verify-trace|merge|worktree)$/;
+  /^\/api\/factory\/tasks\/([^/]+)\/(step|run|stop|retry|gate|verify-trace|merge|revert|worktree)$/;
 const TASK_ITEM_RE = /^\/api\/factory\/tasks\/([^/]+)$/;
 const WEBHOOK_RE = /^\/api\/webhooks\/([^/]+)$/;
 const AUTOMATION_TRIGGER_RE = /^\/api\/automations\/([^/]+)\/trigger$/;
@@ -104,8 +66,12 @@ const VALID_TABS = new Set<FactoryUiTab>(["runs", "guardrails", "factory"]);
 /** Starts a loopback-only HTTP+SSE server hosting the Lion Software Factory operational console. */
 export const startFactoryStudioServer = async (options: {
   readonly acpCommand?: AcpServerCommand;
+  readonly autoResume?: boolean;
+  readonly autonomyMode?: FactoryAutonomyMode;
+  readonly enableScheduler?: boolean;
   readonly factoryDir: string;
   readonly intentDbPath?: string;
+  readonly maxConcurrentWorkers?: number;
   readonly port?: number;
   readonly repoRoot?: string;
   readonly runtimeDir?: string;
@@ -165,17 +131,35 @@ export const startFactoryStudioServer = async (options: {
     "utf8"
   );
 
+  const runtimeDir = resolve(
+    options.runtimeDir ?? join(repoRoot, ".lion", "factory")
+  );
   const orchestrator = createFactoryOrchestrator({
     ...(options.acpCommand === undefined
       ? {}
       : { acpCommand: options.acpCommand }),
+    ...(options.autonomyMode === undefined
+      ? {}
+      : { autonomyMode: options.autonomyMode }),
     factoryDir,
     ...(intentDbPath === undefined ? {} : { intentDbPath }),
-    repoRoot,
-    ...(options.runtimeDir === undefined
+    ...(options.maxConcurrentWorkers === undefined
       ? {}
-      : { runtimeDir: resolve(options.runtimeDir) }),
+      : { maxConcurrentWorkers: options.maxConcurrentWorkers }),
+    repoRoot,
+    runtimeDir,
   });
+  const scheduler = createFactoryScheduler({
+    factoryDir,
+    orchestrator,
+    stateFile: join(runtimeDir, "scheduler-state.json"),
+  });
+  if (options.autoResume === true) {
+    orchestrator.resumeInFlightTasks();
+  }
+  if (options.enableScheduler === true) {
+    scheduler.start();
+  }
 
   const buildLivePayload = async (tabOverride?: string) => {
     const tabCandidate = (tabOverride ?? "") as FactoryUiTab;
@@ -353,6 +337,13 @@ export const startFactoryStudioServer = async (options: {
         sendJson(res, 200, { config: await reloadConfig() });
         return;
       }
+      if (req.method === "GET" && url.pathname === "/api/factory/metrics") {
+        sendJson(res, 200, {
+          metrics: orchestrator.getMetrics(),
+          schedules: scheduler.listSchedules(),
+        });
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/api/factory/tasks") {
         sendJson(res, 200, { tasks: orchestrator.listTasks() });
         return;
@@ -505,6 +496,12 @@ export const startFactoryStudioServer = async (options: {
           });
           return;
         }
+        if (action === "revert" && req.method === "POST") {
+          sendJson(res, 200, {
+            task: orchestrator.recordRevert(taskId),
+          });
+          return;
+        }
         if (action === "worktree" && req.method === "DELETE") {
           sendJson(res, 200, {
             task: await orchestrator.cleanupWorktree(taskId),
@@ -554,6 +551,7 @@ export const startFactoryStudioServer = async (options: {
   return {
     close: () =>
       new Promise<void>((resolveClose) => {
+        scheduler.stop();
         unsubscribeTasks();
         orchestrator.dispose();
         for (const client of uiSseClients) {
@@ -570,6 +568,7 @@ export const startFactoryStudioServer = async (options: {
     orchestrator,
     port: actualPort,
     reloadConfig,
+    scheduler,
     server,
     url: `http://127.0.0.1:${actualPort}`,
   };
