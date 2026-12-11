@@ -124,6 +124,25 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
         expect(serialized).not.toContain("Break-It");
         expect(serialized).not.toContain("Fill Example");
         expect(serialized).not.toContain("Step 1 Act");
+        // Every ui/badge must render visible child text (not an empty pill)
+        const assertBadgesNonEmpty = (node: unknown): void => {
+          if (node === null || typeof node !== "object") {
+            return;
+          }
+          const rec = node as {
+            readonly $ui?: string;
+            readonly children?: readonly unknown[];
+          };
+          if (rec.$ui === "badge") {
+            expect((rec.children ?? []).join("").trim().length).toBeGreaterThan(
+              0
+            );
+          }
+          for (const child of rec.children ?? []) {
+            assertBadgesNonEmpty(child);
+          }
+        };
+        assertBadgesNonEmpty(tree);
         const report = await verifyFactoryUiTree(tree);
         expect(report.violations).toEqual([]);
         expect(report.hardPassed).toBe(true);

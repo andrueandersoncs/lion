@@ -179,9 +179,9 @@
                           "ui/badge",
                           {
                             "key": ["string/concat", ["quote", "sp-"], ["object/get", "sp", ["quote", "id"]]],
-                            "label": ["object/get", "sp", ["quote", "label"]],
                             "tone": ["object/get", "sp", ["quote", "tone"]]
-                          }
+                          },
+                          ["object/get", "sp", ["quote", "label"]]
                         ]
                       ]
                     ]
@@ -747,9 +747,9 @@
                       "ui/badge",
                       {
                         "key": ["string/concat", ["quote", "au-trig-"], ["object/get", "au", ["quote", "name"]]],
-                        "label": ["object/get", "au", ["quote", "triggerSummary"]],
                         "tone": ["quote", "neutral"]
-                      }
+                      },
+                      ["object/get", "au", ["quote", "triggerSummary"]]
                     ]
                   ]
                 ]
@@ -809,9 +809,9 @@
                   "ui/badge",
                   {
                     "key": ["string/concat", ["quote", "top-badge-"], ["object/get", "sb", ["quote", "id"]]],
-                    "label": ["object/get", "sb", ["quote", "label"]],
                     "tone": ["object/get", "sb", ["quote", "tone"]]
-                  }
+                  },
+                  ["object/get", "sb", ["quote", "label"]]
                 ]
               ]
             ]
