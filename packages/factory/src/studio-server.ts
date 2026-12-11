@@ -21,6 +21,7 @@ import {
   type LiveFactoryTask,
 } from "./factory-orchestrator.ts";
 import { createFactoryScheduler, type FactoryScheduler } from "./scheduler.ts";
+import { runLocalHealthScout } from "./scout.ts";
 import {
   renderLiveShellPageHtml,
   resolveLionUiAssetPath,
@@ -343,6 +344,18 @@ export const startFactoryStudioServer = async (options: {
           metrics: orchestrator.getMetrics(),
           schedules: scheduler.listSchedules(),
         });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/factory/scout") {
+        const body = parseJsonBody(await readRawBody(req));
+        const report = await runLocalHealthScout({
+          autoStart: body.autoStart !== false,
+          enqueue: body.enqueue !== false,
+          factoryDir,
+          ...(intentDbPath === undefined ? {} : { intentDbPath }),
+          scheduler,
+        });
+        sendJson(res, 200, { report });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/factory/tasks") {

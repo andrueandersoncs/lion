@@ -298,10 +298,12 @@ export const evaluateApplicableScorers = async (params: {
 
 /** Evaluates applicable scorers, persists each score into the runtime WAL, and updates `task.scores`. */
 export const recordApplicableTaskScores = async (params: {
+  readonly attempt?: number;
   readonly factoryDir: string;
   readonly intentDbPath?: string;
   readonly isTaskComplete: boolean;
   readonly recordScore: (input: {
+    readonly attempt?: number;
     readonly label: string;
     readonly passed: boolean;
     readonly score: number;
@@ -326,8 +328,18 @@ export const recordApplicableTaskScores = async (params: {
     return;
   }
   const existing = params.task.scores ?? [];
+  const attempt = params.attempt ?? params.task.stageRuns.length;
   for (const sc of scored) {
+    if (
+      existing.some(
+        (e) =>
+          e.slug === sc.slug && e.stage === sc.stage && e.attempt === attempt
+      )
+    ) {
+      continue;
+    }
     await params.recordScore({
+      attempt,
       label: sc.label,
       passed: sc.passed,
       score: sc.score,
@@ -336,14 +348,7 @@ export const recordApplicableTaskScores = async (params: {
       stage: sc.stage,
       taskId: params.task.id,
     });
-    const idx = existing.findIndex(
-      (e) => e.slug === sc.slug && e.stage === sc.stage
-    );
-    if (idx >= 0) {
-      existing[idx] = sc;
-    } else {
-      existing.push(sc);
-    }
+    existing.push({ ...sc, attempt });
   }
   params.task.scores = existing;
 };

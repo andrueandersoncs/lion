@@ -47,11 +47,13 @@ export interface BenchmarkRunOutcome {
   readonly scores: readonly StageScoreRecord[];
   readonly stage: string;
   readonly taskSlug: string;
+  readonly tokens: number;
 }
 
 export interface BenchmarkConfigSummary {
   readonly avgDurationMs: number;
   readonly avgScore: number;
+  readonly avgTokens: number;
   readonly configName: string;
   readonly passedTasks: number;
   readonly passRate: number;
@@ -178,7 +180,12 @@ export const runFactoryBenchmarkSuite = async (options: {
           wtPath,
           baseSha,
         ]);
-        const cwd = wtRes.ok ? wtPath : repoRoot;
+        if (!wtRes.ok) {
+          throw new Error(
+            `Fail-closed bench isolation: git worktree add failed for ${cfg.name}/${task.slug}: ${wtRes.stderr || wtRes.stdout}`
+          );
+        }
+        const cwd = wtPath;
         const t0 = Date.now();
         try {
           const runOut = await harness.executeStage({
@@ -245,6 +252,9 @@ export const runFactoryBenchmarkSuite = async (options: {
             task: syntheticTask,
             worker,
           });
+          const tokenMatch = runOut.output.match(/tokens=(\d+)/);
+          const tokens =
+            tokenMatch?.[1] === undefined ? 0 : Number(tokenMatch[1]);
           results.push({
             configName: cfg.name,
             durationMs,
@@ -254,11 +264,10 @@ export const runFactoryBenchmarkSuite = async (options: {
             scores,
             stage: suite.stage,
             taskSlug: task.slug,
+            tokens,
           });
         } finally {
-          if (wtRes.ok) {
-            runGitSync(repoRoot, ["worktree", "remove", "--force", wtPath]);
-          }
+          runGitSync(repoRoot, ["worktree", "remove", "--force", wtPath]);
         }
       }
     }
@@ -281,16 +290,29 @@ export const runFactoryBenchmarkSuite = async (options: {
               cfgRuns.reduce((a, b) => a + b.durationMs, 0) / cfgRuns.length
             )
           : 0;
+      const avgTokens =
+        cfgRuns.length > 0
+          ? Math.round(
+              cfgRuns.reduce((a, b) => a + b.tokens, 0) / cfgRuns.length
+            )
+          : 0;
       return {
         avgDurationMs,
         avgScore,
+        avgTokens,
         configName: cfg.name,
         passedTasks,
         passRate: cfgRuns.length > 0 ? passedTasks / cfgRuns.length : 0,
         totalTasks: cfgRuns.length,
       };
     })
-    .sort((a, b) => b.passRate - a.passRate || b.avgScore - a.avgScore);
+    .sort(
+      (a, b) =>
+        b.passRate - a.passRate ||
+        b.avgScore - a.avgScore ||
+        a.avgTokens - b.avgTokens ||
+        a.avgDurationMs - b.avgDurationMs
+    );
 
   return {
     finishedAt: new Date().toISOString(),

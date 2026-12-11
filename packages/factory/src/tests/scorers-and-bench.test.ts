@@ -6,6 +6,8 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   buildSanitizedGitEnv,
+  createFactoryOrchestrator,
+  createFactoryScheduler,
   createMockHarness,
   deterministicSampleBucket,
   evaluateApplicableScorers,
@@ -13,6 +15,7 @@ import {
   loadBenchmarkSuite,
   loadFactoryScorers,
   runFactoryBenchmarkSuite,
+  runLocalHealthScout,
   shouldSampleScorer,
 } from "../index.ts";
 
@@ -193,6 +196,74 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
           expect(report.summaryByConfig[1]?.configName).toBe("carbon-medium");
           expect(report.summaryByConfig[1]?.passRate).toBe(0);
           expect(report.summaryByConfig[1]?.avgScore).toBe(0);
+        } finally {
+          rmSync(tempRepo, { force: true, recursive: true });
+        }
+      })
+  );
+
+  it.effect(
+    "runLocalHealthScout verifies clean repo health and deduplicates custom findings via scheduler",
+    () =>
+      Effect.promise(async () => {
+        const cleanReport = await runLocalHealthScout({
+          enqueue: false,
+          factoryDir: FACTORY_DIR,
+          intentDbPath: INTENT_DB_PATH,
+        });
+        expect(cleanReport.healthy).toBe(true);
+        expect(cleanReport.findings).toEqual([]);
+
+        const tempRepo = initTempRepo();
+        const runtimeDir = join(tempRepo, ".lion", "factory");
+        try {
+          const orch = createFactoryOrchestrator({
+            autonomyMode: "manual",
+            factoryDir: FACTORY_DIR,
+            repoRoot: tempRepo,
+            runtimeDir,
+          });
+          const sched = createFactoryScheduler({
+            autoStart: false,
+            cooldownMs: 60_000,
+            factoryDir: FACTORY_DIR,
+            orchestrator: orch,
+            stateFile: join(runtimeDir, "scheduler-state.json"),
+          });
+          const detector = () =>
+            Promise.resolve([
+              {
+                findingKey: "variants:dead-rule:demo",
+                goal: "Remove dead rule",
+                severity: "medium" as const,
+                source: "custom" as const,
+                title: "Clean up dead rule",
+              },
+            ]);
+          const t0 = new Date(Date.UTC(2026, 11, 14, 12, 0, 0));
+          const r1 = await runLocalHealthScout({
+            autoStart: false,
+            detectors: [detector],
+            factoryDir: FACTORY_DIR,
+            intentDbPath: INTENT_DB_PATH,
+            now: t0,
+            scheduler: sched,
+          });
+          expect(r1.healthy).toBe(false);
+          expect(r1.enqueuedTaskIds.length).toBe(1);
+          expect(r1.deduplicatedCount).toBe(0);
+
+          const r2 = await runLocalHealthScout({
+            autoStart: false,
+            detectors: [detector],
+            factoryDir: FACTORY_DIR,
+            intentDbPath: INTENT_DB_PATH,
+            now: new Date(t0.getTime() + 5000),
+            scheduler: sched,
+          });
+          expect(r2.enqueuedTaskIds.length).toBe(0);
+          expect(r2.deduplicatedCount).toBe(1);
+          orch.dispose();
         } finally {
           rmSync(tempRepo, { force: true, recursive: true });
         }

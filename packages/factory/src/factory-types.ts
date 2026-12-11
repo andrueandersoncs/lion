@@ -8,6 +8,7 @@ import type { RiskTier, StageExecutionMode } from "./runtime-kernel.ts";
 export type FactoryAutonomyMode = "manual" | "risk_tiered";
 
 export interface StageScoreRecord {
+  readonly attempt?: number;
   readonly label: string;
   readonly name: string;
   readonly passed: boolean;

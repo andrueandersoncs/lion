@@ -144,6 +144,11 @@ export {
   shouldSampleScorer,
 } from "./scorers.ts";
 export {
+  type LocalHealthScoutReport,
+  runLocalHealthScout,
+  type ScoutFinding,
+} from "./scout.ts";
+export {
   renderLiveShellPageHtml,
   resolveLionUiAssetPath,
 } from "./studio-html.ts";

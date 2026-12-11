@@ -12,6 +12,7 @@ import { runFactoryBenchmarkSuite } from "./bench-runner.ts";
 import { createMockHarness } from "./harness.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import { diffFactoryTrees, verifyFactoryTree } from "./ofs-verifier.ts";
+import { runLocalHealthScout } from "./scout.ts";
 import { startFactoryStudioServer } from "./studio-server.ts";
 
 const parseStartFlags = (args: readonly string[]) => {
@@ -67,6 +68,17 @@ export const runFactoryCli = async (
     console.log(JSON.stringify(report, null, 2));
     return report.ok ? 0 : 1;
   }
+  if (cmd === "scout") {
+    const factoryDir = resolve(arg1 ?? "factory");
+    const intentDbPath = join(factoryDir, "intent", "intent-db.json");
+    const report = await runLocalHealthScout({
+      enqueue: false,
+      factoryDir,
+      ...(existsSync(intentDbPath) ? { intentDbPath } : {}),
+    });
+    console.log(JSON.stringify(report, null, 2));
+    return report.healthy ? 0 : 1;
+  }
   if (cmd === "bench") {
     const suiteSlug = arg1 ?? "lion-factory-bench";
     const factoryDir = resolve("factory");
@@ -111,7 +123,7 @@ export const runFactoryCli = async (
     return 0;
   }
   console.error(
-    "Usage: factory-cli <start [dir] [--port <n>] | validate <dir> | diff <base-dir> <candidate-dir> | intent-verify <intent-db.json>>"
+    "Usage: factory-cli <start [dir] [--port <n>] [--manual] | validate <dir> | diff <base-dir> <candidate-dir> | intent-verify <intent-db.json> | scout [dir] | bench [suite] [--dry-run]>"
   );
   return 2;
 };

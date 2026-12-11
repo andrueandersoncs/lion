@@ -63,6 +63,7 @@ describe("Local-first autonomous factory: risk-tiered kernel, WAL crash recovery
       safeCount: Arbitrary.schema(
         Schema.Int.check(Schema.isBetween({ maximum: 10, minimum: 0 }))
       ),
+      scoresOk: Arbitrary.schema(Schema.Boolean),
       threshold: Arbitrary.schema(
         Schema.Int.check(Schema.isBetween({ maximum: 5, minimum: -1 }))
       ),
@@ -77,6 +78,7 @@ describe("Local-first autonomous factory: risk-tiered kernel, WAL crash recovery
       reviewOk,
       reverts,
       safeCount,
+      scoresOk,
       threshold,
       traceOk,
       verifyOk,
@@ -113,13 +115,29 @@ describe("Local-first autonomous factory: risk-tiered kernel, WAL crash recovery
       expect(canAutoApproveGate("high", cbOpen)).toBe(false);
       expect(canAutoApproveGate("low", cbOpen)).toBe(!cbOpen);
 
-      // Auto-merge 4-key fail-closed lock
+      // Auto-merge 5-key fail-closed lock (including scoresPassed)
       expect(
-        canAutoMergeBranch("high", humanOk, reviewOk, traceOk, verifyOk, cbOpen)
-      ).toBe(humanOk && reviewOk && traceOk && verifyOk && !cbOpen);
+        canAutoMergeBranch(
+          "high",
+          humanOk,
+          reviewOk,
+          traceOk,
+          verifyOk,
+          scoresOk,
+          cbOpen
+        )
+      ).toBe(humanOk && reviewOk && traceOk && verifyOk && scoresOk && !cbOpen);
       expect(
-        canAutoMergeBranch("low", humanOk, reviewOk, traceOk, verifyOk, cbOpen)
-      ).toBe(reviewOk && traceOk && verifyOk && !cbOpen);
+        canAutoMergeBranch(
+          "low",
+          humanOk,
+          reviewOk,
+          traceOk,
+          verifyOk,
+          scoresOk,
+          cbOpen
+        )
+      ).toBe(reviewOk && traceOk && verifyOk && scoresOk && !cbOpen);
     }
   );
 
