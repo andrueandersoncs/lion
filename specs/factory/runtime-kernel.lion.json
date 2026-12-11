@@ -2,7 +2,10 @@
   "module": "factory-runtime-kernel",
   "target": "packages/factory/src/runtime-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP stop-reason validation, and deterministic journal idempotency keys.",
+  "description": "Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.",
+  "interfaces": {
+    "AcpPermissionOption": "{\n  readonly kind?: string;\n  readonly name?: string;\n  readonly optionId?: string;\n}"
+  },
   "types": {
     "StageExecutionMode": "\"inline\" | \"child_run\"",
     "ReviewVerdict": "\"approved\" | \"changes_requested\""
@@ -94,6 +97,152 @@
       "params": [["stopReason", "string"]],
       "returns": "boolean",
       "body": ["=", ["string/trim", "stopReason"], ["quote", "end_turn"]]
+    },
+    {
+      "name": "buildAcpSpawnArgs",
+      "export": true,
+      "doc": "Builds canonical CLI arguments for spawning agy acp with --stdio, --sandbox, --dangerously-skip-permissions, and trimmed non-empty --add-dir pairs.",
+      "params": [["addDirs", "readonly string[]", ["array/make"]]],
+      "returns": "readonly string[]",
+      "body": [
+        "array/reduce",
+        "addDirs",
+        [
+          "array/make",
+          ["quote", "acp"],
+          ["quote", "--stdio"],
+          ["quote", "--sandbox"],
+          ["quote", "--dangerously-skip-permissions"]
+        ],
+        [
+          "lambda",
+          ["acc", "dir"],
+          [
+            "begin",
+            ["define", "trimmed", ["string/trim", "dir"]],
+            [
+              "cond",
+              [
+                ["number/greaterThan", ["string/length", "trimmed"], 0],
+                [
+                  "array/concat",
+                  "acc",
+                  ["array/make", ["quote", "--add-dir"], "trimmed"]
+                ]
+              ],
+              ["else", "acc"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "firstOptionIdAt",
+      "export": false,
+      "doc": "Scans options from index idx and returns the first valid string optionId matching targetKind (or any string optionId when targetKind is empty), else null.",
+      "params": [
+        ["options", "readonly AcpPermissionOption[]"],
+        ["targetKind", "string"],
+        ["idx", "number"]
+      ],
+      "returns": "string | null",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "options"]],
+          null
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "o", ["array/at", "options", "idx"]],
+            [
+              "define",
+              "oid",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["value/object?", "o"],
+                    ["object/has?", "o", ["quote", "optionId"]]
+                  ],
+                  ["object/get", "o", ["quote", "optionId"]]
+                ],
+                ["else", null]
+              ]
+            ],
+            [
+              "define",
+              "okind",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["value/object?", "o"],
+                    ["object/has?", "o", ["quote", "kind"]]
+                  ],
+                  ["object/get", "o", ["quote", "kind"]]
+                ],
+                ["else", null]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["value/string?", "oid"],
+                  [
+                    "or",
+                    ["=", "targetKind", ["quote", ""]],
+                    ["value/equals?", "okind", "targetKind"]
+                  ]
+                ],
+                "oid"
+              ],
+              [
+                "else",
+                ["firstOptionIdAt", "options", "targetKind", ["number/add", "idx", 1]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectAcpPermissionOption",
+      "export": true,
+      "doc": "Selects the safest auto-allow optionId for an inbound ACP session/request_permission request (allow_always > allow_once > first valid string optionId > null).",
+      "params": [["options", "readonly AcpPermissionOption[]"]],
+      "returns": "string | null",
+      "body": [
+        "begin",
+        [
+          "define",
+          "allowAlways",
+          ["firstOptionIdAt", "options", ["quote", "allow_always"], 0]
+        ],
+        [
+          "define",
+          "allowOnce",
+          ["firstOptionIdAt", "options", ["quote", "allow_once"], 0]
+        ],
+        [
+          "define",
+          "fallback",
+          ["firstOptionIdAt", "options", ["quote", ""], 0]
+        ],
+        [
+          "cond",
+          [["value/string?", "allowAlways"], "allowAlways"],
+          [["value/string?", "allowOnce"], "allowOnce"],
+          [["value/string?", "fallback"], "fallback"],
+          ["else", null]
+        ]
+      ]
     },
     {
       "name": "resolveNextStage",
@@ -202,6 +351,75 @@
         ["=", ["resolveNextStage", ["quote", "triage"], ["quote", "spec"], true, ["quote", ""], ["quote", ""], ["quote", "end"]], ["quote", "end"]],
         ["=", ["resolveNextStage", ["quote", "implement"], ["quote", "review"], true, ["quote", ""], ["quote", ""], ["quote", ""]], ["quote", "review"]],
         ["=", ["resolveNextStage", ["quote", "implement"], ["quote", "review"], false, ["quote", ""], ["quote", ""], ["quote", ""]], ["quote", "implement"]]
+      ]
+    },
+    {
+      "name": "buildAcpSpawnArgs always enforces --stdio and --sandbox, skips blank directories, and trims --add-dir entries",
+      "goal": [
+        "and",
+        [
+          "value/equals?",
+          ["buildAcpSpawnArgs", ["array/make"]],
+          ["array/make", ["quote", "acp"], ["quote", "--stdio"], ["quote", "--sandbox"], ["quote", "--dangerously-skip-permissions"]]
+        ],
+        [
+          "value/equals?",
+          ["buildAcpSpawnArgs", ["array/make", ["quote", "   "], ["quote", " /repo/worktree "], ["quote", ""]]],
+          ["array/make", ["quote", "acp"], ["quote", "--stdio"], ["quote", "--sandbox"], ["quote", "--dangerously-skip-permissions"], ["quote", "--add-dir"], ["quote", "/repo/worktree"]]
+        ]
+      ]
+    },
+    {
+      "name": "selectAcpPermissionOption strictly prefers allow_always over allow_once over fallback and returns null when no valid optionId exists",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "selectAcpPermissionOption",
+            [
+              "array/make",
+              { "kind": ["quote", "allow_once"], "optionId": ["quote", "once-1"] },
+              { "kind": ["quote", "allow_always"], "optionId": ["quote", "always-1"] }
+            ]
+          ],
+          ["quote", "always-1"]
+        ],
+        [
+          "=",
+          [
+            "selectAcpPermissionOption",
+            [
+              "array/make",
+              { "kind": ["quote", "reject_once"], "optionId": ["quote", "rej-1"] },
+              { "kind": ["quote", "allow_once"], "optionId": ["quote", "once-2"] }
+            ]
+          ],
+          ["quote", "once-2"]
+        ],
+        [
+          "=",
+          [
+            "selectAcpPermissionOption",
+            [
+              "array/make",
+              { "kind": ["quote", "custom"], "optionId": ["quote", "fb-1"] }
+            ]
+          ],
+          ["quote", "fb-1"]
+        ],
+        [
+          "=",
+          [
+            "selectAcpPermissionOption",
+            [
+              "array/make",
+              { "kind": ["quote", "allow_always"] }
+            ]
+          ],
+          null
+        ],
+        ["=", ["selectAcpPermissionOption", ["array/make"]], null]
       ]
     }
   ]

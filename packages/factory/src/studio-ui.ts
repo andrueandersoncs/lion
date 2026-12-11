@@ -149,6 +149,7 @@ export const dispatchFactoryUiAction = async (params: {
   readonly intentDbPath?: string;
   readonly orchestrator: FactoryOrchestrator;
   readonly reloadConfig: () => Promise<FactoryConfigSnapshot>;
+  readonly reloadGuardrails?: () => Promise<FactoryConfigSnapshot>;
   readonly triggerAutomation: (name: string) => Promise<LiveFactoryTask>;
   readonly ui: FactoryUiSessionState;
   readonly value: unknown;
@@ -159,6 +160,7 @@ export const dispatchFactoryUiAction = async (params: {
     intentDbPath,
     orchestrator,
     reloadConfig,
+    reloadGuardrails = reloadConfig,
     triggerAutomation,
     ui,
     value,
@@ -413,7 +415,7 @@ export const dispatchFactoryUiAction = async (params: {
       ui.draftGuardrailStatement = "";
       ui.showAddGuardrailForm = false;
       ui.selectedIntentId = id;
-      await reloadConfig();
+      await reloadGuardrails();
       ui.toast = {
         message: "Guardrail saved to factory/intent/intent-db.json.",
         title: "Guardrail Added",
@@ -444,7 +446,7 @@ export const dispatchFactoryUiAction = async (params: {
         await handle.disableIntent(targetId, "Disabled from Factory Console");
         handle.saveToFile(intentDbPath);
         ui.confirmDisableIntentId = "";
-        const reloaded = await reloadConfig();
+        const reloaded = await reloadGuardrails();
         ui.selectedIntentId = reloaded.guardrails[0]?.id ?? "";
         ui.toast = {
           message: `Disabled guardrail ${targetId}. Toggle "Show Disabled" to restore it anytime.`,
@@ -463,7 +465,7 @@ export const dispatchFactoryUiAction = async (params: {
         const handle = await openIntentDatabase(intentDbPath);
         await handle.restoreIntent(targetId);
         handle.saveToFile(intentDbPath);
-        await reloadConfig();
+        await reloadGuardrails();
         ui.toast = {
           message: `Re-enabled guardrail ${targetId}.`,
           title: "Guardrail Restored",

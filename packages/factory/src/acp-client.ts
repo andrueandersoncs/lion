@@ -7,17 +7,16 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { isAcpSuccessStopReason } from "./runtime-kernel.ts";
+import {
+  type AcpPermissionOption,
+  buildAcpSpawnArgs,
+  isAcpSuccessStopReason,
+  selectAcpPermissionOption,
+} from "./runtime-kernel.ts";
 
 export interface AcpServerCommand {
   readonly args: readonly string[];
   readonly command: string;
-}
-
-export interface AcpPermissionOption {
-  readonly kind?: string;
-  readonly name?: string;
-  readonly optionId?: string;
 }
 
 export interface AcpSessionUpdateSummary {
@@ -59,45 +58,6 @@ interface PendingRpc {
   readonly reject: (err: Error) => void;
   readonly resolve: (result: Record<string, unknown>) => void;
 }
-
-/** Builds canonical CLI arguments for spawning `agy acp` with sandbox and extra worktree dirs. */
-export const buildAcpSpawnArgs = (
-  addDirs: readonly string[] = []
-): readonly string[] => {
-  const args = [
-    "acp",
-    "--stdio",
-    "--sandbox",
-    "--dangerously-skip-permissions",
-  ];
-  for (const dir of addDirs) {
-    const trimmed = dir.trim();
-    if (trimmed.length > 0) {
-      args.push("--add-dir", trimmed);
-    }
-  }
-  return args;
-};
-
-/** Selects the safest auto-allow optionId for an inbound ACP `session/request_permission` request. */
-export const selectAcpPermissionOption = (
-  options: readonly AcpPermissionOption[]
-): string | null => {
-  const allowAlways = options.find(
-    (o) => o.kind === "allow_always" && typeof o.optionId === "string"
-  );
-  if (allowAlways?.optionId !== undefined) {
-    return allowAlways.optionId;
-  }
-  const allowOnce = options.find(
-    (o) => o.kind === "allow_once" && typeof o.optionId === "string"
-  );
-  if (allowOnce?.optionId !== undefined) {
-    return allowOnce.optionId;
-  }
-  const first = options.find((o) => typeof o.optionId === "string");
-  return first?.optionId ?? null;
-};
 
 /** Formats one ACP `session/update` payload into concise streaming worker output. */
 export const formatAcpSessionUpdate = (

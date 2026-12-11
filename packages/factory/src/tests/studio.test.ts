@@ -438,6 +438,7 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
             });
             const done = await orch.runTaskUntilPause(task.id);
             expect(done.status).toBe("completed");
+            expect(done.headSha).not.toBe(done.baseSha);
             const reviewRun = done.stageRuns.find((r) => r.stage === "review");
             expect(reviewRun?.promptPreview).toContain(
               "Clean-Context Review Diff"

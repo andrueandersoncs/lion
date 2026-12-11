@@ -1,13 +1,21 @@
 // Generated from specs/factory/runtime-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP stop-reason validation, and deterministic journal idempotency keys.
+ * Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] canDispatchStage never permits unapproved required gates, stale head SHAs, or exhausted retry budgets (proved: true, proof/valid?: true)
  * - [prove] canMergeOrDismiss holds iff explicit human approval, passing review, and verified trace all hold (proved: true, proof/valid?: true)
  * - [prove] executionModeForStage and computeIdempotencyKey satisfy exact behavioral contracts (proved: true, proof/valid?: true)
  * - [prove] resolveNextStage and isAcpSuccessStopReason enforce OFS loops, short-circuits, and fail-closed ACP completion (proved: true, proof/valid?: true)
+ * - [prove] buildAcpSpawnArgs always enforces --stdio and --sandbox, skips blank directories, and trims --add-dir entries (proved: true, proof/valid?: true)
+ * - [prove] selectAcpPermissionOption strictly prefers allow_always over allow_once over fallback and returns null when no valid optionId exists (proved: true, proof/valid?: true)
  */
+
+export interface AcpPermissionOption {
+  readonly kind?: string;
+  readonly name?: string;
+  readonly optionId?: string;
+}
 
 export type StageExecutionMode = "inline" | "child_run";
 
@@ -32,6 +40,50 @@ export const computeIdempotencyKey = (sourceKind: string, deliveryId: string, st
 /** Fail-closed check for Antigravity ACP session/prompt responses: returns true iff stopReason is exactly end_turn. */
 export const isAcpSuccessStopReason = (stopReason: string): boolean =>
   (stopReason).trim() === "end_turn";
+
+/** Builds canonical CLI arguments for spawning agy acp with --stdio, --sandbox, --dangerously-skip-permissions, and trimmed non-empty --add-dir pairs. */
+export const buildAcpSpawnArgs = (addDirs: readonly string[] = []): readonly string[] =>
+  (addDirs).reduce(((acc, dir) => {
+  const trimmed = (dir).trim();
+  if ((trimmed).length > 0) {
+    return [...(acc), "--add-dir", trimmed];
+  }
+  return acc;
+}), ["acp", "--stdio", "--sandbox", "--dangerously-skip-permissions"]);
+
+/** Scans options from index idx and returns the first valid string optionId matching targetKind (or any string optionId when targetKind is empty), else null. */
+const firstOptionIdAt = (options: readonly AcpPermissionOption[], targetKind: string, __init_idx: number): string | null => {
+  let idx = __init_idx;
+  while (true) {
+    if (idx >= (options).length) {
+      return null;
+    }
+    const o = (options).at(idx);
+    const oid = (typeof (o) === "object" && (o) !== null && !Array.isArray(o)) && Object.hasOwn(o, "optionId") ? (o).optionId : null;
+    const okind = (typeof (o) === "object" && (o) !== null && !Array.isArray(o)) && Object.hasOwn(o, "kind") ? (o).kind : null;
+    if ((typeof (oid) === "string") && ((targetKind === "") || (okind === targetKind))) {
+      return oid;
+    }
+    idx += 1;
+  }
+};
+
+/** Selects the safest auto-allow optionId for an inbound ACP session/request_permission request (allow_always > allow_once > first valid string optionId > null). */
+export const selectAcpPermissionOption = (options: readonly AcpPermissionOption[]): string | null => {
+  const allowAlways = firstOptionIdAt(options, "allow_always", 0);
+  const allowOnce = firstOptionIdAt(options, "allow_once", 0);
+  const fallback = firstOptionIdAt(options, "", 0);
+  if (typeof (allowAlways) === "string") {
+    return allowAlways;
+  }
+  if (typeof (allowOnce) === "string") {
+    return allowOnce;
+  }
+  if (typeof (fallback) === "string") {
+    return fallback;
+  }
+  return null;
+};
 
 /** Pure OFS blueprint stage transition router covering review rejection loops, verify failure loops, spec revision loops, triage short-circuit to end, and normal progression. */
 export const resolveNextStage = (currentStage: string, defaultNextStage: string, stageOk: boolean, reviewVerdict: string, gateDecision: string, requestedNextStage: string): string => {

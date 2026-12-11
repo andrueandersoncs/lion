@@ -14,6 +14,7 @@ import {
   query,
   why,
 } from "@lionlang/core";
+import type { ExecutionLimits } from "@lionlang/core/evaluation";
 import type {
   AgentSessionMeta,
   ExtractedIntentCandidate,
@@ -24,7 +25,7 @@ import {
   isSecretBearingText,
   shouldSupersedeIntent,
 } from "./intent-kernel.ts";
-import { quoteFactTuple } from "./ofs-loader.ts";
+import { DEFAULT_FACTORY_LIMITS, quoteFactTuple } from "./ofs-loader.ts";
 
 export {
   type AgentSessionMeta,
@@ -93,17 +94,20 @@ const shortHash = (text: string): string =>
 
 /** Opens a live Lion Intent Fact Database (optionally preloaded from an existing Lion snapshot file). */
 export const openIntentDatabase = async (
-  snapshotPath?: string
+  snapshotPath?: string,
+  options?: { readonly limits?: ExecutionLimits }
 ): Promise<IntentDatabaseHandle> => {
+  const limits = options?.limits ?? DEFAULT_FACTORY_LIMITS;
   const rulesProgram = JSON.parse(
     readFileSync(INTENT_RULES_PATH, "utf8")
   ) as unknown;
   const database: LogicDatabase =
     snapshotPath !== undefined && existsSync(snapshotPath)
       ? await loadDatabase(
-          JSON.parse(readFileSync(snapshotPath, "utf8")) as unknown
+          JSON.parse(readFileSync(snapshotPath, "utf8")) as unknown,
+          { limits }
         )
-      : await loadDatabase(rulesProgram);
+      : await loadDatabase(rulesProgram, { limits });
 
   const topicHistory = new Map<
     string,
@@ -123,11 +127,14 @@ export const openIntentDatabase = async (
         intentId,
         reason,
       ]);
-      await evalLion(["fact", fact], { database });
+      await evalLion(["fact", fact], { database, limits });
     },
-    explain: (goal) => why(database, goal),
+    explain: (goal) => why(database, goal, { limits }),
     queryIntents: async (goal) =>
-      (await query(database, goal)) as readonly Record<string, unknown>[],
+      (await query(database, goal, undefined, { limits })) as readonly Record<
+        string,
+        unknown
+      >[],
     recordIntent: async (session, candidate, satisfiedBy) => {
       const secretFlagged =
         isSecretBearingText(candidate.statement) ||
@@ -210,23 +217,23 @@ export const openIntentDatabase = async (
         rev: candidate.revision,
       });
       const quoted = facts.map((f) => quoteFactTuple(f as readonly unknown[]));
-      await evalLion(["fact", ...quoted], { database });
+      await evalLion(["fact", ...quoted], { database, limits });
       return id;
     },
     restoreIntent: async (intentId) => {
-      const edges = (await query(database, [
-        "intent_supersedes",
-        "?newer",
-        intentId,
-        "?reason",
-      ])) as readonly { newer: string; reason: string }[];
+      const edges = (await query(
+        database,
+        ["intent_supersedes", "?newer", intentId, "?reason"],
+        undefined,
+        { limits }
+      )) as readonly { newer: string; reason: string }[];
       if (edges.length === 0) {
         return;
       }
       const retractions = edges.map((e) =>
         quoteFactTuple(["intent_supersedes", e.newer, intentId, e.reason])
       );
-      await evalLion(["retract", ...retractions], { database });
+      await evalLion(["retract", ...retractions], { database, limits });
     },
     saveToFile: (filePath) => {
       writeFileSync(filePath, `${formatSnapshot(database)}\n`, "utf8");
@@ -235,7 +242,7 @@ export const openIntentDatabase = async (
       const proofsProgram = JSON.parse(
         readFileSync(INTENT_PROOFS_PATH, "utf8")
       ) as unknown;
-      const raw = (await evalLion(proofsProgram, { database })) as {
+      const raw = (await evalLion(proofsProgram, { database, limits })) as {
         readonly conflicts: readonly {
           readonly id1: string;
           readonly id2: string;

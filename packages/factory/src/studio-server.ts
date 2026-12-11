@@ -28,6 +28,7 @@ import {
   type FactoryConfigSnapshot,
   type FactoryRuntimeTelemetry,
   loadFactoryConfigSnapshot,
+  refreshGuardrailsSnapshot,
 } from "./studio-snapshot.ts";
 import {
   createInitialUiState,
@@ -219,6 +220,15 @@ export const startFactoryStudioServer = async (options: {
     return cachedConfig;
   };
 
+  const reloadGuardrails = async (): Promise<FactoryConfigSnapshot> => {
+    cachedConfig =
+      intentDbPath === undefined
+        ? await loadFactoryConfigSnapshot(snapshotOpts)
+        : await refreshGuardrailsSnapshot(cachedConfig, intentDbPath);
+    broadcastUiUpdate();
+    return cachedConfig;
+  };
+
   const triggerAutomation = async (
     name: string,
     autoStart = true
@@ -318,6 +328,7 @@ export const startFactoryStudioServer = async (options: {
             ...(intentDbPath === undefined ? {} : { intentDbPath }),
             orchestrator,
             reloadConfig,
+            reloadGuardrails,
             triggerAutomation,
             ui: uiState,
             value: body.value,

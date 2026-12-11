@@ -8,15 +8,12 @@
 
 export {
   type AcpActiveSessionHandle,
-  type AcpPermissionOption,
   type AcpServerCommand,
   type AcpSessionUpdateSummary,
   type AcpStageRunOutput,
   type AcpStageRunParams,
-  buildAcpSpawnArgs,
   formatAcpSessionUpdate,
   runAcpStage,
-  selectAcpPermissionOption,
 } from "./acp-client.ts";
 export {
   type CreateFactoryTaskInput,
@@ -97,6 +94,8 @@ export {
   type TraceConformanceReport,
 } from "./runtime.ts";
 export {
+  type AcpPermissionOption,
+  buildAcpSpawnArgs,
   canDispatchStage,
   canMergeOrDismiss,
   computeIdempotencyKey,
@@ -105,6 +104,7 @@ export {
   type ReviewVerdict,
   resolveNextStage,
   type StageExecutionMode,
+  selectAcpPermissionOption,
 } from "./runtime-kernel.ts";
 export {
   renderLiveShellPageHtml,

@@ -7,6 +7,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { evalLion, type LogicDatabase, loadDatabase } from "@lionlang/core";
+import type { ExecutionLimits } from "@lionlang/core/evaluation";
 import {
   asStr,
   emitAutomationFacts,
@@ -225,18 +226,26 @@ export const collectFactoryFacts = (
   return { facts, files };
 };
 
+/** Cooperative resource ceiling applied to OFS & Intent DB Datalog evaluations by default. */
+export const DEFAULT_FACTORY_LIMITS: ExecutionLimits = {
+  maxDurationMs: 10_000,
+  maxSlots: 500_000,
+};
+
 /** Loads an Open Factory Spec directory tree into a live Lion LogicDatabase with ofs-rules.json active. */
 export const loadFactoryDatabase = async (
-  rootDir: string
+  rootDir: string,
+  options?: { readonly limits?: ExecutionLimits }
 ): Promise<LoadedFactoryTree> => {
+  const limits = options?.limits ?? DEFAULT_FACTORY_LIMITS;
   const rulesProgram = JSON.parse(
     readFileSync(OFS_RULES_PATH, "utf8")
   ) as unknown;
-  const database = await loadDatabase(rulesProgram);
+  const database = await loadDatabase(rulesProgram, { limits });
   const { facts, files } = collectFactoryFacts(rootDir);
   if (facts.length > 0) {
     const quoted = facts.map((f) => quoteFactTuple(f as readonly unknown[]));
-    await evalLion(["fact", ...quoted], { database });
+    await evalLion(["fact", ...quoted], { database, limits });
   }
   return { database, facts, files, rootDir };
 };

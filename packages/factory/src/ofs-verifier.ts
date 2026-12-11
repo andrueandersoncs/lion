@@ -9,11 +9,13 @@ import {
   analyzeCalm,
   type CalmAnalysis,
   evalLion,
+  type LogicDatabase,
   query,
   why,
   type ZSetDeltaReport,
   zsetDelta,
 } from "@lionlang/core";
+import type { ExecutionLimits } from "@lionlang/core/evaluation";
 import {
   createProofEnvelope,
   type ProofEnvelope,
@@ -23,6 +25,7 @@ import {
 import { Effect } from "effect";
 import {
   collectFactoryFacts,
+  DEFAULT_FACTORY_LIMITS,
   loadFactoryDatabase,
   quoteFactTuple,
 } from "./ofs-loader.ts";
@@ -82,16 +85,23 @@ const TRACKED_DIFF_RELATIONS: readonly string[] = [
   "scope_reaches_end",
 ];
 
-/** Verifies an Open Factory Spec directory tree using Lion Datalog, graph/dominators, and non-vacuous formal proofs. */
-export const verifyFactoryTree = async (
+/** Verifies an Open Factory Spec directory tree and returns both the verified report and live LogicDatabase. */
+export const verifyFactoryTreeWithDatabase = async (
   rootDir: string,
-  options?: { readonly keyPair?: SigningKeyPair }
-): Promise<OfsVerificationReport> => {
-  const { database } = await loadFactoryDatabase(rootDir);
+  options?: {
+    readonly keyPair?: SigningKeyPair;
+    readonly limits?: ExecutionLimits;
+  }
+): Promise<{
+  readonly database: LogicDatabase;
+  readonly report: OfsVerificationReport;
+}> => {
+  const limits = options?.limits ?? DEFAULT_FACTORY_LIMITS;
+  const { database } = await loadFactoryDatabase(rootDir, { limits });
   const proofsProgram = JSON.parse(
     readFileSync(OFS_PROOFS_PATH, "utf8")
   ) as unknown;
-  const rawResult = (await evalLion(proofsProgram, { database })) as {
+  const rawResult = (await evalLion(proofsProgram, { database, limits })) as {
     readonly loopStages: readonly {
       readonly comp: unknown;
       readonly stage: string;
@@ -120,15 +130,28 @@ export const verifyFactoryTree = async (
     );
   }
   return {
-    calm,
-    ...(envelope === undefined ? {} : { envelope }),
-    loopStages: rawResult.loopStages,
-    obligations: rawResult.obligations,
-    ok,
-    rootDir,
-    violations: rawResult.violations,
+    database,
+    report: {
+      calm,
+      ...(envelope === undefined ? {} : { envelope }),
+      loopStages: rawResult.loopStages,
+      obligations: rawResult.obligations,
+      ok,
+      rootDir,
+      violations: rawResult.violations,
+    },
   };
 };
+
+/** Verifies an Open Factory Spec directory tree using Lion Datalog, graph/dominators, and non-vacuous formal proofs. */
+export const verifyFactoryTree = async (
+  rootDir: string,
+  options?: {
+    readonly keyPair?: SigningKeyPair;
+    readonly limits?: ExecutionLimits;
+  }
+): Promise<OfsVerificationReport> =>
+  (await verifyFactoryTreeWithDatabase(rootDir, options)).report;
 
 /** Explains why a derived fact holds or fails in a loaded OFS factory (positive & negative why provenance). */
 export const explainFactoryFact = async (

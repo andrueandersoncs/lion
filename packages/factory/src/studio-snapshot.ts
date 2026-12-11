@@ -8,8 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { query } from "@lionlang/core";
 import { openIntentDatabase } from "./intent-db.ts";
-import { loadFactoryDatabase } from "./ofs-loader.ts";
-import { verifyFactoryTree } from "./ofs-verifier.ts";
+import { verifyFactoryTreeWithDatabase } from "./ofs-verifier.ts";
 import type {
   FactoryAutomationSummary,
   FactoryConfigSnapshot,
@@ -207,14 +206,29 @@ const loadGuardrails = async (
   return { disabledGuardrails, guardrails, intentReport };
 };
 
+/** Refreshes only the Intent DB guardrails portion of a cached config snapshot (~45ms instead of full OFS reload). */
+export const refreshGuardrailsSnapshot = async (
+  prev: FactoryConfigSnapshot,
+  intentDbPath: string
+): Promise<FactoryConfigSnapshot> => {
+  const loaded = await loadGuardrails(intentDbPath);
+  return {
+    ...prev,
+    disabledGuardrails: loaded.disabledGuardrails,
+    guardrails: loaded.guardrails,
+    intentReport: loaded.intentReport,
+    loadedAt: new Date().toISOString(),
+  };
+};
+
 /** Loads a fresh, verified operational snapshot of `factory/` and `factory/intent/intent-db.json`. */
 export const loadFactoryConfigSnapshot = async (options: {
   readonly factoryDir: string;
   readonly intentDbPath?: string;
 }): Promise<FactoryConfigSnapshot> => {
   const factoryDir = resolve(options.factoryDir);
-  const ofsReport = await verifyFactoryTree(factoryDir);
-  const { database } = await loadFactoryDatabase(factoryDir);
+  const { database, report: ofsReport } =
+    await verifyFactoryTreeWithDatabase(factoryDir);
 
   const [
     metaRows,
