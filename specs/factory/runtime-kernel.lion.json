@@ -5,7 +5,6 @@
   "description": "Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP stop-reason validation, and deterministic journal idempotency keys.",
   "types": {
     "StageExecutionMode": "\"inline\" | \"child_run\"",
-    "WorkerHarnessKind": "\"agy-acp\"",
     "ReviewVerdict": "\"approved\" | \"changes_requested\""
   },
   "functions": [

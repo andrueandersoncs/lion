@@ -249,7 +249,6 @@ export const buildWorkbenchVm = (
     selectedMerged: sel !== null && sel.mergedAt !== null,
     selectedWaitingGate: sel !== null && sel.status === "waiting_gate",
     taskRows: tasks.map((t) => ({
-      harness: t.harness,
       id: t.id,
       stage: t.stage,
       status: t.activeStageRunning ? `RUNNING (${t.stage})` : t.status,

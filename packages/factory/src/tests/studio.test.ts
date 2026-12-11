@@ -399,9 +399,9 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
           });
           expect(createRes.status).toBe(201);
           const created = (await createRes.json()) as {
-            readonly task: { readonly harness: string; readonly id: string };
+            readonly task: { readonly id: string };
           };
-          expect(created.task.harness).toBe("agy-acp");
+          expect(created.task.id.startsWith("task-")).toBe(true);
           const paused = await handle.orchestrator.runTaskUntilPause(
             created.task.id
           );
@@ -486,7 +486,6 @@ describe("Lion Factory Studio @lionlang/ui program, SSR, live-shell HTTP server 
               goal: `Execute real Lion Antigravity ACP task for ${slug}`,
               title: `Task ${slug}`,
             });
-            expect(task.harness).toBe("agy-acp");
             expect(task.branch).toBe(`factory/${task.id}`);
             expect(task.worktreePath).not.toBeNull();
 

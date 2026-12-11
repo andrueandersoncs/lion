@@ -302,7 +302,6 @@ export const createFactoryOrchestrator = (options: {
         gitDiff: "",
         gitStatus: "",
         goal: input.goal.trim(),
-        harness: "agy-acp",
         headSha: baseSha,
         id,
         mergeAuthorized: false,

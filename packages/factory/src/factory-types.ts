@@ -3,16 +3,12 @@
  */
 
 import type { TraceConformanceReport } from "./runtime.ts";
-import type {
-  StageExecutionMode,
-  WorkerHarnessKind,
-} from "./runtime-kernel.ts";
+import type { StageExecutionMode } from "./runtime-kernel.ts";
 
 export interface LiveStageRun {
   readonly executionMode: StageExecutionMode;
   readonly exitCode: number | null;
   readonly finishedAt: string | null;
-  readonly harness: WorkerHarnessKind;
   readonly headSha: string;
   readonly modelId?: string;
   readonly ok: boolean | null;
@@ -46,7 +42,6 @@ export interface LiveFactoryTask {
   gitDiff: string;
   gitStatus: string;
   readonly goal: string;
-  readonly harness: WorkerHarnessKind;
   headSha: string;
   readonly id: string;
   mergeAuthorized: boolean;

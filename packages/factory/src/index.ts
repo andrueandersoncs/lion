@@ -105,7 +105,6 @@ export {
   type ReviewVerdict,
   resolveNextStage,
   type StageExecutionMode,
-  type WorkerHarnessKind,
 } from "./runtime-kernel.ts";
 export {
   type RenderStudioOptions,

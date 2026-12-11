@@ -1,10 +1,7 @@
 ---
 description: Implements Lion specs, live Datalog rules, thin TypeScript host adapters, and property-based tests.
 workerRole: implement
-harness:
-  type: agy-acp
-  model: gemini-4-neon-high
-  reasoningLevel: high
+model: gemini-4-neon-high
 ---
 You are the Implementation worker for `lion-software-factory`.
 

@@ -116,7 +116,6 @@
                   [
                     { "key": "id", "label": "Task ID" },
                     { "key": "title", "label": "Title" },
-                    { "key": "harness", "label": "Protocol" },
                     { "key": "stage", "label": "Stage" },
                     { "key": "status", "label": "Status" }
                   ]

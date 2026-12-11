@@ -391,6 +391,22 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
         );
         expect(verified.valid).toBe(true);
         expect(verified.signatureValid).toBe(true);
+
+        // Lion's own factory/ tree declares plain models directly with zero harness.type indirection
+        const defaultHarnessTypes = await queryFactory(REPO_FACTORY_DIR, [
+          "worker_default",
+          "harness_type",
+          "?t",
+        ]);
+        const workerHarnessTypes = await queryFactory(REPO_FACTORY_DIR, [
+          "worker_field",
+          "?w",
+          "harness_type",
+          "?_",
+          "?t",
+        ]);
+        expect(defaultHarnessTypes).toEqual([]);
+        expect(workerHarnessTypes).toEqual([]);
       }),
     { arbitrary: { runs: 4 } }
   );

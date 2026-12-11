@@ -12,7 +12,6 @@ import { type AcpServerCommand, runAcpStage } from "./acp-client.ts";
 import {
   executionModeForStage,
   type StageExecutionMode,
-  type WorkerHarnessKind,
 } from "./runtime-kernel.ts";
 
 export interface StageRunRequest {
@@ -32,7 +31,6 @@ export interface StageRunResult {
   readonly capturedIntentExcerpts: readonly string[];
   readonly executionMode: StageExecutionMode;
   readonly exitCode: number;
-  readonly harness: WorkerHarnessKind;
   readonly modelId?: string;
   readonly nextHeadSha: string;
   readonly ok: boolean;
@@ -66,8 +64,7 @@ export const buildSanitizedGitEnv = (
 export const createMockHarness = (
   handler?: (
     req: StageRunRequest,
-    mode: StageExecutionMode,
-    harness: WorkerHarnessKind
+    mode: StageExecutionMode
   ) => Partial<StageRunResult>
 ): WorkerHarness => ({
   executeStage: (request) => {
@@ -75,13 +72,11 @@ export const createMockHarness = (
       request.worker,
       request.scopeWorker
     );
-    const harness: WorkerHarnessKind = "agy-acp";
-    const custom = handler?.(request, executionMode, harness) ?? {};
+    const custom = handler?.(request, executionMode) ?? {};
     return Promise.resolve({
       capturedIntentExcerpts: custom.capturedIntentExcerpts ?? [],
       executionMode,
       exitCode: custom.exitCode ?? 0,
-      harness,
       nextHeadSha: custom.nextHeadSha ?? request.headSha,
       ok: custom.ok ?? true,
       output:
@@ -126,7 +121,6 @@ export const createAcpHarness = (options?: {
       request.worker,
       request.scopeWorker
     );
-    const harness: WorkerHarnessKind = "agy-acp";
     const env = buildSanitizedGitEnv();
     const timeoutMs = request.timeoutMs ?? 600_000;
     const useWorktree =
@@ -146,7 +140,6 @@ export const createAcpHarness = (options?: {
             capturedIntentExcerpts: [],
             executionMode,
             exitCode: 1,
-            harness,
             nextHeadSha: request.headSha,
             ok: false,
             output: `Failed to create isolated worktree: ${addRes.stderr}`,
@@ -185,7 +178,6 @@ export const createAcpHarness = (options?: {
         capturedIntentExcerpts: [],
         executionMode,
         exitCode: acpRes.exitCode,
-        harness,
         ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
         nextHeadSha,
         ok: acpRes.ok,

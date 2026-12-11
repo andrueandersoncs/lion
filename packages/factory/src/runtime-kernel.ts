@@ -11,8 +11,6 @@
 
 export type StageExecutionMode = "inline" | "child_run";
 
-export type WorkerHarnessKind = "agy-acp";
-
 export type ReviewVerdict = "approved" | "changes_requested";
 
 /** Open Factory Spec 5.3 execution model: runs inline when stageWorker equals scopeWorker, otherwise dispatches as a child_run. */

@@ -1,10 +1,7 @@
 ---
 description: Designs Lion-first verified-kernel specs, Datalog rules, and non-vacuous formal proof obligations.
 workerRole: custom
-harness:
-  type: agy-acp
-  model: gemini-4-neon-high
-  reasoningLevel: high
+model: gemini-4-neon-high
 secrets: []
 ---
 You are the Architect worker for `lion-software-factory`.

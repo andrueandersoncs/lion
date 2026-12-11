@@ -233,7 +233,6 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, Antigravity
             worker: "verifier",
           });
           expect(out.ok).toBe(true);
-          expect(out.harness).toBe("agy-acp");
           expect(out.executionMode).toBe("child_run");
           expect(out.sessionId).toBe("acp-sess-12345678");
           expect(out.modelId).toBe(modelId);
