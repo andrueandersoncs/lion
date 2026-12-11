@@ -2,14 +2,18 @@ import { pathToPointer } from "@lionlang/core/analysis";
 import type { ProgramSchemaMode } from "@lionlang/core/logic";
 import { createBrowserHostBridge } from "@lionlang/ui/browser-runtime";
 import { renderUi } from "@lionlang/ui/dom";
+import { createLocalDisController } from "./dis-local-store";
+import { createDisPanelUiState, handleDisPanelAction } from "./dis-panel";
 import { valueAtPath } from "./document";
 import {
   createDynamicDocWorkbenchState,
   type DynamicDocWorkbenchState,
   reduceDynamicDocAction,
 } from "./dynamic-doc-workbench";
+import { EXPLAIN_DEMO_PRESETS } from "./explain-plan-view";
 import type { LiveServerPanelUiState } from "./live-server-panel";
 import { MOLDABLE_DEMO_PRESETS } from "./moldable-inspector";
+import { handleOntologyTabAction } from "./ontology-tab";
 import { searchProjection } from "./parse";
 import { PROOF_DEMO_PRESETS } from "./proof-inspector";
 import {
@@ -91,6 +95,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   registerSemanticGraphElement();
   const editor = createEditorController();
   const liveServer = createLiveServerController();
+  const localDis = createLocalDisController();
   let narrow =
     typeof window !== "undefined" &&
     window.matchMedia("(max-width: 899px)").matches;
@@ -122,6 +127,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     createDynamicDocWorkbenchState();
   let serverPanel: LiveServerPanelUiState = {
     activeTab: "connect",
+    dis: createDisPanelUiState(),
     newBranchName: "",
     ontology: {
       answerQuestion: "Total approved vendor freight delivery qty",
@@ -495,50 +501,26 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
         break;
     }
   };
-  const handleOntologyAction = (
-    act: ActionPayload,
-    value: unknown
-  ): boolean => {
-    switch (act.type) {
-      case "ontology-field":
-        if (act.field) {
-          serverPanel = {
-            ...serverPanel,
-            ontology: {
-              ...serverPanel.ontology,
-              [act.field]: String(value ?? ""),
-            },
-          };
-          render();
-        }
-        return true;
-      case "ontology-join-path": {
-        const from =
-          serverPanel.ontology.joinFrom.trim() ||
-          liveServer.snapshot?.relations[0]?.name ||
-          "";
-        const to =
-          serverPanel.ontology.joinTo.trim() ||
-          liveServer.snapshot?.relations[1]?.name ||
-          "";
-        if (from && to) {
-          liveServer.findJoinPathOnServer(from, to).catch(handleError);
-        }
-        return true;
-      }
-      case "ontology-search":
-        liveServer
-          .searchOntologyOnServer(serverPanel.ontology.searchQuery)
-          .catch(handleError);
-        return true;
-      case "ontology-answerable":
-        liveServer
-          .checkAnswerableOnServer(serverPanel.ontology.answerQuestion)
-          .catch(handleError);
-        return true;
-      default:
-        return false;
-    }
+  const ontologyCtx = {
+    getState: () => serverPanel.ontology,
+    handleError,
+    liveServer,
+    setState: (ontology: LiveServerPanelUiState["ontology"]) => {
+      serverPanel = { ...serverPanel, ontology };
+      render();
+    },
+  };
+  const disCtx = {
+    dis: localDis,
+    getPanelState: () => serverPanel.dis ?? createDisPanelUiState(),
+    getServerConfig: () => liveServer.getState().config,
+    getSourceText: () => editor.snapshot.sourceText,
+    handleError,
+    setPanelState: (dis: NonNullable<LiveServerPanelUiState["dis"]>) => {
+      serverPanel = { ...serverPanel, dis };
+      render();
+    },
+    showToast,
   };
   const serverHandlers: Record<
     string,
@@ -636,7 +618,10 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     },
   };
   const handleServerAction = (act: ActionPayload, value: unknown): boolean => {
-    if (handleOntologyAction(act, value)) {
+    if (
+      handleOntologyTabAction(ontologyCtx, act.type, act.field, value) ||
+      handleDisPanelAction(disCtx, act.type, act.field, value)
+    ) {
       return true;
     }
     const handler = serverHandlers[act.type];
@@ -927,6 +912,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   });
   for (const preset of [
     ...PROOF_DEMO_PRESETS,
+    ...EXPLAIN_DEMO_PRESETS,
     ...MOLDABLE_DEMO_PRESETS,
     ...TYPED_HOLE_DEMO_PRESETS,
   ]) {
@@ -1464,6 +1450,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
         jevKeyInput,
         jevKeyOpen,
         liveServer: ls,
+        localDis: localDis.getState(),
         mutation,
         mutationError,
         paletteCommands: getPaletteCommands(),
@@ -1502,6 +1489,8 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   mediaQuery?.addEventListener("change", onMediaChange);
   const unsubEditor = editor.subscribe(render);
   const unsubServer = liveServer.subscribe(render);
+  const unsubDis = localDis.subscribe(render);
+  localDis.refresh().catch(handleError);
   render();
   return {
     dispose: () => {
@@ -1511,9 +1500,11 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       mediaQuery?.removeEventListener("change", onMediaChange);
       unsubEditor();
       unsubServer();
+      unsubDis();
       hostBridge.dispose();
       editor.dispose();
       liveServer.dispose();
+      localDis.dispose();
     },
   };
 };

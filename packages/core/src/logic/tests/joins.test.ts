@@ -275,4 +275,80 @@ describe("a goal read through a later goal", () => {
       }),
     { arbitrary: { runs: 300 } }
   );
+
+  it.effect.prop(
+    "reading a relation goal through a smaller later goal deduplicates rows and preserves the first goal's insertion order under range-guarded 2-atom joins",
+    {
+      edges: Arbitrary.array(
+        Arbitrary.all([element<Value>([0]), element<Value>([0, 1, 2, 3, 4])]),
+        { maxLength: 16, minLength: 4 }
+      ),
+      links: Arbitrary.array(
+        Arbitrary.all([
+          element<Value>([0, 1, 2, 3, 4]),
+          element<Value>([0, 1, 2, 3]),
+        ]),
+        { maxLength: 4, minLength: 2 }
+      ),
+    },
+    ({ edges, links }) =>
+      Effect.gen(function* () {
+        const body: readonly Form[] = [
+          ["edge", 0, "?b"],
+          ["link", "?b", "?c"],
+          ["number/greaterThan", "?c", -1],
+        ];
+        const setup = declared({ body: [], edges, links });
+        const found = yield* value([
+          "begin",
+          ...setup,
+          ["find", ["array/make", "?b", "?c"], ["and", ...body]],
+        ]);
+        const expected = modelMatches({
+          body: [
+            ["edge", 0, "?b"],
+            ["link", "?b", "?c"],
+          ],
+          edges,
+          links,
+        });
+        expect(sorted(found as unknown[])).toEqual(sorted(expected));
+        const rows = yield* value([
+          "begin",
+          ...setup,
+          ["query", ["and", ...body]],
+        ]);
+        const refRows = yield* value([
+          "begin",
+          ...setup,
+          ["query", ["and", ...body, ...passing(body)]],
+        ]);
+        expect(rows).toEqual(refRows);
+
+        // Atom 0 binds two free vars (?a, ?b) while smaller atom 1 holds only ?b:
+        // must NOT read atom 0 through atom 1 when atom 1 misses ?a.
+        const partialBody: readonly Form[] = [
+          ["edge", "?a", "?b"],
+          ["link", "?b", "?c"],
+          ["number/greaterThan", "?c", -1],
+        ];
+        const partialFound = yield* value([
+          "begin",
+          ...setup,
+          ["find", ["array/make", "?a", "?b", "?c"], ["and", ...partialBody]],
+        ]);
+        const partialExpected = modelMatches({
+          body: [
+            ["edge", "?a", "?b"],
+            ["link", "?b", "?c"],
+          ],
+          edges,
+          links,
+        });
+        expect(sorted(partialFound as unknown[])).toEqual(
+          sorted(partialExpected)
+        );
+      }),
+    { arbitrary: { runs: 200 } }
+  );
 });

@@ -249,7 +249,12 @@ export class RemoteDistributedReplica {
         signal: ctrl.signal,
       }
     );
+    if (ctrl.signal.aborted) {
+      await res.body?.cancel().catch(() => undefined);
+      return;
+    }
     if (!res.ok || res.body === null) {
+      this.streamAbort = undefined;
       throw new Error(`HTTP ${res.status} opening DIS event stream`);
     }
     const reader = res.body.getReader();
@@ -286,6 +291,9 @@ export class RemoteDistributedReplica {
       } finally {
         if (this.streamReader === reader) {
           this.streamReader = undefined;
+        }
+        if (ctrl.signal.aborted) {
+          await reader.cancel().catch(() => undefined);
         }
         reader.releaseLock();
       }

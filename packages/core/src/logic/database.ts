@@ -43,7 +43,10 @@ import {
   pushDatomsForRowsMap,
 } from "@/logic/database-tx";
 import { why } from "@/logic/explain";
-import { explainCompiledQuery } from "@/logic/explain-plan";
+import {
+  compileQueryOrExplainFind,
+  explainCompiledQuery,
+} from "@/logic/explain-plan";
 import { cacheUndirectedGoal } from "@/logic/fast-aggregates";
 import {
   createDistinctQueryRowSink,
@@ -2223,7 +2226,7 @@ export const queryIn = (
   Effect.gen(function* () {
     const resolved =
       vars.size > 0 ? replaceVariables(goal, (v) => vars.get(v.name)) : goal;
-    const compiled = yield* compileQuery(resolved);
+    const compiled = yield* compileQueryOrExplainFind(resolved, options);
     const parsed = yield* parseQueryOptions(options, compiled.outputs);
     if (parsed.explain === true) {
       return explainCompiledQuery(database, compiled);

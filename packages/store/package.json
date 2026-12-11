@@ -16,6 +16,7 @@
   },
   "exports": {
     ".": "./dist/index.mjs",
+    "./browser": "./dist/browser.mjs",
     "./storage": "./dist/storage.mjs",
     "./package.json": "./package.json"
   },

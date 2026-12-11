@@ -17,33 +17,18 @@ import {
   type TxDatom,
   type TxRecord,
 } from "@/logic/database";
+import { parseTimePoint, type TimePointInput } from "@/logic/database-tx";
 import { dbApiError } from "@/logic/datomic";
 import { type Tuple, TupleSet } from "@/logic/model";
 import { applyDatomAdded } from "@/logic/temporal-view-kernel";
 import { type RelationInfo, valueKey } from "@/logic/terms";
 
-export type TimePointInput = number | string | Date;
+export { parseTimePoint, type TimePointInput } from "@/logic/database-tx";
 
 export interface ValidTimeWindow {
   readonly validFrom?: number;
   readonly validTo?: number;
 }
-
-/** Parses a numeric epoch ms, ISO-8601 string, or `Date` into a finite millisecond timestamp. */
-export const parseTimePoint = (input: TimePointInput): number | undefined => {
-  if (typeof input === "number") {
-    return Number.isFinite(input) ? input : undefined;
-  }
-  if (input instanceof Date) {
-    const ms = input.getTime();
-    return Number.isFinite(ms) ? ms : undefined;
-  }
-  if (typeof input === "string") {
-    const ms = Date.parse(input);
-    return Number.isFinite(ms) ? ms : undefined;
-  }
-  return undefined;
-};
 
 const parseOptionalBound = (
   raw: unknown,

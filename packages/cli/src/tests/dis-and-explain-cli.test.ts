@@ -245,6 +245,52 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
         ]);
         expect(badFmt.status).not.toBe(0);
 
+        // 3-arg find under explain validates template typos/unsafe vars and narrows plan.outputs to template vars.
+        const findNarrowRes = runCli([
+          "explain",
+          "--database",
+          dbPath,
+          "--format",
+          "json",
+          "-e",
+          JSON.stringify([
+            "find",
+            ["number/add", "?a", 1],
+            ["and", ["edge", "?a", "?b"], ["edge", "?b", "?c"]],
+          ]),
+        ]);
+        expect(findNarrowRes.status).toBe(0);
+        expect(
+          (JSON.parse(findNarrowRes.stdout) as { readonly outputs: string[] })
+            .outputs
+        ).toEqual(["a"]);
+
+        const findTypoRes = runCli([
+          "explain",
+          "--database",
+          dbPath,
+          "--format",
+          "json",
+          "-e",
+          JSON.stringify([
+            "find",
+            ["number/addd", "?a", 1],
+            ["edge", "?a", "?b"],
+          ]),
+        ]);
+        expect(findTypoRes.status).not.toBe(0);
+
+        const findUnsafeRes = runCli([
+          "explain",
+          "--database",
+          dbPath,
+          "--format",
+          "json",
+          "-e",
+          JSON.stringify(["find", "?missing", ["edge", "?a", "?b"]]),
+        ]);
+        expect(findUnsafeRes.status).not.toBe(0);
+
         const badStore = runCli(["dis", "branches", "--store", "s3://nope/b"]);
         expect(badStore.status).not.toBe(0);
       } finally {

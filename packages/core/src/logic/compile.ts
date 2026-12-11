@@ -419,7 +419,7 @@ const alternatives = (goal: unknown): Literal[][] => {
 };
 
 /** The variables a term needs bound before it can be evaluated. A question needs only the variables that `scope`, the body around it, can bind: the rest are the question's own. So does a form that waits, such as a `cond`, since it may ask questions when it runs. */
-const wants = (
+export const wants = (
   term: unknown,
   scope: ReadonlySet<string>
 ): readonly string[] => {

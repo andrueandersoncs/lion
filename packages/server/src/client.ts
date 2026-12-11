@@ -416,3 +416,11 @@ export class LionClient {
     }
   }
 }
+
+export {
+  openRemoteReplica,
+  RemoteDistributedReplica,
+  type RemoteReplicaOptions,
+  type RemoteStreamOptions,
+  type RemoteTransactResult,
+} from "./remote-replica.ts";

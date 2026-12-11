@@ -7,7 +7,10 @@ import type { LogicError } from "@/errors/evaluation";
 import {
   type CompiledQuery,
   compileQuery,
+  compiling,
   type Literal,
+  questionPlans,
+  wants,
 } from "@/logic/compile";
 import { detectIeJoinBlock, IEJOIN_THRESHOLD } from "@/logic/iejoin";
 import {
@@ -25,6 +28,7 @@ import {
   DeferredCall,
   isData,
   isForm,
+  isPlainObject,
   LogicVariable,
   show,
   termVariables,
@@ -416,11 +420,46 @@ export const explainCompiledQuery = (
   };
 };
 
-/** Compiles `goal` and computes its static cost-based `QueryExplainPlan` against `database`. */
+/** Compiles a goal (or a `["find", template, goal]` form when `options` requests `{ explain: true }`) for query/EXPLAIN execution. */
+export const compileQueryOrExplainFind = (
+  target: unknown,
+  options: unknown
+): Effect.Effect<CompiledQuery, LogicError> =>
+  isPlainObject(options) && options.explain === true
+    ? compileExplainTarget(target)
+    : compileQuery(target);
+
+/** Compiles a goal or `["find", template, goal]` question for static EXPLAIN, validating `find` template safety identically to `askDatabase` and narrowing `outputs` to variables referenced by `template`. */
+const compileExplainTarget = (
+  target: unknown
+): Effect.Effect<CompiledQuery, LogicError> => {
+  if (!isForm(target, "find")) {
+    return compileQuery(target);
+  }
+  return compiling((): CompiledQuery => {
+    const plans = questionPlans(target, () => false);
+    const allBound = new Set<string>();
+    for (const p of plans) {
+      for (const name of p.bound) {
+        allBound.add(name);
+      }
+    }
+    const needed = new Set(wants(target.parts[0], allBound));
+    const outputs = [...new Set(termVariables(target.parts[1]))].filter(
+      (name) => needed.has(name)
+    );
+    return {
+      bodies: plans.map(({ body }) => body),
+      outputs,
+    };
+  });
+};
+
+/** Compiles `goal` (or a `find` question) and computes its static cost-based `QueryExplainPlan` against `database`. */
 export const explainQuery = (
   database: ExplainDatabaseView,
   goal: unknown
 ): Effect.Effect<QueryExplainPlan, LogicError> =>
-  Effect.map(compileQuery(goal), (compiled) =>
+  Effect.map(compileExplainTarget(goal), (compiled) =>
     explainCompiledQuery(database, compiled)
   );

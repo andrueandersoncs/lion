@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Effect, Schema } from "effect";
+import { Arbitrary, Effect, Exit, Schema } from "effect";
+import { makeEnvironment } from "@/evaluation/environment";
 import { createDatabase, evalLion, query, why } from "@/index";
 import { LogicDatabase } from "@/logic/database";
 import {
@@ -7,9 +8,11 @@ import {
   fastScalarKey,
   fastTupleKey,
 } from "@/logic/fast-aggregates";
+import { createDistinctQueryRowSink } from "@/logic/fast-single-query";
 import { TupleSet } from "@/logic/model";
 import { valueKey } from "@/logic/terms";
 import { quotient } from "@/numbers/exact";
+import { LionEnvironmentService } from "@/services/evaluation";
 
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -365,5 +368,247 @@ describe("Fast scalar/row keys, synchronous plain aggregates, existential semi-j
         ]);
       }),
     { arbitrary: { runs: 15 } }
+  );
+
+  it.effect.prop(
+    "partitioned IEJoin precedes joinBlock and 2-atom range joins preserve SortedColumnIndex.lookupRange",
+    {
+      lo: intBetween(10, 80),
+      extraLeft: intBetween(0, 6),
+    },
+    ({ lo, extraLeft }) =>
+      Effect.promise(async () => {
+        // 1. Partitioned IEJoin: n=80 (>= IEJOIN_THRESHOLD=64) in 1 partition with O(n) matches
+        const n = 80;
+        const ieDb = new LogicDatabase();
+        const leftFacts: unknown[] = [];
+        const rightFacts: unknown[] = [];
+        for (let i = 0; i < n + extraLeft; i += 1) {
+          leftFacts.push(["ie_l", "p0", i, i]);
+        }
+        for (let j = 0; j < n; j += 1) {
+          rightFacts.push(["ie_r", "p0", j, j - 2]);
+        }
+        await evalLion(
+          [
+            "begin",
+            ["relation", "ie_l", ["p", "t", "v"]],
+            ["relation", "ie_r", ["p", "t", "v"]],
+            ["fact", ...leftFacts, ...rightFacts],
+          ],
+          { database: ieDb }
+        );
+        const ieGoal = [
+          "and",
+          ["ie_l", "?p", "?t1", "?v1"],
+          ["ie_r", "?p", "?t2", "?v2"],
+          ["number/lessThan", "?t1", "?t2"],
+          ["number/greaterThan", "?v1", "?v2"],
+        ];
+        // Tight slot budget: passes with O(n) IEJoin (79 rows * 6 cols = 474 slots < 2000),
+        // fails if joinBlock runs O(n^2) = 6,400+ rows, AND fails when maxSlots/maxSteps is below IEJoin's own cost (non-vacuous).
+        const ieRows = (await evalLion(["query", ieGoal], {
+          database: ieDb,
+          limits: { maxSlots: 2000 },
+        })) as readonly Record<string, unknown>[];
+        expect(ieRows.length).toBe(n - 1);
+        await expect(
+          evalLion(["query", ieGoal], {
+            database: ieDb,
+            limits: { maxSlots: 10 },
+          })
+        ).rejects.toThrow(/slot/i);
+        await expect(
+          evalLion(["query", ieGoal], {
+            database: ieDb,
+            limits: { maxSteps: 10 },
+          })
+        ).rejects.toThrow(/step/i);
+        await expect(
+          evalLion(["query", ieGoal, { stats: true }], {
+            database: ieDb,
+            limits: { maxSlots: 10 },
+          })
+        ).rejects.toThrow(/slot/i);
+
+        // Domain-mismatched IEJoin (strings compared with number/lessThan) must fall back and fail with type error.
+        const badTypeDb = new LogicDatabase();
+        await evalLion(
+          [
+            "begin",
+            ["relation", "ie_l", ["p", "t", "v"]],
+            ["relation", "ie_r", ["p", "t", "v"]],
+            [
+              "fact",
+              ...Array.from({ length: n }, (_, i) => [
+                "ie_l",
+                "p0",
+                `s${i}`,
+                i,
+              ]),
+              ...Array.from({ length: n }, (_, i) => [
+                "ie_r",
+                "p0",
+                `s${i}`,
+                i,
+              ]),
+            ],
+          ],
+          { database: badTypeDb }
+        );
+        await expect(
+          evalLion(["query", ieGoal], { database: badTypeDb })
+        ).rejects.toThrow();
+        const ieObserved = (await evalLion(["query", ieGoal, { stats: true }], {
+          database: ieDb,
+        })) as unknown as {
+          readonly rows: readonly Record<string, unknown>[];
+          readonly stats: {
+            readonly clauses: readonly { readonly rowsOut: number }[];
+          };
+        };
+        expect(ieObserved.rows.length).toBe(n - 1);
+        expect(ieObserved.stats.clauses.length).toBe(1);
+        expect(ieObserved.stats.clauses[0]?.rowsOut).toBe(n - 1);
+
+        // 2. 2-atom range join uses SortedColumnIndex.lookupRange (not full scan in joinBlock),
+        // while 2-atom non-range join and 3-atom range join still execute via joinBlock
+        const raCount = 20;
+        const rbCount = 200;
+        const rangeDb = new LogicDatabase();
+        const aFacts: unknown[] = [];
+        const bFacts: unknown[] = [];
+        const cFacts: unknown[] = [];
+        for (let i = 0; i < raCount; i += 1) {
+          aFacts.push(["ra", i, "k0"]);
+        }
+        for (let j = 0; j < rbCount; j += 1) {
+          bFacts.push(["rb", j, "k0", j]);
+          cFacts.push(["rc", j, j * 10]);
+        }
+        await evalLion(
+          [
+            "begin",
+            ["relation", "ra", ["a", "k"]],
+            ["relation", "rb", ["b", "k", "v"]],
+            ["relation", "rc", ["b", "z"]],
+            ["fact", ...aFacts, ...bFacts, ...cFacts],
+          ],
+          { database: rangeDb }
+        );
+        const cutoff = rbCount - 2;
+        const twoAtomRangeGoal = [
+          "and",
+          ["ra", "?a", "?k"],
+          ["rb", "?b", "?k", "?v"],
+          ["number/greaterThanOrEqualTo", "?v", cutoff],
+        ];
+        // Tight slot budget: passes with lookupRange (20 * 2 = 40 rows), fails if joinBlock scans 20 * 200 = 4,000 rows
+        const rangeRows = (await evalLion(["query", twoAtomRangeGoal], {
+          database: rangeDb,
+          limits: { maxSlots: 400 },
+        })) as readonly Record<string, unknown>[];
+        expect(rangeRows.length).toBe(raCount * 2);
+        const rangeObserved = (await evalLion(
+          ["query", twoAtomRangeGoal, { stats: true }],
+          { database: rangeDb }
+        )) as unknown as {
+          readonly stats: {
+            readonly clauses: readonly { readonly rowsOut: number }[];
+          };
+        };
+        expect(rangeObserved.stats.clauses.length).toBe(3);
+        expect(rangeObserved.stats.clauses[1]?.rowsOut).toBe(raCount * 2);
+
+        // 2-atom join WITHOUT range predicates executes via joinBlock (1 combined step)
+        const twoAtomPlainObs = (await evalLion(
+          [
+            "query",
+            ["and", ["ra", "?a", "?k"], ["rb", "?b", "?k", "?v"]],
+            { stats: true },
+          ],
+          { database: rangeDb }
+        )) as unknown as {
+          readonly stats: { readonly clauses: readonly unknown[] };
+        };
+        expect(twoAtomPlainObs.stats.clauses.length).toBe(1);
+
+        // Disconnected 2-atom query (no shared variable) must NOT be merged into joinBlock (2 separate steps)
+        const disconnectedObs = (await evalLion(
+          [
+            "query",
+            ["and", ["ra", "?a", "k0"], ["rc", 0, "?z"]],
+            { stats: true },
+          ],
+          { database: rangeDb }
+        )) as unknown as {
+          readonly stats: { readonly clauses: readonly unknown[] };
+        };
+        expect(disconnectedObs.stats.clauses.length).toBe(2);
+
+        // 3-atom join WITH trailing range predicate on 3rd atom still executes via joinBlock (1 joined block + 1 comparison = 2 steps)
+        const threeAtomRangeObs = (await evalLion(
+          [
+            "query",
+            [
+              "and",
+              ["ra", "?a", "?k"],
+              ["rb", "?b", "?k", "?v"],
+              ["rc", "?b", "?z"],
+              ["number/greaterThanOrEqualTo", "?z", lo * 10],
+              ["number/lessThan", "?z", (lo + 2) * 10],
+            ],
+            { stats: true },
+          ],
+          { database: rangeDb }
+        )) as unknown as {
+          readonly rows: readonly Record<string, unknown>[];
+          readonly stats: { readonly clauses: readonly unknown[] };
+        };
+        expect(threeAtomRangeObs.rows.length).toBe(raCount * 2);
+        expect(threeAtomRangeObs.stats.clauses.length).toBe(3);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "createDistinctQueryRowSink deduplicates ground rows and rejects non-ground values",
+    { n: intBetween(1, 100) },
+    ({ n }) =>
+      Effect.gen(function* () {
+        const [rows, sink] = createDistinctQueryRowSink(["b", "a"]);
+        yield* sink([
+          new Map<string, unknown>([
+            ["a", n],
+            ["b", "ok"],
+          ]),
+          new Map<string, unknown>([
+            ["a", n],
+            ["b", "ok"],
+          ]),
+          new Map<string, unknown>([
+            ["a", n + 1],
+            ["b", null],
+          ]),
+          new Map<string, unknown>([["a", n + 2]]),
+        ]);
+        expect([...rows.values()]).toEqual([
+          { a: n, b: "ok" },
+          { a: n + 1, b: null },
+          { a: n + 2 },
+        ]);
+
+        // Non-ground values (functions, NaN, undefined) must fail with LogicError.
+        for (const badVal of [() => n, Number.NaN, undefined]) {
+          const [, badSink] = createDistinctQueryRowSink(["a"]);
+          const exit = yield* Effect.exit(
+            badSink([new Map<string, unknown>([["a", badVal]])])
+          );
+          expect(Exit.isFailure(exit)).toBe(true);
+        }
+      }).pipe(
+        Effect.provideService(LionEnvironmentService, makeEnvironment({}))
+      ),
+    { arbitrary: { runs: 10 } }
   );
 });

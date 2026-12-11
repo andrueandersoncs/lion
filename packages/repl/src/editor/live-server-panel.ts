@@ -3,6 +3,12 @@
  */
 
 import type { UiNode } from "@lionlang/ui/types";
+import type { LocalDisStateSnapshot } from "./dis-local-store";
+import {
+  buildDisTabUi,
+  createDisPanelUiState,
+  type DisPanelUiState,
+} from "./dis-panel";
 import { buildOntologyTabUi, type OntologyTabUiState } from "./ontology-tab";
 import { ui } from "./ui-helpers";
 import {
@@ -11,7 +17,14 @@ import {
 } from "./use-live-server";
 
 export interface LiveServerPanelUiState {
-  readonly activeTab: "branches" | "connect" | "ontology" | "schema" | "watch";
+  readonly activeTab:
+    | "branches"
+    | "connect"
+    | "dis"
+    | "ontology"
+    | "schema"
+    | "watch";
+  readonly dis?: DisPanelUiState;
   readonly newBranchName: string;
   readonly ontology: OntologyTabUiState;
   readonly peerUrl: string;
@@ -335,24 +348,41 @@ const buildSchemaTab = (liveServer: LiveServerStateSnapshot): UiNode =>
 export const buildLiveServerDialogUi = (
   open: boolean,
   liveServer: LiveServerStateSnapshot,
-  uiState: LiveServerPanelUiState
+  uiState: LiveServerPanelUiState,
+  localDis?: LocalDisStateSnapshot
 ): UiNode => {
   const activeBody =
-    uiState.activeTab === "ontology"
-      ? liveServer.snapshot
-        ? buildOntologyTabUi(liveServer.snapshot, liveServer, uiState.ontology)
+    uiState.activeTab === "dis"
+      ? localDis
+        ? buildDisTabUi(
+            localDis,
+            uiState.dis ?? createDisPanelUiState(),
+            liveServer.config.baseUrl
+          )
         : ui(
             "text",
-            { id: "ls-ont-disconnected", tone: "muted" },
-            "Connect to a server to inspect its governed ontology."
+            { id: "ls-dis-unavailable", tone: "muted" },
+            "Local-first DIS store is initializing."
           )
-      : uiState.activeTab === "branches"
-        ? buildBranchesTab(liveServer, uiState)
-        : uiState.activeTab === "watch"
-          ? buildWatchTab(liveServer)
-          : uiState.activeTab === "schema"
-            ? buildSchemaTab(liveServer)
-            : buildConnectTab(liveServer);
+      : uiState.activeTab === "ontology"
+        ? liveServer.snapshot
+          ? buildOntologyTabUi(
+              liveServer.snapshot,
+              liveServer,
+              uiState.ontology
+            )
+          : ui(
+              "text",
+              { id: "ls-ont-disconnected", tone: "muted" },
+              "Connect to a server to inspect its governed ontology."
+            )
+        : uiState.activeTab === "branches"
+          ? buildBranchesTab(liveServer, uiState)
+          : uiState.activeTab === "watch"
+            ? buildWatchTab(liveServer)
+            : uiState.activeTab === "schema"
+              ? buildSchemaTab(liveServer)
+              : buildConnectTab(liveServer);
   if (!open) {
     return ui("dialog", {
       className: "live-server-dialog",
@@ -386,6 +416,7 @@ export const buildLiveServerDialogUi = (
         onChange: { type: "server-tab" },
         tabs: [
           { id: "connect", label: "Server" },
+          { id: "dis", label: "Local-First DIS" },
           { id: "ontology", label: "Ontology" },
           { id: "branches", label: "Branches & Sync" },
           { id: "watch", label: "SSE Watch" },

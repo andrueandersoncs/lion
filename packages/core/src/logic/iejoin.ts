@@ -2,6 +2,7 @@
  * Two-inequality IEJoin (sorted arrays + permutation + two-level bitset) for interval-overlap and range-join execution in Lion Datalog.
  */
 
+import type { ResourceLimitError } from "@/errors/evaluation";
 import {
   asofMeetsThreshold,
   asofOpKind,
@@ -14,6 +15,7 @@ import {
 } from "@/logic/asof-join";
 import type { Literal } from "@/logic/compile";
 import { flipComparisonOp } from "@/logic/range-index-kernel";
+import type { ResourceAccount } from "@/logic/resource";
 import {
   Atom,
   compareValues,
@@ -213,10 +215,12 @@ const ieJoinSinglePartition = (
   op1: string,
   op2: string,
   sweepDir: number,
-  matches: IeJoinMatch[]
-): boolean => {
+  matches: IeJoinMatch[],
+  arity: number,
+  budget?: ResourceAccount
+): "ok" | "fallback" | ResourceLimitError => {
   if (!iePartitionDomainsMatch(leftBucket, rightBucket, op1, op2)) {
-    return false;
+    return "fallback";
   }
   const n = rightBucket.length;
   const l1 = leftBucket.slice();
@@ -237,6 +241,10 @@ const ieJoinSinglePartition = (
   const summary = new Uint32Array(Math.floor((numWords + 31) / 32));
   let rPtr = 0;
   for (const leftEntry of l1) {
+    const tickErr = budget?.tick(1);
+    if (tickErr !== undefined) {
+      return tickErr;
+    }
     while (
       rPtr < n &&
       ieInequalityHolds(
@@ -261,10 +269,122 @@ const ieJoinSinglePartition = (
     const lo = bounds[0] as number;
     const hi = bounds[1] as number;
     if (lo < hi) {
+      const beforeLen = matches.length;
       scanBitsetRange(bits, summary, r2, leftEntry, lo, hi, matches);
+      const slotErr = budget?.chargeSlots(arity, matches.length - beforeLen);
+      if (slotErr !== undefined) {
+        return slotErr;
+      }
     }
   }
-  return true;
+  return "ok";
+};
+
+const groupIePartitions = (
+  rows: IeRowsLike,
+  partitionCols: readonly number[],
+  col1: number,
+  col2: number,
+  vars: ReadonlyMap<string, number>,
+  start: ReadonlyMap<string, unknown>,
+  filterKeys?: ReadonlyMap<string, IeEntry[]>
+): Map<string, IeEntry[]> => {
+  const parts = new Map<string, IeEntry[]>();
+  for (const tuple of rows.values()) {
+    if (!matchesStartBindings(tuple, vars, start)) {
+      continue;
+    }
+    const key = partitionKeyOf(tuple, partitionCols);
+    if (filterKeys !== undefined && !filterKeys.has(key)) {
+      continue;
+    }
+    let bucket = parts.get(key);
+    if (bucket === undefined) {
+      bucket = [];
+      parts.set(key, bucket);
+    }
+    bucket.push({
+      key1: tuple[col1],
+      key2: tuple[col2],
+      slot: rows.slotOf(tuple),
+      tuple,
+    });
+  }
+  return parts;
+};
+
+const ieJoinPartitionsChecked = (
+  leftRows: IeRowsLike,
+  rightRows: IeRowsLike,
+  leftPartitionCols: readonly number[],
+  rightPartitionCols: readonly number[],
+  leftCol1: number,
+  rightCol1: number,
+  op1: string,
+  leftCol2: number,
+  rightCol2: number,
+  op2: string,
+  leftVars: ReadonlyMap<string, number>,
+  rightVars: ReadonlyMap<string, number>,
+  start: ReadonlyMap<string, unknown>,
+  arity: number,
+  budget?: ResourceAccount
+): {
+  readonly error?: ResourceLimitError;
+  readonly matches?: readonly IeJoinMatch[];
+} => {
+  const s1 = ieSortSense(op1, false);
+  const s2 = ieSortSense(op2, true);
+  if (s1 === 0 || s2 === 0) {
+    return {};
+  }
+  const leftParts = groupIePartitions(
+    leftRows,
+    leftPartitionCols,
+    leftCol1,
+    leftCol2,
+    leftVars,
+    start
+  );
+  const rightParts = groupIePartitions(
+    rightRows,
+    rightPartitionCols,
+    rightCol1,
+    rightCol2,
+    rightVars,
+    start,
+    leftParts
+  );
+  const matches = [] as IeJoinMatch[];
+  const sweepDir = -1 * s1;
+  for (const [key, leftBucket] of leftParts) {
+    const rightBucket = rightParts.get(key);
+    if (rightBucket === undefined || rightBucket.length === 0) {
+      continue;
+    }
+    const partRes = ieJoinSinglePartition(
+      leftBucket,
+      rightBucket,
+      op1,
+      op2,
+      sweepDir,
+      matches,
+      arity,
+      budget
+    );
+    if (partRes === "fallback") {
+      return {};
+    }
+    if (partRes !== "ok") {
+      return { error: partRes };
+    }
+  }
+  matches.sort((a, b) =>
+    a.leftSlot === b.leftSlot
+      ? a.rightSlot - b.rightSlot
+      : a.leftSlot - b.leftSlot
+  );
+  return { matches };
 };
 
 /** Executes two-inequality IEJoin (`left[leftCol1] op1 right[rightCol1]` AND `left[leftCol2] op2 right[rightCol2]`) with optional equality partitioning and a two-level bitset scan, returning matches in canonical `(leftSlot, rightSlot)` order. Returns `undefined` when columns are not homogeneously ordered or do not match the operators' domains. */
@@ -282,78 +402,23 @@ export const ieJoinPartitions = (
   leftVars: ReadonlyMap<string, number>,
   rightVars: ReadonlyMap<string, number>,
   start: ReadonlyMap<string, unknown>
-): readonly IeJoinMatch[] | undefined => {
-  const s1 = ieSortSense(op1, false);
-  const s2 = ieSortSense(op2, true);
-  if (s1 === 0 || s2 === 0) {
-    return undefined;
-  }
-  const leftParts = new Map([] as readonly (readonly [string, IeEntry[]])[]);
-  const rightParts = new Map([] as readonly (readonly [string, IeEntry[]])[]);
-  for (const tuple of leftRows.values()) {
-    if (!matchesStartBindings(tuple, leftVars, start)) {
-      continue;
-    }
-    const key = partitionKeyOf(tuple, leftPartitionCols);
-    let bucket = leftParts.get(key);
-    if (bucket === undefined) {
-      bucket = [] as IeEntry[];
-      leftParts.set(key, bucket);
-    }
-    bucket.push({
-      key1: tuple[leftCol1],
-      key2: tuple[leftCol2],
-      slot: leftRows.slotOf(tuple),
-      tuple,
-    });
-  }
-  for (const tuple of rightRows.values()) {
-    if (!matchesStartBindings(tuple, rightVars, start)) {
-      continue;
-    }
-    const key = partitionKeyOf(tuple, rightPartitionCols);
-    if (!leftParts.has(key)) {
-      continue;
-    }
-    let bucket = rightParts.get(key);
-    if (bucket === undefined) {
-      bucket = [] as IeEntry[];
-      rightParts.set(key, bucket);
-    }
-    bucket.push({
-      key1: tuple[rightCol1],
-      key2: tuple[rightCol2],
-      slot: rightRows.slotOf(tuple),
-      tuple,
-    });
-  }
-  const matches = [] as IeJoinMatch[];
-  const sweepDir = -1 * s1;
-  for (const [key, leftBucket] of leftParts) {
-    const rightBucket = rightParts.get(key);
-    if (rightBucket === undefined || rightBucket.length === 0) {
-      continue;
-    }
-    if (
-      !ieJoinSinglePartition(
-        leftBucket,
-        rightBucket,
-        op1,
-        op2,
-        sweepDir,
-        matches
-      )
-    ) {
-      return undefined;
-    }
-  }
-  matches.sort((a, b) =>
-    a.leftSlot === b.leftSlot
-      ? a.rightSlot - b.rightSlot
-      : a.leftSlot - b.leftSlot
-  );
-  return matches;
-};
+): readonly IeJoinMatch[] | undefined =>
+  ieJoinPartitionsChecked(
+    leftRows,
+    rightRows,
+    leftPartitionCols,
+    rightPartitionCols,
+    leftCol1,
+    rightCol1,
+    op1,
+    leftCol2,
+    rightCol2,
+    op2,
+    leftVars,
+    rightVars,
+    start,
+    1
+  ).matches;
 
 const onlyInMap = (
   name: string,
@@ -444,44 +509,65 @@ export const detectIeJoinBlock = (
   };
 };
 
-/** Runs IEJoin for a detected block and one starting variable assignment, returning complete `Vars` bindings in canonical slot order, or `undefined` to fall back. */
-export const ieJoinMatchesForStart = (
-  block: IeJoinBlock,
-  leftRows: IeRowsLike,
-  rightRows: IeRowsLike,
-  start: ReadonlyMap<string, unknown>
-): readonly ReadonlyMap<string, unknown>[] | undefined => {
+export interface IeJoinBatchOutcome {
+  readonly batches?: readonly (readonly ReadonlyMap<string, unknown>[])[];
+  readonly error?: ResourceLimitError;
+}
+
+export interface IeJoinInput {
+  readonly block: IeJoinBlock;
+  readonly leftRows: IeRowsLike;
+  readonly rightRows: IeRowsLike;
+}
+
+/** Runs IEJoin across starting `answers` with cooperative `budget` enforcement (`tick` + `chargeSlots`), returning batches in canonical slot order, an error on limit breach, or `{}` to fall back. */
+export const collectIeJoinBatches = (
+  ie: IeJoinInput,
+  answers: readonly ReadonlyMap<string, unknown>[],
+  budget?: ResourceAccount
+): IeJoinBatchOutcome => {
+  const { block, leftRows, rightRows } = ie;
   if (!asofMeetsThreshold(leftRows.size, rightRows.size, IEJOIN_THRESHOLD)) {
-    return undefined;
+    return {};
   }
-  const matches = ieJoinPartitions(
-    leftRows,
-    rightRows,
-    block.leftPartitionCols,
-    block.rightPartitionCols,
-    block.leftCol1,
-    block.rightCol1,
-    block.op1,
-    block.leftCol2,
-    block.rightCol2,
-    block.op2,
-    block.leftVars,
-    block.rightVars,
-    start
-  );
-  if (matches === undefined) {
-    return undefined;
-  }
-  const out = [] as ReadonlyMap<string, unknown>[];
-  for (const m of matches) {
-    const vars = new Map(start);
-    for (const [name, col] of block.leftVars) {
-      vars.set(name, m.leftTuple[col]);
+  const arity = block.leftAtom.args.length + block.rightAtom.args.length;
+  const batches = [] as (readonly ReadonlyMap<string, unknown>[])[];
+  for (const start of answers) {
+    const res = ieJoinPartitionsChecked(
+      leftRows,
+      rightRows,
+      block.leftPartitionCols,
+      block.rightPartitionCols,
+      block.leftCol1,
+      block.rightCol1,
+      block.op1,
+      block.leftCol2,
+      block.rightCol2,
+      block.op2,
+      block.leftVars,
+      block.rightVars,
+      start,
+      arity,
+      budget
+    );
+    if (res.error !== undefined) {
+      return { error: res.error };
     }
-    for (const [name, col] of block.rightVars) {
-      vars.set(name, m.rightTuple[col]);
+    if (res.matches === undefined) {
+      return {};
     }
-    out.push(vars);
+    const out = [] as ReadonlyMap<string, unknown>[];
+    for (const m of res.matches) {
+      const vars = new Map(start);
+      for (const [name, col] of block.leftVars) {
+        vars.set(name, m.leftTuple[col]);
+      }
+      for (const [name, col] of block.rightVars) {
+        vars.set(name, m.rightTuple[col]);
+      }
+      out.push(vars);
+    }
+    batches.push(out);
   }
-  return out;
+  return { batches };
 };

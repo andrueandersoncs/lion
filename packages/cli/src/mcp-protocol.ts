@@ -199,69 +199,16 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
   },
 ];
 
-/** Returns the value when it is a string, otherwise undefined. */
-export const optionalString = (value: unknown): string | undefined =>
-  typeof value === "string" ? value : undefined;
+import { validateDeclaredBooleanArgs as validateDeclaredBooleanArgsCore } from "@lionlang/server/mcp-core";
 
-/** Normalizes a raw MCP query argument into a Lion `query`/`find` form, optionally injecting `{ explain: true }`. */
-export const normalizeQueryFormWithExplain = (
-  raw: unknown,
-  explain = false
-): unknown => {
-  if (!Array.isArray(raw)) {
-    return explain ? ["query", raw, { explain: true }] : raw;
-  }
-  const head = raw[0];
-  if (!explain) {
-    if (typeof head === "string" && head !== "query" && head !== "find") {
-      return ["query", raw];
-    }
-    return raw;
-  }
-  if (head === "query") {
-    if (raw.length === 2) {
-      return ["query", raw[1], { explain: true }];
-    }
-    if (
-      raw.length === 3 &&
-      typeof raw[2] === "object" &&
-      raw[2] !== null &&
-      !Array.isArray(raw[2])
-    ) {
-      return [
-        "query",
-        raw[1],
-        { ...(raw[2] as Record<string, unknown>), explain: true },
-      ];
-    }
-    return raw;
-  }
-  if (head === "find") {
-    return raw.length === 3 ? ["query", raw[2], { explain: true }] : raw;
-  }
-  return ["query", raw, { explain: true }];
-};
+export {
+  normalizeQueryFormWithExplain,
+  optionalString,
+} from "@lionlang/server/mcp-core";
 
 /** Validates declared boolean property types for an MCP tool call; returns an error message on type mismatch. */
 export const validateDeclaredBooleanArgs = (
   toolName: unknown,
   args: Readonly<Record<string, unknown>>
-): string | undefined => {
-  const def = TOOL_DEFINITIONS.find((t) => t.name === toolName);
-  if (def === undefined) {
-    return undefined;
-  }
-  const props = (def.inputSchema.properties ?? {}) as Readonly<
-    Record<string, { readonly type?: string }>
-  >;
-  for (const [key, spec] of Object.entries(props)) {
-    if (
-      spec?.type === "boolean" &&
-      args[key] !== undefined &&
-      typeof args[key] !== "boolean"
-    ) {
-      return `Argument "${key}" for ${String(toolName)} must be a boolean.`;
-    }
-  }
-  return undefined;
-};
+): string | undefined =>
+  validateDeclaredBooleanArgsCore(TOOL_DEFINITIONS, toolName, args);

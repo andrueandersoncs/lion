@@ -3,32 +3,12 @@
  */
 
 import type { Benchmark } from "./benchmarks.ts";
+import { buildPeopleSetup } from "./dis-workloads.ts";
 
 const range = (n: number): readonly number[] =>
   Array.from({ length: n }, (_, i) => i);
 
-const NAMES = ["Ivan", "Petr", "Sergei", "Anna", "Maria", "Elena", "Olga"];
-const LASTS = ["Ivanov", "Petrov", "Sidorov", "Smirnov", "Kuznetsov", "Popov"];
-
-const PEOPLE_N = 2000;
-
-const PEOPLE_SETUP: readonly unknown[] = [
-  ["relation", "p_name", ["e", "name"], { key: ["e"] }],
-  ["relation", "p_last", ["e", "last"], { key: ["e"] }],
-  ["relation", "p_sex", ["e", "sex"], { key: ["e"] }],
-  ["relation", "p_age", ["e", "age"], { key: ["e"] }],
-  ["relation", "p_salary", ["e", "salary"], { key: ["e"] }],
-  [
-    "fact",
-    ...range(PEOPLE_N).flatMap((i) => [
-      ["p_name", i + 1, NAMES[i % NAMES.length]],
-      ["p_last", i + 1, LASTS[i % LASTS.length]],
-      ["p_sex", i + 1, i % 2 === 0 ? "male" : "female"],
-      ["p_age", i + 1, 20 + (i % 60)],
-      ["p_salary", i + 1, 30_000 + (i % 100) * 1000],
-    ]),
-  ],
-];
+const PEOPLE_SETUP = buildPeopleSetup(2000);
 
 export const DIS_BENCHMARKS: readonly Benchmark[] = [
   {

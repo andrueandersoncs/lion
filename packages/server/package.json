@@ -18,6 +18,7 @@
     ".": "./dist/index.mjs",
     "./client": "./dist/client.mjs",
     "./http-utils": "./dist/http-utils.mjs",
+    "./mcp-core": "./dist/mcp-core.mjs",
     "./package.json": "./package.json"
   },
   "files": [

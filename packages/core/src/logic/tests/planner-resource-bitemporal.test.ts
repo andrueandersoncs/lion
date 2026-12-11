@@ -123,6 +123,150 @@ describe("DP cost planner, EXPLAIN, resource budgets, bitemporal valid-time, der
         };
         expect(assumed.stats.resultCount).toBe(assumed.rows.length);
 
+        // Native `query(["find", template, goal], { explain: true })` validates template/safety
+        // identically to `find` (including inside `assuming`) and narrows outputs accurately.
+        const validFindRelationTemplate = (yield* run(
+          [
+            "query",
+            ["find", ["p_age", "?e", "?z"], ["p_age", "?e", "?age"]],
+            { explain: true },
+          ],
+          safeStdlib,
+          { database: dbFast }
+        )) as { readonly outputs: readonly string[] };
+        expect(validFindRelationTemplate.outputs).toEqual(["e"]);
+
+        const validFindNestedQuery = (yield* run(
+          [
+            "query",
+            ["find", ["query", ["p_age", "?e", "?z"]], ["p_age", "?e", "?age"]],
+            { explain: true },
+          ],
+          safeStdlib,
+          { database: dbFast }
+        )) as { readonly outputs: readonly string[] };
+        expect(validFindNestedQuery.outputs).toEqual(["e"]);
+
+        const validFindShadowedLambda = (yield* run(
+          [
+            "query",
+            [
+              "find",
+              [["lambda", ["?age"], ["number/add", "?sal", "?age"]], 1],
+              ["and", ["p_age", "?e", "?age"], ["p_sal", "?e", "?sal"]],
+            ],
+            { explain: true },
+          ],
+          safeStdlib,
+          { database: dbFast }
+        )) as { readonly outputs: readonly string[] };
+        expect(validFindShadowedLambda.outputs).toEqual(["sal"]);
+
+        const assumedExplainFind = (yield* run(
+          [
+            "assuming",
+            ["fact", ["p_active", "e0", true]],
+            [
+              "query",
+              ["find", "?e", ["p_active", "?e", "?flag"]],
+              { explain: true },
+            ],
+          ],
+          safeStdlib,
+          { database: dbFast }
+        )) as { readonly outputs: readonly string[] };
+        expect(assumedExplainFind.outputs).toEqual(["e"]);
+
+        // Rule-body `["query", ["find", ...], { explain: true }]` compiles via `planQuestion`,
+        // while `{ explain: false }` or omitted options remain rejected in rule bodies.
+        const ruleDb = new LogicDatabase();
+        yield* run(
+          [
+            "begin",
+            ["relation", "r_src", ["k", "v"]],
+            ["relation", "r_plan", ["k", "p"]],
+            ["fact", ["r_src", "a", 1]],
+            [
+              "rule",
+              ["r_plan", "?k", "?p"],
+              ["r_src", "?k", "?_"],
+              [
+                "=",
+                "?p",
+                [
+                  "query",
+                  ["find", "?x", ["r_src", "?x", "?v"]],
+                  { explain: true },
+                ],
+              ],
+            ],
+          ],
+          safeStdlib,
+          { database: ruleDb }
+        );
+        const rulePlanRows = (yield* run(
+          ["query", ["r_plan", "?k", "?p"]],
+          safeStdlib,
+          { database: ruleDb }
+        )) as readonly {
+          readonly p: { readonly outputs: readonly string[] };
+        }[];
+        expect(rulePlanRows[0]?.p.outputs).toEqual(["x"]);
+
+        for (const badRuleQuery of [
+          ["query", ["find", "?x", ["r_src", "?x", "?v"]], { explain: false }],
+          ["query", ["find", "?x", ["r_src", "?x", "?v"]]],
+        ]) {
+          const badRuleDb = new LogicDatabase();
+          const badRuleExit = yield* Effect.exit(
+            run(
+              [
+                "begin",
+                ["relation", "r_src", ["k", "v"]],
+                ["relation", "r_bad", ["k", "p"]],
+                ["fact", ["r_src", "a", 1]],
+                [
+                  "rule",
+                  ["r_bad", "?k", "?p"],
+                  ["r_src", "?k", "?_"],
+                  ["=", "?p", badRuleQuery],
+                ],
+                ["query", ["r_bad", "?k", "?p"]],
+              ],
+              safeStdlib,
+              { database: badRuleDb }
+            )
+          );
+          expect(badRuleExit._tag).toBe("Failure");
+        }
+
+        // Without `{ explain: true }`, `["query", ["find", ...]]` must still be rejected.
+        const nonExplainFindExit = yield* Effect.exit(
+          run(["query", ["find", "?e", ["p_age", "?e", "?age"]]], safeStdlib, {
+            database: dbFast,
+          })
+        );
+        expect(nonExplainFindExit._tag).toBe("Failure");
+
+        // Unsafe find templates rejected identically to runtime `find`: ?_, not, or, unbound fn
+        for (const badFind of [
+          ["find", "?_", ["p_age", "?e", "?age"]],
+          [
+            "find",
+            "?c",
+            ["and", ["p_age", "?e", "?age"], ["not", ["p_dept", "?e", "?c"]]],
+          ],
+          ["find", "?c", ["or", ["p_dept", "?e", "?c"], ["p_age", "?e", "?a"]]],
+          ["find", ["number/addd", "?age", 1], ["p_age", "?e", "?age"]],
+        ]) {
+          const badExit = yield* Effect.exit(
+            run(["query", badFind, { explain: true }], safeStdlib, {
+              database: dbFast,
+            })
+          );
+          expect(badExit._tag).toBe("Failure");
+        }
+
         // AdaptivePlanCache invalidates on >= 4x drift and retains within < 4x.
         const cache = new AdaptivePlanCache();
         cache.set("k", [1, 0], [20, 100]);

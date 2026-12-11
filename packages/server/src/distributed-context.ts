@@ -15,7 +15,7 @@ import {
   openDistributedStore,
   type SyncCommitEvent,
 } from "@lionlang/core/logic";
-import { Effect } from "effect";
+import type { Effect } from "effect";
 
 export interface DisHttpHost {
   readonly commitProgram?: (
@@ -211,28 +211,3 @@ export const tryHandleDisEventsSseStream = (
   res.on("error", cleanup);
   return true;
 };
-
-/** Summarizes branch heads and commit metadata for an attached `DistributedStore`. */
-export const inspectDistributedStoreSummary = (
-  store: DistributedStore
-): Effect.Effect<Record<string, unknown>, unknown> =>
-  Effect.gen(function* () {
-    const heads = yield* store.listBranches();
-    const branches: Record<string, unknown> = {};
-    for (const name of Object.keys(heads).sort()) {
-      const commitId = heads[name] as string;
-      const commit = yield* store.getCommit(commitId);
-      branches[name] = {
-        commitId: commit.commitId,
-        fusedRoots: commit.fusedRoots !== undefined,
-        parentCount: commit.parents.length,
-        relationCount: Object.keys(commit.relationRoots).length,
-        timestampMs: commit.timestampMs,
-        tx: commit.tx,
-      };
-    }
-    return {
-      branchCount: Object.keys(branches).length,
-      branches,
-    };
-  });

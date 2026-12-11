@@ -5,7 +5,7 @@
 import { Effect } from "effect";
 import { logicError, producedNonData } from "@/errors/evaluation";
 import type { LogicDatabase } from "@/logic/database";
-import { fastRowKey } from "@/logic/fast-aggregates";
+import { fastRowKey, fastScalarKey } from "@/logic/fast-aggregates";
 import { readable, type Sink, type TupleSet, type Vars } from "@/logic/model";
 import { isGroundValue, isNamespacedName, sameValue } from "@/logic/terms";
 
@@ -216,19 +216,41 @@ export const projectRow = (
   return row;
 };
 
-/** Creates a `[rowsMap, sink]` pair deduplicating ground projected query rows via `fastRowKey`. */
+/** Creates a `[rowsMap, sink]` pair projecting and deduplicating ground query rows in one pass with pre-encoded key names. */
 export const createDistinctQueryRowSink = (
   outputs: readonly string[]
 ): readonly [Map<string, Record<string, unknown>>, Sink] => {
   const sortedOutputs = [...outputs].sort();
+  const encodedKeys = sortedOutputs.map((name) => fastScalarKey(name));
+  const outCount = outputs.length;
   const rows = new Map<string, Record<string, unknown>>();
   const sink: Sink = (answers) => {
     for (const vars of answers) {
-      const row = projectRow(outputs, vars);
-      if (!isGroundValue(row)) {
+      const row: Record<string, unknown> = {};
+      let ground = true;
+      for (let i = 0; i < outCount; i += 1) {
+        const name = outputs[i] as string;
+        if (vars.has(name)) {
+          const val = vars.get(name);
+          row[name] = val;
+          if (!isGroundValue(val)) {
+            ground = false;
+          }
+        }
+      }
+      if (!ground) {
         return logicError(producedNonData("The query", row));
       }
-      rows.set(fastRowKey(sortedOutputs, row), row);
+      let key = "";
+      for (let i = 0; i < outCount; i += 1) {
+        const name = sortedOutputs[i] as string;
+        if (Object.hasOwn(row, name)) {
+          key += `${encodedKeys[i] as string}\u0000${fastScalarKey(row[name])}\u0000`;
+        }
+      }
+      if (!rows.has(key)) {
+        rows.set(key, row);
+      }
     }
     return Effect.void;
   };

@@ -1375,9 +1375,9 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a relation goal reads a relation's rows before they are derived",
     file: "packages/core/src/logic/model.ts",
-    find: "  const pending =\n    rows === undefined ? toRead(model, literal.relation) : undefined;\n  const match = Effect.suspend(() => {\n    const block = joinBlock(model, body, at, reader, optimistic);\n    if (block !== undefined) {\n      const afterBlock =",
+    find: "  const pending =\n    rows === undefined ? toRead(model, literal.relation) : undefined;\n  const match = Effect.suspend(() => {\n    const ie = ieJoinBlock(model, body, at, reader, optimistic);\n    if (ie !== undefined) {\n      const ieRun =",
     replace:
-      "  const pending = undefined as ReturnType<typeof toRead>;\n  const match = Effect.suspend(() => {\n    const block = joinBlock(model, body, at, reader, optimistic);\n    if (block !== undefined) {\n      const afterBlock =",
+      "  const pending = undefined as ReturnType<typeof toRead>;\n  const match = Effect.suspend(() => {\n    const ie = ieJoinBlock(model, body, at, reader, optimistic);\n    if (ie !== undefined) {\n      const ieRun =",
   },
   {
     name: "a copy's guard waits for the variables of a question it holds, which are the question's own",

@@ -5,6 +5,7 @@
 import { Effect } from "effect";
 import { type LogicError, logicError } from "@/errors/evaluation";
 import type { LogicDatabase } from "@/logic/database";
+import { fastTupleKey } from "@/logic/fast-aggregates";
 import type { Rows, Tuple } from "@/logic/model";
 import { discoverForeignKeys, type ForeignKeyEdge } from "@/logic/ontology";
 import {
@@ -12,7 +13,7 @@ import {
   isReverseRefName,
   shouldRecursePull,
 } from "@/logic/pull-kernel";
-import { isPlainObject, type RelationInfo, valueKey } from "@/logic/terms";
+import { isPlainObject, type RelationInfo } from "@/logic/terms";
 
 interface PullTarget {
   readonly relation: RelationInfo;
@@ -279,7 +280,7 @@ const pushPullSubframes = (
   const childOutList: Record<string, unknown>[] = [];
   const nextFrames: PullFrame[] = [];
   for (const t of targets) {
-    const tKey = `${t.relation.name}\u0000${valueKey(t.tuple)}`;
+    const tKey = `${t.relation.name}\u0000${fastTupleKey(t.tuple)}`;
     if (
       !shouldRecursePull(
         frame.depth + 1,
@@ -416,15 +417,18 @@ const pullOneWithContext = (
     keyCols.length > 1 && Array.isArray(keyValue)
       ? (keyValue as readonly unknown[])
       : [keyValue];
-  const matches = [...rows.lookup(lookupPos, lookupVals)];
-  if (matches.length === 0) {
+  let rootTuple: Tuple | undefined;
+  for (const matched of rows.lookup(lookupPos, lookupVals)) {
+    rootTuple = matched;
+    break;
+  }
+  if (rootTuple === undefined) {
     return null;
   }
-  const rootTuple = matches[0] as Tuple;
   const rootOut: Record<string, unknown> = {};
   const stack: PullFrame[] = [
     {
-      ancestors: new Set([`${rel.name}\u0000${valueKey(rootTuple)}`]),
+      ancestors: new Set([`${rel.name}\u0000${fastTupleKey(rootTuple)}`]),
       depth: 0,
       itemIndex: 0,
       maxDepth: -1,
@@ -454,19 +458,21 @@ export const pullFromDatabase = (
   keyValue: unknown,
   pattern: readonly unknown[]
 ): Effect.Effect<Record<string, unknown> | null, LogicError> =>
-  Effect.gen(function* () {
+  Effect.suspend(() => {
     const rel = database.relations.get(relationName);
     if (rel === undefined) {
-      return yield* logicError(
+      return logicError(
         `db/pull database error (unknown relation): ${relationName}.`
       );
     }
     const rows = rowsForPull(database, relationName);
     if (rows === undefined) {
-      return null;
+      return Effect.succeed(null);
     }
     const ctx: PullContext = { database, discoveredFks: undefined };
-    return pullOneWithContext(ctx, rel, rows, keyValue, pattern);
+    return Effect.succeed(
+      pullOneWithContext(ctx, rel, rows, keyValue, pattern)
+    );
   });
 
 /** Batch-projects multiple entity keys from `relationName` sharing one cached FK-discovery context. */
@@ -476,17 +482,19 @@ export const pullManyFromDatabase = (
   keyValues: readonly unknown[],
   pattern: readonly unknown[]
 ): Effect.Effect<readonly (Record<string, unknown> | null)[], LogicError> =>
-  Effect.gen(function* () {
+  Effect.suspend(() => {
     const rel = database.relations.get(relationName);
     if (rel === undefined) {
-      return yield* logicError(
+      return logicError(
         `db/pull-many database error (unknown relation): ${relationName}.`
       );
     }
     const rows = rowsForPull(database, relationName);
     if (rows === undefined) {
-      return keyValues.map(() => null);
+      return Effect.succeed(keyValues.map(() => null));
     }
     const ctx: PullContext = { database, discoveredFks: undefined };
-    return keyValues.map((k) => pullOneWithContext(ctx, rel, rows, k, pattern));
+    return Effect.succeed(
+      keyValues.map((k) => pullOneWithContext(ctx, rel, rows, k, pattern))
+    );
   });

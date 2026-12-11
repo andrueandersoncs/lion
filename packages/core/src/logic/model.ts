@@ -36,16 +36,16 @@ import { tryFastFilter } from "@/logic/fast-operators";
 import { executeJoinBlockSync } from "@/logic/fast-semijoin";
 import { matching } from "@/logic/fit";
 import {
+  collectIeJoinBatches,
   detectIeJoinBlock,
   IEJOIN_THRESHOLD,
   type IeJoinBlock,
-  ieJoinMatchesForStart,
 } from "@/logic/iejoin";
 import { type InductionProof, proveByInduction } from "@/logic/induction";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { factsOf, originalName } from "@/logic/magic-kernel";
 import { propagateEGraphCongruence } from "@/logic/obligation-ir";
-import { AdaptivePlanCache, atomInitialCard } from "@/logic/planner";
+import { AdaptivePlanCache } from "@/logic/planner";
 import { relationNotDeclaredMsg } from "@/logic/query-options";
 import {
   extractRangeBounds,
@@ -2477,7 +2477,8 @@ const joinBlock = (
   body: readonly Literal[],
   at: number,
   reader: Reader | undefined,
-  optimistic: boolean
+  optimistic: boolean,
+  sampleVars: Vars = NO_VARS
 ):
   | { readonly atoms: readonly WcojJoinAtom[]; readonly end: number }
   | undefined => {
@@ -2504,15 +2505,19 @@ const joinBlock = (
     atoms.push(compileJoinAtom(literal, rows));
     end += 1;
   }
-  if (atoms.length < 2 || !hasSharedVariable(atoms)) {
+  if (
+    atoms.length < 2 ||
+    !hasSharedVariable(atoms) ||
+    (atoms.length === 2 &&
+      atoms.some(
+        (entry, offset) =>
+          extractRangeBounds(entry.atom, body, at + offset, sampleVars) !==
+          undefined
+      ))
+  ) {
     return undefined;
   }
-  if (atoms.length >= 3) {
-    return { atoms, end };
-  }
-  const c0 = atomInitialCard(atoms[0] as WcojJoinAtom, NO_VARS);
-  const c1 = atomInitialCard(atoms[1] as WcojJoinAtom, NO_VARS);
-  return c1 < c0 ? { atoms, end } : undefined;
+  return { atoms, end };
 };
 
 /** Detects a two-inequality IEJoin block starting at `at` whose two relations are readable `TupleSet`s meeting `IEJOIN_THRESHOLD`. */
@@ -2570,15 +2575,29 @@ const runIeJoinBlock = (
   answers: readonly Vars[],
   reader: Reader | undefined,
   sink: Sink,
-  optimistic: boolean
+  optimistic: boolean,
+  projectedOutputs?: ReadonlySet<string>
 ): LogicEffect<void> | undefined => {
-  const batches = collectIeJoinBatches(ie, answers);
-  if (batches === undefined) {
+  const outcome = collectIeJoinBatches(ie, answers, model.budget);
+  if (outcome.error !== undefined) {
+    return Effect.fail(outcome.error);
+  }
+  if (outcome.batches === undefined) {
     return undefined;
   }
   const afterBlock = (out: readonly Vars[]) =>
-    flow(model, body, ie.block.end, out, reader, sink, optimistic);
-  return emitIeJoinBatches(batches, afterBlock);
+    flow(
+      model,
+      body,
+      ie.block.end,
+      out,
+      reader,
+      sink,
+      optimistic,
+      undefined,
+      projectedOutputs
+    );
+  return emitIeJoinBatches(outcome.batches, afterBlock);
 };
 
 /** Gives a sink the answers of a body from the goal at `at` on, for some answers of the goals before it, in the order they are found. `reader` says what a relation goal reads instead of the relation's own rows, by the goal's position in the body. */
@@ -2650,7 +2669,23 @@ const flow = (
   const pending =
     rows === undefined ? toRead(model, literal.relation) : undefined;
   const match = Effect.suspend(() => {
-    const block = joinBlock(model, body, at, reader, optimistic);
+    const ie = ieJoinBlock(model, body, at, reader, optimistic);
+    if (ie !== undefined) {
+      const ieRun = runIeJoinBlock(
+        model,
+        body,
+        ie,
+        answers,
+        reader,
+        sink,
+        optimistic,
+        projectedOutputs
+      );
+      if (ieRun !== undefined) {
+        return ieRun;
+      }
+    }
+    const block = joinBlock(model, body, at, reader, optimistic, answers[0]);
     if (block !== undefined) {
       const afterBlock = (out: readonly Vars[]) => nextFlow(block.end, out);
       return Effect.gen(function* () {
@@ -2678,21 +2713,6 @@ const flow = (
         }
         return yield* afterBlock(out);
       });
-    }
-    const ie = ieJoinBlock(model, body, at, reader, optimistic);
-    if (ie !== undefined) {
-      const ieRun = runIeJoinBlock(
-        model,
-        body,
-        ie,
-        answers,
-        reader,
-        sink,
-        optimistic
-      );
-      if (ieRun !== undefined) {
-        return ieRun;
-      }
     }
     return matchRows(
       model,
@@ -3477,30 +3497,6 @@ export const answer = (
   ).pipe(Effect.andThen(() => term(home, question, NO_VARS)));
 };
 
-const collectIeJoinBatches = (
-  ie: {
-    readonly block: IeJoinBlock;
-    readonly leftRows: TupleSet;
-    readonly rightRows: TupleSet;
-  },
-  answers: readonly Vars[]
-): (readonly Vars[])[] | undefined => {
-  const batches = [] as (readonly Vars[])[];
-  for (const vars of answers) {
-    const matched = ieJoinMatchesForStart(
-      ie.block,
-      ie.leftRows,
-      ie.rightRows,
-      vars
-    );
-    if (matched === undefined) {
-      return undefined;
-    }
-    batches.push(matched);
-  }
-  return batches;
-};
-
 const emitIeJoinBatches = (
   batches: readonly (readonly Vars[])[],
   afterBlock: Sink
@@ -3615,7 +3611,30 @@ const flowObservedAtom = (
   const pending =
     rows === undefined ? toRead(model, literal.relation) : undefined;
   const match = Effect.suspend(() => {
-    const block = joinBlock(model, body, at, reader, optimistic);
+    const ie = ieJoinBlock(model, body, at, reader, optimistic);
+    if (ie !== undefined) {
+      const outcome = collectIeJoinBatches(ie, answers, model.budget);
+      if (outcome.error !== undefined) {
+        return Effect.fail(outcome.error);
+      }
+      if (outcome.batches !== undefined) {
+        const ieBatches = outcome.batches;
+        return runObservedStep(
+          model,
+          body,
+          at,
+          ie.block.end,
+          body.slice(at, ie.block.end),
+          answers,
+          reader,
+          sink,
+          optimistic,
+          observer,
+          (nextOn) => emitIeJoinBatches(ieBatches, nextOn)
+        );
+      }
+    }
+    const block = joinBlock(model, body, at, reader, optimistic, answers[0]);
     if (block !== undefined) {
       return runObservedStep(
         model,
@@ -3631,25 +3650,6 @@ const flowObservedAtom = (
         (nextOn) =>
           emitJoinBlockBatches(block.atoms, answers, nextOn, model.budget)
       );
-    }
-    const ie = ieJoinBlock(model, body, at, reader, optimistic);
-    if (ie !== undefined) {
-      const batches = collectIeJoinBatches(ie, answers);
-      if (batches !== undefined) {
-        return runObservedStep(
-          model,
-          body,
-          at,
-          ie.block.end,
-          body.slice(at, ie.block.end),
-          answers,
-          reader,
-          sink,
-          optimistic,
-          observer,
-          (nextOn) => emitIeJoinBatches(batches, nextOn)
-        );
-      }
     }
     return runObservedStep(
       model,
@@ -4348,8 +4348,6 @@ export const UNDIRECTED = steers(
 );
 
 const deltaPlans = memoWeak((_body: Body) => new Map<number, Body>());
-
 /** Recursion through lattice aggregates stops after this many rounds. */
 export const MAX_LATTICE_ROUNDS = 10_000;
-
 export { EMPTY, NO_VARS };

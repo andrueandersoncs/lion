@@ -12,7 +12,7 @@ const size = (expr: unknown) => ["array/length", expr];
 const NAMES = ["Ivan", "Petr", "Sergei", "Anna", "Maria", "Elena", "Olga"];
 const LASTS = ["Ivanov", "Petrov", "Sidorov", "Smirnov", "Kuznetsov", "Popov"];
 
-const peopleFacts = (n: number) => [
+export const buildPeopleSetup = (n: number): readonly unknown[] => [
   ["relation", "p_name", ["e", "name"], { key: ["e"] }],
   ["relation", "p_last", ["e", "last"], { key: ["e"] }],
   ["relation", "p_sex", ["e", "sex"], { key: ["e"] }],
@@ -29,6 +29,8 @@ const peopleFacts = (n: number) => [
     ]),
   ],
 ];
+
+const peopleFacts = buildPeopleSetup;
 
 const countIvans = (n: number): number => Math.ceil(n / NAMES.length);
 

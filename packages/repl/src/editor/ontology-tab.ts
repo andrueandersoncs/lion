@@ -5,6 +5,7 @@
 import type { UiNode } from "@lionlang/ui/types";
 import { ui } from "./ui-helpers";
 import type {
+  LiveServerController,
   LiveServerSnapshot,
   LiveServerStateSnapshot,
 } from "./use-live-server";
@@ -222,4 +223,50 @@ export const buildOntologyTabUi = (
       ...searchChildren
     )
   );
+};
+
+export interface OntologyActionContext {
+  readonly getState: () => OntologyTabUiState;
+  readonly handleError: (error: unknown) => void;
+  readonly liveServer: LiveServerController;
+  readonly setState: (next: OntologyTabUiState) => void;
+}
+
+/** Handles `ontology-*` dialog actions cleanly outside `editor.ts`. */
+export const handleOntologyTabAction = (
+  ctx: OntologyActionContext,
+  actionType: string,
+  field: string | undefined,
+  value: unknown
+): boolean => {
+  const ont = ctx.getState();
+  if (actionType === "ontology-field") {
+    if (field) {
+      ctx.setState({ ...ont, [field]: String(value ?? "") });
+    }
+    return true;
+  }
+  if (actionType === "ontology-join-path") {
+    const from =
+      ont.joinFrom.trim() || ctx.liveServer.snapshot?.relations[0]?.name || "";
+    const to =
+      ont.joinTo.trim() || ctx.liveServer.snapshot?.relations[1]?.name || "";
+    if (from && to) {
+      ctx.liveServer.findJoinPathOnServer(from, to).catch(ctx.handleError);
+    }
+    return true;
+  }
+  if (actionType === "ontology-search") {
+    ctx.liveServer
+      .searchOntologyOnServer(ont.searchQuery)
+      .catch(ctx.handleError);
+    return true;
+  }
+  if (actionType === "ontology-answerable") {
+    ctx.liveServer
+      .checkAnswerableOnServer(ont.answerQuestion)
+      .catch(ctx.handleError);
+    return true;
+  }
+  return false;
 };

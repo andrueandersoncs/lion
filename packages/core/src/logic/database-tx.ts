@@ -41,7 +41,10 @@ export interface ExcisableDatabaseLike {
   txLog: TxRecordLike[];
 }
 
-const parseValidInstant = (value: unknown): number | undefined => {
+export type TimePointInput = number | string | Date;
+
+/** Parses a numeric epoch-ms, `Date`, or ISO-8601 string into finite epoch milliseconds, or `undefined` when invalid. */
+export const parseTimePoint = (value: unknown): number | undefined => {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : undefined;
   }
@@ -63,7 +66,7 @@ const parseMetaBound = (
   if (raw === undefined || raw === null) {
     return {};
   }
-  const value = parseValidInstant(raw);
+  const value = parseTimePoint(raw);
   if (value === undefined) {
     return {
       error: new LogicError({
