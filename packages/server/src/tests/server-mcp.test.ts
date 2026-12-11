@@ -98,8 +98,47 @@ describe("MCP JSON-RPC handler", () => {
           params: { arguments: { relation: "item" }, name: "lion_inspect" },
         });
         expect(
+          (
+            inspected?.result as {
+              readonly structuredContent: { readonly totalFacts: number };
+            }
+          ).structuredContent.totalFacts
+        ).toBeGreaterThanOrEqual(1);
+
+        const explained = yield* handleMcpRequest(session, {
+          id: 6,
+          jsonrpc: "2.0",
+          method: "tools/call",
+          params: {
+            arguments: {
+              explain: true,
+              query: ["find", "?v", ["item", "?v"]],
+            },
+            name: "lion_query",
+          },
+        });
+        expect(
+          (
+            explained?.result as {
+              readonly isError?: boolean;
+              readonly structuredContent: {
+                readonly value: { readonly outputs: readonly string[] };
+              };
+            }
+          ).isError
+        ).toBe(false);
+        expect(
           (inspected?.result as { readonly isError: boolean }).isError
         ).toBe(false);
+        expect(
+          (
+            explained?.result as {
+              readonly structuredContent: {
+                readonly value: { readonly outputs: readonly string[] };
+              };
+            }
+          ).structuredContent.value.outputs
+        ).toEqual(["v"]);
       })
   );
 });

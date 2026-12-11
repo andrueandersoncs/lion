@@ -47,6 +47,7 @@
         "@effect/vitest": "4.1.2",
         "@lionlang/core": "workspace:*",
         "@lionlang/repl": "workspace:*",
+        "@lionlang/store": "workspace:*",
         "@lionlang/typesafe-ai": "workspace:*",
         "@lionlang/ui": "workspace:*",
         "@types/node": "latest",

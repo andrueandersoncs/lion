@@ -34,7 +34,7 @@
                 "quote",
                 {
                   "text": [
-                    "Lion's core language evaluates entirely in memory with zero host I/O. Rather than embedding filesystem or network calls into the evaluator, Lion models distribution as a **Distributed Index Space (DIS)** over two pure interfaces (`ObjectStore` and `BlockStore`) in `@lionlang/core/logic`, with concrete I/O adapters (`FsObjectStore`, `SqliteObjectStore`, `HttpObjectStore`, `TieredBlockStore`) in `@lionlang/store` and HTTP replication (`/v1/dis/*`, `RemoteDistributedReplica`) in `@lionlang/server`."
+                    "Lion's core language evaluates entirely in memory with zero host I/O. Rather than embedding filesystem or network calls into the evaluator, Lion models distribution as a **Distributed Index Space (DIS)** over two pure interfaces (`ObjectStore` and `BlockStore`) in `@lionlang/core/logic`, with concrete I/O adapters (`FsObjectStore`, `SqliteObjectStore`, `HttpObjectStore`, `S3ObjectStore` with zero-dependency WebCrypto AWS SigV4, browser `IndexedDBObjectStore`, and `TieredBlockStore`) in `@lionlang/store`, HTTP + SSE push replication (`/v1/dis/*`, `GET /v1/dis/events/stream`, `RemoteDistributedReplica.startStream()`) in `@lionlang/server`, and CLI tooling (`lion dis`, `lion explain`) in `@lionlang/cli`."
                   ]
                 }
               ]
@@ -102,7 +102,7 @@
                 "quote",
                 {
                   "items": [
-                    "**DP join planner & static `EXPLAIN`**: `AdaptivePlanCache` orders multi-atom joins using exact `O(1)`/`O(log N)` cardinality counts, 64-row predicate sampling, bitmask DP (`<= 12` atoms), and 4× drift replanning, paired with zero-allocation fast probe operators and `{ explain: true }` / `explainQuery`.",
+                    "**DP join planner, existential semi-join pushdown, streaming aggregates & static `EXPLAIN`**: `AdaptivePlanCache` orders multi-atom joins using exact `O(1)`/`O(log N)` cardinality counts, 64-row predicate sampling, bitmask DP (`<= 12` atoms), and 4× drift replanning, paired with zero-allocation fast probe operators, Yannakakis existential semi-join projection pushdown (`fast-semijoin.ts`), synchronous plain aggregate batching with O(k) linear `min`/`max` (`fast-aggregates.ts`), and `{ explain: true }` / `explainQuery` / `lion explain`.",
                     "**Cooperative resource budgets**: Amortized 512-op tick checks and checked safe-integer slot accounting (`AbortSignal`, `maxSteps`, `maxSlots`, `maxDurationMs`) enforce bounds across joins, WCOJ, filters, and recursive strata with negligible hot-path overhead.",
                     "**Bitemporal valid-time & derived pull**: Half-open `[validFrom, validTo)` intervals (`db/valid-at`, `db/valid-between`, `db/valid-during`, `db/history-view`) compose with `db/as-of`, `db/since`, `db/filter`, `why`, and `assuming`; `db/pull` and `db/pull-many` resolve both base and derived relations across direct and 2-column bridge foreign keys.",
                     "**Seven verified formal kernels**: All pure boundary, ordering, window, expiry, status, and budget invariants are proved in `specs/{prolly,distributed,planner,resource,bitemporal,optimistic,reference}-kernel.lion.json` (30 kernel-checked theorems verified by `proof/valid?`), complemented by TLA+/BMC safety, liveness, refinement, and live detached-GC trace proofs."

@@ -32,6 +32,7 @@ import {
   formatDiffCliOutput,
   inspectDatabase,
 } from "./db-diff-ops.ts";
+import { disCommand, explainCommand } from "./dis-command.ts";
 import { formatCliOutput, parseLargeNumberMode } from "./duckbox.ts";
 import {
   buildExecutionLimits,
@@ -732,10 +733,7 @@ const inspectCommand = Command.make(
   "inspect",
   { file: inspectFile, database: checkDatabase, derived: derivedFlag },
   Effect.fn(
-    function* (__p0) {
-      const fileOption = __p0.file;
-      const dbOption = __p0.database;
-      const derived = __p0.derived;
+    function* ({ database: dbOption, derived, file: fileOption }) {
       const filePath = Option.getOrUndefined(fileOption);
       const dbPath = Option.getOrUndefined(dbOption);
       if (filePath !== undefined && dbPath !== undefined) {
@@ -875,6 +873,8 @@ export const CLI_SUBCOMMAND_REGISTRY = [
   { command: schemaCommand, name: "schema" },
   { command: ingestCommand, name: "ingest" },
   { command: mcpCommand, name: "mcp" },
+  { command: disCommand, name: "dis" },
+  { command: explainCommand, name: "explain" },
 ] as const;
 
 export const command = evaluateCommand.pipe(

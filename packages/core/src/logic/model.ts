@@ -32,7 +32,8 @@ import {
   Solved,
   universalCounterexampleGoal,
 } from "@/logic/compile";
-import { executeOrderedProbeJoin, tryFastFilter } from "@/logic/fast-operators";
+import { tryFastFilter } from "@/logic/fast-operators";
+import { executeJoinBlockSync } from "@/logic/fast-semijoin";
 import { matching } from "@/logic/fit";
 import {
   detectIeJoinBlock,
@@ -44,12 +45,7 @@ import { type InductionProof, proveByInduction } from "@/logic/induction";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { factsOf, originalName } from "@/logic/magic-kernel";
 import { propagateEGraphCongruence } from "@/logic/obligation-ir";
-import {
-  AdaptivePlanCache,
-  atomInitialCard,
-  isUnanchoredCycle,
-  orderJoinAtoms,
-} from "@/logic/planner";
+import { AdaptivePlanCache, atomInitialCard } from "@/logic/planner";
 import { relationNotDeclaredMsg } from "@/logic/query-options";
 import {
   extractRangeBounds,
@@ -136,7 +132,6 @@ import {
   valueKey,
 } from "@/logic/terms";
 import {
-  buildJoinPlanKey,
   compileJoinAtom,
   hasSharedVariable,
   orderedJoinMatches,
@@ -2595,7 +2590,8 @@ const flow = (
   reader: Reader | undefined,
   sink: Sink,
   optimistic = false,
-  observer?: QueryObserver
+  observer?: QueryObserver,
+  projectedOutputs?: ReadonlySet<string>
 ): LogicEffect<void> => {
   if (answers.length === 0) {
     return Effect.void;
@@ -2617,8 +2613,19 @@ const flow = (
       observer
     );
   }
-  const on = (out: readonly Vars[]) =>
-    flow(model, body, at + 1, out, reader, sink, optimistic);
+  const nextFlow = (pos: number, out: readonly Vars[]) =>
+    flow(
+      model,
+      body,
+      pos,
+      out,
+      reader,
+      sink,
+      optimistic,
+      undefined,
+      projectedOutputs
+    );
+  const on = (out: readonly Vars[]) => nextFlow(at + 1, out);
   if (isForm(literal, "was")) {
     const prev = model.before ?? model.base?.before ?? model;
     return flow(
@@ -2645,44 +2652,23 @@ const flow = (
   const match = Effect.suspend(() => {
     const block = joinBlock(model, body, at, reader, optimistic);
     if (block !== undefined) {
-      const afterBlock = (out: readonly Vars[]) =>
-        flow(model, body, block.end, out, reader, sink, optimistic);
+      const afterBlock = (out: readonly Vars[]) => nextFlow(block.end, out);
       return Effect.gen(function* () {
         let out: Vars[] = [];
         for (const vars of answers) {
-          let matchesForStart: readonly Vars[];
-          if (isUnanchoredCycle(block.atoms, vars)) {
-            const wcoj = orderedJoinMatches(block.atoms, vars, model.budget);
-            if (wcoj.error !== undefined) {
-              return yield* Effect.fail(wcoj.error);
-            }
-            matchesForStart = wcoj.rows;
-          } else {
-            const planKey =
-              vars.size === 0 ? buildJoinPlanKey(block.atoms) : undefined;
-            const counts = block.atoms.map((a) => a.rows.size);
-            let order =
-              planKey === undefined
-                ? undefined
-                : model.planCache.get(planKey, counts);
-            if (order === undefined) {
-              order = orderJoinAtoms(block.atoms, vars).order;
-              if (planKey !== undefined) {
-                model.planCache.set(planKey, order, counts);
-              }
-            }
-            const res = executeOrderedProbeJoin(
-              block.atoms,
-              order,
-              vars,
-              model.budget
-            );
-            if (res.error !== undefined) {
-              return yield* Effect.fail(res.error);
-            }
-            matchesForStart = res.rows;
+          const res = executeJoinBlockSync(
+            block.atoms,
+            body,
+            block.end,
+            vars,
+            model.planCache,
+            projectedOutputs,
+            model.budget
+          );
+          if (res.error !== undefined) {
+            return yield* Effect.fail(res.error);
           }
-          for (const matched of matchesForStart) {
+          for (const matched of res.rows) {
             out.push(matched);
             if (out.length >= BATCH) {
               yield* afterBlock(out);
@@ -2731,12 +2717,23 @@ export const each = (
   start: Vars = NO_VARS,
   reader?: Reader,
   optimistic = false,
-  observer?: QueryObserver
+  observer?: QueryObserver,
+  projectedOutputs?: ReadonlySet<string>
 ) => {
   if (observer !== undefined && observer.beginBody !== undefined) {
     observer.beginBody(body);
   }
-  return flow(model, body, 0, [start], reader, sink, optimistic, observer);
+  return flow(
+    model,
+    body,
+    0,
+    [start],
+    reader,
+    sink,
+    optimistic,
+    observer,
+    projectedOutputs
+  );
 };
 
 /** A sink that keeps every answer it gets in `into`. */
@@ -4188,6 +4185,9 @@ export class Model {
 
   /** Adaptive 4x-drift join plan cache for contiguous positive blocks. */
   readonly planCache = new AdaptivePlanCache();
+
+  /** Bounded cache of query `logicKey`s verified to require no Magic-Sets rewriting against the current facts. */
+  readonly undirectedGoals = new Set<string>();
 
   /** Evaluates a query form (with options and assertions) against the active model's database. */
   query?: (goal: unknown, options: unknown, vars: Vars) => LogicEffect<unknown>;

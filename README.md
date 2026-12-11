@@ -67,7 +67,7 @@ const whyNo = await session.why(ready("task-1")); // { absent: ["ready", "task-1
 | `@lionlang/core/schemas` | Effect Schema AST validators and `SPECIAL_FORM_NAMES` |
 | `@lionlang/core/errors` | Typed error classes (`LogicError`, `PermissionError`, `ConflictError`) |
 
-## Command Line (11 Subcommands)
+## Command Line (13 Subcommands)
 
 ```bash
 bun add --dev @lionlang/cli
@@ -86,18 +86,20 @@ bun add --dev @lionlang/cli
 | `lion holes` | Inspect typed holes via live incomplete evaluation (`--live`) |
 | `lion schema` | Emit Draft 2020-12 constrained-decoding JSON Schemas |
 | `lion ingest` | Ingest structured data/contracts into a Lion database |
-| `lion mcp` | Lean 5-tool MCP server (`lion_eval`, `lion_check`, `lion_query`, `lion_why`, `lion_inspect`) |
+| `lion mcp` | Lean 5-tool MCP server (`lion_eval`, `lion_check`, `lion_query` w/ `explain`, `lion_why`, `lion_inspect` w/ `dis`) |
+| `lion dis` | Manage Distributed Index Space branches, commits, diffs, CALM merges, deep audits, and GC |
+| `lion explain` | Print static DP cost-based EXPLAIN plans for Lion queries without executing them |
 
 ## Workspace Packages
 
 ```text
 packages/
   core/         @lionlang/core — evaluator, Datalog±, proofs, Prolly/WAL/CALM, 10 public exports
-  cli/          @lionlang/cli — 11-subcommand Effect CLI, Web Worker emitter, and 5-tool MCP server
-  store/        @lionlang/store — file:// and sqlite:// object stores
+  cli/          @lionlang/cli — 13-subcommand Effect CLI (incl. dis & explain), Web Worker emitter, and 5-tool MCP server
+  store/        @lionlang/store — file://, sqlite://, HTTP, S3/R2 (SigV4), and browser IndexedDB object stores
   contracts/    @lionlang/contracts — AsyncAPI/OpenAPI/Avro ingestion & diffContracts blast radius
   arch/         @lionlang/arch — living architecture Reflexion, anchors, and GeometryScene projection
-  server/       @lionlang/server — HTTP/SSE/Streamable MCP host and client SDK
+  server/       @lionlang/server — HTTP/SSE/DIS push & Streamable MCP host and RemoteDistributedReplica SDK
   ui/           @lionlang/ui — declarative ui/* primitives, DOM renderer & formal UI/UX verification
   repl/         @lionlang/repl — local-first Vite + @lionlang/ui fold-map graph IDE
   typesafe-ai/  @lionlang/typesafe-ai — TypeSafe AI Jev bindings & shadow proxy

@@ -536,7 +536,7 @@
                 "quote",
                 {
                   "text": [
-                    "Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing the 5-tool Lion MCP surface: `lion_eval`, `lion_check`, `lion_query`, `lion_why`, and `lion_inspect`. Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to database payloads."
+                    "Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing the lean 5-tool Lion MCP surface: `lion_eval`, `lion_check`, `lion_query` (with optional `explain: true` for static DP query plans), `lion_why`, and `lion_inspect` (with optional `dis: true` for attached DistributedStore branch metadata). Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to database payloads."
                   ]
                 }
               ]
@@ -874,6 +874,20 @@
                         "Statically resolves top-level `[\"import\", ...]` forms across files into one self-contained Lion JSON program (preserving exact numbers and deduplicating diamond imports). `lion <file>` and `lion check <file>` also resolve top-level imports automatically."
                       ],
                       "entry": "lion bundle"
+                    },
+                    {
+                      "cells": [
+                        "`lion dis <branches|commit|branch|delete-branch|diff|merge|audit|gc> --store <spec>`",
+                        "Manages Distributed Index Space (DIS) branches, content-addressed Prolly commits (with optional `--fuse-roots` and `--commit-graph`), O(delta) Merkle diffs, CALM-guarded 3-way merges (`--allow-coordinated`), cryptographic audits (`--deep`), and mark-and-sweep GC (`--dry-run`, `--max-history-depth`)."
+                      ],
+                      "entry": "lion dis"
+                    },
+                    {
+                      "cells": [
+                        "`lion explain [file] [-e <json>] [--database <path>] [--format text|json]`",
+                        "Prints the static DP cost-based EXPLAIN plan (join order, physical operators, index usage, estimated rows/cost, and warnings) for a Lion `query`, `find`, or goal expression without executing it."
+                      ],
+                      "entry": "lion explain"
                     }
                   ],
                   "inline": true

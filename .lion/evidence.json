@@ -8,6 +8,7 @@
     ["anchor","@lionlang/arch->@lionlang/ui","packages/arch/src/arch-commands.ts","} from \"@lionlang/ui/artifact\";"],
     ["anchor","@lionlang/arch","packages/arch/package.json","\"name\": \"@lionlang/arch\","],
     ["anchor","@lionlang/cli->@lionlang/core","packages/cli/src/fmt-command.ts","import { formatLionProgram, sortCanonicalValue } from \"@lionlang/core/logic\";"],
+    ["anchor","@lionlang/cli->@lionlang/store","packages/cli/src/dis-command.ts","import { openObjectStoreFromSpec } from \"@lionlang/store\";"],
     ["anchor","@lionlang/cli->@lionlang/typesafe-ai","packages/cli/src/repl-server.ts","import { handleTypesafeProxyRequest } from \"@lionlang/typesafe-ai/proxy\";"],
     ["anchor","@lionlang/cli->@lionlang/ui","packages/cli/src/duckbox.ts","} from \"@lionlang/ui/duckbox\";"],
     ["anchor","@lionlang/cli","packages/cli/package.json","\"name\": \"@lionlang/cli\","],

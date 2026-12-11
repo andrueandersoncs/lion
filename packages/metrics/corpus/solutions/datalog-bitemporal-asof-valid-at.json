@@ -1,0 +1,26 @@
+[
+  "begin",
+  ["relation", "salary", ["emp", "amount"], { "key": ["emp"], "history": true }],
+  [
+    "array/map",
+    "updates",
+    ["lambda", ["pair"], ["fact", ["salary", ["array/at", "pair", 0], ["array/at", "pair", 1]]]]
+  ],
+  [
+    "lambda",
+    ["txId"],
+    [
+      "db/as-of",
+      "txId",
+      [
+        "lambda",
+        [],
+        [
+          "db/valid-at",
+          "2099-01-01T00:00:00Z",
+          ["lambda", [], ["find", ["array/make", "?e", "?a"], ["salary", "?e", "?a"]]]
+        ]
+      ]
+    ]
+  ]
+]

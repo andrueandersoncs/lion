@@ -9,6 +9,24 @@ export {
   type HttpObjectStoreOptions,
 } from "./http-object-store.ts";
 export {
+  type IdbCursorLike,
+  type IdbDatabaseLike,
+  type IdbFactoryLike,
+  type IdbKeyRangeFactory,
+  type IdbObjectStoreLike,
+  type IdbOpenRequestLike,
+  type IdbRequestLike,
+  type IdbTransactionLike,
+  IndexedDBObjectStore,
+  type IndexedDBObjectStoreOptions,
+} from "./indexeddb-object-store.ts";
+export {
+  type AwsV4SignInput,
+  S3ObjectStore,
+  type S3ObjectStoreOptions,
+  signAwsV4Request,
+} from "./s3-object-store.ts";
+export {
   SqlObjectStore,
   type SqlStorageDriver,
 } from "./sql-object-store.ts";

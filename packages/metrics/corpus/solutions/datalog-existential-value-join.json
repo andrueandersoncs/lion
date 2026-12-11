@@ -1,0 +1,51 @@
+[
+  "begin",
+  ["relation", "p_name", ["e", "name"], { "key": ["e"] }],
+  ["relation", "p_age", ["e", "age"], { "key": ["e"] }],
+  ["relation", "p_last", ["e", "last"], { "key": ["e"] }],
+  [
+    "array/map",
+    "people",
+    [
+      "lambda",
+      ["p"],
+      [
+        "fact",
+        ["p_name", ["array/at", "p", 0], ["array/at", "p", 1]],
+        ["p_age", ["array/at", "p", 0], ["array/at", "p", 2]],
+        ["p_last", ["array/at", "p", 0], ["array/at", "p", 3]]
+      ]
+    ]
+  ],
+  [
+    "lambda",
+    ["targetName"],
+    [
+      "array/map",
+      [
+        "query",
+        [
+          "exists",
+          ["?e"],
+          [
+            "and",
+            ["p_name", "?e", "targetName"],
+            ["p_age", "?e", "?a"],
+            ["p_age", "?e1", "?a"],
+            ["p_last", "?e1", "?l"]
+          ]
+        ]
+      ],
+      [
+        "lambda",
+        ["r"],
+        [
+          "array/make",
+          ["object/get", "r", "e1"],
+          ["object/get", "r", "l"],
+          ["object/get", "r", "a"]
+        ]
+      ]
+    ]
+  ]
+]

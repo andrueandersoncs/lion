@@ -35,6 +35,7 @@
     ["edge","@lionlang/arch","@lionlang/core","import","observed",""],
     ["edge","@lionlang/arch","@lionlang/ui","import","observed",""],
     ["edge","@lionlang/cli","@lionlang/core","import","observed",""],
+    ["edge","@lionlang/cli","@lionlang/store","import","observed",""],
     ["edge","@lionlang/cli","@lionlang/typesafe-ai","import","observed",""],
     ["edge","@lionlang/cli","@lionlang/ui","import","observed",""],
     ["edge","@lionlang/contracts","@lionlang/core","import","observed",""],

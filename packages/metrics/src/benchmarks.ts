@@ -10,6 +10,7 @@ import {
 import { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import { DIS_BENCHMARKS } from "./dis-benchmarks.ts";
 import { evaluate, type Lion } from "./lion.ts";
 import {
   alternatingSideForSlot,
@@ -784,21 +785,6 @@ export const BENCHMARKS: readonly Benchmark[] = [
     ],
   },
   {
-    name: "rules: 300 rules added one form at a time, then a query",
-    program: [
-      "begin",
-      ...range(301).map((index) => ["relation", `r${index}`, ["x"]]),
-      ["fact", ...range(50).map((index) => ["r0", index])],
-      ...range(300).map((index) => [
-        "rule",
-        [`r${index + 1}`, "?x"],
-        [`r${index}`, "?x"],
-        ["number/greaterThan", "?x", -1],
-      ]),
-      ["aggregate/count", ["find", "?x", ["r300", "?x"]]],
-    ],
-  },
-  {
     name: "inventing: a mother for each of 5,000 people, 1,000 given",
     program: [
       "begin",
@@ -837,4 +823,5 @@ export const BENCHMARKS: readonly Benchmark[] = [
       ["aggregate/countUnique", ["find", "?m", ["mother", "?_", "?m"]]],
     ],
   },
+  ...DIS_BENCHMARKS,
 ];

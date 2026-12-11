@@ -2,116 +2,41 @@
  * HTTP `/v1/dis/*` Distributed Index Space route dispatcher, durable GC root endpoints, and commit-broadcast event log for `@lionlang/server`.
  */
 
-import {
-  type DatabasePermissions,
-  decodeWire,
-  type ExecutionLimits,
-  run,
-} from "@lionlang/core/evaluation";
+import type http from "node:http";
+import { decodeWire, run } from "@lionlang/core/evaluation";
 import {
   type CommitRecord,
   copyOf,
-  type DistributedStore,
-  DurableGcRoots,
   gcDistributedStore,
   type LogicDatabase,
-  MemoryObjectStore,
-  openDistributedStore,
   type ProllyNode,
-  type SyncCommitEvent,
   validateDisCommitOptions,
   walkCommitReachable,
 } from "@lionlang/core/logic";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Cause, Effect, Exit } from "effect";
+import {
+  createSessionDisHost,
+  type DisHttpContext,
+  type DisHttpHost,
+  tryHandleDisEventsSseStream,
+} from "./distributed-context.ts";
 import { ApiError, type ErrorCode, mapTagToErrorCode } from "./http-utils.ts";
+
+export type {
+  DisBroadcastRecord,
+  DisHttpHost,
+} from "./distributed-context.ts";
+export {
+  createSessionDisHost,
+  DisHttpContext,
+  tryHandleDisEventsSseStream,
+} from "./distributed-context.ts";
 
 export interface DisHttpDispatchResult {
   readonly body: unknown;
   readonly errorCode?: ErrorCode;
   readonly status: number;
-}
-
-export interface DisHttpHost {
-  readonly commitProgram?: (
-    program: unknown,
-    meta?: Readonly<Record<string, unknown>>
-  ) => Effect.Effect<unknown, unknown>;
-  readonly environment?: Record<string, unknown>;
-  readonly getDb: () => LogicDatabase;
-  readonly limits?: ExecutionLimits;
-  readonly permissions?: DatabasePermissions;
-  readonly readOnly?: boolean;
-}
-
-export interface DisBroadcastRecord extends SyncCommitEvent {
-  readonly seq: number;
-  readonly timestampMs: number;
-}
-
-/** Stateful DIS runtime context attached to a Lion HTTP server. */
-export class DisHttpContext {
-  readonly store: DistributedStore;
-
-  readonly gcRoots: DurableGcRoots;
-
-  private readonly events: DisBroadcastRecord[] = [];
-
-  private _epoch = 1;
-
-  private seq = 0;
-
-  private writeChain: Promise<unknown> = Promise.resolve();
-
-  constructor(store?: DistributedStore) {
-    this.store = store ?? openDistributedStore(new MemoryObjectStore());
-    this.gcRoots = new DurableGcRoots(this.store);
-  }
-
-  get epoch(): number {
-    return this._epoch;
-  }
-
-  /** Advances the server broadcast epoch (e.g. after writer restart or failover) to fence stale epochs. */
-  advanceEpoch(): number {
-    this._epoch += 1;
-    return this._epoch;
-  }
-
-  /** Serializes mutating DIS requests so concurrent writers cannot interleave `session.database` mutations. */
-  enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
-    const next = this.writeChain.then(task, task);
-    this.writeChain = next.then(
-      () => undefined,
-      () => undefined
-    );
-    return next;
-  }
-
-  recordCommitEvent(
-    branch: string,
-    commitId: string,
-    requestId?: string
-  ): DisBroadcastRecord {
-    this.seq += 1;
-    const rec: DisBroadcastRecord = {
-      branch,
-      commitId,
-      epoch: this._epoch,
-      ...(requestId === undefined ? {} : { requestId }),
-      seq: this.seq,
-      timestampMs: Date.now(),
-    };
-    this.events.push(rec);
-    if (this.events.length > 2048) {
-      this.events.shift();
-    }
-    return rec;
-  }
-
-  eventsSince(afterSeq: number): readonly DisBroadcastRecord[] {
-    return this.events.filter((e) => e.seq > afterSeq);
-  }
 }
 
 const isHostReadOnly = (host: DisHttpHost): boolean =>
@@ -467,6 +392,42 @@ export const tryHandleDisHttpRoute = async (
   }
   sendHttpDispatchResult(dispatched, "DIS route failed.", onError, onJson);
   return true;
+};
+
+/** Handles both SSE push (`/v1/dis/events/stream`) and REST `/v1/dis/*` routes for a `LionRuntimeSession`. */
+export const tryHandleDisServerRequest = async (params: {
+  readonly baseHeaders: Readonly<Record<string, string>>;
+  readonly ctx: DisHttpContext;
+  readonly method: string;
+  readonly onError: (code: ErrorCode, message: string) => void;
+  readonly onJson: (status: number, body: unknown) => void;
+  readonly readBodyJson: () => Promise<Record<string, unknown>>;
+  readonly req: http.IncomingMessage;
+  readonly res: http.ServerResponse;
+  readonly session: Parameters<typeof createSessionDisHost>[0];
+  readonly url: URL;
+}): Promise<boolean> => {
+  if (
+    tryHandleDisEventsSseStream(
+      params.ctx,
+      params.method,
+      params.url,
+      params.req,
+      params.res,
+      params.baseHeaders
+    )
+  ) {
+    return true;
+  }
+  return await tryHandleDisHttpRoute(
+    params.ctx,
+    createSessionDisHost(params.session),
+    params.method,
+    params.url,
+    params.readBodyJson,
+    params.onError,
+    params.onJson
+  );
 };
 
 /** Dispatches `/v1/dis/*` HTTP requests against `ctx` and the server's active `DisHttpHost`. */

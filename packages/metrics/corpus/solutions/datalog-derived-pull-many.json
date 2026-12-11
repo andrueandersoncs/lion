@@ -1,0 +1,9 @@
+[
+  "begin",
+  ["relation", "user", ["id", "name", "score"], { "key": ["id"] }],
+  ["relation", "tier", ["id", "label"], { "key": ["id"] }],
+  ["rule", ["user", "?id", "?n", "?s"], ["in", ["array/make", "?id", "?n", "?s"], "users"]],
+  ["rule", ["tier", "?id", "gold"], ["user", "?id", "?_", "?s"], ["number/greaterThanOrEqualTo", "?s", 80]],
+  ["rule", ["tier", "?id", "silver"], ["user", "?id", "?_", "?s"], ["number/lessThan", "?s", 80]],
+  ["lambda", ["ids"], ["db/pull-many", "tier", "ids", ["quote", ["id", "label"]]]]
+]

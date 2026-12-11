@@ -27,6 +27,7 @@ import {
   relationBindings,
   schemaBindings,
 } from "./logic/database.ts";
+import { runFastSingleAtomQuery } from "./logic/fast-single-query.ts";
 import {
   formatSnapshot as formatSnapshotProgram,
   type SnapshotOptions,
@@ -263,11 +264,18 @@ export const query = <const G = unknown>(
   goal: G,
   queryOptions?: Readonly<Record<string, unknown>>,
   evalOptions?: EvalLionOptions
-): Promise<readonly QueryRow<G>[]> =>
-  evalLion(
+): Promise<readonly QueryRow<G>[]> => {
+  if (queryOptions === undefined && evalOptions === undefined) {
+    const fast = runFastSingleAtomQuery(database, goal, safeStdlib);
+    if (fast !== undefined) {
+      return Promise.resolve(fast as readonly QueryRow<G>[]);
+    }
+  }
+  return evalLion(
     queryOptions === undefined ? l.query(goal) : l.query(goal, queryOptions),
     mergeEvalOptions(database, evalOptions)
   ) as Promise<readonly QueryRow<G>[]>;
+};
 
 /** Evaluates a Datalog `find` comprehension against `database`. Defaults to `safeStdlib`. */
 export const find = (

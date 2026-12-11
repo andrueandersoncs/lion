@@ -71,6 +71,6 @@ const whyNo = await session.why(ready("task-1")); // { absent: ["ready", "task-1
 
 This page is the language part of [the README of Lion's repository](https://github.com/andrueandersoncs/lion#readme). That README goes on to:
 
-- [Command Line (11 Subcommands)](https://github.com/andrueandersoncs/lion#command-line-11-subcommands)
+- [Command Line (13 Subcommands)](https://github.com/andrueandersoncs/lion#command-line-13-subcommands)
 - [Workspace Packages](https://github.com/andrueandersoncs/lion#workspace-packages)
 - [Documentation & Reference](https://github.com/andrueandersoncs/lion#documentation--reference)

@@ -298,6 +298,36 @@ describe("Distributed Index Space HTTP server (/v1/dis/*), RemoteDistributedRepl
           replica.epochController.advanceEpoch();
           const delivered = await replica.pollEvents();
           expect(delivered).toEqual([]);
+
+          // Track 2A: Advance server disContext epoch (1 -> 2) and verify live SSE push stream delivers epoch-2 commits automatically!
+          expect(liveServer.disContext.advanceEpoch()).toBe(2);
+          let streamedCommitId: string | undefined;
+          let resolvePush!: () => void;
+          const gotPush = new Promise<void>((resolve) => {
+            resolvePush = resolve;
+          });
+          await replica.startStream({
+            onEvent: (ev) => {
+              streamedCommitId = ev.commitId;
+              resolvePush();
+            },
+          });
+          const pushCommitRes = await fetch(`${liveServer.url}/v1/dis/commit`, {
+            body: JSON.stringify({
+              branch: "main",
+              program: ["fact", ["msg", "sse_push", v + 2]],
+            }),
+            headers: { "content-type": "application/json" },
+            method: "POST",
+          });
+          expect(pushCommitRes.status).toBe(200);
+          const pushJson = (await pushCommitRes.json()) as {
+            readonly commit: { readonly commitId: string };
+          };
+          await gotPush;
+          expect(streamedCommitId).toBe(pushJson.commit.commitId);
+          expect(replica.db().facts.get("msg")?.size).toBe(2);
+          replica.stopStream();
         } finally {
           replica.close();
           await liveServer.close();

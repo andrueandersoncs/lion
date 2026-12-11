@@ -2,6 +2,8 @@
  * Benchmark and scaling workload generators for @lionlang/metrics.
  */
 
+import { DIS_WORKLOADS } from "./dis-workloads.ts";
+
 export interface Workload {
   /**
    * What the last timed program gives, counted without Lion, for a workload
@@ -772,30 +774,5 @@ export const WORKLOADS: readonly Workload[] = [
     ],
     timed: () => [size(["query", ["peak", "?c", "?a"]])],
   },
-  {
-    name: "join: sparse-closing bow-tie over n rows",
-    gives: () => 1,
-    setup: (n) => {
-      const half = Math.max(1, Math.floor(n / 2));
-      return [
-        "begin",
-        ["relation", "r", ["x", "y"]],
-        ["relation", "s", ["y", "z"]],
-        ["relation", "t", ["x", "z"]],
-        [
-          "fact",
-          ...range(half).map((i) => ["r", i + 1, 0]),
-          ...range(half).map((i) => ["s", 0, i + 1]),
-          ["t", 1, half],
-        ],
-        true,
-      ];
-    },
-    timed: () => [
-      size([
-        "query",
-        ["and", ["r", "?x", "?y"], ["s", "?y", "?z"], ["t", "?x", "?z"]],
-      ]),
-    ],
-  },
+  ...DIS_WORKLOADS,
 ];
