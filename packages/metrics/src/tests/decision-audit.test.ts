@@ -202,4 +202,36 @@ describe("Agent Decision Documentation Protocol", () => {
       expect(stats.groundingRate).toBe(1);
     }
   );
+
+  it.prop(
+    "aggregateTelemetryStats sets reviewDue iff unique audited diffs reach 20",
+    [
+      Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 30, minimum: 0 }))
+      ),
+    ],
+    ([n]) => {
+      const entries: AuditTelemetryEntry[] = Array.from(
+        { length: n },
+        (_, i) => ({
+          blockerCount: 0,
+          branch: "main",
+          cacheHit: false,
+          decisionsHash: "dec-1",
+          diffHash: `diff-${i}`,
+          droppedCount: 0,
+          durationMs: 4000,
+          groundedCount: 0,
+          mode: "audit",
+          model: DEFAULT_AUDIT_MODEL,
+          timestamp: "2026-12-11T16:00:00.000Z",
+          totalTokens: 1000,
+          warningCount: 0,
+        })
+      );
+      const stats = aggregateTelemetryStats(entries);
+      expect(stats.uniqueDiffs).toBe(n);
+      expect(stats.reviewDue).toBe(n >= 20);
+    }
+  );
 });

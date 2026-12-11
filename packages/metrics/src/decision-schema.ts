@@ -261,3 +261,19 @@ export const loadDecisionLedger = (
   }
   return records;
 };
+
+/** Reads the current rollout `phase` from `.lion/decisions/decision-protocol.json`, if present. */
+export const readDecisionProtocolPhase = (
+  repoRoot: string
+): string | undefined => {
+  const path = join(repoRoot, ".lion", "decisions", "decision-protocol.json");
+  if (!existsSync(path)) {
+    return undefined;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(path, "utf8")) as DecisionLedgerFile;
+    return typeof parsed.phase === "string" ? parsed.phase : undefined;
+  } catch {
+    return undefined;
+  }
+};

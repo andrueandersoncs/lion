@@ -21,6 +21,7 @@ import {
   type DecisionRecord,
   type FindingCategory,
   loadDecisionLedger,
+  readDecisionProtocolPhase,
   validateDecisionRecords,
 } from "./src/decision-schema.ts";
 import { cleanGitEnv } from "./src/git-env.ts";
@@ -311,8 +312,23 @@ const result = runDecisionAudit({
   repoRoot: REPOSITORY,
 });
 
+const telemetryLogPath = join(
+  resolveGitCommonDir(REPOSITORY),
+  "lion-decision-audit.jsonl"
+);
+const liveStats = aggregateTelemetryStats(readTelemetry(telemetryLogPath));
+const phase3ReviewDue =
+  liveStats.reviewDue &&
+  readDecisionProtocolPhase(REPOSITORY) === "phase-2-20-task-trial";
+
 if (asJson) {
-  console.log(JSON.stringify({ result, schemaIssues }, null, 2));
+  console.log(
+    JSON.stringify(
+      { liveStats, phase3ReviewDue, result, schemaIssues },
+      null,
+      2
+    )
+  );
 } else {
   if (schemaIssues.length > 0) {
     console.error("Decision schema violations:");
@@ -331,6 +347,14 @@ if (asJson) {
   for (const w of result.warnings) {
     console.log(
       `  WARNING [${w.category}] ${w.file} (${w.symbol_or_line}): ${w.explanation}`
+    );
+  }
+  if (phase3ReviewDue) {
+    console.log(
+      `\n[PHASE 3 REVIEW DUE] ${liveStats.uniqueDiffs} unique diffs audited (code-fix-after-blocker=${pct(liveStats.codeFixAfterBlockerRate)}, model-override-fp=${pct(liveStats.modelOverrideRate)}, cache-hit=${pct(liveStats.cacheHitRate)}).`
+    );
+    console.log(
+      "  AGENT ACTION: Run `bun run decisions:stats` and include the Phase 3 Keep / Tune / Prune scorecard and recommendation in your chat reply to the user (then update `phase` in `.lion/decisions/decision-protocol.json` once decided)."
     );
   }
 }
