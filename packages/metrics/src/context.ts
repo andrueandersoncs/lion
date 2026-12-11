@@ -7,6 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
+import { loadDecisionLedger } from "./decision-schema.ts";
 import { listSpecFilesRecursive } from "./spec-manifest.ts";
 
 export interface TaskContextReport {
@@ -172,23 +173,44 @@ const readMatchingPolicies = (
 const readMatchingDecisions = (
   repoRoot: string,
   queryLower: string,
+  normalizedQuery: string,
   stem: string
 ): readonly string[] => {
-  const decPath = join(repoRoot, "DECISIONS.md");
-  if (!existsSync(decPath)) {
-    return [];
+  const structuredHits: string[] = [];
+  for (const record of loadDecisionLedger(repoRoot)) {
+    if (record.status !== "active") {
+      continue;
+    }
+    const anchorMatch = record.anchors.some(
+      (a) =>
+        a.file === normalizedQuery ||
+        a.file.toLowerCase().includes(queryLower) ||
+        (stem.length >= 3 && a.file.toLowerCase().includes(stem))
+    );
+    const textMatch =
+      record.id.toLowerCase().includes(queryLower) ||
+      record.title.toLowerCase().includes(queryLower);
+    if (anchorMatch || textMatch) {
+      structuredHits.push(
+        `[${record.id}] (${record.origin}) ${record.title} — ${record.chosen}`
+      );
+    }
   }
-  const bullets = readFileSync(decPath, "utf8")
-    .split(/\r?\n/)
-    .filter((l) => l.trim().startsWith("- **"))
-    .map((b) => b.trim().replace(/^-\s+/, ""));
-  const hits = bullets.filter((b) => {
+  const decPath = join(repoRoot, "DECISIONS.md");
+  const bullets = existsSync(decPath)
+    ? readFileSync(decPath, "utf8")
+        .split(/\r?\n/)
+        .filter((l) => l.trim().startsWith("- **"))
+        .map((b) => b.trim().replace(/^-\s+/, ""))
+    : [];
+  const mdHits = bullets.filter((b) => {
     const lower = b.toLowerCase();
     return (
       lower.includes(queryLower) || (stem.length >= 3 && lower.includes(stem))
     );
   });
-  return (hits.length > 0 ? hits : bullets.slice(0, 3)).slice(0, 5);
+  const combined = [...structuredHits, ...mdHits];
+  return (combined.length > 0 ? combined : bullets.slice(0, 3)).slice(0, 6);
 };
 
 const findMatchingTests = (
@@ -233,7 +255,12 @@ export const buildTaskContext = (
     normalizedQuery
   );
   const policyInvariants = readMatchingPolicies(repoRoot, queryLower, stem);
-  const decisions = readMatchingDecisions(repoRoot, queryLower, stem);
+  const decisions = readMatchingDecisions(
+    repoRoot,
+    queryLower,
+    normalizedQuery,
+    stem
+  );
   const matchingTests = findMatchingTests(
     repoRoot,
     queryLower,

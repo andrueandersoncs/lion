@@ -64,6 +64,7 @@
           "bun run check && bun run fix                           # ultracite lint/format check & fix",
           "bun run extract [--changed|--check|--bootstrap]        # verify specs & regenerate changed TS",
           "bun run policy [--changed|--files <csv>] && bun run docs # repo policy invariants & docs-model rebuild",
+          "bun run decisions:audit [--base main] && bun run decisions:stats # clean-context decision audit & telemetry",
           "bun run release <status|verify [--attest <dir>]>       # release status & tarball verification",
           "bun run scoreboard                                     # unified language health scoreboard",
           "lion [--incomplete] <file> && lion holes --live <file> # evaluate or inspect typed holes",

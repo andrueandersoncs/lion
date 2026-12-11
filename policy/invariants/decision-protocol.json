@@ -1,0 +1,57 @@
+[
+  "begin",
+  [
+    "relation",
+    "decision_schema_problem",
+    ["id", "message"],
+    {
+      "certified": true,
+      "description": "Structural or origin violation in .lion/decisions/*.json (including hard-blocked incidental origin)",
+      "key": ["id", "message"]
+    }
+  ],
+  [
+    "relation",
+    "decision_anchor_problem",
+    ["id", "file", "message"],
+    {
+      "certified": true,
+      "description": "Missing file or stale verbatim snippet anchor in .lion/decisions/*.json",
+      "key": ["id", "file", "message"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "decision-schema-violation",
+      "fix decision `{subject}` in `.lion/decisions/*.json` ({detail}); never ship `origin: \"incidental\"` without fixing the shortcut or getting explicit human acceptance"
+    ],
+    [
+      "policy_hint",
+      "decision-anchor-stale",
+      "re-anchor decision `{subject}` ({detail}) in `.lion/decisions/*.json` to a verbatim snippet that exists in the target file"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "decision-schema-violation",
+      "?id",
+      "?msg"
+    ],
+    ["decision_schema_problem", "?id", "?msg"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "decision-anchor-stale",
+      "?id",
+      "?detail"
+    ],
+    ["decision_anchor_problem", "?id", "?file", "?msg"],
+    ["=", "?detail", ["string/concat", "?file", ": ", "?msg"]]
+  ]
+]

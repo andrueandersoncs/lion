@@ -4,6 +4,43 @@
     "fact",
     [
       "guideline",
+      "decisions",
+      "Decision documentation and human-intent alignment",
+      "decisions.md",
+      "guidelines/decisions.md",
+      "before introducing new public APIs, defaults, limits, fallbacks, schemas, or behavioral tradeoffs",
+      "Rules for recording implicit decisions in .lion/decisions/*.json, listing honest tradeoffs, eliminating incidental limitations, and passing the clean-context agy decision audit.",
+      [
+        "quote",
+        [
+          "# Decision Documentation and Human-Intent Alignment",
+          "",
+          "Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).",
+          "",
+          "## Core Rules",
+          "",
+          "1. **Enumerate implicit choices:** Record non-trivial behavioral decisions (public APIs, defaults, magic limits/timeouts, fallback/catch behavior, tie-breaking, schema strictness) in `.lion/decisions/*.json` with verbatim code anchors.",
+          "2. **State honest tradeoffs and limitations:** List concrete failure modes, bounds, or capabilities given up alongside at least one rejected alternative. Never soften silent truncation, dropped edge cases, or precision loss as \"minor\".",
+          "3. **Align limitations with human intent:** Classify every decision's `origin` honestly (`existing_decision`, `human_prompt` with verbatim quote, `agent_inferred`, or `incidental`).",
+          "   - `origin: \"incidental\"` is a hard `bun run policy` failure: **fix the implementation shortcut** rather than documenting it as a tradeoff, or ask the user in chat to accept it.",
+          "   - **Stop and ask in chat** before locking in `breaking_semantics_or_wire` or `migration_required` `agent_inferred` choices.",
+          "   - For reversible (`trivial`) `agent_inferred` choices, proceed and include a terse 3-line **Decisions & Tradeoffs** receipt at the end of your chat reply.",
+          "",
+          "## Verification Commands",
+          "",
+          "- `bun run policy` — validates `.lion/decisions/*.json` schema, hard-blocks `incidental`, and checks verbatim code anchors.",
+          "- `bun run decisions:audit [--base main]` — runs the clean-context `agy` auditor (`gemini-4-hydrogen-low` by default, overridable via `LION_AUDIT_MODEL`). Never argue with an `incidental_laundering` blocker: fix the code or escalate in chat.",
+          "- `bun run decisions:bench` / `bun run decisions:stats` — runs the 12-case adversarial calibration suite or prints cross-worktree telemetry.",
+          ""
+        ]
+      ],
+      -1
+    ]
+  ],
+  [
+    "fact",
+    [
+      "guideline",
       "rigor",
       "Rigor and verification",
       "rigor.md",

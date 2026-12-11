@@ -18,9 +18,13 @@ const cliArgs = runMetricsCli(
   process.argv.slice(2)
 );
 
-const runJsonTool = (name: string, script: string): InstrumentResult => {
+const runJsonTool = (
+  name: string,
+  script: string,
+  extraArgs: readonly string[] = []
+): InstrumentResult => {
   const t0 = Date.now();
-  const res = spawnSync("bun", ["run", script, "--json"], {
+  const res = spawnSync("bun", ["run", script, ...extraArgs, "--json"], {
     cwd: REPOSITORY,
     encoding: "utf8",
     env: process.env,
@@ -51,23 +55,28 @@ const runJsonTool = (name: string, script: string): InstrumentResult => {
 const quick = cliArgs.flag("quick");
 const asJson = cliArgs.flag("json");
 
-const tools: readonly (readonly [string, string])[] = quick
-  ? [
-      ["measure", "packages/metrics/measure.ts"],
-      ["capability", "packages/metrics/capability.ts"],
-      ["oracle", "packages/metrics/oracle.ts"],
-      ["variants", "packages/metrics/variants.ts"],
-    ]
-  : [
-      ["measure", "packages/metrics/measure.ts"],
-      ["capability", "packages/metrics/capability.ts"],
-      ["oracle", "packages/metrics/oracle.ts"],
-      ["variants", "packages/metrics/variants.ts"],
-      ["bench", "packages/metrics/bench.ts"],
-      ["scale", "packages/metrics/scale.ts"],
-    ];
+const tools: readonly (readonly [string, string, (readonly string[])?])[] =
+  quick
+    ? [
+        ["measure", "packages/metrics/measure.ts"],
+        ["capability", "packages/metrics/capability.ts"],
+        ["oracle", "packages/metrics/oracle.ts"],
+        ["variants", "packages/metrics/variants.ts"],
+        ["decisions", "packages/metrics/decision-audit.ts", ["--stats"]],
+      ]
+    : [
+        ["measure", "packages/metrics/measure.ts"],
+        ["capability", "packages/metrics/capability.ts"],
+        ["oracle", "packages/metrics/oracle.ts"],
+        ["variants", "packages/metrics/variants.ts"],
+        ["decisions", "packages/metrics/decision-audit.ts", ["--stats"]],
+        ["bench", "packages/metrics/bench.ts"],
+        ["scale", "packages/metrics/scale.ts"],
+      ];
 
-const results = tools.map(([name, script]) => runJsonTool(name, script));
+const results = tools.map(([name, script, extraArgs]) =>
+  runJsonTool(name, script, extraArgs)
+);
 const allOk = results.every((r) => r.ok);
 
 const summarizeMetric = (r: InstrumentResult): string => {
@@ -104,6 +113,12 @@ const summarizeMetric = (r: InstrumentResult): string => {
   if (r.name === "variants") {
     const warned = Array.isArray(d.warned) ? d.warned.length : 0;
     return `programs=${String(d.programs ?? "?")} warnings=${warned}`;
+  }
+  if (r.name === "decisions") {
+    const runs = Number(d.totalAuditRuns ?? 0);
+    const diffs = Number(d.uniqueDiffs ?? 0);
+    const due = d.reviewDue === true ? " [REVIEW DUE]" : "";
+    return `runs=${runs} diffs=${diffs}${due}`;
   }
   if (r.name === "bench") {
     return `totalMs=${String(d.totalMs ?? "?")}`;

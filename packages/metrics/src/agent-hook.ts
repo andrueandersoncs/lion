@@ -9,6 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { findComplexFunctions } from "./code.ts";
+import { loadDecisionLedger } from "./decision-schema.ts";
 import { hasSyntacticReflexiveTautology } from "./extract-ts-barrel.ts";
 
 const GENERATED_SPEC_RE = /^\/\/ Generated from (specs\/[^\s]+\.lion\.json)/;
@@ -32,6 +33,7 @@ export interface PreEditDecision {
 export interface PostEditNotice {
   readonly kind:
     | "complexity"
+    | "decision-reminder"
     | "file-size"
     | "spec-tautology"
     | "spec-reminder";
@@ -170,6 +172,19 @@ export const checkPostEditFeedback = (
         kind: "file-size",
         message: `${rel}: ${lineCount} lines exceeds file-size budget (${limit} lines)`,
       });
+    }
+    const isDecisionSurface =
+      rel.startsWith("packages/core/src/") || rel.endsWith("/index.ts");
+    if (isDecisionSurface) {
+      const hasAnchor = loadDecisionLedger(repoRoot).some(
+        (d) => d.status === "active" && d.anchors.some((a) => a.file === rel)
+      );
+      if (!hasAnchor) {
+        notices.push({
+          kind: "decision-reminder",
+          message: `${rel}: public/core surface edited without an active anchor in .lion/decisions/*.json; record non-trivial behavioral choices and run \`bun run decisions:audit\`.`,
+        });
+      }
     }
   }
   return notices;

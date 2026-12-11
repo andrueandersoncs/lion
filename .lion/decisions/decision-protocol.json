@@ -1,0 +1,65 @@
+{
+  "area": "decision-protocol",
+  "phase": "phase-2-20-task-trial",
+  "decisions": [
+    {
+      "id": "DEC-PROTOCOL-001",
+      "status": "active",
+      "title": "Enforce decision documentation and human-intent alignment via clean-context agy auditor + Datalog policy",
+      "anchors": [
+        {
+          "file": "packages/metrics/src/decision-audit.ts",
+          "snippet": "export const DEFAULT_AUDIT_MODEL = \"gemini-4-hydrogen-low\";"
+        },
+        {
+          "file": "packages/metrics/src/decision-schema.ts",
+          "snippet": "export const AUDIT_VERDICT_JSON_SCHEMA"
+        },
+        {
+          "file": "packages/metrics/src/policy/decision-protocol.ts",
+          "snippet": "export const decisionProtocolExtension: PolicyExtensionSpec"
+        }
+      ],
+      "implicit_choice": "How to enforce that AI agents enumerate implicit decisions, list honest tradeoffs, and avoid incidental implementation limitations in a one-person, no-PR, no-CI workflow.",
+      "chosen": "Two-track local enforcement: deterministic Datalog schema/anchor/trigger policy plus a clean-context headless agy auditor defaulting to gemini-4-hydrogen-low with diff-first structured JSON output and deterministic grounding.",
+      "alternatives_rejected": [
+        "Prose instructions in AGENTS.md alone (fails by omission and post-hoc rationalization).",
+        "PR review gates or human CLI approval commands (unused in a one-person, no-PR workflow).",
+        "Self-certification checkbox by the authoring agent (easily gamed by incidental-detail laundering)."
+      ],
+      "tradeoffs_and_limitations": [
+        "Adds ~4-15s latency on cold non-trivial diffs and requires online agy access for uncached audits.",
+        "Small models (gemini-4-hydrogen-low) can emit false-positive blockers; mitigated via verbatim diff grounding and LION_AUDIT_MODEL escalation.",
+        "Without a human approval gate outside chat, efficacy depends on calibrated auditor recall plus terse chat receipts."
+      ],
+      "origin": "human_prompt",
+      "provenance": "User directed: lean into clean-context sub-agents using agy + gemini-4-hydrogen-low, no PRs, no human approval commands, no CI-skip fallback.",
+      "reversibility": "trivial",
+      "kill_criteria": "After 20-30 live tasks, prune or delete if code-fix-after-blocker < 10% and chat redirection ~0%, or if model-override false positives > 20%."
+    },
+    {
+      "id": "DEC-PROTOCOL-002",
+      "status": "active",
+      "title": "Store cross-worktree audit telemetry and cache in git-common-dir",
+      "anchors": [
+        {
+          "file": "packages/metrics/src/decision-audit.ts",
+          "snippet": "export const resolveGitCommonDir"
+        }
+      ],
+      "implicit_choice": "Where to persist decision-audit telemetry logs and content-hash caches across parallel git worktrees and separate chat sessions.",
+      "chosen": "Write append-only JSONL telemetry and cache files inside $(git rev-parse --git-common-dir) so all worktrees share one continuous history without polluting git status.",
+      "alternatives_rejected": [
+        "Storing telemetry in worktree-local .lion/.cache/ (loses history whenever a new worktree is created).",
+        "Committing telemetry JSONL to git (creates noisy merge conflicts across parallel branches)."
+      ],
+      "tradeoffs_and_limitations": [
+        "Telemetry is local to the machine's git repository clone and not synced to remotes.",
+        "Requires git rev-parse --git-common-dir to resolve; falls back to repo .git dir only when not in a worktree."
+      ],
+      "origin": "human_prompt",
+      "provenance": "User asked how to track efficacy beyond a single chat session; repo uses multiple git worktrees.",
+      "reversibility": "trivial"
+    }
+  ]
+}

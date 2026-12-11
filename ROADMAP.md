@@ -16,3 +16,8 @@ Focused priorities for making Lion simpler, sharper, and effortless to adopt out
 ## 3. External Validation (Active Focus)
 - [ ] **External Open Factory Spec (`warpdotdev/open-factory-spec`) software factory**: Build and ship a standalone external factory using *only* the published `@lionlang/core` + `@lionlang/cli` packages, letting real production friction drive `v0.29.0`.
 - [ ] **Honest public benchmarks**: Compare Lion head-to-head against OPA/Rego, JSONLogic, and SQLite on latency, exact-rational accuracy, `why` audit trails, `assuming` dry-runs, and static proofs.
+
+## 4. Agent Decision Documentation Protocol
+- [x] **Phase 1 — Offline calibration (`bun run decisions:bench` + `decisions:replay`)**: Validated `gemini-4-hydrogen-low` clean-context auditor on 12 adversarial fixtures (12/12 passed, 100% omission & laundering recall, 0% clean FP, 100% grounding) and 15 historical commits (100% grounding, 0 chore/refactor noise, caught undocumented `l.pull` parameter swap in `76583b35a`).
+- [ ] **Phase 2 — Live 20-task trial (`bun run decisions:stats`)**: Track 1 Datalog policy + Track 2 `decision-audit` wired into `bun run verify`, `scoreboard`, `context`, `agent-hook`, and `guidelines/decisions.md`; collecting cross-worktree telemetry across 20 real tasks.
+- [ ] **Phase 3 — Keep / Tune / Prune verdict**: Keep if code-fix-after-blocker ≥ 25% and model-override FP < 15%; otherwise tune model/triggers or prune.

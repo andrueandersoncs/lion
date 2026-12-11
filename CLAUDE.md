@@ -49,6 +49,7 @@ Scale analytical depth to stakes—avoid both impulsive patching and analysis pa
 
 > **IMPORTANT**: Read the matching guideline in [`guidelines/`](guidelines/) in full before starting that kind of work (generated from `docs-model/repo/guidelines.json`).
 
+- **[Decision documentation and human-intent alignment](guidelines/decisions.md)**: read it before introducing new public APIs, defaults, limits, fallbacks, schemas, or behavioral tradeoffs. Rules for recording implicit decisions in .lion/decisions/*.json, listing honest tradeoffs, eliminating incidental limitations, and passing the clean-context agy decision audit.
 - **[Rigor and verification](guidelines/rigor.md)**: read it before starting non-trivial debugging, multi-file changes, audits, or delegated workflows. Rules for epistemic discipline, falsification, non-vacuous verification, evidence freshness, subagent verification, and calibrated reporting.
 - **[Analytical discipline](guidelines/analysis.md)**: read it before investigating complex bugs, planning architecture or refactors, evaluating trade-offs, or tackling open-ended tasks. Rules for problem decomposition, high-information-gain probing, causal modeling, clean pivots on model mismatches, explicit alternative comparison, and structured synthesis.
 - **[Designing features and semantics](guidelines/designing-features.md)**: read it before you add a feature or change how something behaves. Follow the principle of least astonishment: reuse the vocabulary Lion has, apply one rule everywhere, walk through how the change meets each existing feature, add it to the interop grid, and keep equivalent programs equivalent.
@@ -73,6 +74,7 @@ bun run test && bun run build && bun run typecheck     # workspace tests, build,
 bun run check && bun run fix                           # ultracite lint/format check & fix
 bun run extract [--changed|--check|--bootstrap]        # verify specs & regenerate changed TS
 bun run policy [--changed|--files <csv>] && bun run docs # repo policy invariants & docs-model rebuild
+bun run decisions:audit [--base main] && bun run decisions:stats # clean-context decision audit & telemetry
 bun run release <status|verify [--attest <dir>]>       # release status & tarball verification
 bun run scoreboard                                     # unified language health scoreboard
 lion [--incomplete] <file> && lion holes --live <file> # evaluate or inspect typed holes
