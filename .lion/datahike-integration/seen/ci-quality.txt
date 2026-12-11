@@ -1,0 +1,86 @@
+$ bun run packages/metrics/quality.ts
+Lion 6-Cell Quality Scorecard (Unified Pareto Health: 88.51%)
+  cell                                  goal    score        exact  metrics
+  conceptual / cohesion     maximize -> 100%   82.76%  24829/30000        3
+  conceptual / consistency  maximize -> 100%   98.07%    1471/1500        3
+  conceptual / redundancy     minimize -> 0%   34.16%  10249/30000        3
+  literal / cohesion        maximize -> 100%   84.62%    5077/6000        3
+  literal / consistency     maximize -> 100%  100.00%            1        3
+  literal / redundancy        minimize -> 0%    0.25%     37/15000        3
+
+18 Metrics across 6 cells, 12 artifact layers, and all discovered packages & implementations:
+  metric                                          cell    value
+  spec-ast-clone-rate               literal/redundancy    0.00%
+  ts-ast-clone-rate                 literal/redundancy    0.74%
+  duplicate-export-name-rate        literal/redundancy    0.00%
+  message-wording-excess-rate    conceptual/redundancy   21.64%
+  topic-split-redundancy-rate    conceptual/redundancy    0.00%
+  unextracted-surface-rate       conceptual/redundancy   80.85%
+  policy-invariant-pass-rate       literal/consistency  100.00%
+  spec-schema-conformance-rate     literal/consistency  100.00%
+  docs-conformance-rate            literal/consistency  100.00%
+  interop-grid-agreement-rate   conceptual/consistency   99.91%
+  stdlib-naming-symmetry-rate   conceptual/consistency   96.14%
+  message-sync-rate             conceptual/consistency   98.15%
+  functional-module-cohesion          literal/cohesion   89.98%
+  acyclic-dependency-cohesion         literal/cohesion   97.98%
+  package-modularity-cohesion         literal/cohesion   65.89%
+  topic-locality-cohesion          conceptual/cohesion   72.29%
+  file-conceptual-purity           conceptual/cohesion   76.00%
+  namespace-spec-unity             conceptual/cohesion  100.00%
+
+Grounded Whole-Repo Coverage Inventory (derived in Lion from live filesystem):
+  repository files accounted for: 1277 analyzed + 236 justified non-code = 1513 / 1513 (unaccounted: 0, residual: 0, gap: 0)
+  implementation files analyzed:  1277 / 1277 across TS, JS/MJS, Python, Lion specs & JSON models (unchecked: 0, illegally excluded: 0)
+  workspace packages checked:     12 / 12 (unchecked: 0)
+  top-level directories covered:  19 / 19 (unchecked: 0)
+  Lion specs & core symbols:      95 specs (unchecked: 0), 250 core language symbols (unchecked: 0)
+
+Lion Formal Proof (zero-solver proof/valid?):
+  comprehensiveness: PROVED & VALID (10 obligations)
+  completeness:      PROVED & VALID (6 obligations)
+  correctness:       PROVED & VALID (7 obligations)
+    [comprehensiveness] all-6-cells-covered: proved=true valid=true
+    [comprehensiveness] all-12-artifact-layers-covered: proved=true valid=true
+    [comprehensiveness] all-discovered-packages-covered: proved=true valid=true
+    [comprehensiveness] all-discovered-top-dirs-covered: proved=true valid=true
+    [comprehensiveness] all-repo-files-accounted-for: proved=true valid=true
+    [comprehensiveness] all-impl-files-analyzed: proved=true valid=true
+    [comprehensiveness] zero-illegally-excluded-impls: proved=true valid=true
+    [comprehensiveness] all-lion-specs-analyzed: proved=true valid=true
+    [comprehensiveness] all-core-language-symbols-analyzed: proved=true valid=true
+    [comprehensiveness] zero-coverage-completeness-gap: proved=true valid=true
+    [completeness]      all-18-metrics-measured: proved=true valid=true
+    [completeness]      all-observations-within-unit-interval: proved=true valid=true
+    [completeness]      exact-partition-conservation: proved=true valid=true
+    [completeness]      all-9-existing-metrics-subsumed: proved=true valid=true
+    [completeness]      redundancy-and-consistency-domain-totality: proved=true valid=true
+    [completeness]      cohesion-and-locality-domain-totality: proved=true valid=true
+    [correctness]       redundancy-strict-monotonicity: proved=true valid=true
+    [correctness]       clone-addition-strict-sensitivity: proved=true valid=true
+    [correctness]       consistency-strict-monotonicity: proved=true valid=true
+    [correctness]       cohesion-strict-anti-monotonicity: proved=true valid=true
+    [correctness]       locality-strict-anti-monotonicity: proved=true valid=true
+    [correctness]       pareto-unified-health-monotonicity: proved=true valid=true
+    [correctness]       boundary-and-graph-witness-exactness: proved=true valid=true
+
+Top hotspots (limit 5):
+  Cross-spec AST clones: 0 groups (0 redundant functions)
+  Handwritten TS AST clones: 38 groups (45 redundant functions)
+    - 2x (276 nodes): packages/cli/src/mcp.ts#(anonymous), packages/server/src/session.ts#(anonymous)
+    - 2x (149 nodes): packages/cli/src/mcp.ts#formatToolCallExit, packages/server/src/session.ts#formatToolCallExit
+    - 2x (125 nodes): packages/cli/src/mcp.ts#serveMcpStdio, packages/server/src/session.ts#serveMcpStdio
+    - 2x (121 nodes): packages/cli/src/mcp.ts#dispatchStdioLine, packages/server/src/session.ts#dispatchStdioLine
+    - 2x (119 nodes): packages/cli/src/mcp.ts#(anonymous), packages/server/src/session.ts#(anonymous)
+  JS/MJS script clones (skills): 15 groups (18 redundant functions), Python defs: 15
+    - 2x (120 nodes): packages/site-runtime/static/pure.js#osaCellValue, skills/lion-research/assets/explorer.js#explorerOsaStep
+    - 2x (98 nodes): .agents/skills/debug-mode/scripts/cli.js#renderNumberError, .agents/skills/debug-mode/scripts/cli.js#renderTextError
+    - 2x (92 nodes): .agents/skills/debug-mode/scripts/cli.js#(anonymous), .agents/skills/debug-mode/scripts/cli.js#(anonymous)
+    - 2x (64 nodes): .agents/skills/debug-mode/scripts/cli.js#(anonymous), .agents/skills/debug-mode/scripts/cli.js#(anonymous)
+    - 2x (47 nodes): .agents/skills/debug-mode/scripts/cli.js#(anonymous), .agents/skills/debug-mode/scripts/cli.js#(anonymous)
+  Circular runtime import SCC files: 10 (Newman-Girvan Q=0.4414, internal=87.64%)
+  Advisory component cohesion: 8 non-exposed gravity wells (fan-in >= 3), 8 CNM split-cluster candidates (Q >= 0.30)
+  Functional-LCOM4 mean cohesion: 89.98% (vs naive OOP LCOM4: 28.18%)
+  Stdlib naming inconsistencies: 8 -> number/greaterThan, number/lessThan, string/endsWith, string/greaterThan, string/includes, string/lessThan, string/startsWith, asymmetric-stem:includes
+  Conceptual topic splits: 0 -> 
+[exit status 0]

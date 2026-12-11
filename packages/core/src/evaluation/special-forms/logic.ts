@@ -50,12 +50,11 @@ import {
   addInvariant,
   addRule,
   assertFacts,
-  checkAssertion,
   declareRelation,
   declareSchemas,
   type LogicDatabase,
-  queryDatabase,
   queryIn,
+  registerQueryStatsFactory,
   relationValue,
   retract,
   retractWhere,
@@ -69,17 +68,18 @@ import {
 } from "@/logic/fit";
 import { plainValue } from "@/logic/model";
 import {
-  applyQueryOptions,
   invalidDeclNameMsg,
   isMergeLambdaForm,
   parseInvariantOptions,
-  parseQueryOptions,
   parseRelationOptions,
   parseRetractOptions,
   schemaNotDeclaredForRelationMsg,
   validateRelationParts,
 } from "@/logic/query-options";
 import { saveDatabase } from "@/logic/snapshot-write";
+
+registerQueryStatsFactory(createQueryStatsObserver);
+
 import {
   Atom,
   type CustomMerge,
@@ -691,15 +691,6 @@ export const evaluateQuery = (
       return new LogicForm("query", [goalValue, options]);
     }
     const store = yield* database;
-    if (isPlainObject(options) && options.stats === true) {
-      const query = yield* compileQuery(goalValue);
-      const parsed = yield* parseQueryOptions(options, query.outputs);
-      const observer = createQueryStatsObserver();
-      const rows = yield* queryDatabase(store, query, observer);
-      const stats = observer.finish(rows.length);
-      yield* checkAssertion(store, "query", parsed.assert, rows, goalValue);
-      return { rows: applyQueryOptions(rows, parsed), stats };
-    }
     return yield* queryIn(store, goalValue, options, new Map());
   });
 

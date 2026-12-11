@@ -1,27 +1,23 @@
 /**
- * Ordered value-sorted column index (AVET / BTSet contiguous array) with O(log N) binary search, exact rational monotone preimage inversion, bound-key range seeks, and comparison predicate pushdown.
+ * Comparison bound extraction, monotone preimage inversion, and range-index re-exports (`SortedColumnIndex`).
  */
 
+import type { RangeBounds } from "@/logic/btree-index";
 import type { Literal } from "@/logic/compile";
 import {
-  clampRangeEnd,
-  clampRangeStart,
   flipComparisonOp,
   invertMonotoneOp,
   isInclusiveRangeOp,
   isLowerBoundOp,
   isRangeContradictoryCmp,
   isUpperBoundOp,
-  shouldUseKeyedRange,
 } from "@/logic/range-index-kernel";
 import {
   type Atom,
   compareValues,
   DeferredCall,
   LogicVariable,
-  lowerBound,
   nameOf,
-  sameValue,
 } from "@/logic/terms";
 import {
   compareNumbers,
@@ -33,23 +29,7 @@ import {
   sum,
 } from "@/numbers/exact";
 
-interface SortedEntry {
-  readonly key: string;
-  readonly slot: number;
-  readonly tuple: readonly unknown[];
-  readonly value: unknown;
-}
-
-export interface RangeBounds {
-  readonly hasLower: boolean;
-  readonly hasUpper: boolean;
-  readonly kind: "number" | "string";
-  readonly lower: unknown;
-  readonly lowerInclusive: boolean;
-  readonly position: number;
-  readonly upper: unknown;
-  readonly upperInclusive: boolean;
-}
+export { type RangeBounds, SortedColumnIndex } from "@/logic/btree-index";
 
 export interface ParsedComparisonBound {
   readonly boundVal: unknown;
@@ -58,181 +38,12 @@ export interface ParsedComparisonBound {
   readonly varName: string;
 }
 
-const MAX_MONOTONE_DEPTH: number = 16;
-
-/** Contiguous array-backed ordered column index (DataScript BTSet insight) built lazily on first range query and maintained incrementally. */
-export class SortedColumnIndex {
-  private readonly entries: SortedEntry[] = [];
-
-  private nonNumbers = 0;
-
-  private nonStrings = 0;
-
-  private readonly position: number;
-
-  constructor(
-    position: number,
-    initial: Iterable<readonly [string, readonly unknown[], number]>
-  ) {
-    this.position = position;
-    for (const [key, tuple, slot] of initial) {
-      const value = tuple[position];
-      if (!isNumber(value)) {
-        this.nonNumbers += 1;
-      }
-      if (typeof value !== "string") {
-        this.nonStrings += 1;
-      }
-      this.entries.push({ key, slot, tuple, value });
-    }
-    this.entries.sort(compareEntries);
-  }
-
-  isHomogeneous(kind: "number" | "string"): boolean {
-    if (kind === "number") {
-      return this.nonNumbers === 0;
-    }
-    return this.nonStrings === 0;
-  }
-
-  add(key: string, tuple: readonly unknown[], slot: number): void {
-    const value = tuple[this.position];
-    if (!isNumber(value)) {
-      this.nonNumbers += 1;
-    }
-    if (typeof value !== "string") {
-      this.nonStrings += 1;
-    }
-    const entry: SortedEntry = { key, slot, tuple, value };
-    const at = findInsertAt(this.entries, entry);
-    this.entries.splice(at, 0, entry);
-  }
-
-  remove(key: string, tuple: readonly unknown[], slot: number): void {
-    const value = tuple[this.position];
-    const entry: SortedEntry = { key, slot, tuple, value };
-    const at = findInsertAt(this.entries, entry);
-    if (
-      at < this.entries.length &&
-      (this.entries[at] as SortedEntry).key === key
-    ) {
-      this.entries.splice(at, 1);
-      if (!isNumber(value)) {
-        this.nonNumbers -= 1;
-      }
-      if (typeof value !== "string") {
-        this.nonStrings -= 1;
-      }
-    }
-  }
-
-  lookupRange(
-    bounds: RangeBounds,
-    boundPositions?: readonly number[],
-    boundValues?: readonly unknown[],
-    maxCount?: number
-  ): readonly (readonly unknown[])[] | undefined {
-    if (!this.isHomogeneous(bounds.kind)) {
-      return undefined;
-    }
-    const len = this.entries.length;
-    const rawStart = bounds.hasLower
-      ? findLowerBound(this.entries, bounds.lower, !bounds.lowerInclusive)
-      : 0;
-    const rawEnd = bounds.hasUpper
-      ? findLowerBound(this.entries, bounds.upper, bounds.upperInclusive)
-      : len;
-    const start = clampRangeStart(rawStart, len);
-    const end = clampRangeEnd(start, rawEnd, len);
-    if (start === end) {
-      return [];
-    }
-    const span = end - start;
-    if (
-      boundPositions !== undefined &&
-      boundValues !== undefined &&
-      boundPositions.length > 0
-    ) {
-      if (maxCount !== undefined && !shouldUseKeyedRange(span, maxCount)) {
-        return undefined;
-      }
-      return filterSliceByBound(
-        this.entries,
-        start,
-        end,
-        boundPositions,
-        boundValues
-      );
-    }
-    if (span * 2 > len) {
-      return undefined;
-    }
-    return finalizeMatchedEntries(this.entries.slice(start, end));
-  }
+export interface ExtractedRangePlan {
+  readonly bounds: RangeBounds;
+  readonly consumedIndices: ReadonlySet<number>;
 }
 
-const compareEntries = (a: SortedEntry, b: SortedEntry): number => {
-  const cmp = compareValues(a.value, b.value);
-  if (cmp !== 0) {
-    return cmp;
-  }
-  return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
-};
-
-/** Binary-searches the first index in `entries` with `compareValues(entry.value, target) >= 0` (or `> 0` when `strict` is true). */
-const findLowerBound = (
-  entries: readonly SortedEntry[],
-  target: unknown,
-  strict: boolean
-): number =>
-  lowerBound(entries, (entry) => {
-    const cmp = compareValues(entry.value, target);
-    return strict ? cmp <= 0 : cmp < 0;
-  });
-
-const findInsertAt = (
-  entries: readonly SortedEntry[],
-  entry: SortedEntry
-): number => lowerBound(entries, (other) => compareEntries(other, entry) < 0);
-
-const tupleMatchesBound = (
-  tuple: readonly unknown[],
-  positions: readonly number[],
-  values: readonly unknown[]
-): boolean => {
-  for (let i = 0; i < positions.length; i += 1) {
-    if (!sameValue(tuple[positions[i] as number], values[i])) {
-      return false;
-    }
-  }
-  return true;
-};
-
-const finalizeMatchedEntries = (
-  matched: SortedEntry[]
-): readonly (readonly unknown[])[] => {
-  if (matched.length > 1) {
-    matched.sort((a, b) => a.slot - b.slot);
-  }
-  return matched.map((e) => e.tuple);
-};
-
-const filterSliceByBound = (
-  entries: readonly SortedEntry[],
-  start: number,
-  end: number,
-  boundPositions: readonly number[],
-  boundValues: readonly unknown[]
-): readonly (readonly unknown[])[] => {
-  const filtered = [] as SortedEntry[];
-  for (let i = start; i < end; i += 1) {
-    const e = entries[i] as SortedEntry;
-    if (tupleMatchesBound(e.tuple, boundPositions, boundValues)) {
-      filtered.push(e);
-    }
-  }
-  return finalizeMatchedEntries(filtered);
-};
+const MAX_MONOTONE_DEPTH: number = 16;
 
 const evalGroundArith = (
   op: string,

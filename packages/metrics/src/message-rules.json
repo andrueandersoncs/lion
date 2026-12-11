@@ -4739,6 +4739,193 @@
         "Failed to load module \"…\" referenced at …: …"
       ],
       "module-bundle"
+    ],
+    [
+      "stated",
+      "bitemporal-valid-time",
+      "logic",
+      [
+        "quote",
+        "Bitemporal transaction valid-time metadata requires finite timestamps with validFrom strictly less than validTo"
+      ]
+    ],
+    [
+      "kept",
+      "bitemporal-valid-time",
+      [
+        "quote",
+        "each diagnostic distinguishes invalid validFrom, invalid validTo, and empty [validFrom, validTo) windows across core and tx-log boundaries"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "bitemporal database error (…): …."
+      ],
+      "bitemporal-valid-time"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "bitemporal database error (invalid valid-time window): validFrom (…) must be strictly less than validTo (…)."
+      ],
+      "bitemporal-valid-time"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "bitemporal database error (invalid validFrom): …."
+      ],
+      "bitemporal-valid-time"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "bitemporal database error (invalid validTo): …."
+      ],
+      "bitemporal-valid-time"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "validFrom (…) must be strictly less than validTo (…)"
+      ],
+      "bitemporal-valid-time"
+    ],
+    [
+      "stated",
+      "dis-audit-and-gc",
+      "data",
+      [
+        "quote",
+        "Distributed Index Space commit auditing and durable GC roots require intact SHA-256 commits, reachable Prolly blocks, and live root leases"
+      ]
+    ],
+    [
+      "kept",
+      "dis-audit-and-gc",
+      [
+        "quote",
+        "each diagnostic names the specific missing block, commit hash mismatch, moved commit, or expired/released GC root"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… moved to …"
+      ],
+      "dis-audit-and-gc"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "…: expected …, got …"
+      ],
+      "dis-audit-and-gc"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "commit hash mismatch for …"
+      ],
+      "dis-audit-and-gc"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "missing Prolly block …"
+      ],
+      "dis-audit-and-gc"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "released or missing root"
+      ],
+      "dis-audit-and-gc"
+    ],
+    [
+      "stated",
+      "dis-cross-db-ref",
+      "data",
+      [
+        "quote",
+        "Cross-database references require a registered database or distributed store target"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "missing database or store"
+      ],
+      "dis-cross-db-ref"
+    ],
+    [
+      "kept",
+      "calm-sync",
+      [
+        "quote",
+        "covers both CALM peer sync errors and coordinated DIS branch merge refusals"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "non-confluent merge requires coordination"
+      ],
+      "calm-sync"
+    ],
+    [
+      "kept",
+      "query-stats-warning",
+      [
+        "quote",
+        "both runtime stats and static EXPLAIN flag Cartesian product clauses"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Cartesian product introduced at … (… rows)."
+      ],
+      "query-stats-warning"
+    ],
+    [
+      "kept",
+      "db-api-args",
+      [
+        "quote",
+        "pull and pull-many report unknown target relation names alongside the generic db API error format"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/pull database error (unknown relation): …."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/pull-many database error (unknown relation): …."
+      ],
+      "db-api-args"
     ]
   ]
 ]

@@ -1,0 +1,136 @@
+{
+  "sources": [
+    { "id": "lion-prolly", "kind": "read", "what": "packages/core/src/logic/prolly.ts" },
+    { "id": "lion-object-store", "kind": "read", "what": "packages/core/src/logic/object-store.ts" },
+    { "id": "lion-journal", "kind": "read", "what": "packages/core/src/logic/journal.ts" },
+    { "id": "lion-compile", "kind": "read", "what": "packages/core/src/logic/compile.ts" },
+    { "id": "lion-weights", "kind": "read", "what": "packages/core/src/logic/weights.ts" },
+    { "id": "lion-datomic", "kind": "read", "what": "packages/core/src/logic/datomic.ts" },
+    { "id": "lion-fs-store", "kind": "read", "what": "packages/store/src/fs-object-store.ts" },
+    { "id": "lion-sql-store", "kind": "read", "what": "packages/store/src/sql-object-store.ts" },
+    { "id": "lion-mcp-proto", "kind": "read", "what": "packages/server/src/mcp-protocol.ts" },
+    { "id": "dh-versioning", "kind": "read", "what": "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/scratch/datahike/src/datahike/versioning.cljc" },
+    { "id": "dh-gc-roots", "kind": "read", "what": "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/scratch/datahike/src/datahike/gc_roots.cljc" },
+    { "id": "dh-cancel", "kind": "read", "what": "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/scratch/datahike/src/datahike/query/cancel.cljc" }
+  ],
+  "observations": [
+    {
+      "id": "obs_prolly_tail_rewrite",
+      "source": "lion-prolly",
+      "quote": "yield* collectLeafPointers(root.hash, store, leafPtrs);",
+      "question": { "prolly applyProllyMutations is O(log N)": "packages/core/src/logic/prolly.ts" },
+      "value": false
+    },
+    {
+      "id": "obs_prolly_linear_get",
+      "source": "lion-prolly",
+      "quote": "const child = node.children.find(\n        (ptr) => compareKeys(key, ptr.maxKey) <= 0\n      );",
+      "question": { "prolly getProllyEntry binary searches internal nodes": "packages/core/src/logic/prolly.ts" },
+      "value": false
+    },
+    {
+      "id": "obs_object_store_manifest_toctou",
+      "source": "lion-object-store",
+      "quote": "const current = yield* this.readLatestManifest();",
+      "question": { "object store updateManifest re-checks writerEpoch inside CAS loop": "packages/core/src/logic/object-store.ts" },
+      "value": false
+    },
+    {
+      "id": "obs_replica_merkle_stale",
+      "source": "lion-journal",
+      "quote": "this._database = rebuilt.database;",
+      "question": { "ReadReplica sync invalidates merkle tracker on rebuild": "packages/core/src/logic/journal.ts" },
+      "value": false
+    },
+    {
+      "id": "obs_fs_list_full_walk",
+      "source": "lion-fs-store",
+      "quote": "await walkFiles(this.rootDir, this.rootDir, results);",
+      "question": { "FsObjectStore list scopes directory walk to prefix": "packages/store/src/fs-object-store.ts" },
+      "value": false
+    },
+    {
+      "id": "obs_sql_list_substr",
+      "source": "lion-sql-store",
+      "quote": "WHERE substr(path, 1, ?) = ? ORDER BY path",
+      "question": { "SqlObjectStore list uses B-tree range scan": "packages/store/src/sql-object-store.ts" },
+      "value": false
+    },
+    {
+      "id": "obs_mcp_prolly_2z_bug",
+      "source": "lion-mcp-proto",
+      "quote": "if (key.startsWith(\"3:rule:\")) {",
+      "question": { "prollyEntryKind handles 2z:rel: custom-merge relations": "packages/server/src/mcp-protocol.ts" },
+      "value": false
+    },
+    {
+      "id": "obs_datomic_asof_replay",
+      "source": "lion-datomic",
+      "quote": "const replayTemporalView = (",
+      "question": { "Lion core supports bitemporal valid-time views": "packages/core/src/logic/datomic.ts" },
+      "value": false
+    },
+    {
+      "id": "obs_dh_barrier_invariant",
+      "source": "dh-versioning",
+      "quote": "Write all data. The branch head is a MUTABLE pointer and goes LAST,",
+      "question": { "Datahike enforces values-before-pointer barrier on branch updates": "versioning.cljc" },
+      "value": true
+    },
+    {
+      "id": "obs_dh_gc_roots_lease",
+      "source": "dh-gc-roots",
+      "quote": "Past `:expires-at` by the entry's own TTL again.",
+      "question": { "Datahike durable GC roots reap after expiresAt + ttlMs grace": "gc_roots.cljc" },
+      "value": true
+    },
+    {
+      "id": "obs_dh_cancel_ticker",
+      "source": "dh-cancel",
+      "quote": "A stateful counter that checks the deadline every 2^`bits` units, 512 by default.",
+      "question": { "Datahike amortizes query cancellation check every 512 units": "cancel.cljc" },
+      "value": true
+    }
+  ],
+  "problems": [
+    {
+      "id": "prob_prolly_on",
+      "statement": "Prolly applyProllyMutations walks all leaves and rewrites the tail in O(N)",
+      "question": { "prolly applyProllyMutations is O(log N)": "packages/core/src/logic/prolly.ts" },
+      "value": false
+    },
+    {
+      "id": "prob_no_dis",
+      "statement": "Lion lacks Distributed Index Space (lazy demand-paged Prolly reads, durable branching, Merkle commit DAG, remote writer, ordered walker sync)",
+      "question": { "Lion supports Distributed Index Space": "workspace" },
+      "value": false
+    },
+    {
+      "id": "prob_no_cost_planner",
+      "statement": "Lion compile.ts orders joins syntactically by boundArguments count without cardinality estimation or DP join ordering",
+      "question": { "Lion has cost-based DP join planner with explain": "packages/core/src/logic" },
+      "value": false
+    },
+    {
+      "id": "prob_no_logic_cancel",
+      "statement": "ExecutionMeter and AbortSignal are never checked inside Datalog evaluation loops, and no intermediate slot budget exists",
+      "question": { "Lion enforces cooperative cancellation and slot limits in Datalog": "packages/core/src/logic" },
+      "value": false
+    },
+    {
+      "id": "prob_store_bugs",
+      "statement": "Existing storage/server bugs: FsObjectStore full walk, SqlObjectStore substr scan, updateManifest epoch TOCTOU, ReadReplica stale merkle, prollyEntryKind 2z:rel, tryFastRule missing ensure",
+      "question": { "FsObjectStore list scopes directory walk to prefix": "packages/store/src/fs-object-store.ts" },
+      "value": false
+    }
+  ],
+  "needed": [
+    { "evals_run": "baseline_lion_vs_datahike" },
+    { "evals_run": "post_integration_lion_vs_datahike" },
+    { "passes": "extract --check" },
+    { "passes": "policy" },
+    { "passes": "typecheck" },
+    { "passes": "full workspace tests" },
+    { "passes": "adversarial-review" }
+  ]
+}

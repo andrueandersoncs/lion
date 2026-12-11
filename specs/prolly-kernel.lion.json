@@ -16,6 +16,7 @@
     },
     {
       "name": "MAX_CHUNK_MULTIPLIER",
+      "export": false,
       "type": "number",
       "value": 4
     },
@@ -178,6 +179,159 @@
         [
           "else",
           0
+        ]
+      ]
+    },
+    {
+      "name": "clampWarmBudget",
+      "doc": "Clamps a Prolly BFS warming block budget to `[0, max(1, floor(cacheMaxBlocks * 4 / 5))]` when `cacheMaxBlocks > 0` (preventing warming from thrashing >80% of the block cache).",
+      "params": [
+        [
+          "rawBudget",
+          "number"
+        ],
+        [
+          "cacheMaxBlocks",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            [
+              "number/lessThanOrEqualTo",
+              "rawBudget",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "cacheMaxBlocks",
+              0
+            ]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "number/min",
+            "rawBudget",
+            [
+              "number/max",
+              1,
+              [
+                "number/floor",
+                [
+                  "number/divide",
+                  [
+                    "number/multiply",
+                    "cacheMaxBlocks",
+                    4
+                  ],
+                  5
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldWarmDepth",
+      "doc": "Whether Prolly BFS warming should fetch blocks at `levelFromRoot` (`0` = root, `treeHeight - 1` = leaves) given `includeLeaves` and `maxLevels`.",
+      "params": [
+        [
+          "levelFromRoot",
+          "number"
+        ],
+        [
+          "treeHeight",
+          "number"
+        ],
+        [
+          "includeLeaves",
+          "boolean"
+        ],
+        [
+          "maxLevels",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThanOrEqualTo",
+          "levelFromRoot",
+          0
+        ],
+        [
+          "number/lessThan",
+          "levelFromRoot",
+          "treeHeight"
+        ],
+        [
+          "number/lessThan",
+          "levelFromRoot",
+          "maxLevels"
+        ],
+        [
+          "or",
+          "includeLeaves",
+          [
+            "number/lessThan",
+            "levelFromRoot",
+            [
+              "number/subtract",
+              "treeHeight",
+              1
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isChildFullyInRange",
+      "doc": "Whether a Prolly internal child subtree is completely enclosed by a range query so `countProllyRange` can add `child.count` in O(1) without reading the block.",
+      "params": [
+        [
+          "hasLower",
+          "boolean"
+        ],
+        [
+          "childMinGeLower",
+          "boolean"
+        ],
+        [
+          "hasUpper",
+          "boolean"
+        ],
+        [
+          "childMaxLtUpper",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "or",
+          [
+            "not",
+            "hasLower"
+          ],
+          "childMinGeLower"
+        ],
+        [
+          "or",
+          [
+            "not",
+            "hasUpper"
+          ],
+          "childMaxLtUpper"
         ]
       ]
     }
@@ -423,6 +577,130 @@
           ],
           1
         ]
+      ]
+    },
+    {
+      "name": "clampWarmBudget stays in [0, cacheMaxBlocks], caps at 80% for cache >= 5, and honors smaller budgets",
+      "goal": [
+        "and",
+        ["=", ["clampWarmBudget", 100, 100], 80],
+        ["=", ["clampWarmBudget", 20, 100], 20],
+        ["=", ["clampWarmBudget", 0, 100], 0],
+        ["=", ["clampWarmBudget", 5, 0], 0],
+        ["=", ["clampWarmBudget", 5, 1], 1],
+        [
+          "not",
+          [
+            "exists",
+            ["?raw", "?cap"],
+            [
+              "and",
+              ["schema/fits?", "?raw", "value/integer?"],
+              ["schema/fits?", "?cap", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", ["clampWarmBudget", "?raw", "?cap"], 0],
+                [
+                  "and",
+                  ["number/greaterThanOrEqualTo", "?cap", 0],
+                  ["number/greaterThan", ["clampWarmBudget", "?raw", "?cap"], "?cap"]
+                ],
+                [
+                  "and",
+                  ["number/greaterThanOrEqualTo", "?raw", 0],
+                  ["number/greaterThan", ["clampWarmBudget", "?raw", "?cap"], "?raw"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldWarmDepth excludes leaves in interior mode, includes leaves iff includeLeaves is true, respects maxLevels, and stays within [0, treeHeight)",
+      "goal": [
+        "and",
+        ["=", ["shouldWarmDepth", 0, 3, false, 3], true],
+        ["=", ["shouldWarmDepth", 1, 3, false, 3], true],
+        ["=", ["shouldWarmDepth", 2, 3, false, 3], false],
+        ["=", ["shouldWarmDepth", 2, 3, true, 3], true],
+        ["=", ["shouldWarmDepth", 1, 3, true, 1], false],
+        ["=", ["shouldWarmDepth", -1, 3, true, 3], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?lvl", "?h", "?max"],
+            [
+              "and",
+              ["schema/fits?", "?lvl", "value/integer?"],
+              ["schema/fits?", "?h", "value/integer?"],
+              ["schema/fits?", "?max", "value/integer?"],
+              ["shouldWarmDepth", "?lvl", "?h", false, "?max"],
+              [
+                "or",
+                ["number/lessThan", "?lvl", 0],
+                ["number/greaterThanOrEqualTo", "?lvl", ["number/subtract", "?h", 1]],
+                ["number/greaterThanOrEqualTo", "?lvl", "?max"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?lvl", "?h", "?max"],
+            [
+              "and",
+              ["schema/fits?", "?lvl", "value/integer?"],
+              ["schema/fits?", "?h", "value/integer?"],
+              ["schema/fits?", "?max", "value/integer?"],
+              [
+                "or",
+                [
+                  "and",
+                  ["shouldWarmDepth", "?lvl", "?h", true, "?max"],
+                  [
+                    "or",
+                    ["number/lessThan", "?lvl", 0],
+                    ["number/greaterThanOrEqualTo", "?lvl", "?h"],
+                    ["number/greaterThanOrEqualTo", "?lvl", "?max"]
+                  ]
+                ],
+                [
+                  "and",
+                  ["number/greaterThanOrEqualTo", "?lvl", 0],
+                  ["number/lessThan", "?lvl", "?h"],
+                  ["number/lessThan", "?lvl", "?max"],
+                  ["not", ["shouldWarmDepth", "?lvl", "?h", true, "?max"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isChildFullyInRange exhaustively satisfies all 16 boolean combinations of active lower and upper bounds",
+      "goal": [
+        "and",
+        ["=", ["isChildFullyInRange", false, false, false, false], true],
+        ["=", ["isChildFullyInRange", false, false, false, true], true],
+        ["=", ["isChildFullyInRange", false, false, true, false], false],
+        ["=", ["isChildFullyInRange", false, false, true, true], true],
+        ["=", ["isChildFullyInRange", false, true, false, false], true],
+        ["=", ["isChildFullyInRange", false, true, false, true], true],
+        ["=", ["isChildFullyInRange", false, true, true, false], false],
+        ["=", ["isChildFullyInRange", false, true, true, true], true],
+        ["=", ["isChildFullyInRange", true, false, false, false], false],
+        ["=", ["isChildFullyInRange", true, false, false, true], false],
+        ["=", ["isChildFullyInRange", true, false, true, false], false],
+        ["=", ["isChildFullyInRange", true, false, true, true], false],
+        ["=", ["isChildFullyInRange", true, true, false, false], true],
+        ["=", ["isChildFullyInRange", true, true, false, true], true],
+        ["=", ["isChildFullyInRange", true, true, true, false], false],
+        ["=", ["isChildFullyInRange", true, true, true, true], true]
       ]
     }
   ]

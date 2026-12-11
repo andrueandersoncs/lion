@@ -682,7 +682,8 @@
                 {
                   "items": [
                     "[`snapshot`](#form-snapshot) in the reference.",
-                    "[Run programs from the command line](#use-the-cli)."
+                    "[Run programs from the command line](#use-the-cli).",
+                    "[Distributed Index Space, bitemporal views, and verified storage kernels](#distributed-index-space)."
                   ]
                 }
               ]

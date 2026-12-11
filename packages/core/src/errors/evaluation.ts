@@ -499,7 +499,13 @@ export class ResourceLimitError extends Schema.TaggedError<ResourceLimitError>()
   "ResourceLimitError",
   {
     actual: Schema.Number,
-    limit: Schema.Literals(["steps", "duration", "facts"]),
+    limit: Schema.Literals([
+      "steps",
+      "duration",
+      "facts",
+      "slots",
+      "cancelled",
+    ]),
     limitValue: Schema.Number,
     message: Schema.String,
   }

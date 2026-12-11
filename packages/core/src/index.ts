@@ -97,7 +97,12 @@ export {
   verifyCalmCertificate,
 } from "./logic/calm.ts";
 export { LogicDatabase } from "./logic/database.ts";
+export { DependencyTracker } from "./logic/dependency-tracking.ts";
+export { DistributedStore, openDistributedStore } from "./logic/distributed.ts";
+export { explainQuery } from "./logic/explain-plan.ts";
+export { DurableGcRoots, gcDistributedStore } from "./logic/gc-roots.ts";
 export { MemoryJournalStore, openJournal } from "./logic/journal.ts";
+export { ensureNorms } from "./logic/norms.ts";
 export {
   checkAnswerable,
   discoverForeignKeys,
@@ -105,8 +110,29 @@ export {
   probeEmptyQuery,
   searchOntology,
 } from "./logic/ontology.ts";
+export {
+  OptimisticOverlay,
+  openOptimisticOverlay,
+} from "./logic/optimistic.ts";
 export { verifyProof } from "./logic/proof.ts";
 export { previewProposedActs } from "./logic/reconcile.ts";
+export {
+  formatCrossDbRef,
+  parseCrossDbRef,
+  queryAcrossDatabases,
+  resolveCrossDbRef,
+} from "./logic/reference.ts";
+export { createResourceBudget, ResourceAccount } from "./logic/resource.ts";
+export {
+  createInvertedTextIndex,
+  createVectorIndex,
+  SecondaryIndexRegistry,
+} from "./logic/secondary-index.ts";
+export {
+  EpochSyncController,
+  syncDistributedReplica,
+  walkCommitReachable,
+} from "./logic/sync-walker.ts";
 export { safeStdlib, stdlib } from "./modules/index.ts";
 
 export interface EvalLionOptions {

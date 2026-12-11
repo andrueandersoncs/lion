@@ -120,6 +120,14 @@
                         "When `true`, returns `{\"rows\", \"stats\"}` where `stats` reports per-clause `rowsIn`, `rowsOut`, `bindsIn`, `bindsOut`, `expansion`, elapsed `ms`, `topExpansions`, and unbound-variable Cartesian warnings."
                       ],
                       "entry": "stats"
+                    },
+                    {
+                      "cells": [
+                        "`\"explain\"`",
+                        "`true` or `false`",
+                        "When `true`, returns the static cost-based `QueryExplainPlan` (`branches`, `steps`, physical operators, join order, index usage, estimated cost/rows, and Cartesian warnings) without executing or mutating the database."
+                      ],
+                      "entry": "explain"
                     }
                   ],
                   "inline": true
@@ -419,6 +427,29 @@
                 }
               ]
             ],
+            [
+              "define",
+              "plan",
+              [
+                "query",
+                [
+                  "and",
+                  [
+                    "score",
+                    "?id",
+                    "?v"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?v",
+                    20
+                  ]
+                ],
+                {
+                  "explain": true
+                }
+              ]
+            ],
             {
               "rows": [
                 "object/get",
@@ -445,10 +476,18 @@
                   "stats"
                 ],
                 "warnings"
+              ],
+              "planBranches": [
+                "array/length",
+                [
+                  "object/get",
+                  "plan",
+                  "branches"
+                ]
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"score\", [\"id\", \"val\"], {\"key\": \"id\"}],\n  [\"fact\", [\"score\", \"a\", 10], [\"score\", \"b\", 50], [\"score\", \"c\", 90]],\n  [\"define\", \"res\", [\"query\", [\"and\", [\"score\", \"?id\", \"?v\"], [\"number/greaterThan\", \"?v\", 20]], {\"order\": \"id\", \"stats\": true}]],\n  {\"rows\": [\"object/get\", \"res\", \"rows\"],\n   \"clauseCount\": [\"array/length\", [\"object/get\", [\"object/get\", \"res\", \"stats\"], \"clauses\"]],\n   \"warnings\": [\"object/get\", [\"object/get\", \"res\", \"stats\"], \"warnings\"]}]"
+          "source": "[\"begin\",\n  [\"relation\", \"score\", [\"id\", \"val\"], {\"key\": \"id\"}],\n  [\"fact\", [\"score\", \"a\", 10], [\"score\", \"b\", 50], [\"score\", \"c\", 90]],\n  [\"define\", \"res\", [\"query\", [\"and\", [\"score\", \"?id\", \"?v\"], [\"number/greaterThan\", \"?v\", 20]], {\"order\": \"id\", \"stats\": true}]],\n  [\"define\", \"plan\", [\"query\", [\"and\", [\"score\", \"?id\", \"?v\"], [\"number/greaterThan\", \"?v\", 20]], {\"explain\": true}]],\n  {\"rows\": [\"object/get\", \"res\", \"rows\"],\n   \"clauseCount\": [\"array/length\", [\"object/get\", [\"object/get\", \"res\", \"stats\"], \"clauses\"]],\n   \"warnings\": [\"object/get\", [\"object/get\", \"res\", \"stats\"], \"warnings\"],\n   \"planBranches\": [\"array/length\", [\"object/get\", \"plan\", \"branches\"]]}]"
         }
       ]
     ]

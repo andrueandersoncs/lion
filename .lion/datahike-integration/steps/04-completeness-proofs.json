@@ -1,0 +1,105 @@
+[
+  "begin",
+  ["relation", "pillar_contract", ["pillar_id", "requirement", "gate_name"], {"key": ["pillar_id"]}],
+  ["relation", "decision_pillar_mitigation", ["decision_id", "pillar_id", "mitigation"], {"key": ["decision_id", "pillar_id"]}],
+  ["relation", "pillar_gate_verified", ["pillar_id", "source_id"]],
+  [
+    "fact",
+    ["pillar_contract", ["quote", "p_plain_eval"], ["quote", "Exact rational arithmetic and Scheme semantics preserved; no float drift"], ["quote", "oracle"]],
+    ["pillar_contract", ["quote", "p_rules_inc"], ["quote", "Works uniformly inside rules, recursion, and incremental Z-set maintenance"], ["quote", "full workspace tests"]],
+    ["pillar_contract", ["quote", "p_why"], ["quote", "Preserves canonical positive and negative why derivation/refutation trees"], ["quote", "full workspace tests"]],
+    ["pillar_contract", ["quote", "p_assuming"], ["quote", "Composes with non-mutating counterfactual assuming without leaking state"], ["quote", "adversarial-review"]],
+    ["pillar_contract", ["quote", "p_temporal"], ["quote", "Composes with db/as-of, db/since, db/filter, excise, and bitemporal views"], ["quote", "full workspace tests"]],
+    ["pillar_contract", ["quote", "p_proof"], ["quote", "Pure invariants proved via proof/prove + proof/valid? and TLA+ safety/liveness/refinement/trace"], ["quote", "extract --check"]],
+    ["pillar_contract", ["quote", "p_calm"], ["quote", "Preserves CALM monotonicity classification and coordination-free merge"], ["quote", "full workspace tests"]],
+    ["pillar_contract", ["quote", "p_grid"], ["quote", "Zero new KNOWN exceptions in grid-cases.ts and zero pairwise surprises"], ["quote", "quality"]],
+    ["pillar_contract", ["quote", "p_zero_io"], ["quote", "Zero node:*/bun:*/fs/http imports in @lionlang/core; I/O strictly in store/server/cli"], ["quote", "policy"]],
+    ["pillar_contract", ["quote", "p_kernel"], ["quote", "Pure kernels live in specs/**/*.lion.json with stub-falsifiable non-vacuous theorems and <=14 cyclomatic"], ["quote", "extract --check"]],
+
+    ["decision_pillar_mitigation", ["quote", "dec_prolly_btree"], ["quote", "p_zero_io"], ["quote", "Pure BlockStore interface in core; no fs/network imports"]],
+    ["decision_pillar_mitigation", ["quote", "dec_prolly_btree"], ["quote", "p_kernel"], ["quote", "Chunk/range-count/B-tree split invariants extracted from specs/prolly-kernel.lion.json (6 theorems)"]],
+    ["decision_pillar_mitigation", ["quote", "dec_dis"], ["quote", "p_zero_io"], ["quote", "DistributedStore and ProllyRows take pure ObjectStore/BlockStore abstractions"]],
+    ["decision_pillar_mitigation", ["quote", "dec_dis"], ["quote", "p_why"], ["quote", "Lazy ProllyRows implements Rows (lookup/count/having) and isolates assuming/filter via copyOf"]],
+    ["decision_pillar_mitigation", ["quote", "dec_versioning_dag"], ["quote", "p_proof"], ["quote", "TLA+ safety (values-before-pointer barrier, no dangling head) + liveness + live trace proof"]],
+    ["decision_pillar_mitigation", ["quote", "dec_versioning_dag"], ["quote", "p_calm"], ["quote", "Confluent relations merge coordination-free across branches; retractions & coordinated relations require coordination"]],
+    ["decision_pillar_mitigation", ["quote", "dec_cost_planner"], ["quote", "p_rules_inc"], ["quote", "Cost ordering preserves exact answer sets, WFS negation soundness, and slot-order determinism"]],
+    ["decision_pillar_mitigation", ["quote", "dec_cost_planner"], ["quote", "p_grid"], ["quote", "Checked across all 2,322 interop grid cells and 347,778 pairwise cells with 0 new exceptions"]],
+    ["decision_pillar_mitigation", ["quote", "dec_cancel_resource"], ["quote", "p_plain_eval"], ["quote", "Bitmask ticker checks every 512 ops with checked safe-integer slot arithmetic"]],
+    ["decision_pillar_mitigation", ["quote", "dec_cancel_resource"], ["quote", "p_assuming"], ["quote", "Cancellation/slot abort across joins, WCOJ, and recursion rolls back cleanly without mutating live DB"]],
+    ["decision_pillar_mitigation", ["quote", "dec_bitemporal"], ["quote", "p_temporal"], ["quote", "valid-at/between/during compose strictly outermost over as-of/since/filter with half-open [vf, vt)"]],
+    ["decision_pillar_mitigation", ["quote", "dec_bitemporal"], ["quote", "p_grid"], ["quote", "New db/* forms added to arity.test.ts, docs-model, and grid-cases.ts"]],
+    ["decision_pillar_mitigation", ["quote", "dec_optimistic"], ["quote", "p_proof"], ["quote", "TLA+ safety (revision monotonicity, watermark reconciliation) + liveness + atomic rollback per pending replay"]],
+    ["decision_pillar_mitigation", ["quote", "dec_sync_walker"], ["quote", "p_proof"], ["quote", "TLA+ safety (nodes-before-heads walk order, epoch fencing) + live raw block presence check"]],
+    ["decision_pillar_mitigation", ["quote", "dec_gc_roots"], ["quote", "p_proof"], ["quote", "TLA+ safety (unexpired lease root prevents sweep) + liveness + minDepthSeen multi-branch preservation"]],
+    ["decision_pillar_mitigation", ["quote", "dec_pull_upgrade"], ["quote", "p_rules_inc"], ["quote", "db/pull ensures derived relations (direct & bridge FKs) via Model before reading rows"]]
+  ],
+  [
+    "rule",
+    ["pillar_gate_verified", "?pid", "?src"],
+    ["pillar_contract", "?pid", "?_", "?gate"],
+    ["observed", "?_", "?src", "?_", {"passes": "?gate"}, true]
+  ],
+  [
+    "rule",
+    ["pillar_check", "?did", "?pid", "verified-mitigation-and-gate", "?mit"],
+    ["adoption_decision", "?did"],
+    ["adopted_artifact", "?did", "?_", "?_", "?_"],
+    ["decision_pillar_mitigation", "?did", "?pid", "?mit"],
+    ["pillar_gate_verified", "?pid", "?_"]
+  ],
+  [
+    "rule",
+    ["pillar_check", "?did", "?pid", "verified-by-ci-gate", "?src"],
+    ["adoption_decision", "?did"],
+    ["adopted_artifact", "?did", "?_", "?_", "?_"],
+    ["pillar_gate_verified", "?pid", "?src"],
+    ["not", ["decision_pillar_mitigation", "?did", "?pid", "?_"]]
+  ],
+  [
+    "invariant",
+    ["uncompared_subsystem", "?id"],
+    {"assert": "none"}
+  ],
+  [
+    "invariant",
+    ["undecided_subsystem", "?id"],
+    {"assert": "none"}
+  ],
+  [
+    "invariant",
+    ["ungrounded_assumption", "?id"],
+    {"assert": "none"}
+  ],
+  [
+    "invariant",
+    ["unaddressed_critical_gap", "?sid", "?act"],
+    {"assert": "none"}
+  ],
+  [
+    "fact",
+    ["eval_case", ["quote", "ev_q_simple_lookup"], ["quote", "eval_queries"], ["quote", "Simple indexed lookup [?e :name 'Ivan'] on 2k entities"]],
+    ["eval_case", ["quote", "ev_q_two_clause"], ["quote", "eval_queries"], ["quote", "Two-clause entity join name='Ivan' + age"]],
+    ["eval_case", ["quote", "ev_q_reversed_order"], ["quote", "eval_queries"], ["quote", "Reversed clause order: high-card age first, selective name='Ivan' second"]],
+    ["eval_case", ["quote", "ev_q_five_merge"], ["quote", "eval_queries"], ["quote", "5-clause entity join (name + last-name + age + salary + sex='male')"]],
+    ["eval_case", ["quote", "ev_q_value_join"], ["quote", "eval_queries"], ["quote", "Cross-entity value join on shared age"]],
+    ["eval_case", ["quote", "ev_q_pred_range"], ["quote", "eval_queries"], ["quote", "Range predicate 50000 < salary < 80000"]],
+    ["eval_case", ["quote", "ev_q_not_negation"], ["quote", "eval_queries"], ["quote", "Stratified NOT negation (age, not sex='male')"]],
+    ["eval_case", ["quote", "ev_q_or_disjunction"], ["quote", "eval_queries"], ["quote", "OR disjunction (name='Ivan' or name='Petr')"]],
+    ["eval_case", ["quote", "ev_rec_wide_tree"], ["quote", "eval_recursive"], ["quote", "Recursive transitive closure over wide tree 5x3"]],
+    ["eval_case", ["quote", "ev_rec_long_chain"], ["quote", "eval_recursive"], ["quote", "Recursive transitive closure over chain 30x5"]],
+    ["eval_case", ["quote", "ev_rec_single_source"], ["quote", "eval_recursive"], ["quote", "Single-source reachability (reach start ?y) with cycles"]],
+    ["eval_case", ["quote", "ev_agg_grouped"], ["quote", "eval_aggregates"], ["quote", "Grouped avg+count salary by sex with exact rationals"]],
+    ["eval_case", ["quote", "ev_agg_filtered"], ["quote", "eval_aggregates"], ["quote", "Filtered avg/min/max salary > 50000 by sex"]],
+    ["eval_case", ["quote", "ev_temp_asof_history"], ["quote", "eval_temporal"], ["quote", "Time-travel as-of, since, history, and bitemporal valid-at/between/during with back-correction"]],
+    ["eval_case", ["quote", "ev_pull_recursive"], ["quote", "eval_pull"], ["quote", "Declarative pull with reverse refs, recursion limit, defaults, derived relations, and pull-many"]],
+    ["eval_case", ["quote", "ev_dis_prolly_locality"], ["quote", "eval_distributed"], ["quote", "O(log N) Prolly incremental mutation, lazy DIS reader paging, branching/merge, Merkle deep audit, BFS warming, durable GC root lease"]],
+    ["eval_case", ["quote", "ev_sync_optimistic"], ["quote", "eval_sync_optimistic"], ["quote", "Ordered reachability walker sync, epoch-fenced reconnect, optimistic overlay replay/reconciliation, cross-DB lion:// refs, dependency tokens"]],
+    ["eval_case", ["quote", "ev_safety_proofs"], ["quote", "eval_safety_limits"], ["quote", "Cooperative query timeout/cancel, intermediate slot cap, why/why-not provenance, assuming, and proof/valid?"]]
+  ],
+  [
+    "invariant",
+    ["uncovered_eval_category", "?cid"],
+    {"assert": "none"}
+  ],
+  "pillar-rules-and-eval-cases-loaded"
+]

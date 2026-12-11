@@ -158,8 +158,13 @@ export class FsObjectStore implements ObjectStore {
         toLogicError(`FsObjectStore.list("${prefix}")`, error),
       try: async () => {
         const normalized = normalizeObjectKey(prefix);
+        const lastSlash = normalized.lastIndexOf("/");
+        const startSubdir =
+          lastSlash >= 0 ? normalized.slice(0, lastSlash) : "";
+        const startDir =
+          startSubdir === "" ? this.rootDir : this.resolvePath(startSubdir);
         const results = [] as string[];
-        await walkFiles(this.rootDir, this.rootDir, results);
+        await walkFiles(startDir, this.rootDir, results);
         return results.filter((key) => key.startsWith(normalized)).sort();
       },
     });

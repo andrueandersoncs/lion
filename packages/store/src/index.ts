@@ -5,6 +5,10 @@
 
 export { FsObjectStore } from "./fs-object-store.ts";
 export {
+  HttpObjectStore,
+  type HttpObjectStoreOptions,
+} from "./http-object-store.ts";
+export {
   SqlObjectStore,
   type SqlStorageDriver,
 } from "./sql-object-store.ts";

@@ -1,0 +1,6 @@
+$ bun run packages/metrics/oracle.ts
+Solver against plain code: 720 cases
+  agree       720
+  undecided   0
+solver disagreements, oracle: 0
+[exit status 0]

@@ -1,0 +1,216 @@
+{
+  "module": "bitemporal-kernel",
+  "target": "packages/core/src/logic/bitemporal-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified bitemporal half-open valid-time interval (`valid-at`, `valid-between`, `valid-during`) and transaction supersession kernel.",
+  "functions": [
+    {
+      "name": "isValidTimeWindow",
+      "doc": "True iff half-open valid-time window `[validFrom, validTo)` is non-empty (`validFrom < validTo`).",
+      "params": [
+        ["validFrom", "number"],
+        ["validTo", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/lessThan", "validFrom", "validTo"]
+    },
+    {
+      "name": "validWindowCoversPoint",
+      "doc": "True iff half-open valid-time window (with optional lower/upper bounds) covers instant `at` (`validFrom <= at < validTo`).",
+      "params": [
+        ["hasFrom", "boolean"],
+        ["validFrom", "number"],
+        ["hasTo", "boolean"],
+        ["validTo", "number"],
+        ["at", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["or", ["not", "hasFrom"], ["number/lessThanOrEqualTo", "validFrom", "at"]],
+        ["or", ["not", "hasTo"], ["number/lessThan", "at", "validTo"]]
+      ]
+    },
+    {
+      "name": "validWindowOverlaps",
+      "doc": "True iff half-open valid-time window overlaps non-empty query range `[rangeStart, rangeEnd)` (`valid-between`).",
+      "params": [
+        ["hasFrom", "boolean"],
+        ["validFrom", "number"],
+        ["hasTo", "boolean"],
+        ["validTo", "number"],
+        ["rangeStart", "number"],
+        ["rangeEnd", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/lessThan", "rangeStart", "rangeEnd"],
+        ["or", ["not", "hasFrom"], ["not", "hasTo"], ["number/lessThan", "validFrom", "validTo"]],
+        ["or", ["not", "hasFrom"], ["number/lessThan", "validFrom", "rangeEnd"]],
+        ["or", ["not", "hasTo"], ["number/lessThan", "rangeStart", "validTo"]]
+      ]
+    },
+    {
+      "name": "validWindowCoversRange",
+      "doc": "True iff half-open valid-time window contains the entire non-empty query range `[rangeStart, rangeEnd)` (`valid-during`).",
+      "params": [
+        ["hasFrom", "boolean"],
+        ["validFrom", "number"],
+        ["hasTo", "boolean"],
+        ["validTo", "number"],
+        ["rangeStart", "number"],
+        ["rangeEnd", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/lessThan", "rangeStart", "rangeEnd"],
+        ["or", ["not", "hasFrom"], ["not", "hasTo"], ["number/lessThan", "validFrom", "validTo"]],
+        ["or", ["not", "hasFrom"], ["number/lessThanOrEqualTo", "validFrom", "rangeStart"]],
+        ["or", ["not", "hasTo"], ["number/lessThanOrEqualTo", "rangeEnd", "validTo"]]
+      ]
+    },
+    {
+      "name": "supersedesEarlierTx",
+      "doc": "True iff transaction `candidateTx` strictly supersedes `priorTx`.",
+      "params": [
+        ["candidateTx", "number"],
+        ["priorTx", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/greaterThan", "candidateTx", "priorTx"]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isValidTimeWindow is strict irreflexive and asymmetric over all integers",
+      "goal": [
+        "and",
+        ["=", ["isValidTimeWindow", 10, 20], true],
+        ["=", ["isValidTimeWindow", 20, 20], false],
+        ["=", ["isValidTimeWindow", 30, 20], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?a", "?b"],
+            [
+              "and",
+              ["schema/fits?", "?a", "value/integer?"],
+              ["schema/fits?", "?b", "value/integer?"],
+              ["isValidTimeWindow", "?a", "?b"],
+              ["isValidTimeWindow", "?b", "?a"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "validWindowCoversPoint enforces half-open [validFrom, validTo) semantics",
+      "goal": [
+        "and",
+        ["=", ["validWindowCoversPoint", true, 10, true, 20, 10], true],
+        ["=", ["validWindowCoversPoint", true, 10, true, 20, 19], true],
+        ["=", ["validWindowCoversPoint", true, 10, true, 20, 20], false],
+        ["=", ["validWindowCoversPoint", true, 10, true, 20, 9], false],
+        ["=", ["validWindowCoversPoint", false, 100, false, 0, 50], true],
+        ["=", ["validWindowCoversPoint", true, 10, false, 0, 15], true],
+        ["=", ["validWindowCoversPoint", false, 100, true, 20, 15], true],
+        [
+          "not",
+          [
+            "exists",
+            ["?vf", "?vt", "?at"],
+            [
+              "and",
+              ["schema/fits?", "?vf", "value/integer?"],
+              ["schema/fits?", "?vt", "value/integer?"],
+              ["schema/fits?", "?at", "value/integer?"],
+              ["validWindowCoversPoint", true, "?vf", true, "?vt", "?at"],
+              ["not", ["isValidTimeWindow", "?vf", "?vt"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "validWindowCoversRange strictly implies validWindowOverlaps and point coverage at rangeStart, and validWindowOverlaps rejects inverted or empty windows",
+      "goal": [
+        "and",
+        ["=", ["validWindowOverlaps", true, 10, true, 20, 15, 25], true],
+        ["=", ["validWindowOverlaps", true, 10, true, 20, 20, 25], false],
+        ["=", ["validWindowOverlaps", true, 20, true, 10, 5, 25], false],
+        ["=", ["validWindowOverlaps", true, 10, true, 10, 5, 25], false],
+        ["=", ["validWindowOverlaps", false, 99, false, 0, 5, 10], true],
+        ["=", ["validWindowCoversRange", true, 10, true, 30, 10, 30], true],
+        ["=", ["validWindowCoversRange", true, 10, true, 30, 10, 31], false],
+        ["=", ["validWindowCoversRange", true, 30, true, 10, 10, 20], false],
+        ["=", ["validWindowCoversRange", false, 99, false, 0, 5, 10], true],
+        [
+          "not",
+          [
+            "exists",
+            ["?vf", "?vt", "?rs", "?re"],
+            [
+              "and",
+              ["schema/fits?", "?vf", "value/integer?"],
+              ["schema/fits?", "?vt", "value/integer?"],
+              ["schema/fits?", "?rs", "value/integer?"],
+              ["schema/fits?", "?re", "value/integer?"],
+              ["validWindowOverlaps", true, "?vf", true, "?vt", "?rs", "?re"],
+              [
+                "or",
+                ["not", ["isValidTimeWindow", "?vf", "?vt"]],
+                ["not", ["isValidTimeWindow", "?rs", "?re"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?vf", "?vt", "?rs", "?re"],
+            [
+              "and",
+              ["schema/fits?", "?vf", "value/integer?"],
+              ["schema/fits?", "?vt", "value/integer?"],
+              ["schema/fits?", "?rs", "value/integer?"],
+              ["schema/fits?", "?re", "value/integer?"],
+              ["validWindowCoversRange", true, "?vf", true, "?vt", "?rs", "?re"],
+              [
+                "or",
+                ["not", ["validWindowOverlaps", true, "?vf", true, "?vt", "?rs", "?re"]],
+                ["not", ["validWindowCoversPoint", true, "?vf", true, "?vt", "?rs"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "supersedesEarlierTx is strict total order antisymmetric on integers",
+      "goal": [
+        "and",
+        ["=", ["supersedesEarlierTx", 5, 3], true],
+        ["=", ["supersedesEarlierTx", 3, 5], false],
+        ["=", ["supersedesEarlierTx", 4, 4], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?a", "?b"],
+            [
+              "and",
+              ["schema/fits?", "?a", "value/integer?"],
+              ["schema/fits?", "?b", "value/integer?"],
+              ["supersedesEarlierTx", "?a", "?b"],
+              ["supersedesEarlierTx", "?b", "?a"]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

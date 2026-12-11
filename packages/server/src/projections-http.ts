@@ -167,3 +167,39 @@ export const createSessionProjectionSource = (session: {
     },
   };
 };
+
+export const tryHandleProjectionHttpRoute = async (
+  projections: ProjectionManager | undefined,
+  method: string,
+  pathname: string,
+  readBodyJson: () => Promise<Record<string, unknown>>,
+  onError: (code: "bad_request" | "not_found", message: string) => void,
+  onJson: (status: number, body: unknown) => void
+): Promise<boolean> => {
+  if (
+    pathname !== "/v1/projections" &&
+    !pathname.startsWith("/v1/projections/")
+  ) {
+    return false;
+  }
+  const dispatched = await dispatchProjectionHttpRequest(
+    projections,
+    method,
+    pathname,
+    readBodyJson
+  );
+  if (dispatched === undefined) {
+    return false;
+  }
+  if (dispatched.errorCode !== undefined) {
+    const errBody = dispatched.body as { readonly message?: string };
+    onError(
+      dispatched.errorCode,
+      errBody.message ??
+        "Projection route failed for /v1/projections (dead-letters/control)."
+    );
+    return true;
+  }
+  onJson(dispatched.status, dispatched.body);
+  return true;
+};

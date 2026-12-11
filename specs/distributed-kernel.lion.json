@@ -1,0 +1,292 @@
+{
+  "module": "distributed-kernel",
+  "target": "packages/core/src/logic/distributed-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified Distributed Index Space publish ordering barrier, branch deletion guard, GC root lease expiry/renewal, Merkle audit classification, and sync epoch fencing kernel.",
+  "functions": [
+    {
+      "name": "isCommitPublishOrdered",
+      "doc": "Enforces the values-before-pointer publish barrier: a branch pointer cannot be published before its commit record, nor a commit record before its Prolly blocks.",
+      "params": [
+        ["blocksPersisted", "boolean"],
+        ["commitPersisted", "boolean"],
+        ["refPublished", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["or", ["not", "commitPersisted"], "blocksPersisted"],
+        ["or", ["not", "refPublished"], ["and", "commitPersisted", "blocksPersisted"]]
+      ]
+    },
+    {
+      "name": "canDeleteBranch",
+      "doc": "True iff `branchName` may be deleted (forbids deleting the protected default `main` branch or an empty branch name).",
+      "params": [
+        ["branchName", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", ["value/equals?", "branchName", ["quote", "main"]]],
+        ["not", ["value/equals?", "branchName", ["quote", ""]]]
+      ]
+    },
+    {
+      "name": "isGcRootExpired",
+      "doc": "True iff `nowMs` is strictly past `expiresAtMs + max(0, graceMs)`.",
+      "params": [
+        ["nowMs", "number"],
+        ["expiresAtMs", "number"],
+        ["graceMs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/greaterThan",
+        "nowMs",
+        ["number/add", "expiresAtMs", ["number/max", 0, "graceMs"]]
+      ]
+    },
+    {
+      "name": "computeRenewalIntervalMs",
+      "doc": "Computes safe half-life GC lease renewal interval `floor(ttlMs / 2)` for `ttlMs >= 2`, `1` for `ttlMs == 1`, and `0` for `ttlMs <= 0` so renewal always fires strictly before expiry for every `ttlMs >= 2`.",
+      "params": [
+        ["ttlMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "ttlMs", 0], 0],
+        [["=", "ttlMs", 1], 1],
+        ["else", ["number/floor", ["number/divide", "ttlMs", 2]]]
+      ]
+    },
+    {
+      "name": "classifyAuditOutcome",
+      "doc": "Classifies a two-layer Merkle commit/block audit outcome by precedence: `corrupt` > `broken-chain` > `missing` > `ok`.",
+      "params": [
+        ["missingBlocks", "number"],
+        ["corruptBlocks", "number"],
+        ["brokenLinks", "number"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["number/greaterThan", "corruptBlocks", 0], ["quote", "corrupt"]],
+        [["number/greaterThan", "brokenLinks", 0], ["quote", "broken-chain"]],
+        [["number/greaterThan", "missingBlocks", 0], ["quote", "missing"]],
+        ["else", ["quote", "ok"]]
+      ]
+    },
+    {
+      "name": "isSyncEpochCurrent",
+      "doc": "True iff `receivedEpoch` is positive and at least `activeEpoch` (fences stale pre-reconnect sync events).",
+      "params": [
+        ["receivedEpoch", "number"],
+        ["activeEpoch", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "receivedEpoch", 0],
+        ["number/greaterThanOrEqualTo", "receivedEpoch", "activeEpoch"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isCommitPublishOrdered enforces values-before-pointer and rejects dangling pointers",
+      "goal": [
+        "and",
+        ["=", ["isCommitPublishOrdered", false, false, false], true],
+        ["=", ["isCommitPublishOrdered", true, false, false], true],
+        ["=", ["isCommitPublishOrdered", true, true, false], true],
+        ["=", ["isCommitPublishOrdered", true, true, true], true],
+        ["=", ["isCommitPublishOrdered", false, true, false], false],
+        ["=", ["isCommitPublishOrdered", true, false, true], false],
+        ["=", ["isCommitPublishOrdered", false, false, true], false],
+        ["=", ["isCommitPublishOrdered", false, true, true], false]
+      ]
+    },
+    {
+      "name": "canDeleteBranch protects main and empty names while allowing feature branches",
+      "goal": [
+        "and",
+        ["=", ["canDeleteBranch", ["quote", "main"]], false],
+        ["=", ["canDeleteBranch", ["quote", ""]], false],
+        ["=", ["canDeleteBranch", ["quote", "feature/dis"]], true]
+      ]
+    },
+    {
+      "name": "isGcRootExpired holds iff nowMs > expiresAtMs + max(0, graceMs)",
+      "goal": [
+        "and",
+        ["=", ["isGcRootExpired", 100, 100, 0], false],
+        ["=", ["isGcRootExpired", 101, 100, 0], true],
+        ["=", ["isGcRootExpired", 150, 100, 50], false],
+        ["=", ["isGcRootExpired", 151, 100, 50], true],
+        ["=", ["isGcRootExpired", 100, 100, -50], false],
+        ["=", ["isGcRootExpired", 101, 100, -50], true],
+        [
+          "not",
+          [
+            "exists",
+            ["?now", "?exp", "?g"],
+            [
+              "and",
+              ["schema/fits?", "?now", "value/integer?"],
+              ["schema/fits?", "?exp", "value/integer?"],
+              ["schema/fits?", "?g", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?g", 0],
+              [
+                "or",
+                [
+                  "and",
+                  ["number/lessThanOrEqualTo", "?now", ["number/add", "?exp", "?g"]],
+                  ["isGcRootExpired", "?now", "?exp", "?g"]
+                ],
+                [
+                  "and",
+                  ["number/greaterThan", "?now", ["number/add", "?exp", "?g"]],
+                  ["not", ["isGcRootExpired", "?now", "?exp", "?g"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeRenewalIntervalMs returns 0 for non-positive TTL and satisfies 0 < interval < ttlMs and 2 * interval <= ttlMs for all ttlMs >= 2",
+      "goal": [
+        "and",
+        ["=", ["computeRenewalIntervalMs", 0], 0],
+        ["=", ["computeRenewalIntervalMs", -10], 0],
+        ["=", ["computeRenewalIntervalMs", 1], 1],
+        ["=", ["computeRenewalIntervalMs", 500], 250],
+        ["=", ["computeRenewalIntervalMs", 1000], 500],
+        ["=", ["computeRenewalIntervalMs", 10000], 5000],
+        [
+          "not",
+          [
+            "exists",
+            ["?ttl"],
+            [
+              "and",
+              ["schema/fits?", "?ttl", "value/integer?"],
+              [
+                "or",
+                [
+                  "and",
+                  ["number/lessThanOrEqualTo", "?ttl", 0],
+                  ["not", ["=", ["computeRenewalIntervalMs", "?ttl"], 0]]
+                ],
+                [
+                  "and",
+                  ["number/greaterThanOrEqualTo", "?ttl", 2],
+                  [
+                    "or",
+                    ["number/lessThanOrEqualTo", ["computeRenewalIntervalMs", "?ttl"], 0],
+                    ["number/greaterThanOrEqualTo", ["computeRenewalIntervalMs", "?ttl"], "?ttl"],
+                    [
+                      "number/greaterThan",
+                      ["number/multiply", ["computeRenewalIntervalMs", "?ttl"], 2],
+                      "?ttl"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyAuditOutcome universally partitions all four severity tiers with exact precedence corrupt > broken-chain > missing > ok",
+      "goal": [
+        "and",
+        ["value/equals?", ["classifyAuditOutcome", 0, 0, 0], ["quote", "ok"]],
+        ["value/equals?", ["classifyAuditOutcome", 2, 0, 0], ["quote", "missing"]],
+        ["value/equals?", ["classifyAuditOutcome", 2, 0, 1], ["quote", "broken-chain"]],
+        ["value/equals?", ["classifyAuditOutcome", 2, 1, 1], ["quote", "corrupt"]],
+        [
+          "not",
+          [
+            "exists",
+            ["?m", "?c", "?b"],
+            [
+              "and",
+              ["schema/fits?", "?m", "value/integer?"],
+              ["schema/fits?", "?c", "value/integer?"],
+              ["schema/fits?", "?b", "value/integer?"],
+              [
+                "or",
+                [
+                  "and",
+                  ["number/greaterThan", "?c", 0],
+                  ["not", ["value/equals?", ["classifyAuditOutcome", "?m", "?c", "?b"], ["quote", "corrupt"]]]
+                ],
+                [
+                  "and",
+                  ["number/lessThanOrEqualTo", "?c", 0],
+                  ["number/greaterThan", "?b", 0],
+                  ["not", ["value/equals?", ["classifyAuditOutcome", "?m", "?c", "?b"], ["quote", "broken-chain"]]]
+                ],
+                [
+                  "and",
+                  ["number/lessThanOrEqualTo", "?c", 0],
+                  ["number/lessThanOrEqualTo", "?b", 0],
+                  ["number/greaterThan", "?m", 0],
+                  ["not", ["value/equals?", ["classifyAuditOutcome", "?m", "?c", "?b"], ["quote", "missing"]]]
+                ],
+                [
+                  "and",
+                  ["number/lessThanOrEqualTo", "?c", 0],
+                  ["number/lessThanOrEqualTo", "?b", 0],
+                  ["number/lessThanOrEqualTo", "?m", 0],
+                  ["not", ["value/equals?", ["classifyAuditOutcome", "?m", "?c", "?b"], ["quote", "ok"]]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSyncEpochCurrent holds iff receivedEpoch > 0 and receivedEpoch >= activeEpoch",
+      "goal": [
+        "and",
+        ["=", ["isSyncEpochCurrent", 0, 0], false],
+        ["=", ["isSyncEpochCurrent", 2, 3], false],
+        ["=", ["isSyncEpochCurrent", 3, 3], true],
+        ["=", ["isSyncEpochCurrent", 4, 3], true],
+        [
+          "not",
+          [
+            "exists",
+            ["?r", "?a"],
+            [
+              "and",
+              ["schema/fits?", "?r", "value/integer?"],
+              ["schema/fits?", "?a", "value/integer?"],
+              [
+                "or",
+                [
+                  "and",
+                  ["isSyncEpochCurrent", "?r", "?a"],
+                  ["or", ["number/lessThanOrEqualTo", "?r", 0], ["number/lessThan", "?r", "?a"]]
+                ],
+                [
+                  "and",
+                  ["number/greaterThan", "?r", 0],
+                  ["number/greaterThanOrEqualTo", "?r", "?a"],
+                  ["not", ["isSyncEpochCurrent", "?r", "?a"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

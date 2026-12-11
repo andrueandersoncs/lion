@@ -321,7 +321,7 @@ export const prollyEntryKind = (
   if (key.startsWith("4:fact:")) {
     return "fact";
   }
-  if (key.startsWith("0:rel:")) {
+  if (key.startsWith("0:rel:") || key.startsWith("2z:rel:")) {
     return "relation";
   }
   if (key.startsWith("1:schema:")) {

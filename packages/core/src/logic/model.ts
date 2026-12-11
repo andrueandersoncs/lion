@@ -32,6 +32,7 @@ import {
   Solved,
   universalCounterexampleGoal,
 } from "@/logic/compile";
+import { executeOrderedProbeJoin, tryFastFilter } from "@/logic/fast-operators";
 import { matching } from "@/logic/fit";
 import {
   detectIeJoinBlock,
@@ -43,12 +44,19 @@ import { type InductionProof, proveByInduction } from "@/logic/induction";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { factsOf, originalName } from "@/logic/magic-kernel";
 import { propagateEGraphCongruence } from "@/logic/obligation-ir";
+import {
+  AdaptivePlanCache,
+  atomInitialCard,
+  isUnanchoredCycle,
+  orderJoinAtoms,
+} from "@/logic/planner";
 import { relationNotDeclaredMsg } from "@/logic/query-options";
 import {
   extractRangeBounds,
   type RangeBounds,
   SortedColumnIndex,
 } from "@/logic/range-index";
+import type { ResourceAccount } from "@/logic/resource";
 import {
   type Constraint,
   enumerate,
@@ -127,6 +135,13 @@ import {
   valueChildren,
   valueKey,
 } from "@/logic/terms";
+import {
+  buildJoinPlanKey,
+  compileJoinAtom,
+  hasSharedVariable,
+  orderedJoinMatches,
+  type WcojJoinAtom,
+} from "@/logic/wcoj-join";
 import type { Support } from "@/logic/weights";
 import type { Rational } from "@/numbers/exact";
 import type { LionEnvironmentService } from "@/services/evaluation";
@@ -206,22 +221,6 @@ interface Choice {
 interface Later {
   readonly atom: Atom;
   readonly rows: Rows;
-}
-
-interface JoinAtom {
-  readonly atom: Atom;
-  readonly constPos: readonly number[];
-  readonly constVals: readonly unknown[];
-  readonly rows: TupleSet;
-  readonly vars: ReadonlyMap<string, readonly number[]>;
-}
-
-interface Cover {
-  readonly boundPos: number[];
-  readonly boundVals: unknown[];
-  readonly card: number;
-  readonly entry: JoinAtom;
-  readonly xPos: readonly number[];
 }
 
 export interface Inventions {
@@ -2147,16 +2146,38 @@ export const matchRow = (
     return answers;
   });
 
-/** Runs a goal that is not a relation goal for each answer: "=", "in", and "schema/fits?" bind the variables that have no value yet, and everything else is a test that keeps the answer or drops it. */
 const testEach = (
   model: Model,
   literal: Literal,
   answers: readonly Vars[],
   optimistic = false
-) =>
-  Effect.gen(function* () {
+): LogicEffect<Vars[]> => {
+  const fast = tryFastFilter(
+    literal,
+    answers,
+    !optimistic &&
+      model.negatedView === undefined &&
+      model.base?.negatedView === undefined,
+    (name) =>
+      !hasPossible(model, name) && readNow(model, name)
+        ? seen(model, name, false)
+        : undefined,
+    model.budget
+  );
+  if (fast !== undefined) {
+    return fast.error === undefined
+      ? Effect.succeed(fast.rows as Vars[])
+      : Effect.fail(fast.error);
+  }
+  return Effect.gen(function* () {
     const out: Vars[] = [];
     for (const vars of answers) {
+      if (model.budget !== undefined) {
+        const err = model.budget.tick(1);
+        if (err !== undefined) {
+          return yield* Effect.fail(err);
+        }
+      }
       if (literal instanceof Solved) {
         out.push(...(yield* solvedAnswers(model, literal, vars)));
         continue;
@@ -2174,6 +2195,7 @@ const testEach = (
     }
     return out;
   });
+};
 
 /** Adds to `out` the answers a row gives a relation goal for an answer. Undefined when there was nothing to wait for: the goal has no patterns. */
 const addRow = (
@@ -2386,6 +2408,22 @@ const rangeCandidates = (
 };
 
 /** Extends each answer with every row a relation goal matches for it, and hands the answers on a batch at a time. */
+const checkModelBudgetTick = (
+  model: Model
+): Effect.Effect<void, EvaluationError> => {
+  const err = model.budget?.tick(1);
+  return err === undefined ? Effect.void : Effect.fail(err);
+};
+
+const checkModelBudgetSlots = (
+  model: Model,
+  arity: number,
+  rows: number
+): Effect.Effect<void, EvaluationError> => {
+  const err = model.budget?.chargeSlots(arity || 1, rows);
+  return err === undefined ? Effect.void : Effect.fail(err);
+};
+
 const matchRows = (
   model: Model,
   atom: Atom,
@@ -2423,8 +2461,10 @@ const matchRows = (
             )
           : undefined;
       for (const tuple of ranged ?? through ?? found.tuples) {
+        yield* checkModelBudgetTick(model);
         yield* addRow(model, found, tuple, vars, out, meet) ?? Effect.void;
         if (out.length >= BATCH) {
+          yield* checkModelBudgetSlots(model, atom.args.length, out.length);
           yield* on(out);
           out = [];
         }
@@ -2437,251 +2477,6 @@ const isJoinableAtom = (literal: Literal | undefined): literal is Atom =>
   isPlainGoal(literal) &&
   literal.args.every((arg) => arg instanceof LogicVariable || isData(arg));
 
-const compileJoinAtom = (atom: Atom, rows: TupleSet): JoinAtom => {
-  const constPos: number[] = [];
-  const constVals: unknown[] = [];
-  const vars = new Map<string, number[]>();
-  for (const [position, arg] of atom.args.entries()) {
-    if (arg instanceof LogicVariable) {
-      getOrSet(vars, arg.name, () => []).push(position);
-    } else {
-      constPos.push(position);
-      constVals.push(arg);
-    }
-  }
-  return { atom, constPos, constVals, rows, vars };
-};
-
-/** Bound column positions and values of a join atom under the current assignment. */
-const boundOfAtom = (
-  entry: JoinAtom,
-  current: ReadonlyMap<string, unknown>
-): { readonly pos: number[]; readonly vals: unknown[] } => {
-  const pos = [...entry.constPos];
-  const vals = [...entry.constVals];
-  for (const [name, positions] of entry.vars) {
-    if (current.has(name)) {
-      const value = current.get(name);
-      for (const p of positions) {
-        pos.push(p);
-        vals.push(value);
-      }
-    }
-  }
-  return { pos, vals };
-};
-
-/** Distinct candidate values for `xPos` from one covering atom under `bound`. */
-const candidateValues = (
-  rows: TupleSet,
-  boundPos: readonly number[],
-  boundVals: readonly unknown[],
-  xPos: readonly number[]
-): Iterable<unknown> => {
-  if (boundPos.length === 0 && xPos.length === 1) {
-    return rows.distinctAt(xPos[0] as number);
-  }
-  const primary = xPos[0] as number;
-  const unique = new Map<string, unknown>();
-  for (const tuple of rows.lookup(boundPos, boundVals)) {
-    const value = tuple[primary];
-    if (xPos.length === 1 || xPos.every((p) => sameValue(tuple[p], value))) {
-      const key = valueKey(value);
-      if (!unique.has(key)) {
-        unique.set(key, value);
-      }
-    }
-  }
-  return unique.values();
-};
-
-/** Evaluates covering atoms and smallest driver for one candidate variable. */
-const coversForVar = (
-  atoms: readonly JoinAtom[],
-  name: string,
-  current: ReadonlyMap<string, unknown>
-) => {
-  const covering: Cover[] = [];
-  let minCard = Number.POSITIVE_INFINITY;
-  let driverIdx = 0;
-  for (const entry of atoms) {
-    const xPos = entry.vars.get(name);
-    if (xPos === undefined) {
-      continue;
-    }
-    const { pos: boundPos, vals: boundVals } = boundOfAtom(entry, current);
-    const card =
-      boundPos.length === 0
-        ? entry.rows.size
-        : entry.rows.count(boundPos, boundVals);
-    if (card === 0) {
-      return "empty" as const;
-    }
-    if (card < minCard) {
-      minCard = card;
-      driverIdx = covering.length;
-    }
-    covering.push({ boundPos, boundVals, card, entry, xPos });
-  }
-  return covering.length === 0
-    ? ("empty" as const)
-    : { card: minCard, covering, driverIdx, isJoin: covering.length >= 2 };
-};
-
-/** Picks the next join variable (preferring multi-atom shared vars with smallest driver). */
-const pickJoinVariable = (
-  atoms: readonly JoinAtom[],
-  remaining: readonly string[],
-  current: ReadonlyMap<string, unknown>
-) => {
-  let best:
-    | (Exclude<ReturnType<typeof coversForVar>, "empty"> & {
-        readonly variable: string;
-      })
-    | undefined;
-  for (const name of remaining) {
-    const found = coversForVar(atoms, name, current);
-    if (found === "empty") {
-      return "empty" as const;
-    }
-    if (
-      best === undefined ||
-      (found.isJoin && !best.isJoin) ||
-      (found.isJoin === best.isJoin && found.card < best.card)
-    ) {
-      best = { ...found, variable: name };
-    }
-  }
-  return best ?? ("empty" as const);
-};
-
-/** Checks that a candidate value appears in every non-driver covering atom. */
-const passesCovers = (
-  covering: readonly Cover[],
-  driverIdx: number,
-  value: unknown
-): boolean => {
-  for (let i = 0; i < covering.length; i += 1) {
-    if (i === driverIdx) {
-      continue;
-    }
-    const other = covering[i] as Cover;
-    if (
-      other.entry.rows.count(
-        [...other.boundPos, ...other.xPos],
-        [...other.boundVals, ...other.xPos.map(() => value)]
-      ) === 0
-    ) {
-      return false;
-    }
-  }
-  return true;
-};
-
-/** Variable-at-a-time worst-case optimal join (Generic Join / Free Join) over a contiguous block of plain positive relation goals. At each step it picks the next unbound join variable with the smallest covering relation, intersects its candidate values across all covering relations in O(1) per probe via `TupleSet` hash indexes, and yields complete variable assignments without materializing oversized intermediate binary products. */
-function* genericJoinMatches(
-  atoms: readonly JoinAtom[],
-  start: Vars
-): IterableIterator<Vars> {
-  const unbound: string[] = [];
-  const seenVar = new Set<string>();
-  for (const entry of atoms) {
-    let hasFree = false;
-    for (const name of entry.vars.keys()) {
-      if (!start.has(name)) {
-        hasFree = true;
-        if (!seenVar.has(name)) {
-          seenVar.add(name);
-          unbound.push(name);
-        }
-      }
-    }
-    if (!hasFree) {
-      const { pos, vals } = boundOfAtom(entry, start);
-      if (entry.rows.count(pos, vals) === 0) {
-        return;
-      }
-    }
-  }
-  if (unbound.length === 0) {
-    yield start;
-    return;
-  }
-  const current = new Map<string, unknown>(start);
-  const search = function* (
-    remaining: readonly string[]
-  ): IterableIterator<Vars> {
-    if (remaining.length === 0) {
-      yield new Map(current);
-      return;
-    }
-    const picked = pickJoinVariable(atoms, remaining, current);
-    if (picked === "empty") {
-      return;
-    }
-    const driver = picked.covering[picked.driverIdx] as Cover;
-    const rest = remaining.filter((name) => name !== picked.variable);
-    for (const value of candidateValues(
-      driver.entry.rows,
-      driver.boundPos,
-      driver.boundVals,
-      driver.xPos
-    )) {
-      if (!passesCovers(picked.covering, picked.driverIdx, value)) {
-        continue;
-      }
-      current.set(picked.variable, value);
-      yield* search(rest);
-      current.delete(picked.variable);
-    }
-  };
-  yield* search(unbound);
-}
-
-const compareSlots = (a: readonly number[], b: readonly number[]): number => {
-  for (let i = 0; i < a.length; i += 1) {
-    const diff = (a[i] as number) - (b[i] as number);
-    if (diff !== 0) {
-      return diff;
-    }
-  }
-  return 0;
-};
-
-/** Runs Generic Join for one starting assignment and returns matches in exact canonical `flow` slot order (matching sequential left-to-right evaluation). */
-const orderedJoinMatches = (
-  atoms: readonly JoinAtom[],
-  start: Vars
-): readonly Vars[] => {
-  const found = [...genericJoinMatches(atoms, start)];
-  if (found.length <= 1) {
-    return found;
-  }
-  return found
-    .map((vars) => ({
-      slots: atoms.map(({ atom, rows }) =>
-        rows.slotOf(plainTuple(atom.args, vars) as Tuple)
-      ),
-      vars,
-    }))
-    .sort((a, b) => compareSlots(a.slots, b.slots))
-    .map((entry) => entry.vars);
-};
-
-const hasSharedVariable = (atoms: readonly JoinAtom[]): boolean => {
-  const seen = new Set<string>();
-  for (const entry of atoms) {
-    for (const name of entry.vars.keys()) {
-      if (seen.has(name)) {
-        return true;
-      }
-      seen.add(name);
-    }
-  }
-  return false;
-};
-
-/** Collects a maximal contiguous block of ≥ 3 readable plain relation goals starting at `at` that share at least one variable, eligible for Generic Join. */
 const joinBlock = (
   model: Model,
   body: readonly Literal[],
@@ -2689,12 +2484,12 @@ const joinBlock = (
   reader: Reader | undefined,
   optimistic: boolean
 ):
-  | { readonly atoms: readonly JoinAtom[]; readonly end: number }
+  | { readonly atoms: readonly WcojJoinAtom[]; readonly end: number }
   | undefined => {
   if (reader?.meet !== undefined) {
     return undefined;
   }
-  const atoms: JoinAtom[] = [];
+  const atoms: WcojJoinAtom[] = [];
   let end = at;
   while (end < body.length) {
     const literal = body[end];
@@ -2714,17 +2509,15 @@ const joinBlock = (
     atoms.push(compileJoinAtom(literal, rows));
     end += 1;
   }
-  if (atoms.length < 3) {
+  if (atoms.length < 2 || !hasSharedVariable(atoms)) {
     return undefined;
   }
-  const firstSize = (atoms[0] as JoinAtom).rows.size;
-  const multiWayBenefit =
-    atoms.length >= 4 ||
-    atoms.some((entry) => entry.atom.args.length >= 3) ||
-    atoms.slice(1).some((entry) => entry.rows.size < firstSize);
-  return multiWayBenefit && hasSharedVariable(atoms)
-    ? { atoms, end }
-    : undefined;
+  if (atoms.length >= 3) {
+    return { atoms, end };
+  }
+  const c0 = atomInitialCard(atoms[0] as WcojJoinAtom, NO_VARS);
+  const c1 = atomInitialCard(atoms[1] as WcojJoinAtom, NO_VARS);
+  return c1 < c0 ? { atoms, end } : undefined;
 };
 
 /** Detects a two-inequality IEJoin block starting at `at` whose two relations are readable `TupleSet`s meeting `IEJOIN_THRESHOLD`. */
@@ -2857,7 +2650,39 @@ const flow = (
       return Effect.gen(function* () {
         let out: Vars[] = [];
         for (const vars of answers) {
-          for (const matched of orderedJoinMatches(block.atoms, vars)) {
+          let matchesForStart: readonly Vars[];
+          if (isUnanchoredCycle(block.atoms, vars)) {
+            const wcoj = orderedJoinMatches(block.atoms, vars, model.budget);
+            if (wcoj.error !== undefined) {
+              return yield* Effect.fail(wcoj.error);
+            }
+            matchesForStart = wcoj.rows;
+          } else {
+            const planKey =
+              vars.size === 0 ? buildJoinPlanKey(block.atoms) : undefined;
+            const counts = block.atoms.map((a) => a.rows.size);
+            let order =
+              planKey === undefined
+                ? undefined
+                : model.planCache.get(planKey, counts);
+            if (order === undefined) {
+              order = orderJoinAtoms(block.atoms, vars).order;
+              if (planKey !== undefined) {
+                model.planCache.set(planKey, order, counts);
+              }
+            }
+            const res = executeOrderedProbeJoin(
+              block.atoms,
+              order,
+              vars,
+              model.budget
+            );
+            if (res.error !== undefined) {
+              return yield* Effect.fail(res.error);
+            }
+            matchesForStart = res.rows;
+          }
+          for (const matched of matchesForStart) {
             out.push(matched);
             if (out.length >= BATCH) {
               yield* afterBlock(out);
@@ -3750,14 +3575,19 @@ const runObservedStep = (
   });
 
 const emitJoinBlockBatches = (
-  atoms: readonly JoinAtom[],
+  atoms: readonly WcojJoinAtom[],
   answers: readonly Vars[],
-  afterBlock: Sink
+  afterBlock: Sink,
+  budget?: Model["budget"]
 ): LogicEffect<void> =>
   Effect.gen(function* () {
     let out: Vars[] = [];
     for (const vars of answers) {
-      for (const matched of orderedJoinMatches(atoms, vars)) {
+      const matchedRes = orderedJoinMatches(atoms, vars, budget);
+      if (matchedRes.error !== undefined) {
+        return yield* Effect.fail(matchedRes.error);
+      }
+      for (const matched of matchedRes.rows) {
         out.push(matched);
         if (out.length >= BATCH) {
           yield* afterBlock(out);
@@ -3801,7 +3631,8 @@ const flowObservedAtom = (
         sink,
         optimistic,
         observer,
-        (nextOn) => emitJoinBlockBatches(block.atoms, answers, nextOn)
+        (nextOn) =>
+          emitJoinBlockBatches(block.atoms, answers, nextOn, model.budget)
       );
     }
     const ie = ieJoinBlock(model, body, at, reader, optimistic);
@@ -4200,6 +4031,11 @@ export class TupleSet {
     return idx.lookupRange(bounds, boundPositions, boundValues, maxCount);
   }
 
+  countRange(bounds: RangeBounds): number | undefined {
+    const idx = this.rangeIndexes.get(bounds.position);
+    return idx === undefined ? undefined : idx.countRange(bounds);
+  }
+
   /** A set with the same tuples, in the same order. */
   clone(): TupleSet {
     const copy = new TupleSet();
@@ -4346,6 +4182,12 @@ export class Model {
 
   /** Computes all-derivations sensitivity & minimal retraction cut-sets for a goal. */
   sensitivity?: (goal: unknown, vars: Vars) => LogicEffect<unknown>;
+
+  /** Cooperative cancellation and structural slot accounting for Datalog execution. */
+  budget?: ResourceAccount | undefined;
+
+  /** Adaptive 4x-drift join plan cache for contiguous positive blocks. */
+  readonly planCache = new AdaptivePlanCache();
 
   /** Evaluates a query form (with options and assertions) against the active model's database. */
   query?: (goal: unknown, options: unknown, vars: Vars) => LogicEffect<unknown>;

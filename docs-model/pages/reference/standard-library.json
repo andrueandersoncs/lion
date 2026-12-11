@@ -5726,9 +5726,16 @@
                     {
                       "cells": [
                         "`[\"db/pull\", relation, key, pattern]`",
-                        "Projects a nested JSON document starting from the row matching `key` using an explicit-stack state machine. Pattern items may be `\"*\"`, column names, `{\"attr\", \"as\"?, \"default\"?}`, or reference hops `{\"ref\", \"pattern\"?, \"attr\"?, \"as\"?, \"default\"?, \"limit\"?, \"depth\"?}` (prefix `_` for reverse foreign-key hops; `\"depth\": \"...\"` for cycle-safe recursion). Returns `null` when no row matches."
+                        "Projects a nested JSON document starting from the row matching `key` (across base or derived relations) using an explicit-stack state machine. Pattern items may be `\"*\"`, column names, `{\"attr\", \"as\"?, \"default\"?}`, or reference hops `{\"ref\", \"pattern\"?, \"attr\"?, \"as\"?, \"default\"?, \"limit\"?, \"depth\"?}` (prefix `_` for reverse foreign-key hops; `\"depth\": \"...\"` for cycle-safe recursion). Returns `null` when no row matches."
                       ],
                       "entry": "db/pull"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/pull-many\", relation, keys, pattern]`",
+                        "Batch projection running `db/pull` across a list of keys in one call with shared foreign-key graph discovery; returns a list of projected documents (or `null` for missing keys)."
+                      ],
+                      "entry": "db/pull-many"
                     },
                     {
                       "cells": [
@@ -5767,17 +5774,45 @@
                     },
                     {
                       "cells": [
-                        "`[\"db/as-of\", tx, thunk]`",
-                        "Evaluates a zero-argument lambda `thunk` against an isolated read-only database view containing all facts present as of transaction `tx` (inclusive)."
+                        "`[\"db/history-view\", thunk]`",
+                        "Evaluates `thunk` (accepting `()`, `(tx_history)`, or `(tx_history, tx_meta)`) against a queryable Datalog history view exposing every historical assertion/retraction alongside live relations."
+                      ],
+                      "entry": "db/history-view"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/as-of\", txOrTime, thunk]`",
+                        "Evaluates a zero-argument lambda `thunk` against an isolated read-only database view containing all facts present as of transaction `tx` or ISO-8601 timestamp (inclusive)."
                       ],
                       "entry": "db/as-of"
                     },
                     {
                       "cells": [
-                        "`[\"db/since\", tx, thunk]`",
-                        "Evaluates a zero-argument lambda `thunk` against an isolated read-only database view containing only facts asserted strictly after transaction `tx`."
+                        "`[\"db/since\", txOrTime, thunk]`",
+                        "Evaluates a zero-argument lambda `thunk` against an isolated read-only database view containing only facts asserted strictly after transaction `tx` or ISO-8601 timestamp."
                       ],
                       "entry": "db/since"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/valid-at\", time, thunk]`",
+                        "Evaluates `thunk` against a bitemporal read-only view retaining facts whose half-open valid-time window `[validFrom, validTo)` covers `time` (with latest-tx supersession). Composes with `db/as-of`."
+                      ],
+                      "entry": "db/valid-at"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/valid-between\", from, to, thunk]`",
+                        "Evaluates `thunk` against a bitemporal view retaining facts whose valid-time window overlaps `[from, to)` (failing closed when `from >= to`)."
+                      ],
+                      "entry": "db/valid-between"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/valid-during\", from, to, thunk]`",
+                        "Evaluates `thunk` against a bitemporal view retaining facts valid throughout the entire `[from, to)` interval (failing closed when `from >= to`)."
+                      ],
+                      "entry": "db/valid-during"
                     },
                     {
                       "cells": [
@@ -6024,6 +6059,103 @@
                   "scratch"
                 ]
               ],
+              "pulledMany": [
+                "db/pull-many",
+                "item",
+                [
+                  "quote",
+                  [
+                    "i1"
+                  ]
+                ],
+                [
+                  "quote",
+                  [
+                    "id",
+                    "name"
+                  ]
+                ]
+              ],
+              "validNow": [
+                "db/valid-at",
+                "2026-06-01T00:00:00Z",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "find",
+                    "?a",
+                    [
+                      "price",
+                      "i1",
+                      "?a"
+                    ]
+                  ]
+                ]
+              ],
+              "validBetween": [
+                "db/valid-between",
+                "2026-01-01T00:00:00Z",
+                "2026-12-31T00:00:00Z",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "find",
+                    "?a",
+                    [
+                      "price",
+                      "i1",
+                      "?a"
+                    ]
+                  ]
+                ]
+              ],
+              "validDuring": [
+                "db/valid-during",
+                "2026-01-01T00:00:00Z",
+                "2026-12-31T00:00:00Z",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "find",
+                    "?a",
+                    [
+                      "price",
+                      "i1",
+                      "?a"
+                    ]
+                  ]
+                ]
+              ],
+              "historyViewRows": [
+                "array/length",
+                [
+                  "db/history-view",
+                  [
+                    "lambda",
+                    [
+                      "tx_history"
+                    ],
+                    [
+                      "query",
+                      [
+                        "tx_history",
+                        [
+                          "quote",
+                          "price"
+                        ],
+                        "?tuple",
+                        "?tx",
+                        true,
+                        "?vf",
+                        "?vt"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
               "excisions": [
                 "array/length",
                 [
@@ -6032,7 +6164,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"item\", [\"id\", \"name\"], {\"key\": \"id\"}],\n  [\"relation\", \"price\", [\"item_id\", \"amount\"], {\"key\": \"item_id\", \"references\": {\"item_id\": [\"item\", \"id\"]}}],\n  [\"relation\", \"scratch\", [\"k\", \"v\"], {\"history\": false}],\n  [\"fact\", [\"item\", \"i1\", \"Widget\"], [\"price\", \"i1\", 10], [\"scratch\", \"s\", 1]],\n  [\"fact\", [\"price\", \"i1\", 15]],\n  [\"define\", \"log\", [\"db/tx-log\"]],\n  [\"define\", \"t1\", [\"object/get\", [\"array/head\", \"log\"], \"tx\"]],\n  {\"pulled\": [\"db/pull\", \"item\", \"i1\", [\"quote\", [{\"attr\": \"name\", \"as\": \"title\"}, {\"ref\": \"_price\", \"attr\": \"amount\", \"as\": \"prices\"}]]],\n   \"describedRows\": [\"object/get\", [\"db/describe\", \"item\"], \"totalRows\"],\n   \"then\": [\"db/as-of\", \"t1\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"after\": [\"db/since\", \"t1\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"filtered\": [\"db/filter\", [\"lambda\", [\"d\"], [\"=\", [\"object/get\", \"d\", \"relation\"], [\"quote\", \"item\"]]], [\"lambda\", [], [\"find\", \"?n\", [\"item\", \"i1\", \"?n\"]]]],\n   \"txCount\": [\"array/length\", [\"db/tx-range\", \"t1\"]],\n   \"t1Datoms\": [\"array/length\", [\"db/tx-data\", \"t1\"]],\n   \"historyCount\": [\"array/length\", [\"db/history\", \"price\"]],\n   \"scratchHistory\": [\"array/length\", [\"db/history\", \"scratch\"]],\n   \"excisions\": [\"array/length\", [\"db/excisions\"]]}]"
+          "source": "[\"begin\",\n  [\"relation\", \"item\", [\"id\", \"name\"], {\"key\": \"id\"}],\n  [\"relation\", \"price\", [\"item_id\", \"amount\"], {\"key\": \"item_id\", \"references\": {\"item_id\": [\"item\", \"id\"]}}],\n  [\"relation\", \"scratch\", [\"k\", \"v\"], {\"history\": false}],\n  [\"fact\", [\"item\", \"i1\", \"Widget\"], [\"price\", \"i1\", 10], [\"scratch\", \"s\", 1]],\n  [\"fact\", [\"price\", \"i1\", 15]],\n  [\"define\", \"log\", [\"db/tx-log\"]],\n  [\"define\", \"t1\", [\"object/get\", [\"array/head\", \"log\"], \"tx\"]],\n  {\"pulled\": [\"db/pull\", \"item\", \"i1\", [\"quote\", [{\"attr\": \"name\", \"as\": \"title\"}, {\"ref\": \"_price\", \"attr\": \"amount\", \"as\": \"prices\"}]]],\n   \"describedRows\": [\"object/get\", [\"db/describe\", \"item\"], \"totalRows\"],\n   \"then\": [\"db/as-of\", \"t1\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"after\": [\"db/since\", \"t1\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"filtered\": [\"db/filter\", [\"lambda\", [\"d\"], [\"=\", [\"object/get\", \"d\", \"relation\"], [\"quote\", \"item\"]]], [\"lambda\", [], [\"find\", \"?n\", [\"item\", \"i1\", \"?n\"]]]],\n   \"txCount\": [\"array/length\", [\"db/tx-range\", \"t1\"]],\n   \"t1Datoms\": [\"array/length\", [\"db/tx-data\", \"t1\"]],\n   \"historyCount\": [\"array/length\", [\"db/history\", \"price\"]],\n   \"scratchHistory\": [\"array/length\", [\"db/history\", \"scratch\"]],\n   \"pulledMany\": [\"db/pull-many\", \"item\", [\"quote\", [\"i1\"]], [\"quote\", [\"id\", \"name\"]]],\n   \"validNow\": [\"db/valid-at\", \"2026-06-01T00:00:00Z\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"validBetween\": [\"db/valid-between\", \"2026-01-01T00:00:00Z\", \"2026-12-31T00:00:00Z\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"validDuring\": [\"db/valid-during\", \"2026-01-01T00:00:00Z\", \"2026-12-31T00:00:00Z\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"historyViewRows\": [\"array/length\", [\"db/history-view\", [\"lambda\", [\"tx_history\"], [\"query\", [\"tx_history\", [\"quote\", \"price\"], \"?tuple\", \"?tx\", true, \"?vf\", \"?vt\"]]]]],\n   \"excisions\": [\"array/length\", [\"db/excisions\"]]}]"
         }
       ]
     ]

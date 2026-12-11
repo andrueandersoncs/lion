@@ -1263,11 +1263,10 @@ export class JournaledDatabase extends JournalView {
             ? {}
             : { txHistory: scrubbedTxHistory }),
         });
-        if (this.store.replaceHistory === undefined) {
-          yield* this.store.saveCheckpoint(checkpoint);
-        } else {
-          yield* this.store.replaceHistory(checkpoint);
-        }
+        yield* (this.store.replaceHistory ?? this.store.saveCheckpoint).call(
+          this.store,
+          checkpoint
+        );
         return record;
       })
     );
@@ -1301,6 +1300,7 @@ export class ReadReplica extends JournalView {
         );
         this._database = rebuilt.database;
         this._revision = rebuilt.revision;
+        this._merkle.invalidate();
         this._lastSyncedAtMs = Date.now();
         return {
           appliedEntries: rebuilt.revision - fromRevision,

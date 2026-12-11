@@ -1,22 +1,41 @@
 /**
- * Content-addressed Prolly B-tree providing deterministic chunking, structural sharing, and O(diff) tree diffs.
+ * Content-addressed Prolly B-tree providing deterministic chunking, O(log N) mutations/lookups/counts, reverse scans, BFS warming, structural sharing, and O(diff) tree diffs.
  */
 
 import { Effect } from "effect";
-import { errorMessage, LogicError } from "@/errors/evaluation";
+import { errorMessage, type LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
 import { decodeWire } from "@/evaluation/wire";
 import type { LogicDatabase } from "@/logic/database";
 import { canonicalWireJson } from "@/logic/envelope";
+import { CachedBlockStore } from "@/logic/prolly-cache";
+import { compareKeys } from "@/logic/prolly-kernel";
+import { applyProllyMutationsLocal } from "@/logic/prolly-ops";
 import {
-  clampChunkBounds,
-  compareKeys,
-  DEFAULT_MIN_CHUNK,
-  DEFAULT_TARGET_CHUNK,
-  HASH_BASE,
-  HASH_MOD,
-  shouldSplitChunk,
-} from "@/logic/prolly-kernel";
+  assembleProllyRoot,
+  type BlockStore,
+  chunkProllyLevel,
+  type ExtractedProllyFacts,
+  findChildIndex,
+  isKeyBelowRange,
+  isKeyPastRange,
+  type ProllyBlockFetcher,
+  type ProllyDiff,
+  type ProllyDiffEntry,
+  type ProllyEntry,
+  type ProllyInternalNode,
+  type ProllyMutation,
+  type ProllyNode,
+  type ProllyOptions,
+  type ProllyPointer,
+  type ProllyRangeOptions,
+  type ProllyRoot,
+  type ProllySyncResult,
+  prollyOpError,
+  readProllyNode,
+  resolveProllyBounds,
+  verifyProllyBlock,
+} from "@/logic/prolly-store";
 import {
   databaseSnapshotParts,
   loadDatabase,
@@ -24,93 +43,44 @@ import {
   snapshotWriter,
 } from "@/logic/snapshot";
 import { valueKey, write } from "@/logic/terms";
-import { sha256Utf8 } from "@/modules/lib/encoding";
 import type { EvaluationError } from "@/types/evaluation";
 
-export interface ProllyEntry {
-  readonly key: string;
-  readonly value: string;
-}
-
-export interface ProllyLeafNode {
-  readonly entries: readonly ProllyEntry[];
-  readonly kind: "leaf";
-}
-
-export interface ProllyPointer {
-  readonly count: number;
-  readonly hash: string;
-  readonly maxKey: string;
-}
-
-export interface ProllyInternalNode {
-  readonly children: readonly ProllyPointer[];
-  readonly kind: "internal";
-}
-
-export interface ProllyRoot {
-  readonly count: number;
-  readonly hash: string;
-  readonly height: number;
-}
-
-export interface ProllyMutation {
-  readonly key: string;
-  /** `undefined` deletes the key; any string inserts or updates it. */
-  readonly value: string | undefined;
-}
-
-export interface ProllyDiffEntry {
-  readonly after: string;
-  readonly before: string;
-  readonly key: string;
-}
-
-export interface ProllyDiff {
-  readonly added: readonly ProllyEntry[];
-  readonly removed: readonly ProllyEntry[];
-  readonly updated: readonly ProllyDiffEntry[];
-}
-
-export interface ProllyOptions {
-  /** Minimum entries before a probabilistic chunk split can trigger. */
-  readonly minChunkEntries?: number;
-  /** Target average entries per chunk (default 32). */
-  readonly targetChunkEntries?: number;
-}
-
-export interface BlockStore {
-  readonly get: (
-    hash: string
-  ) => Effect.Effect<ProllyNode | undefined, LogicError>;
-  readonly has: (hash: string) => Effect.Effect<boolean, LogicError>;
-  readonly put: (
-    hash: string,
-    node: ProllyNode
-  ) => Effect.Effect<void, LogicError>;
-}
-
-export interface BlockCacheStats {
-  readonly evictions: number;
-  readonly hits: number;
-  readonly maxBlocks: number;
-  readonly misses: number;
-  readonly pinned: number;
-  readonly policy: BlockCachePolicy;
-  readonly size: number;
-  readonly tenantCounts?: Readonly<Record<string, number>>;
-}
-
-export interface ProllyRangeOptions {
-  /** Exclusive upper bound on keys. */
-  readonly endKey?: string;
-  /** Maximum number of entries to return. */
-  readonly limit?: number;
-  /** Convenience prefix filter (equivalent to `[prefix, prefix + "\uffff")`). */
-  readonly prefix?: string;
-  /** Inclusive lower bound on keys. */
-  readonly startKey?: string;
-}
+export {
+  type BlockCachePolicy,
+  type BlockCacheStats,
+  CachedBlockStore,
+  type CachedBlockStoreOptions,
+  MemoryBlockStore,
+  TieredBlockStore,
+  type TieredBlockStoreOptions,
+} from "@/logic/prolly-cache";
+export {
+  type BlockStore,
+  type ExtractedProllyFacts,
+  hashProllyNode,
+  type ProllyBlockFetcher,
+  type ProllyDiff,
+  type ProllyDiffEntry,
+  type ProllyEntry,
+  type ProllyInternalNode,
+  type ProllyLeafNode,
+  type ProllyMutation,
+  type ProllyNode,
+  type ProllyOptions,
+  type ProllyPointer,
+  type ProllyRangeOptions,
+  type ProllyRoot,
+  type ProllySyncResult,
+  prollyOpError,
+  verifyProllyBlock,
+} from "@/logic/prolly-store";
+export {
+  countProllyRange,
+  type ProllyWarmOptions,
+  type ProllyWarmReport,
+  warmProllyRoots,
+  warmProllyTree,
+} from "@/logic/prolly-warm";
 
 interface DiffAcc {
   readonly afterLeaves: ProllyEntry[];
@@ -118,509 +88,15 @@ interface DiffAcc {
   readonly store: BlockStore;
 }
 
-export interface ProllySyncResult {
-  readonly diff: ProllyDiff;
-  readonly fetchedBlocks: number;
-  readonly roundTrips: number;
-}
-
-export interface ExtractedProllyFacts {
-  readonly facts: readonly (readonly unknown[])[];
-  readonly skippedRelations: readonly string[];
-}
-
-export interface CachedBlockStoreOptions {
-  /** Eviction policy: `"s3-fifo"` (default, scan-resistant), `"sieve"`, or `"lru"`. */
-  readonly policy?: BlockCachePolicy;
-  /** Optional per-tenant relative cache share weights for fair multi-tenant eviction. */
-  readonly tenantWeights?: Readonly<Record<string, number>>;
-}
-
-interface CacheEntry {
-  freq: number;
-  readonly node: ProllyNode;
-  queue: "main" | "small";
-  readonly tenant: string;
-}
-
-export type ProllyNode = ProllyLeafNode | ProllyInternalNode;
-
-export type ProllyBlockFetcher = (
-  hashes: readonly string[]
-) => Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError>;
-
-export type BlockCachePolicy = "lru" | "s3-fifo" | "sieve";
-
-/** Pure in-memory `BlockStore` for embedded hosts, browsers, and tests. */
-export class MemoryBlockStore implements BlockStore {
-  private readonly blocks = new Map<string, ProllyNode>();
-
-  get size(): number {
-    return this.blocks.size;
-  }
-
-  get(hash: string): Effect.Effect<ProllyNode | undefined, LogicError> {
-    return Effect.sync(() => this.blocks.get(hash));
-  }
-
-  has(hash: string): Effect.Effect<boolean, LogicError> {
-    return Effect.sync(() => this.blocks.has(hash));
-  }
-
-  put(hash: string, node: ProllyNode): Effect.Effect<void, LogicError> {
-    return Effect.sync(() => {
-      if (!this.blocks.has(hash)) {
-        this.blocks.set(hash, node);
-      }
-    });
-  }
-}
-
-/** Scan-resistant bounded `BlockStore` cache (`s3-fifo` default, `sieve`, or `lru`) with active-read pinning and per-tenant fair weighted eviction. */
-export class CachedBlockStore implements BlockStore {
-  private readonly cache = new Map<string, CacheEntry>();
-
-  private readonly smallQueue: string[] = [];
-
-  private readonly mainQueue: string[] = [];
-
-  private readonly ghost = new Set<string>();
-
-  private readonly pinned = new Map<string, number>();
-
-  private readonly tenantCounts = new Map<string, number>();
-
-  private readonly tenantWeights: Readonly<Record<string, number>>;
-
-  private readonly policy: BlockCachePolicy;
-
-  private readonly maxBlocks: number;
-
-  private readonly backing: BlockStore;
-
-  private hand = 0;
-
-  private _hits = 0;
-
-  private _misses = 0;
-
-  private _evictions = 0;
-
-  constructor(
-    backing: BlockStore,
-    maxBlocks = 256,
-    options: CachedBlockStoreOptions = {}
-  ) {
-    this.backing = backing;
-    this.maxBlocks = Math.max(1, maxBlocks);
-    this.policy = options.policy ?? "s3-fifo";
-    this.tenantWeights = options.tenantWeights ?? {};
-  }
-
-  stats(): BlockCacheStats {
-    return {
-      evictions: this._evictions,
-      hits: this._hits,
-      maxBlocks: this.maxBlocks,
-      misses: this._misses,
-      pinned: this.pinned.size,
-      policy: this.policy,
-      size: this.cache.size,
-      tenantCounts: Object.fromEntries(this.tenantCounts),
-    };
-  }
-
-  clear(): void {
-    this.cache.clear();
-    this.smallQueue.length = 0;
-    this.mainQueue.length = 0;
-    this.ghost.clear();
-    this.tenantCounts.clear();
-    this.hand = 0;
-  }
-
-  /** Pins `hashes` against cache eviction while an active query reads them. */
-  pin(hashes: readonly string[]): void {
-    for (const h of hashes) {
-      this.pinned.set(h, (this.pinned.get(h) ?? 0) + 1);
-    }
-  }
-
-  /** Releases a prior `pin` reference for `hashes`. */
-  unpin(hashes: readonly string[]): void {
-    for (const h of hashes) {
-      const cur = this.pinned.get(h) ?? 0;
-      cur <= 1 ? this.pinned.delete(h) : this.pinned.set(h, cur - 1);
-    }
-  }
-
-  private isPinned(hash: string): boolean {
-    return (this.pinned.get(hash) ?? 0) > 0;
-  }
-
-  private dropKey(hash: string, recordGhost: boolean): void {
-    const entry = this.cache.get(hash);
-    if (entry === undefined) {
-      return;
-    }
-    this.cache.delete(hash);
-    const tc = (this.tenantCounts.get(entry.tenant) ?? 1) - 1;
-    tc <= 0
-      ? this.tenantCounts.delete(entry.tenant)
-      : this.tenantCounts.set(entry.tenant, tc);
-    this._evictions += 1;
-    if (recordGhost) {
-      this.ghost.add(hash);
-      if (this.ghost.size > this.maxBlocks) {
-        const firstGhost = this.ghost.values().next().value;
-        if (firstGhost !== undefined) {
-          this.ghost.delete(firstGhost);
-        }
-      }
-    }
-  }
-
-  private pickOverShareTenant(): string | undefined {
-    if (this.tenantCounts.size <= 1) {
-      return undefined;
-    }
-    let victim = undefined as string | undefined;
-    let worstRatio = -1;
-    for (const [tenant, count] of this.tenantCounts) {
-      const w = Math.max(0.001, this.tenantWeights[tenant] ?? 1);
-      const ratio = count / w;
-      if (ratio > worstRatio) {
-        worstRatio = ratio;
-        victim = tenant;
-      }
-    }
-    return victim;
-  }
-
-  private evictFromTenant(tenant: string): boolean {
-    for (const [k, e] of this.cache) {
-      if (e.tenant === tenant && !this.isPinned(k)) {
-        this.dropKey(k, true);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private evictLru(): boolean {
-    for (const k of this.cache.keys()) {
-      if (!this.isPinned(k)) {
-        this.dropKey(k, false);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private evictSieve(): boolean {
-    let budget = (this.mainQueue.length + 1) * 3;
-    while (this.mainQueue.length > 0 && budget > 0) {
-      budget -= 1;
-      if (this.hand >= this.mainQueue.length) {
-        this.hand = 0;
-      }
-      const k = this.mainQueue[this.hand] as string;
-      const entry = this.cache.get(k);
-      if (entry === undefined) {
-        this.mainQueue.splice(this.hand, 1);
-        continue;
-      }
-      if (this.isPinned(k) || entry.freq > 0) {
-        if (entry.freq > 0) {
-          entry.freq -= 1;
-        }
-        this.hand += 1;
-        continue;
-      }
-      this.mainQueue.splice(this.hand, 1);
-      this.dropKey(k, false);
-      return true;
-    }
-    return false;
-  }
-
-  private evictQueue(
-    queue: string[],
-    minLen: number,
-    promote: boolean,
-    recordGhost: boolean
-  ): boolean {
-    let budget = (queue.length + 1) * 4;
-    while (queue.length >= minLen && budget > 0) {
-      budget -= 1;
-      const k = queue.shift();
-      const entry = k === undefined ? undefined : this.cache.get(k);
-      if (k === undefined || entry === undefined) {
-        continue;
-      }
-      if (this.isPinned(k)) {
-        queue.push(k);
-        continue;
-      }
-      if (entry.freq > 0) {
-        entry.freq -= 1;
-        entry.queue = "main";
-        (promote ? this.mainQueue : queue).push(k);
-        continue;
-      }
-      this.dropKey(k, recordGhost);
-      return true;
-    }
-    return false;
-  }
-
-  private evictOne(): void {
-    const overTenant = this.pickOverShareTenant();
-    if (overTenant !== undefined && this.evictFromTenant(overTenant)) {
-      return;
-    }
-    if (this.policy === "lru") {
-      this.evictLru();
-      return;
-    }
-    if (this.policy === "sieve") {
-      this.evictSieve();
-      return;
-    }
-    const smallCap = Math.max(1, Math.floor(this.maxBlocks / 8));
-    if (this.evictQueue(this.smallQueue, smallCap, true, true)) {
-      return;
-    }
-    if (this.evictQueue(this.mainQueue, 1, false, false)) {
-      return;
-    }
-    this.evictQueue(this.smallQueue, 1, false, true);
-  }
-
-  private remember(hash: string, node: ProllyNode, tenant = "_default"): void {
-    const existing = this.cache.get(hash);
-    if (existing !== undefined) {
-      existing.freq = Math.min(3, existing.freq + 1);
-      if (this.policy === "lru") {
-        this.cache.delete(hash);
-        this.cache.set(hash, existing);
-      }
-      return;
-    }
-    if (this.cache.size >= this.maxBlocks) {
-      this.evictOne();
-    }
-    const inGhost = this.ghost.delete(hash);
-    const toMain = this.policy !== "s3-fifo" || inGhost;
-    const entry = {
-      freq: 0,
-      node,
-      queue: toMain ? "main" : "small",
-      tenant,
-    } as CacheEntry;
-    this.cache.set(hash, entry);
-    this.tenantCounts.set(tenant, (this.tenantCounts.get(tenant) ?? 0) + 1);
-    toMain ? this.mainQueue.push(hash) : this.smallQueue.push(hash);
-  }
-
-  get(
-    hash: string,
-    tenant = "_default"
-  ): Effect.Effect<ProllyNode | undefined, LogicError> {
-    return Effect.gen({ self: this }, function* () {
-      const cached = this.cache.get(hash);
-      if (cached !== undefined) {
-        this._hits += 1;
-        this.remember(hash, cached.node, cached.tenant);
-        return cached.node;
-      }
-      this._misses += 1;
-      const loaded = yield* this.backing.get(hash);
-      if (loaded !== undefined) {
-        this.remember(hash, loaded, tenant);
-      }
-      return loaded;
-    });
-  }
-
-  has(hash: string): Effect.Effect<boolean, LogicError> {
-    return this.backing.has(hash);
-  }
-
-  put(
-    hash: string,
-    node: ProllyNode,
-    tenant = "_default"
-  ): Effect.Effect<void, LogicError> {
-    return Effect.map(this.backing.put(hash, node), () => {
-      return this.remember(hash, node, tenant);
-    });
-  }
-}
-
-export const prollyOpError = (op: string, detail: string): LogicError =>
-  new LogicError({ message: `Cannot ${op} Prolly data: ${detail}.` });
-
-/** Deterministic multiplicative hash of a key + level for boundary decisions. */
-const hashKeyAtLevel = (key: string, level: number): number => {
-  let hash = (level * 131 + 17) % HASH_MOD;
-  for (let i = 0; i < key.length; i += 1) {
-    hash = (hash * HASH_BASE + key.charCodeAt(i) + 1) % HASH_MOD;
-  }
-  return hash;
-};
-
-/** Key-only content-defined chunk boundary predicate. Uses only the key content and level (never insertion order or value bytes), producing history-independent chunking with bounded chunk sizes. */
-const isBoundary = (
-  key: string,
-  level: number,
-  chunkLen: number,
-  minChunk: number,
-  target: number
-): boolean =>
-  shouldSplitChunk(chunkLen, minChunk, target, hashKeyAtLevel(key, level));
-
-const missingBlockError = (hash: string): LogicError =>
-  prollyOpError("read", `missing ${hash}`);
-
-/** Computes the canonical SHA-256 content hash of a serialized Prolly tree node. */
-export const hashProllyNode = (node: ProllyNode): string =>
-  sha256Utf8(JSON.stringify(node));
-
-const putNode = (
-  node: ProllyNode,
-  store: BlockStore
-): Effect.Effect<string, LogicError> =>
-  Effect.gen(function* () {
-    const hash = hashProllyNode(node);
-    const exists = yield* store.has(hash);
-    if (!exists) {
-      yield* store.put(hash, node);
-    }
-    return hash;
-  });
-
-const readNode = (
-  hash: string,
-  store: BlockStore
-): Effect.Effect<ProllyNode, LogicError> =>
-  Effect.gen(function* () {
-    const node = yield* store.get(hash);
-    if (node === undefined) {
-      return yield* Effect.fail(missingBlockError(hash));
-    }
-    return node;
-  });
-
-const mergeAffectedEntries = (
-  entries: readonly ProllyEntry[],
-  mutations?: ReadonlyMap<string, string | undefined>
-): ProllyEntry[] => {
+const dedupSortEntries = (entries: readonly ProllyEntry[]): ProllyEntry[] => {
   const merged = new Map<string, string>();
   for (const entry of entries) {
     merged.set(entry.key, entry.value);
-  }
-  if (mutations !== undefined) {
-    for (const [key, value] of mutations) {
-      if (value === undefined) {
-        merged.delete(key);
-      } else {
-        merged.set(key, value);
-      }
-    }
   }
   return [...merged.entries()]
     .sort(([a], [b]) => compareKeys(a, b))
     .map(([key, value]) => ({ key, value }));
 };
-
-const chunkLevel = <T>(
-  items: readonly T[],
-  level: number,
-  store: BlockStore,
-  minChunk: number,
-  target: number,
-  keyOf: (item: T) => string,
-  countOf: (item: T) => number,
-  toNode: (chunk: T[]) => ProllyNode
-): Effect.Effect<ProllyPointer[], LogicError> =>
-  Effect.gen(function* () {
-    const out: ProllyPointer[] = [];
-    let chunk: T[] = [];
-    let count = 0;
-    for (let i = 0; i < items.length; i += 1) {
-      const item = items[i];
-      if (item === undefined) {
-        continue;
-      }
-      chunk.push(item);
-      count += countOf(item);
-      const maxKey = keyOf(item);
-      if (
-        i === items.length - 1 ||
-        isBoundary(maxKey, level, chunk.length, minChunk, target)
-      ) {
-        const hash = yield* putNode(toNode(chunk), store);
-        out.push({ count, hash, maxKey });
-        chunk = [];
-        count = 0;
-      }
-    }
-    return out;
-  });
-
-const buildLeaves = (
-  sorted: readonly ProllyEntry[],
-  store: BlockStore,
-  minChunk: number,
-  target: number
-): Effect.Effect<ProllyPointer[], LogicError> =>
-  chunkLevel(
-    sorted,
-    0,
-    store,
-    minChunk,
-    target,
-    (entry) => entry.key,
-    () => 1,
-    (entries) => ({ entries, kind: "leaf" })
-  );
-
-const resolveChunkBounds = (options: ProllyOptions) =>
-  clampChunkBounds(
-    options.targetChunkEntries ?? DEFAULT_TARGET_CHUNK,
-    options.minChunkEntries ?? DEFAULT_MIN_CHUNK
-  );
-
-const assembleProllyRoot = (
-  leaves: ProllyPointer[],
-  store: BlockStore,
-  minChunk: number,
-  target: number
-): Effect.Effect<ProllyRoot, LogicError> =>
-  Effect.gen(function* () {
-    if (leaves.length === 0) {
-      const hash = yield* putNode({ entries: [], kind: "leaf" }, store);
-      return { count: 0, hash, height: 1 };
-    }
-    let current = leaves;
-    let height = 1;
-    while (current.length > 1) {
-      current = yield* chunkLevel(
-        current,
-        height,
-        store,
-        minChunk,
-        target,
-        (ptr) => ptr.maxKey,
-        (ptr) => ptr.count,
-        (children) => ({ children, kind: "internal" })
-      );
-      height += 1;
-    }
-    const top = current[0];
-    return { count: top?.count ?? 0, hash: top?.hash ?? "", height };
-  });
 
 /** Builds a history-independent content-addressed Prolly tree from `entries` and stores its immutable chunks in `store`. */
 export const buildProllyTree = (
@@ -629,12 +105,21 @@ export const buildProllyTree = (
   options: ProllyOptions = {}
 ): Effect.Effect<ProllyRoot, LogicError> =>
   Effect.gen(function* () {
-    const { minChunk, target } = resolveChunkBounds(options);
-    const sorted = mergeAffectedEntries(entries);
+    const { minChunk, target } = resolveProllyBounds(options);
+    const sorted = dedupSortEntries(entries);
     const leaves =
       sorted.length === 0
         ? []
-        : yield* buildLeaves(sorted, store, minChunk, target);
+        : yield* chunkProllyLevel(
+            sorted,
+            0,
+            store,
+            minChunk,
+            target,
+            (entry) => entry.key,
+            () => 1,
+            (chunk) => ({ entries: chunk, kind: "leaf" })
+          );
     return yield* assembleProllyRoot(leaves, store, minChunk, target);
   });
 
@@ -645,7 +130,7 @@ const searchLeaf = (
   let lo = 0;
   let hi = entries.length - 1;
   while (lo <= hi) {
-    const mid = Math.floor((lo + hi) / 2);
+    const mid = (lo + hi) >>> 1;
     const item = entries[mid];
     if (item === undefined) {
       return undefined;
@@ -663,7 +148,7 @@ const searchLeaf = (
   return undefined;
 };
 
-/** Looks up a single key in O(log N) blocks. */
+/** Looks up a single key in O(log N) blocks using binary search at every internal and leaf node. */
 export const getProllyEntry = (
   root: ProllyRoot,
   key: string,
@@ -672,13 +157,12 @@ export const getProllyEntry = (
   Effect.gen(function* () {
     let hash = root.hash;
     for (;;) {
-      const node = yield* readNode(hash, store);
+      const node = yield* readProllyNode(hash, store);
       if (node.kind === "leaf") {
         return searchLeaf(node.entries, key);
       }
-      const child = node.children.find(
-        (ptr) => compareKeys(key, ptr.maxKey) <= 0
-      );
+      const idx = findChildIndex(node.children, key);
+      const child = node.children[idx];
       if (child === undefined) {
         return undefined;
       }
@@ -720,19 +204,12 @@ export const collectProllyBlockHashes = (
 ): Effect.Effect<ReadonlySet<string>, LogicError> =>
   Effect.map(walkBlockHashes(root.hash, store, visited), () => visited);
 
-const isBelowRange = (key: string, options: ProllyRangeOptions): boolean =>
-  (options.startKey !== undefined && compareKeys(key, options.startKey) < 0) ||
-  (options.prefix !== undefined &&
-    !key.startsWith(options.prefix) &&
-    compareKeys(key, options.prefix) < 0);
+const atRangeLimit = (
+  options: ProllyRangeOptions | undefined,
+  count: number
+): boolean => options?.limit !== undefined && count >= options.limit;
 
-const isPastRange = (key: string, options: ProllyRangeOptions): boolean =>
-  (options.endKey !== undefined && compareKeys(key, options.endKey) >= 0) ||
-  (options.prefix !== undefined &&
-    !key.startsWith(options.prefix) &&
-    compareKeys(key, options.prefix) > 0);
-
-const collectLeafRange = (
+const collectLeafForward = (
   entries: readonly ProllyEntry[],
   options: ProllyRangeOptions | undefined,
   out: ProllyEntry[]
@@ -742,25 +219,40 @@ const collectLeafRange = (
     return;
   }
   for (const entry of entries) {
-    if (options.limit !== undefined && out.length >= options.limit) {
+    if (atRangeLimit(options, out.length)) {
       return;
     }
-    if (isBelowRange(entry.key, options)) {
+    if (isKeyBelowRange(entry.key, options)) {
       continue;
     }
-    if (isPastRange(entry.key, options)) {
+    if (isKeyPastRange(entry.key, options)) {
       return;
     }
     out.push(entry);
   }
 };
 
-const atRangeLimit = (
+const collectLeafReverse = (
+  entries: readonly ProllyEntry[],
   options: ProllyRangeOptions | undefined,
-  count: number
-): boolean => options?.limit !== undefined && count >= options.limit;
+  out: ProllyEntry[]
+): void => {
+  for (let i = entries.length - 1; i >= 0; i -= 1) {
+    if (atRangeLimit(options, out.length)) {
+      return;
+    }
+    const entry = entries[i] as ProllyEntry;
+    if (options !== undefined && isKeyPastRange(entry.key, options)) {
+      continue;
+    }
+    if (options !== undefined && isKeyBelowRange(entry.key, options)) {
+      return;
+    }
+    out.push(entry);
+  }
+};
 
-const collectRangeEntries = (
+const collectRangeForward = (
   hash: string,
   store: BlockStore,
   options: ProllyRangeOptions | undefined,
@@ -770,26 +262,61 @@ const collectRangeEntries = (
     if (atRangeLimit(options, out.length)) {
       return;
     }
-    const node = yield* readNode(hash, store);
+    const node = yield* readProllyNode(hash, store);
     if (node.kind === "leaf") {
-      collectLeafRange(node.entries, options, out);
+      collectLeafForward(node.entries, options, out);
       return;
     }
-    for (const child of node.children) {
+    const lowerKey = options?.startKey ?? options?.prefix;
+    const startIdx =
+      lowerKey === undefined ? 0 : findChildIndex(node.children, lowerKey);
+    for (let i = startIdx; i < node.children.length; i += 1) {
       if (atRangeLimit(options, out.length)) {
         return;
       }
-      if (options !== undefined && isBelowRange(child.maxKey, options)) {
+      const child = node.children[i] as ProllyPointer;
+      if (options !== undefined && isKeyBelowRange(child.maxKey, options)) {
         continue;
       }
-      yield* collectRangeEntries(child.hash, store, options, out);
-      if (options !== undefined && isPastRange(child.maxKey, options)) {
+      yield* collectRangeForward(child.hash, store, options, out);
+      if (options !== undefined && isKeyPastRange(child.maxKey, options)) {
         return;
       }
     }
   });
 
-/** Scans entries within `[startKey, endKey)` or matching `prefix` in O(log N + K) blocks by pruning Prolly subtrees outside the requested key bounds. */
+const collectRangeReverse = (
+  hash: string,
+  store: BlockStore,
+  options: ProllyRangeOptions | undefined,
+  out: ProllyEntry[]
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    if (atRangeLimit(options, out.length)) {
+      return;
+    }
+    const node = yield* readProllyNode(hash, store);
+    if (node.kind === "leaf") {
+      collectLeafReverse(node.entries, options, out);
+      return;
+    }
+    let endIdx = node.children.length - 1;
+    if (options?.endKey !== undefined) {
+      endIdx = Math.min(endIdx, findChildIndex(node.children, options.endKey));
+    }
+    for (let i = endIdx; i >= 0; i -= 1) {
+      if (atRangeLimit(options, out.length)) {
+        return;
+      }
+      const child = node.children[i] as ProllyPointer;
+      if (options !== undefined && isKeyBelowRange(child.maxKey, options)) {
+        return;
+      }
+      yield* collectRangeReverse(child.hash, store, options, out);
+    }
+  });
+
+/** Scans entries within `[startKey, endKey)` or matching `prefix` (forward or reverse) in O(log N + K) blocks by pruning subtrees outside the requested key bounds. */
 export const scanProllyRange = (
   root: ProllyRoot,
   store: BlockStore,
@@ -797,103 +324,22 @@ export const scanProllyRange = (
 ): Effect.Effect<readonly ProllyEntry[], LogicError> =>
   Effect.gen(function* () {
     const out: ProllyEntry[] = [];
-    yield* collectRangeEntries(root.hash, store, options, out);
+    if (options?.reverse) {
+      yield* collectRangeReverse(root.hash, store, options, out);
+    } else {
+      yield* collectRangeForward(root.hash, store, options, out);
+    }
     return out;
   });
 
-const collectLeafPointers = (
-  hash: string,
-  store: BlockStore,
-  out: ProllyPointer[]
-): Effect.Effect<void, LogicError> =>
-  Effect.gen(function* () {
-    const node = yield* readNode(hash, store);
-    if (node.kind === "leaf") {
-      const last = node.entries.at(-1);
-      if (last !== undefined) {
-        out.push({ count: node.entries.length, hash, maxKey: last.key });
-      }
-      return;
-    }
-    for (const child of node.children) {
-      const childNode = yield* readNode(child.hash, store);
-      if (childNode.kind === "leaf") {
-        out.push(child);
-      } else {
-        yield* collectLeafPointers(child.hash, store, out);
-      }
-    }
-  });
-
-const splitPrefixAndTail = (
-  leafPtrs: readonly ProllyPointer[],
-  minMutKey: string,
-  store: BlockStore
-): Effect.Effect<
-  {
-    readonly prefixLeaves: readonly ProllyPointer[];
-    readonly tailEntries: readonly ProllyEntry[];
-  },
-  LogicError
-> =>
-  Effect.gen(function* () {
-    const prefixLeaves: ProllyPointer[] = [];
-    const tailEntries: ProllyEntry[] = [];
-    let splitReached = false;
-    for (let i = 0; i < leafPtrs.length; i += 1) {
-      const ptr = leafPtrs[i];
-      if (ptr === undefined) {
-        continue;
-      }
-      if (
-        !(splitReached || i === leafPtrs.length - 1) &&
-        compareKeys(ptr.maxKey, minMutKey) < 0
-      ) {
-        prefixLeaves.push(ptr);
-      } else {
-        splitReached = true;
-        yield* collectRangeEntries(ptr.hash, store, undefined, tailEntries);
-      }
-    }
-    return { prefixLeaves, tailEntries };
-  });
-
-/** Applies a batch of key inserts, updates, and deletes while maintaining history-independent chunking and structurally sharing unchanged blocks in `store`. Untouched leaf chunks strictly before the first mutated key are reused directly as pointers without reading or re-hashing their contents. */
+/** Applies a batch of key inserts, updates, and deletes in O(k log N) blocks while maintaining history-independent chunking identical to `buildProllyTree`. */
 export const applyProllyMutations = (
   root: ProllyRoot,
   mutations: readonly ProllyMutation[],
   store: BlockStore,
   options: ProllyOptions = {}
 ): Effect.Effect<ProllyRoot, LogicError> =>
-  Effect.gen(function* () {
-    if (mutations.length === 0) {
-      return root;
-    }
-    const { minChunk, target } = resolveChunkBounds(options);
-    const mutMap = new Map(mutations.map((m) => [m.key, m.value]));
-    const minMutKey = [...mutMap.keys()].sort(compareKeys)[0];
-    if (minMutKey === undefined) {
-      return root;
-    }
-    const leafPtrs: ProllyPointer[] = [];
-    yield* collectLeafPointers(root.hash, store, leafPtrs);
-    const { prefixLeaves, tailEntries } = yield* splitPrefixAndTail(
-      leafPtrs,
-      minMutKey,
-      store
-    );
-    const updatedTail = mergeAffectedEntries(tailEntries, mutMap);
-    const tailLeaves =
-      updatedTail.length === 0
-        ? []
-        : yield* buildLeaves(updatedTail, store, minChunk, target);
-    return yield* assembleProllyRoot(
-      [...prefixLeaves, ...tailLeaves],
-      store,
-      minChunk,
-      target
-    );
-  });
+  applyProllyMutationsLocal(root, mutations, store, options);
 
 const compareOptionalPtrs = (
   pA: ProllyPointer | undefined,
@@ -937,7 +383,7 @@ const collectDifferingInternal = (
         i += 1;
         j += 1;
       } else if (cmp < 0) {
-        yield* collectRangeEntries(
+        yield* collectRangeForward(
           (pA as ProllyPointer).hash,
           acc.store,
           undefined,
@@ -945,7 +391,7 @@ const collectDifferingInternal = (
         );
         i += 1;
       } else {
-        yield* collectRangeEntries(
+        yield* collectRangeForward(
           (pB as ProllyPointer).hash,
           acc.store,
           undefined,
@@ -965,14 +411,14 @@ const collectDiffering = (
     if (hashA === hashB) {
       return;
     }
-    const nodeA = yield* readNode(hashA, acc.store);
-    const nodeB = yield* readNode(hashB, acc.store);
+    const nodeA = yield* readProllyNode(hashA, acc.store);
+    const nodeB = yield* readProllyNode(hashB, acc.store);
     if (nodeA.kind === "internal" && nodeB.kind === "internal") {
       yield* collectDifferingInternal(nodeA, nodeB, acc);
       return;
     }
-    yield* collectRangeEntries(hashA, acc.store, undefined, acc.beforeLeaves);
-    return yield* collectRangeEntries(
+    yield* collectRangeForward(hashA, acc.store, undefined, acc.beforeLeaves);
+    return yield* collectRangeForward(
       hashB,
       acc.store,
       undefined,
@@ -1070,7 +516,7 @@ const encodeDatabaseFacts = (
     }
   });
 
-/** Encodes a `LogicDatabase` (relations, schemas, definitions, rules, facts, invariants — including unhydrated spilled spines) into a history-independent, content-addressed Prolly tree. Identical logical database states yield the exact same Merkle root hash regardless of the order facts were inserted, and two snapshots share every unmodified chunk in `store`. */
+/** Encodes a `LogicDatabase` into a history-independent, content-addressed Prolly tree. */
 export const snapshotDatabaseToProlly = (
   database: LogicDatabase,
   store: BlockStore,
@@ -1149,21 +595,6 @@ export const loadDatabaseFromProlly = (
     return database;
   });
 
-/** Verifies a Prolly block's SHA-256 content hash against its expected digest, failing closed with LogicError on missing or tampered blocks. */
-export const verifyProllyBlock = (
-  hash: string,
-  node: ProllyNode | undefined
-): Effect.Effect<ProllyNode, LogicError> => {
-  if (node === undefined) {
-    return Effect.fail(missingBlockError(hash));
-  }
-  const actual = hashProllyNode(node);
-  if (actual !== hash) {
-    return Effect.fail(prollyOpError("verify", `corrupt block ${hash}`));
-  }
-  return Effect.succeed(node);
-};
-
 const findMissingHashes = (
   pending: readonly string[],
   store: BlockStore
@@ -1212,7 +643,7 @@ const fetchSyncLevel = (
     return { internals, nextLevel };
   });
 
-/** Synchronizes a remote Prolly tree into `localStore` in O(height) round-trips and O(diff) blocks by level-walking `remoteRoot`, skipping every subtree whose content hash already exists in `localStore`, verifying each fetched block's SHA-256 hash, persisting internal nodes bottom-up so no aborted sync can leave dangling pointers, and computing the exact diff against `localRoot`. */
+/** Synchronizes a remote Prolly tree into `localStore` in O(height) round-trips and O(diff) blocks, persisting internal nodes bottom-up. */
 export const syncProllyTrees = (
   localRoot: ProllyRoot,
   remoteRoot: ProllyRoot,
@@ -1258,7 +689,7 @@ export const syncProllyTrees = (
     return { diff, fetchedBlocks, roundTrips };
   });
 
-/** Extracts wire-encoded `[relation, ...args]` fact entries from a `ProllyDiff` (added and updated entries under `4:fact:`), optionally restricted to `allowedRelations` (such as CALM-confluent relations). */
+/** Extracts wire-encoded `[relation, ...args]` fact entries from a `ProllyDiff` (added and updated entries under `4:fact:`), optionally restricted to `allowedRelations`. */
 export const extractProllyDeltaFacts = (
   diff: ProllyDiff,
   allowedRelations?: ReadonlySet<string>

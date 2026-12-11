@@ -128,15 +128,23 @@ export class SqlObjectStore implements ObjectStore {
         toLogicError(`SqlObjectStore.list("${prefix}")`, error),
       try: async () => {
         await this.ensureTable();
-        const rows = (await (prefix === ""
+        if (prefix === "") {
+          const allRows = (await this.driver.query(
+            `SELECT path FROM ${this.tableName} ORDER BY path`
+          )) as readonly { readonly path: string }[];
+          return allRows.map((row) => row.path);
+        }
+        const upper = nextLexPrefixBound(prefix);
+        const rows = (await (upper === undefined
           ? this.driver.query(
-              `SELECT path FROM ${this.tableName} ORDER BY path`
+              `SELECT path FROM ${this.tableName} WHERE path >= ? ORDER BY path`,
+              [prefix]
             )
           : this.driver.query(
-              `SELECT path FROM ${this.tableName} WHERE substr(path, 1, ?) = ? ORDER BY path`,
-              [prefix.length, prefix]
+              `SELECT path FROM ${this.tableName} WHERE path >= ? AND path < ? ORDER BY path`,
+              [prefix, upper]
             ))) as readonly { readonly path: string }[];
-        return rows.map((row) => row.path);
+        return rows.map((row) => row.path).filter((p) => p.startsWith(prefix));
       },
     });
   }
@@ -186,3 +194,18 @@ export class SqlObjectStore implements ObjectStore {
     });
   }
 }
+
+/** Computes the exclusive lexicographic upper bound for a primary-key B-tree prefix range scan (skipping UTF-16 surrogates for UTF-8 safety). */
+const nextLexPrefixBound = (prefix: string): string | undefined => {
+  for (let i = prefix.length - 1; i >= 0; i -= 1) {
+    const code = prefix.charCodeAt(i);
+    if (code >= 0xd8_00 && code <= 0xdf_ff) {
+      return undefined;
+    }
+    if (code < 0xff_ff) {
+      const nextCode = code === 0xd7_ff ? 0xe0_00 : code + 1;
+      return prefix.slice(0, i) + String.fromCharCode(nextCode);
+    }
+  }
+  return undefined;
+};

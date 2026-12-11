@@ -1,0 +1,295 @@
+{
+  "module": "planner-kernel",
+  "target": "packages/core/src/logic/planner-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified cost-based DP join planner cardinality estimation, 4x drift replanning trigger, DP cutoff, and predicate selectivity clamping kernel.",
+  "constants": [
+    {
+      "name": "MAX_DP_JOIN_ATOMS",
+      "doc": "Maximum contiguous atoms planned with exact bitmask dynamic programming before switching to greedy ordering.",
+      "export": true,
+      "type": "number",
+      "value": 12
+    },
+    {
+      "name": "REPLAN_MIN_ROWS",
+      "doc": "Minimum relation row count below which cardinality drift does not trigger replanning.",
+      "export": false,
+      "type": "number",
+      "value": 16
+    },
+    {
+      "name": "REPLAN_DRIFT_FACTOR",
+      "doc": "Multiplicative row-count change factor (4x) that invalidates a cached join plan.",
+      "export": false,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "name": "PREDICATE_SAMPLE_SIZE",
+      "doc": "Prefix sample size used to estimate selectivity of opaque filter predicates.",
+      "export": true,
+      "type": "number",
+      "value": 64
+    }
+  ],
+  "functions": [
+    {
+      "name": "estimateProbeOutput",
+      "doc": "Estimates output cardinality of probing `innerCard` rows from `outerCard` inputs given key coverage and `sharedVars`.",
+      "params": [
+        ["outerCard", "number"],
+        ["innerCard", "number"],
+        ["keyCovered", "boolean"],
+        ["sharedVars", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThanOrEqualTo", "outerCard", 0],
+            ["number/lessThanOrEqualTo", "innerCard", 0]
+          ],
+          0
+        ],
+        [
+          "keyCovered",
+          ["number/min", "outerCard", "innerCard"]
+        ],
+        [
+          ["number/greaterThanOrEqualTo", "sharedVars", 2],
+          [
+            "number/max",
+            1,
+            [
+              "number/min",
+              "outerCard",
+              [
+                "number/floor",
+                ["number/divide", ["number/add", "innerCard", 3], 4]
+              ]
+            ]
+          ]
+        ],
+        [
+          ["=", "sharedVars", 1],
+          ["number/max", 1, ["number/min", "outerCard", "innerCard"]]
+        ],
+        [
+          "else",
+          ["number/add", "outerCard", ["number/multiply", "innerCard", 100]]
+        ]
+      ]
+    },
+    {
+      "name": "shouldReplanForDrift",
+      "doc": "True iff relation row count drifted by at least 4x and at least one side reached the minimum row floor (16).",
+      "params": [
+        ["plannedRows", "number"],
+        ["currentRows", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            ["number/lessThan", "plannedRows", "REPLAN_MIN_ROWS"],
+            ["number/lessThan", "currentRows", "REPLAN_MIN_ROWS"]
+          ],
+          false
+        ],
+        [
+          "else",
+          [
+            "or",
+            [
+              "number/greaterThanOrEqualTo",
+              "currentRows",
+              ["number/multiply", "plannedRows", "REPLAN_DRIFT_FACTOR"]
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "plannedRows",
+              ["number/multiply", "currentRows", "REPLAN_DRIFT_FACTOR"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldUseDpJoinOrder",
+      "doc": "True iff exact bitmask DP join ordering applies (`2 <= atomCount <= min(maxDpAtoms, MAX_DP_JOIN_ATOMS)`).",
+      "params": [
+        ["atomCount", "number"],
+        ["maxDpAtoms", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "atomCount", 2],
+        ["number/lessThanOrEqualTo", "atomCount", "maxDpAtoms"],
+        ["number/lessThanOrEqualTo", "atomCount", "MAX_DP_JOIN_ATOMS"]
+      ]
+    },
+    {
+      "name": "clampSampleSelectivityPct",
+      "doc": "Converts a `matched` count out of 64 sampled rows into a clamped selectivity percentage in `[1, 100]`.",
+      "params": [
+        ["matched", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "matched", 0], 1],
+        [["number/greaterThanOrEqualTo", "matched", "PREDICATE_SAMPLE_SIZE"], 100],
+        [
+          "else",
+          [
+            "number/max",
+            1,
+            [
+              "number/floor",
+              [
+                "number/divide",
+                ["number/multiply", "matched", 100],
+                "PREDICATE_SAMPLE_SIZE"
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "estimateProbeOutput is zero on empty inputs, bounded by min(outer, inner) on key joins, and penalizes Cartesian products",
+      "goal": [
+        "and",
+        ["=", ["estimateProbeOutput", 0, 100, true, 1], 0],
+        ["=", ["estimateProbeOutput", 50, 200, true, 1], 50],
+        ["=", ["estimateProbeOutput", 100, 40, false, 2], 10],
+        ["=", ["estimateProbeOutput", 50, 200, false, 1], 50],
+        ["=", ["estimateProbeOutput", 10, 20, false, 0], 2010],
+        [
+          "not",
+          [
+            "exists",
+            ["?o", "?i"],
+            [
+              "and",
+              ["schema/fits?", "?o", "value/integer?"],
+              ["schema/fits?", "?i", "value/integer?"],
+              ["number/greaterThan", "?o", 0],
+              ["number/greaterThan", "?i", 0],
+              [
+                "or",
+                ["number/greaterThan", ["estimateProbeOutput", "?o", "?i", true, 1], "?o"],
+                ["number/greaterThan", ["estimateProbeOutput", "?o", "?i", true, 1], "?i"],
+                [
+                  "number/lessThanOrEqualTo",
+                  ["estimateProbeOutput", "?o", "?i", false, 0],
+                  ["estimateProbeOutput", "?o", "?i", false, 1]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldReplanForDrift is symmetric, reflexive-false on non-negative counts, quiet below 16, and fires at 4x drift",
+      "goal": [
+        "and",
+        ["=", ["shouldReplanForDrift", 10, 10], false],
+        ["=", ["shouldReplanForDrift", 2, 15], false],
+        ["=", ["shouldReplanForDrift", 16, 64], true],
+        ["=", ["shouldReplanForDrift", 64, 16], true],
+        ["=", ["shouldReplanForDrift", 100, 399], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?a", "?b"],
+            [
+              "and",
+              ["schema/fits?", "?a", "value/integer?"],
+              ["schema/fits?", "?b", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?a", 0],
+              ["number/greaterThanOrEqualTo", "?b", 0],
+              [
+                "or",
+                ["shouldReplanForDrift", "?a", "?a"],
+                ["not", ["=", ["shouldReplanForDrift", "?a", "?b"], ["shouldReplanForDrift", "?b", "?a"]]],
+                [
+                  "and",
+                  ["number/lessThan", "?a", 16],
+                  ["number/lessThan", "?b", 16],
+                  ["shouldReplanForDrift", "?a", "?b"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldUseDpJoinOrder holds iff 2 <= atomCount <= min(maxDpAtoms, 12)",
+      "goal": [
+        "and",
+        ["=", ["shouldUseDpJoinOrder", 1, 12], false],
+        ["=", ["shouldUseDpJoinOrder", 2, 12], true],
+        ["=", ["shouldUseDpJoinOrder", 12, 12], true],
+        ["=", ["shouldUseDpJoinOrder", 13, 15], false],
+        ["=", ["shouldUseDpJoinOrder", 8, 6], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?n", "?m"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["schema/fits?", "?m", "value/integer?"],
+              ["shouldUseDpJoinOrder", "?n", "?m"],
+              [
+                "or",
+                ["number/lessThan", "?n", 2],
+                ["number/greaterThan", "?n", 12],
+                ["number/greaterThan", "?n", "?m"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampSampleSelectivityPct always maps integers into [1, 100]",
+      "goal": [
+        "and",
+        ["=", ["clampSampleSelectivityPct", 0], 1],
+        ["=", ["clampSampleSelectivityPct", 32], 50],
+        ["=", ["clampSampleSelectivityPct", 64], 100],
+        ["=", ["clampSampleSelectivityPct", 100], 100],
+        [
+          "not",
+          [
+            "exists",
+            ["?m"],
+            [
+              "and",
+              ["schema/fits?", "?m", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", ["clampSampleSelectivityPct", "?m"], 1],
+                ["number/greaterThan", ["clampSampleSelectivityPct", "?m"], 100]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

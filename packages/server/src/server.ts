@@ -8,6 +8,7 @@ import { decodeWire, stringifyWire, watch } from "@lionlang/core/evaluation";
 import {
   DEFAULT_GC_GRACE_MS,
   DEFAULT_GC_ORPHAN_GRACE_MS,
+  type DistributedStore,
   type GcOptions,
   type MonotonicDelta,
   type ObjectStore,
@@ -16,6 +17,7 @@ import {
   type ReadConsistency,
 } from "@lionlang/core/logic";
 import { Effect, Exit } from "effect";
+import { DisHttpContext, tryHandleDisHttpRoute } from "./distributed-http.ts";
 import {
   ApiError,
   classifyLoopbackHttpAdmission,
@@ -42,7 +44,7 @@ import {
 } from "./projections.ts";
 import {
   createSessionProjectionSource,
-  dispatchProjectionHttpRequest,
+  tryHandleProjectionHttpRoute,
 } from "./projections-http.ts";
 import type { ProjectionConfig } from "./projections-selectors.ts";
 import {
@@ -63,6 +65,7 @@ export interface LionServerOptions extends LionMcpOptions {
   readonly allowInsecureNoAuth?: boolean;
   /** Optional exact allowed browser CORS origins (never "*"). Omit to disallow cross-origin browser requests. */
   readonly corsOrigins?: readonly string[];
+  readonly distributedStore?: DistributedStore;
   readonly host?: string;
   /** Maximum HTTP request body size in bytes before returning 413 (default 64 MiB). */
   readonly maxBodyBytes?: number;
@@ -85,6 +88,7 @@ export interface LionServerOptions extends LionMcpOptions {
 
 export interface RunningLionServer {
   readonly close: () => Promise<void>;
+  readonly dis: DistributedStore;
   readonly port: number;
   readonly projections?: ProjectionManager;
   readonly session: LionRuntimeSession;
@@ -778,6 +782,7 @@ const setupBackgroundTimers = (
 
 const dispatchAuthenticatedRequest = async (params: {
   readonly ctx: RequestContext;
+  readonly disCtx: DisHttpContext;
   readonly method: string;
   readonly projections: ProjectionManager | undefined;
   readonly req: http.IncomingMessage;
@@ -785,15 +790,40 @@ const dispatchAuthenticatedRequest = async (params: {
   readonly session: LionRuntimeSession;
   readonly url: URL;
 }): Promise<void> => {
-  const { ctx, method, projections, req, res, session, url } = params;
+  const { ctx, disCtx, method, projections, req, res, session, url } = params;
   if (
-    await handleProjectionRoute(
+    await tryHandleDisHttpRoute(
+      disCtx,
+      {
+        commitProgram: (program, meta) =>
+          session.commit(program, meta === undefined ? {} : { meta }),
+        environment: session.environment,
+        getDb: () => session.database,
+        ...(session.limits === undefined ? {} : { limits: session.limits }),
+        ...(session.permissions === undefined
+          ? {}
+          : { permissions: session.permissions }),
+        readOnly:
+          session.replica !== undefined ||
+          session.permissions?.readOnly === true,
+      },
+      method,
+      url,
+      () => readOptionalJson(req, ctx.maxBodyBytes),
+      (code, message) => sendError(res, ctx.requestId, { code, message }),
+      (status, body) => sendJson(res, status, body, ctx.requestId)
+    )
+  ) {
+    return;
+  }
+  if (
+    await tryHandleProjectionHttpRoute(
       projections,
       method,
       url.pathname,
-      req,
-      res,
-      ctx
+      () => readOptionalJson(req, ctx.maxBodyBytes),
+      (code, message) => sendError(res, ctx.requestId, { code, message }),
+      (status, body) => sendJson(res, status, body, ctx.requestId)
     )
   ) {
     return;
@@ -858,6 +888,7 @@ export const startLionServer = async (
   }
   const session = await Effect.runPromise(LionRuntimeSession.create(options));
   const projections = await buildProjectionManager(options, session);
+  const disCtx = new DisHttpContext(options.distributedStore);
   const timers = setupBackgroundTimers(options, session, projections);
   let boundPort: number = port;
   const server = http.createServer(async (req, res) => {
@@ -906,7 +937,10 @@ export const startLionServer = async (
           "access-control-allow-headers",
           "authorization, content-type, idempotency-key, x-request-id"
         );
-        res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+        res.setHeader(
+          "access-control-allow-methods",
+          "GET, POST, DELETE, OPTIONS"
+        );
         res.setHeader(
           "access-control-expose-headers",
           "retry-after, x-request-id"
@@ -927,6 +961,7 @@ export const startLionServer = async (
       }
       await dispatchAuthenticatedRequest({
         ctx,
+        disCtx,
         method,
         projections,
         req,
@@ -957,6 +992,7 @@ export const startLionServer = async (
         return server.close((err) => (err ? reject(err) : resolve()));
       });
     },
+    dis: disCtx.store,
     port: actualPort,
     ...(projections === undefined ? {} : { projections }),
     session,
@@ -964,57 +1000,18 @@ export const startLionServer = async (
   };
 };
 
-const buildProjectionManager = async (
+const buildProjectionManager = (
   options: LionServerOptions,
   session: LionRuntimeSession
-): Promise<ProjectionManager | undefined> => {
-  if (options.projectionManager !== undefined) {
-    return options.projectionManager;
-  }
-  if (options.projections === undefined || options.projections.length === 0) {
-    return undefined;
-  }
-  const backingStore = options.projectionObjectStore;
-  return await createProjectionManager({
-    ...(backingStore === undefined ? {} : { objectStore: backingStore }),
-    projections: options.projections,
-    source: createSessionProjectionSource(session),
-  });
-};
-
-const handleProjectionRoute = async (
-  projections: ProjectionManager | undefined,
-  method: string,
-  pathname: string,
-  req: http.IncomingMessage,
-  res: http.ServerResponse,
-  ctx: RequestContext
-): Promise<boolean> => {
-  if (
-    pathname !== "/v1/projections" &&
-    !pathname.startsWith("/v1/projections/")
-  ) {
-    return false;
-  }
-  const dispatched = await dispatchProjectionHttpRequest(
-    projections,
-    method,
-    pathname,
-    () => readOptionalJson(req, ctx.maxBodyBytes)
-  );
-  if (dispatched === undefined) {
-    return false;
-  }
-  if (dispatched.errorCode !== undefined) {
-    const errBody = dispatched.body as { readonly message?: string };
-    sendError(res, ctx.requestId, {
-      code: dispatched.errorCode,
-      message:
-        errBody.message ??
-        "Projection route failed for /v1/projections (dead-letters/control).",
-    });
-    return true;
-  }
-  sendJson(res, dispatched.status, dispatched.body, ctx.requestId);
-  return true;
-};
+): Promise<ProjectionManager | undefined> =>
+  options.projectionManager === undefined
+    ? options.projections?.length
+      ? createProjectionManager({
+          ...(options.projectionObjectStore === undefined
+            ? {}
+            : { objectStore: options.projectionObjectStore }),
+          projections: options.projections,
+          source: createSessionProjectionSource(session),
+        })
+      : Promise.resolve(undefined)
+    : Promise.resolve(options.projectionManager);

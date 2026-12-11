@@ -1,0 +1,137 @@
+{
+  "module": "reference-kernel",
+  "target": "packages/core/src/logic/reference-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified cross-database URI scheme/segment validation and bounded snapshot dependency selector ceiling kernel.",
+  "constants": [
+    {
+      "name": "MAX_DEPENDENCY_GROUPS",
+      "doc": "Maximum selector groups per snapshot dependency registration.",
+      "export": true,
+      "type": "number",
+      "value": 16
+    },
+    {
+      "name": "MAX_DEPENDENCY_TERMS",
+      "doc": "Maximum total terms across all selector groups per registration.",
+      "export": true,
+      "type": "number",
+      "value": 256
+    }
+  ],
+  "functions": [
+    {
+      "name": "isValidDbRefScheme",
+      "doc": "True iff URI scheme equals `lion`.",
+      "params": [
+        ["scheme", "string"]
+      ],
+      "returns": "boolean",
+      "body": ["value/equals?", "scheme", ["quote", "lion"]]
+    },
+    {
+      "name": "hasRequiredRefSegments",
+      "doc": "True iff database ID, relation name, and entity key segments are all non-empty.",
+      "params": [
+        ["dbIdLen", "number"],
+        ["relLen", "number"],
+        ["keyLen", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "dbIdLen", 0],
+        ["number/greaterThan", "relLen", 0],
+        ["number/greaterThan", "keyLen", 0]
+      ]
+    },
+    {
+      "name": "exceedsDependencyLimit",
+      "doc": "True iff dependency selector exceeds `MAX_DEPENDENCY_GROUPS` (16) or `MAX_DEPENDENCY_TERMS` (256) or has negative counts.",
+      "params": [
+        ["groupCount", "number"],
+        ["totalTerms", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/lessThan", "groupCount", 0],
+        ["number/lessThan", "totalTerms", 0],
+        ["number/greaterThan", "groupCount", "MAX_DEPENDENCY_GROUPS"],
+        ["number/greaterThan", "totalTerms", "MAX_DEPENDENCY_TERMS"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isValidDbRefScheme accepts lion and rejects other schemes",
+      "goal": [
+        "and",
+        ["=", ["isValidDbRefScheme", ["quote", "lion"]], true],
+        ["=", ["isValidDbRefScheme", ["quote", "http"]], false],
+        ["=", ["isValidDbRefScheme", ["quote", ""]], false]
+      ]
+    },
+    {
+      "name": "hasRequiredRefSegments holds iff all three lengths are strictly positive",
+      "goal": [
+        "and",
+        ["=", ["hasRequiredRefSegments", 3, 4, 5], true],
+        ["=", ["hasRequiredRefSegments", 0, 4, 5], false],
+        ["=", ["hasRequiredRefSegments", 3, 0, 5], false],
+        ["=", ["hasRequiredRefSegments", 3, 4, 0], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?d", "?r", "?k"],
+            [
+              "and",
+              ["schema/fits?", "?d", "value/integer?"],
+              ["schema/fits?", "?r", "value/integer?"],
+              ["schema/fits?", "?k", "value/integer?"],
+              ["hasRequiredRefSegments", "?d", "?r", "?k"],
+              [
+                "or",
+                ["number/lessThanOrEqualTo", "?d", 0],
+                ["number/lessThanOrEqualTo", "?r", 0],
+                ["number/lessThanOrEqualTo", "?k", 0]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "exceedsDependencyLimit enforces groupCount in [0, 16] and totalTerms in [0, 256]",
+      "goal": [
+        "and",
+        ["=", ["exceedsDependencyLimit", 0, 0], false],
+        ["=", ["exceedsDependencyLimit", 16, 256], false],
+        ["=", ["exceedsDependencyLimit", 17, 10], true],
+        ["=", ["exceedsDependencyLimit", 2, 257], true],
+        ["=", ["exceedsDependencyLimit", -1, 0], true],
+        [
+          "not",
+          [
+            "exists",
+            ["?g", "?t"],
+            [
+              "and",
+              ["schema/fits?", "?g", "value/integer?"],
+              ["schema/fits?", "?t", "value/integer?"],
+              ["not", ["exceedsDependencyLimit", "?g", "?t"]],
+              [
+                "or",
+                ["number/lessThan", "?g", 0],
+                ["number/lessThan", "?t", 0],
+                ["number/greaterThan", "?g", 16],
+                ["number/greaterThan", "?t", 256]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}
