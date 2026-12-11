@@ -1,0 +1,42 @@
+{
+  "name": "@lionlang/factory",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Lion-first Open Factory Spec (v0.1) compiler, non-vacuous formal prover, semantic PR diff engine, durable journaled reconciler, and agent-session intent database.",
+  "license": "MIT",
+  "author": "Andrue Anderson <andrueanderson.cs@gmail.com>",
+  "homepage": "https://lionlang.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andrueandersoncs/lion.git",
+    "directory": "packages/factory"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src/lion"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lionlang/core": "workspace:*",
+    "@lionlang/store": "workspace:*",
+    "@lionlang/ui": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.1.2",
+    "@types/node": "latest",
+    "tsdown": "^0.21.10",
+    "vitest": "^5.0.1"
+  }
+}

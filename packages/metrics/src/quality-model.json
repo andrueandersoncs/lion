@@ -281,7 +281,7 @@
     [
       "in",
       "?dir",
-      ["quote", ["docs-model", "examples", "history", "improvement", "packages", "policy", "research", "skills"]]
+      ["quote", ["docs-model", "examples", "factory", "history", "improvement", "packages", "policy", "research", "skills"]]
     ]
   ],
 

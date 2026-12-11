@@ -4399,10 +4399,10 @@
           "=",
           [
             "number/add",
-            89,
+            92,
             0
           ],
-          89
+          92
         ],
         [
           "=",
@@ -5273,7 +5273,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "89 Specs · 405 Theorems",
+                    "label": "92 Specs · 420 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -5286,7 +5286,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 89 SPECS · 405 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 92 SPECS · 420 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -5316,7 +5316,7 @@
             [
               "ui/metric",
               {
-                "caption": "89 verified-kernel · 405 theorems",
+                "caption": "92 verified-kernel · 420 theorems",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -6090,7 +6090,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "89 verified-kernel Lion specs carrying 405 kernel-verified theorems across workspace packages.",
+                        "subtitle": "92 verified-kernel Lion specs carrying 420 kernel-verified theorems across workspace packages.",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7698,7 +7698,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (89 + 0 = 89 specs, 41 + 127 = 168 core files, 9 + 22 = 31 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (92 + 0 = 92 specs, 41 + 127 = 168 core files, 9 + 22 = 31 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

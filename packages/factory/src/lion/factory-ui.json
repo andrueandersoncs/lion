@@ -1,0 +1,1085 @@
+[
+  "begin",
+  [
+    "define",
+    "nav_btn",
+    [
+      "lambda",
+      ["cur_tab", "id", "lbl"],
+      [
+        "ui/button",
+        {
+          "action": { "tab": "id", "type": ["quote", "set-tab"] },
+          "key": ["string/concat", ["quote", "nav-"], "id"],
+          "label": "lbl",
+          "tone": [
+            "cond",
+            [["=", "cur_tab", "id"], ["quote", "accent"]],
+            ["else", ["quote", "neutral"]]
+          ],
+          "variant": [
+            "cond",
+            [["=", "cur_tab", "id"], ["quote", "secondary"]],
+            ["else", ["quote", "ghost"]]
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "define",
+    "render_workbench",
+    [
+      "lambda",
+      ["wb"],
+      [
+        "begin",
+        ["define", "has_sel", ["object/get", "wb", ["quote", "hasSelected"]]],
+        ["define", "sel", ["object/get", "wb", ["quote", "selected"]]],
+        ["define", "sel_wait", ["object/get", "wb", ["quote", "selectedWaitingGate"]]],
+        ["define", "sel_merge", ["object/get", "wb", ["quote", "selectedCanMerge"]]],
+        ["define", "sel_merged", ["object/get", "wb", ["quote", "selectedMerged"]]],
+        ["define", "has_run", ["object/get", "wb", ["quote", "hasActiveRun"]]],
+        ["define", "run_info", ["object/get", "wb", ["quote", "activeRun"]]],
+        ["define", "has_trace", ["object/get", "wb", ["quote", "hasTraceReport"]]],
+        [
+          "ui/split",
+          { "gap": ["quote", "md"], "key": ["quote", "wb-split"], "ratio": ["quote", "2:3"] },
+          [
+            "ui/stack",
+            { "gap": ["quote", "md"], "key": ["quote", "wb-left"] },
+            [
+              "ui/card",
+              {
+                "key": ["quote", "wb-launch-card"],
+                "subtitle": ["quote", "Runs an AI coding agent in an isolated git worktree governed by Lion reconcile-rules.json"],
+                "title": ["quote", "Launch Factory Task"]
+              },
+              [
+                "ui/input",
+                {
+                  "action": ["quote", { "debounce": true, "field": "title", "type": "update-draft" }],
+                  "key": ["quote", "wb-title-input"],
+                  "label": ["quote", "Task Title"],
+                  "placeholder": ["quote", "e.g. Audit @lionlang/factory OFS coverage"],
+                  "value": ["object/get", "wb", ["quote", "draftTitle"]]
+                }
+              ],
+              [
+                "ui/textarea",
+                {
+                  "action": ["quote", { "debounce": true, "field": "goal", "type": "update-draft" }],
+                  "key": ["quote", "wb-goal-input"],
+                  "label": ["quote", "Goal / Instructions"],
+                  "placeholder": ["quote", "Describe the engineering task for the OFS workers..."],
+                  "rows": 3,
+                  "value": ["object/get", "wb", ["quote", "draftGoal"]]
+                }
+              ],
+              [
+                "ui/select",
+                {
+                  "action": ["quote", { "type": "set-harness" }],
+                  "key": ["quote", "wb-harness-select"],
+                  "label": ["quote", "AI Coding Agent Harness (isolated git worktree)"],
+                  "options": ["object/get", "wb", ["quote", "harnessOptions"]],
+                  "value": ["object/get", "wb", ["quote", "draftHarness"]]
+                }
+              ],
+              [
+                "ui/checkbox",
+                {
+                  "action": ["quote", { "type": "toggle-record-intent" }],
+                  "checked": ["object/get", "wb", ["quote", "draftRecordIntent"]],
+                  "key": ["quote", "wb-rec-intent"],
+                  "label": ["quote", "Record prompt into factory/intent/intent-db.json"]
+                }
+              ],
+              [
+                "ui/row",
+                { "gap": ["quote", "sm"], "key": ["quote", "wb-launch-actions"] },
+                [
+                  "ui/button",
+                  {
+                    "action": ["quote", { "type": "enqueue-task" }],
+                    "key": ["quote", "wb-btn-launch"],
+                    "label": ["quote", "Enqueue & Start Task"],
+                    "variant": ["quote", "primary"]
+                  }
+                ],
+                [
+                  "ui/button",
+                  {
+                    "action": ["quote", { "type": "fill-example" }],
+                    "key": ["quote", "wb-btn-example"],
+                    "label": ["quote", "Fill Example"],
+                    "variant": ["quote", "secondary"]
+                  }
+                ]
+              ]
+            ],
+            [
+              "ui/table",
+              {
+                "columns": [
+                  "quote",
+                  [
+                    { "key": "id", "label": "Task ID" },
+                    { "key": "title", "label": "Title" },
+                    { "key": "harness", "label": "Agent" },
+                    { "key": "stage", "label": "Stage" },
+                    { "key": "status", "label": "Status" }
+                  ]
+                ],
+                "key": ["quote", "wb-queue-table"],
+                "onSelect": ["quote", { "type": "select-task" }],
+                "rowKey": ["quote", "id"],
+                "rows": ["object/get", "wb", ["quote", "taskRows"]],
+                "selected": ["object/get", "wb", ["quote", "selectedId"]],
+                "title": ["object/get", "wb", ["quote", "queueTitle"]]
+              }
+            ]
+          ],
+          [
+            "cond",
+            [
+              "has_sel",
+              [
+                "ui/stack",
+                { "gap": ["quote", "md"], "key": ["quote", "wb-right"] },
+                [
+                  "ui/card",
+                  {
+                    "key": ["quote", "wb-task-header"],
+                    "subtitle": ["object/get", "sel", ["quote", "goal"]],
+                    "title": ["object/get", "sel", ["quote", "title"]]
+                  },
+                  [
+                    "ui/kv",
+                    {
+                      "columns": 4,
+                      "items": ["object/get", "sel", ["quote", "kvItems"]],
+                      "key": ["quote", "wb-task-kv"]
+                    }
+                  ],
+                  [
+                    "ui/row",
+                    { "gap": ["quote", "sm"], "key": ["quote", "wb-task-controls"] },
+                    [
+                      "ui/button",
+                      {
+                        "action": ["quote", { "type": "step-task" }],
+                        "disabled": ["object/get", "sel", ["quote", "stepDisabled"]],
+                        "key": ["quote", "wb-btn-step"],
+                        "label": ["quote", "Step 1 Act"],
+                        "variant": ["quote", "secondary"]
+                      }
+                    ],
+                    [
+                      "ui/button",
+                      {
+                        "action": ["quote", { "type": "run-task" }],
+                        "disabled": ["object/get", "sel", ["quote", "runDisabled"]],
+                        "key": ["quote", "wb-btn-run"],
+                        "label": ["quote", "Run to Gate / End"],
+                        "variant": ["quote", "secondary"]
+                      }
+                    ],
+                    [
+                      "ui/button",
+                      {
+                        "action": ["quote", { "type": "stop-task" }],
+                        "disabled": ["object/get", "sel", ["quote", "stopDisabled"]],
+                        "key": ["quote", "wb-btn-stop"],
+                        "label": ["quote", "Stop Worker"],
+                        "tone": ["quote", "error"],
+                        "variant": ["quote", "ghost"]
+                      }
+                    ],
+                    [
+                      "ui/button",
+                      {
+                        "action": ["quote", { "type": "verify-trace" }],
+                        "key": ["quote", "wb-btn-verify"],
+                        "label": ["quote", "Verify Trace"],
+                        "variant": ["quote", "secondary"]
+                      }
+                    ],
+                    [
+                      "cond",
+                      [
+                        "sel_merge",
+                        [
+                          "ui/button",
+                          {
+                            "action": ["quote", { "type": "merge-branch" }],
+                            "key": ["quote", "wb-btn-merge"],
+                            "label": ["quote", "Merge Branch"],
+                            "tone": ["quote", "ok"],
+                            "variant": ["quote", "secondary"]
+                          }
+                        ]
+                      ],
+                      ["else", false]
+                    ],
+                    [
+                      "cond",
+                      [
+                        ["object/get", "sel", ["quote", "hasWorktree"]],
+                        [
+                          "ui/button",
+                          {
+                            "action": ["quote", { "type": "cleanup-worktree" }],
+                            "key": ["quote", "wb-btn-cleanup"],
+                            "label": ["quote", "Cleanup Worktree"],
+                            "variant": ["quote", "ghost"]
+                          }
+                        ]
+                      ],
+                      ["else", false]
+                    ]
+                  ]
+                ],
+                [
+                  "cond",
+                  [
+                    "sel_merged",
+                    [
+                      "ui/alert",
+                      {
+                        "key": ["quote", "wb-merged-alert"],
+                        "title": ["quote", "Branch Merged Safely"],
+                        "tone": ["quote", "ok"]
+                      },
+                      ["object/get", "sel", ["quote", "mergedSummary"]]
+                    ]
+                  ],
+                  ["else", false]
+                ],
+                [
+                  "cond",
+                  [
+                    "sel_wait",
+                    [
+                      "ui/card",
+                      {
+                        "key": ["quote", "wb-gate-card"],
+                        "subtitle": ["object/get", "sel", ["quote", "gateSubtitle"]],
+                        "title": ["object/get", "sel", ["quote", "gateTitle"]]
+                      },
+                      [
+                        "ui/alert",
+                        {
+                          "key": ["quote", "wb-gate-alert"],
+                          "title": ["quote", "SHA-Pinned Human Approval Required"],
+                          "tone": ["quote", "warn"]
+                        },
+                        ["quote", "Lion reconcile-rules.json blocked dispatch_stage until you explicitly approve or request revision for the pinned commit SHA."]
+                      ],
+                      [
+                        "ui/textarea",
+                        {
+                          "action": ["quote", { "debounce": true, "field": "gateFeedback", "type": "update-draft" }],
+                          "key": ["quote", "wb-gate-fb"],
+                          "label": ["quote", "Human Review Feedback (optional)"],
+                          "placeholder": ["quote", "Enter guidance or invariant requirements..."],
+                          "rows": 2,
+                          "value": ["object/get", "wb", ["quote", "gateFeedback"]]
+                        }
+                      ],
+                      [
+                        "ui/checkbox",
+                        {
+                          "action": ["quote", { "type": "toggle-gate-record-intent" }],
+                          "checked": ["object/get", "wb", ["quote", "gateRecordIntent"]],
+                          "key": ["quote", "wb-gate-rec"],
+                          "label": ["quote", "Save feedback to factory/intent/intent-db.json"]
+                        }
+                      ],
+                      [
+                        "ui/row",
+                        { "gap": ["quote", "sm"], "key": ["quote", "wb-gate-btns"] },
+                        [
+                          "ui/button",
+                          {
+                            "action": ["quote", { "decision": "approved", "type": "decide-gate" }],
+                            "key": ["quote", "wb-btn-approve"],
+                            "label": ["quote", "Approve Gate & Continue"],
+                            "tone": ["quote", "ok"],
+                            "variant": ["quote", "secondary"]
+                          }
+                        ],
+                        [
+                          "ui/button",
+                          {
+                            "action": ["quote", { "decision": "revise", "type": "decide-gate" }],
+                            "key": ["quote", "wb-btn-revise"],
+                            "label": ["quote", "Request Revision"],
+                            "tone": ["quote", "warn"],
+                            "variant": ["quote", "ghost"]
+                          }
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["else", false]
+                ],
+                [
+                  "ui/graph",
+                  {
+                    "edges": ["object/get", "sel", ["quote", "pipelineEdges"]],
+                    "height": 170,
+                    "key": ["quote", "wb-pipeline-graph"],
+                    "layout": ["quote", "layered"],
+                    "nodes": ["object/get", "sel", ["quote", "pipelineNodes"]],
+                    "selected": ["object/get", "sel", ["quote", "stage"]],
+                    "title": ["quote", "Live Task Pipeline (compiled from factory/factory.yaml)"]
+                  }
+                ],
+                [
+                  "ui/card",
+                  {
+                    "key": ["quote", "wb-log-card"],
+                    "subtitle": ["object/get", "wb", ["quote", "activeRunSubtitle"]],
+                    "title": ["quote", "Live Worker Output & Assembled OFS Prompt"]
+                  },
+                  [
+                    "ui/row",
+                    { "gap": ["quote", "sm"], "key": ["quote", "wb-run-tabs"] },
+                    [
+                      "array/map",
+                      ["object/get", "sel", ["quote", "runTabs"]],
+                      [
+                        "lambda",
+                        ["rtab"],
+                        [
+                          "ui/button",
+                          {
+                            "action": { "idx": ["object/get", "rtab", ["quote", "idx"]], "type": ["quote", "select-run"] },
+                            "key": ["string/concat", ["quote", "run-tab-"], ["number/toString", ["object/get", "rtab", ["quote", "idx"]]]],
+                            "label": ["object/get", "rtab", ["quote", "label"]],
+                            "variant": [
+                              "cond",
+                              [["object/get", "rtab", ["quote", "active"]], ["quote", "secondary"]],
+                              ["else", ["quote", "ghost"]]
+                            ]
+                          }
+                        ]
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        "has_run",
+                        [
+                          "ui/button",
+                          {
+                            "action": ["quote", { "type": "toggle-prompt" }],
+                            "key": ["quote", "wb-btn-prompt"],
+                            "label": ["object/get", "wb", ["quote", "promptToggleLabel"]],
+                            "variant": ["quote", "ghost"]
+                          }
+                        ]
+                      ],
+                      ["else", false]
+                    ]
+                  ],
+                  [
+                    "ui/code",
+                    {
+                      "code": [
+                        "cond",
+                        ["has_run", ["object/get", "run_info", ["quote", "displayText"]]],
+                        ["else", ["quote", "No stage executed yet. Click Step 1 Act or Run to Gate / End."]]
+                      ],
+                      "key": ["quote", "ops-live-worker-log-code"],
+                      "lang": ["quote", "shell"]
+                    }
+                  ]
+                ],
+                [
+                  "ui/grid",
+                  { "cols": 2, "gap": ["quote", "md"], "key": ["quote", "wb-bottom-grid"] },
+                  [
+                    "ui/card",
+                    {
+                      "key": ["quote", "wb-diff-card"],
+                      "subtitle": ["object/get", "sel", ["quote", "gitStatusSummary"]],
+                      "title": ["quote", "Isolated Worktree Git Diff"]
+                    },
+                    [
+                      "ui/diff",
+                      {
+                        "added": ["object/get", "sel", ["quote", "diffAdded"]],
+                        "key": ["quote", "wb-git-diff"],
+                        "removed": ["object/get", "sel", ["quote", "diffRemoved"]],
+                        "title": ["object/get", "sel", ["quote", "diffTitle"]]
+                      }
+                    ]
+                  ],
+                  [
+                    "ui/card",
+                    {
+                      "key": ["quote", "wb-trace-card"],
+                      "subtitle": ["object/get", "sel", ["quote", "mergeBadgeText"]],
+                      "title": ["quote", "Lion Reconciler & proof/trace"]
+                    },
+                    [
+                      "ui/code",
+                      {
+                        "code": ["object/get", "sel", ["quote", "proposedActsJson"]],
+                        "key": ["quote", "wb-acts-code"],
+                        "lang": ["quote", "json"]
+                      }
+                    ],
+                    [
+                      "cond",
+                      [
+                        "has_trace",
+                        [
+                          "ui/proof",
+                          { "key": ["quote", "wb-trace-proof"] },
+                          ["object/get", "sel", ["quote", "traceCertView"]]
+                        ]
+                      ],
+                      ["else", false]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "ui/card",
+                {
+                  "key": ["quote", "wb-empty-card"],
+                  "subtitle": ["quote", "Submit a task on the left or click Fill Example to launch an isolated agy worktree run."],
+                  "title": ["quote", "Ready to Run Lion Software Factory"]
+                },
+                [
+                  "ui/text",
+                  { "key": ["quote", "wb-empty-text"] },
+                  ["quote", "Tasks execute real OFS workers (triage -> spec [Human Gate] -> implement -> clean-context review -> verify -> handoff) backed by Lion's JournaledDatabase WAL, graph/dominators proofs, and live proof/trace certificates."]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "render_blueprint",
+    [
+      "lambda",
+      ["bp"],
+      [
+        "begin",
+        ["define", "has_why", ["object/get", "bp", ["quote", "hasDeltaWhy"]]],
+        [
+          "ui/stack",
+          { "gap": ["quote", "md"], "key": ["quote", "bp-stack"] },
+          [
+            "ui/row",
+            { "gap": ["quote", "sm"], "key": ["quote", "bp-scenarios"] },
+            [
+              "array/map",
+              ["object/get", "bp", ["quote", "scenarios"]],
+              [
+                "lambda",
+                ["sc"],
+                [
+                  "ui/button",
+                  {
+                    "action": { "id": ["object/get", "sc", ["quote", "id"]], "type": ["quote", "set-scenario"] },
+                    "key": ["string/concat", ["quote", "sc-"], ["object/get", "sc", ["quote", "id"]]],
+                    "label": ["object/get", "sc", ["quote", "label"]],
+                    "tone": [
+                      "cond",
+                      [["object/get", "sc", ["quote", "ok"]], ["quote", "ok"]],
+                      ["else", ["quote", "error"]]
+                    ],
+                    "variant": [
+                      "cond",
+                      [["object/get", "sc", ["quote", "active"]], ["quote", "secondary"]],
+                      ["else", ["quote", "ghost"]]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "key": ["quote", "bp-live-sim"],
+              "subtitle": ["quote", "Mutate a temporary copy of factory/ and run live Lion diffFactoryTrees + verifyFactoryTree"],
+              "title": ["quote", "Live Counterfactual Mutation Lab"]
+            },
+            [
+              "ui/grid",
+              { "cols": 4, "gap": ["quote", "sm"], "key": ["quote", "bp-sim-grid"] },
+              [
+                "ui/select",
+                {
+                  "action": ["quote", { "type": "set-mut-kind" }],
+                  "key": ["quote", "bp-mut-kind"],
+                  "label": ["quote", "Mutation"],
+                  "options": [
+                    "quote",
+                    [
+                      { "label": "Add Blueprint Edge", "value": "add_edge" },
+                      { "label": "Remove Blueprint Edge", "value": "remove_edge" },
+                      { "label": "Grant Secret to Worker", "value": "grant_secret" }
+                    ]
+                  ],
+                  "value": ["object/get", "bp", ["quote", "mutKind"]]
+                }
+              ],
+              [
+                "ui/input",
+                {
+                  "action": ["quote", { "debounce": true, "field": "mutA", "type": "update-draft" }],
+                  "key": ["quote", "bp-mut-a"],
+                  "label": ["quote", "From Stage / Worker"],
+                  "value": ["object/get", "bp", ["quote", "mutA"]]
+                }
+              ],
+              [
+                "ui/input",
+                {
+                  "action": ["quote", { "debounce": true, "field": "mutB", "type": "update-draft" }],
+                  "key": ["quote", "bp-mut-b"],
+                  "label": ["quote", "To Stage / Secret"],
+                  "value": ["object/get", "bp", ["quote", "mutB"]]
+                }
+              ],
+              [
+                "ui/button",
+                {
+                  "action": ["quote", { "type": "run-live-diff" }],
+                  "key": ["quote", "bp-btn-sim"],
+                  "label": ["quote", "Run Live Lion Diff"],
+                  "variant": ["quote", "primary"]
+                }
+              ]
+            ]
+          ],
+          [
+            "ui/split",
+            { "gap": ["quote", "md"], "key": ["quote", "bp-split"], "ratio": ["quote", "3:2"] },
+            [
+              "ui/graph",
+              {
+                "edges": ["object/get", "bp", ["quote", "edges"]],
+                "height": 260,
+                "key": ["quote", "bp-dag"],
+                "layout": ["quote", "layered"],
+                "nodes": ["object/get", "bp", ["quote", "nodes"]],
+                "onSelect": ["quote", { "type": "select-stage" }],
+                "selected": ["object/get", "bp", ["quote", "selectedStage"]],
+                "title": ["object/get", "bp", ["quote", "dagTitle"]]
+              }
+            ],
+            [
+              "ui/card",
+              {
+                "key": ["quote", "bp-stage-inspector"],
+                "subtitle": ["object/get", "bp", ["quote", "stageSubtitle"]],
+                "title": ["object/get", "bp", ["quote", "stageTitle"]]
+              },
+              [
+                "ui/kv",
+                {
+                  "columns": 2,
+                  "items": ["object/get", "bp", ["quote", "stageKv"]],
+                  "key": ["quote", "bp-stage-kv"]
+                }
+              ]
+            ]
+          ],
+          [
+            "ui/grid",
+            { "cols": 2, "gap": ["quote", "md"], "key": ["quote", "bp-proofs-grid"] },
+            [
+              "ui/table",
+              {
+                "columns": [
+                  "quote",
+                  [
+                    { "key": "name", "label": "Proof Obligation" },
+                    { "key": "nonVacuous", "label": "Non-Vacuous" },
+                    { "key": "status", "label": "Result" }
+                  ]
+                ],
+                "key": ["quote", "bp-ob-table"],
+                "rowKey": ["quote", "name"],
+                "rows": ["object/get", "bp", ["quote", "obligationRows"]],
+                "title": ["object/get", "bp", ["quote", "obligationTitle"]]
+              }
+            ],
+            [
+              "ui/stack",
+              { "gap": ["quote", "sm"], "key": ["quote", "bp-delta-stack"] },
+              [
+                "ui/diff",
+                {
+                  "added": ["object/get", "bp", ["quote", "deltaAdded"]],
+                  "key": ["quote", "bp-zset-diff"],
+                  "removed": ["object/get", "bp", ["quote", "deltaRemoved"]],
+                  "title": ["object/get", "bp", ["quote", "deltaTitle"]]
+                }
+              ],
+              [
+                "cond",
+                [
+                  "has_why",
+                  [
+                    "ui/why",
+                    { "key": ["quote", "bp-delta-why"] },
+                    ["object/get", "bp", ["quote", "deltaWhy"]]
+                  ]
+                ],
+                ["else", false]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "render_proofs",
+    [
+      "lambda",
+      ["pr"],
+      [
+        "ui/stack",
+        { "gap": ["quote", "md"], "key": ["quote", "pr-stack"] },
+        [
+          "ui/row",
+          { "gap": ["quote", "sm"], "key": ["quote", "pr-filters"] },
+          [
+            "array/map",
+            ["object/get", "pr", ["quote", "filterTabs"]],
+            [
+              "lambda",
+              ["ft"],
+              [
+                "ui/button",
+                {
+                  "action": { "filter": ["object/get", "ft", ["quote", "id"]], "type": ["quote", "set-proof-filter"] },
+                  "key": ["string/concat", ["quote", "pf-"], ["object/get", "ft", ["quote", "id"]]],
+                  "label": ["object/get", "ft", ["quote", "label"]],
+                  "variant": [
+                    "cond",
+                    [["object/get", "ft", ["quote", "active"]], ["quote", "secondary"]],
+                    ["else", ["quote", "ghost"]]
+                  ]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "ui/split",
+          { "gap": ["quote", "md"], "key": ["quote", "pr-split"], "ratio": ["quote", "3:2"] },
+          [
+            "ui/table",
+            {
+              "columns": [
+                "quote",
+                [
+                  { "key": "layer", "label": "Layer" },
+                  { "key": "name", "label": "Theorem / Obligation" },
+                  { "key": "status", "label": "Status" }
+                ]
+              ],
+              "key": ["quote", "pr-table"],
+              "onSelect": ["quote", { "type": "select-proof" }],
+              "rowKey": ["quote", "id"],
+              "rows": ["object/get", "pr", ["quote", "rows"]],
+              "selected": ["object/get", "pr", ["quote", "selectedId"]],
+              "title": ["quote", "Formal Non-Vacuous Proof Obligations (click row to inspect)"]
+            }
+          ],
+          [
+            "ui/card",
+            {
+              "key": ["quote", "pr-detail"],
+              "subtitle": ["object/get", "pr", ["quote", "detailSource"]],
+              "title": ["object/get", "pr", ["quote", "detailTitle"]]
+            },
+            [
+              "ui/kv",
+              {
+                "columns": 2,
+                "items": ["object/get", "pr", ["quote", "detailKv"]],
+                "key": ["quote", "pr-detail-kv"]
+              }
+            ],
+            [
+              "cond",
+              [
+                ["object/get", "pr", ["quote", "hasGoal"]],
+                [
+                  "ui/code",
+                  {
+                    "code": ["object/get", "pr", ["quote", "detailGoal"]],
+                    "key": ["quote", "pr-goal-code"],
+                    "lang": ["quote", "lion"]
+                  }
+                ]
+              ],
+              ["else", false]
+            ],
+            [
+              "cond",
+              [
+                ["object/get", "pr", ["quote", "hasCert"]],
+                [
+                  "ui/proof",
+                  { "key": ["quote", "pr-cert-view"] },
+                  ["object/get", "pr", ["quote", "detailCert"]]
+                ]
+              ],
+              ["else", false]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "render_workers",
+    [
+      "lambda",
+      ["wk"],
+      [
+        "ui/stack",
+        { "gap": ["quote", "md"], "key": ["quote", "wk-stack"] },
+        [
+          "ui/table",
+          {
+            "columns": [
+              "quote",
+              [
+                { "key": "name", "label": "Worker" },
+                { "key": "role", "label": "Role" },
+                { "key": "model", "label": "Derived OFS Model" },
+                { "key": "secrets", "label": "Effective Secrets" },
+                { "key": "skills", "label": "Effective Skills" }
+              ]
+            ],
+            "key": ["quote", "wk-table"],
+            "rowKey": ["quote", "name"],
+            "rows": ["object/get", "wk", ["quote", "workerRows"]],
+            "title": ["quote", "Workers & OFS §4 Dual Inheritance (derived live by ofs-rules.json)"]
+          }
+        ],
+        [
+          "ui/grid",
+          { "cols": 3, "gap": ["quote", "md"], "key": ["quote", "wk-res-grid"] },
+          [
+            "ui/table",
+            {
+              "columns": [
+                "quote",
+                [
+                  { "key": "name", "label": "Scorer" },
+                  { "key": "model", "label": "Isolated Model" }
+                ]
+              ],
+              "key": ["quote", "wk-scorers"],
+              "rowKey": ["quote", "name"],
+              "rows": ["object/get", "wk", ["quote", "scorerRows"]],
+              "title": ["quote", "Scorers (scorerDefaults)"]
+            }
+          ],
+          [
+            "ui/table",
+            {
+              "columns": [
+                "quote",
+                [
+                  { "key": "name", "label": "Name" },
+                  { "key": "target", "label": "Target / Auth" }
+                ]
+              ],
+              "key": ["quote", "wk-auto"],
+              "rowKey": ["quote", "name"],
+              "rows": ["object/get", "wk", ["quote", "automationRows"]],
+              "title": ["quote", "Automations & Webhooks"]
+            }
+          ],
+          [
+            "ui/table",
+            {
+              "columns": [
+                "quote",
+                [
+                  { "key": "name", "label": "Resource" },
+                  { "key": "detail", "label": "Spec" }
+                ]
+              ],
+              "key": ["quote", "wk-bench"],
+              "rowKey": ["quote", "name"],
+              "rows": ["object/get", "wk", ["quote", "benchRows"]],
+              "title": ["quote", "Runners & Benchmarks"]
+            }
+          ]
+        ],
+        [
+          "ui/card",
+          {
+            "key": ["quote", "wk-why-card"],
+            "subtitle": ["quote", "Inspect exact positive and negative Lion why() derivation trees for OFS §4 inheritance & dominance"],
+            "title": ["quote", "Live Lion why() Provenance Explorer"]
+          },
+          [
+            "ui/row",
+            { "gap": ["quote", "sm"], "key": ["quote", "wk-why-btns"] },
+            [
+              "array/map",
+              ["object/get", "wk", ["quote", "whyButtons"]],
+              [
+                "lambda",
+                ["wb_item"],
+                [
+                  "ui/button",
+                  {
+                    "action": { "key": ["object/get", "wb_item", ["quote", "id"]], "type": ["quote", "select-why"] },
+                    "key": ["string/concat", ["quote", "why-"], ["object/get", "wb_item", ["quote", "id"]]],
+                    "label": ["object/get", "wb_item", ["quote", "label"]],
+                    "variant": [
+                      "cond",
+                      [["object/get", "wb_item", ["quote", "active"]], ["quote", "secondary"]],
+                      ["else", ["quote", "ghost"]]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/why",
+            { "key": ["quote", "wk-why-tree"] },
+            ["object/get", "wk", ["quote", "activeWhy"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "render_intent",
+    [
+      "lambda",
+      ["it"],
+      [
+        "ui/stack",
+        { "gap": ["quote", "md"], "key": ["quote", "it-stack"] },
+        [
+          "ui/grid",
+          { "cols": 3, "gap": ["quote", "md"], "key": ["quote", "it-metrics"] },
+          [
+            "ui/metric",
+            {
+              "caption": ["quote", "Active user directives"],
+              "key": ["quote", "it-m-active"],
+              "label": ["quote", "Active Intents"],
+              "tone": ["quote", "accent"],
+              "value": ["object/get", "it", ["quote", "totalActive"]]
+            }
+          ],
+          [
+            "ui/metric",
+            {
+              "caption": ["quote", "Antigravity, Claude Code & factory runs"],
+              "key": ["quote", "it-m-sess"],
+              "label": ["quote", "Indexed Sessions"],
+              "tone": ["quote", "ok"],
+              "value": ["object/get", "it", ["quote", "totalSessions"]]
+            }
+          ],
+          [
+            "ui/metric",
+            {
+              "caption": ["quote", "Zero conflicts, zero leaks, zero uncovered"],
+              "key": ["quote", "it-m-proofs"],
+              "label": ["quote", "Intent Proofs"],
+              "tone": ["quote", "ok"],
+              "value": ["object/get", "it", ["quote", "proofSummary"]]
+            }
+          ]
+        ],
+        [
+          "ui/card",
+          { "key": ["quote", "it-filter-card"], "title": ["quote", "Filter Intent Fact Database"] },
+          [
+            "ui/row",
+            { "gap": ["quote", "sm"], "key": ["quote", "it-filter-row"] },
+            [
+              "ui/input",
+              {
+                "action": ["quote", { "debounce": true, "field": "intentSearch", "type": "update-draft" }],
+                "key": ["quote", "it-search"],
+                "label": ["quote", "Search intents or quotes"],
+                "placeholder": ["quote", "e.g. vacuous, Lion UI, secret..."],
+                "value": ["object/get", "it", ["quote", "search"]]
+              }
+            ],
+            [
+              "array/map",
+              ["object/get", "it", ["quote", "polButtons"]],
+              [
+                "lambda",
+                ["pb"],
+                [
+                  "ui/button",
+                  {
+                    "action": { "pol": ["object/get", "pb", ["quote", "id"]], "type": ["quote", "set-intent-pol"] },
+                    "key": ["string/concat", ["quote", "ipol-"], ["object/get", "pb", ["quote", "id"]]],
+                    "label": ["object/get", "pb", ["quote", "label"]],
+                    "variant": [
+                      "cond",
+                      [["object/get", "pb", ["quote", "active"]], ["quote", "secondary"]],
+                      ["else", ["quote", "ghost"]]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "ui/checkbox",
+              {
+                "action": ["quote", { "type": "toggle-intent-enforced" }],
+                "checked": ["object/get", "it", ["quote", "enforcedOnly"]],
+                "key": ["quote", "it-enf-only"],
+                "label": ["quote", "Enforced by factory rules only"]
+              }
+            ]
+          ]
+        ],
+        [
+          "ui/split",
+          { "gap": ["quote", "md"], "key": ["quote", "it-split"], "ratio": ["quote", "3:2"] },
+          [
+            "ui/table",
+            {
+              "columns": [
+                "quote",
+                [
+                  { "key": "pol", "label": "Polarity" },
+                  { "key": "scope", "label": "Scope" },
+                  { "key": "stmt", "label": "Intent Statement" },
+                  { "key": "enforced", "label": "Rule" }
+                ]
+              ],
+              "key": ["quote", "it-table"],
+              "onSelect": ["quote", { "type": "select-intent" }],
+              "rowKey": ["quote", "id"],
+              "rows": ["object/get", "it", ["quote", "rows"]],
+              "selected": ["object/get", "it", ["quote", "selectedId"]],
+              "title": ["object/get", "it", ["quote", "tableTitle"]]
+            }
+          ],
+          [
+            "ui/card",
+            {
+              "key": ["quote", "it-detail"],
+              "subtitle": ["object/get", "it", ["quote", "detailMeta"]],
+              "title": ["object/get", "it", ["quote", "detailTitle"]]
+            },
+            [
+              "ui/code",
+              {
+                "code": ["object/get", "it", ["quote", "detailQuote"]],
+                "key": ["quote", "it-quote-code"],
+                "lang": ["quote", "text"]
+              }
+            ],
+            [
+              "ui/alert",
+              {
+                "key": ["quote", "it-rule-alert"],
+                "title": ["object/get", "it", ["quote", "detailRuleTitle"]],
+                "tone": ["object/get", "it", ["quote", "detailRuleTone"]]
+              },
+              ["object/get", "it", ["quote", "detailRuleBody"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "render_factory_ui",
+    [
+      "lambda",
+      ["vm"],
+      [
+        "begin",
+        ["define", "tab", ["object/get", "vm", ["quote", "activeTab"]]],
+        ["define", "has_toast", ["object/get", "vm", ["quote", "hasToast"]]],
+        [
+          "ui/stack",
+          { "gap": ["quote", "lg"], "key": ["quote", "factory-root"] },
+          [
+            "ui/hero",
+            {
+              "badges": ["object/get", "vm", ["quote", "heroBadges"]],
+              "eyebrow": ["quote", "Open Factory Spec v0.1 · @lionlang/ui Live Shell"],
+              "key": ["quote", "factory-hero"],
+              "subtitle": ["quote", "Lion-authored reactive Software Factory control plane powered by agy, JournaledDatabase WAL, graph/dominators, and non-vacuous formal proofs."],
+              "title": ["quote", "Lion Software Factory"]
+            }
+          ],
+          [
+            "ui/nav",
+            { "key": ["quote", "factory-nav"], "label": ["quote", "Factory Studio Sections"] },
+            [
+              "ui/row",
+              { "gap": ["quote", "sm"], "key": ["quote", "factory-nav-row"] },
+              ["nav_btn", "tab", ["quote", "workbench"], ["object/get", "vm", ["quote", "wbTabLabel"]]],
+              ["nav_btn", "tab", ["quote", "blueprint"], ["quote", "2. Blueprint & Break-It"]],
+              ["nav_btn", "tab", ["quote", "proofs"], ["object/get", "vm", ["quote", "proofsTabLabel"]]],
+              ["nav_btn", "tab", ["quote", "workers"], ["quote", "4. Workers & Why"]],
+              ["nav_btn", "tab", ["quote", "intent"], ["object/get", "vm", ["quote", "intentTabLabel"]]]
+            ]
+          ],
+          [
+            "cond",
+            [
+              "has_toast",
+              [
+                "ui/alert",
+                {
+                  "key": ["quote", "factory-toast"],
+                  "title": ["object/get", "vm", ["quote", "toastTitle"]],
+                  "tone": ["object/get", "vm", ["quote", "toastTone"]]
+                },
+                ["object/get", "vm", ["quote", "toastMessage"]]
+              ]
+            ],
+            ["else", false]
+          ],
+          [
+            "cond",
+            [["=", "tab", ["quote", "workbench"]], ["render_workbench", ["object/get", "vm", ["quote", "workbench"]]]],
+            [["=", "tab", ["quote", "blueprint"]], ["render_blueprint", ["object/get", "vm", ["quote", "blueprint"]]]],
+            [["=", "tab", ["quote", "proofs"]], ["render_proofs", ["object/get", "vm", ["quote", "proofs"]]]],
+            [["=", "tab", ["quote", "workers"]], ["render_workers", ["object/get", "vm", ["quote", "workers"]]]],
+            ["else", ["render_intent", ["object/get", "vm", ["quote", "intent"]]]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  ["render_factory_ui", "ui_vm"]
+]

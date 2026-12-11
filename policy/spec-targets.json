@@ -185,6 +185,18 @@
       "target": "packages/examples/cloudflare-do-kernel.ts"
     },
     {
+      "spec": "specs/factory/intent-kernel.lion.json",
+      "target": "packages/factory/src/intent-kernel.ts"
+    },
+    {
+      "spec": "specs/factory/ofs-spec-kernel.lion.json",
+      "target": "packages/factory/src/ofs-spec-kernel.ts"
+    },
+    {
+      "spec": "specs/factory/runtime-kernel.lion.json",
+      "target": "packages/factory/src/runtime-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/bundled-asset-path-kernel.lion.json",
       "target": "packages/metrics/src/bundled-asset-path-kernel.ts"
     },
@@ -404,6 +416,9 @@
     "packages/core/src/numbers/calendar-kernel.ts",
     "packages/core/src/numbers/exact-math.ts",
     "packages/examples/cloudflare-do-kernel.ts",
+    "packages/factory/src/intent-kernel.ts",
+    "packages/factory/src/ofs-spec-kernel.ts",
+    "packages/factory/src/runtime-kernel.ts",
     "packages/metrics/src/bundled-asset-path-kernel.ts",
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/component-boundaries-kernel.ts",

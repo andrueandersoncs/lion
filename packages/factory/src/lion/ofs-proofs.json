@@ -1,0 +1,290 @@
+[
+  "begin",
+  [
+    "define",
+    "checkCert",
+    [
+      "lambda",
+      ["name", "res"],
+      [
+        "begin",
+        [
+          "define",
+          "isVacuous",
+          [
+            "and",
+            ["object/has?", "res", "vacuous"],
+            ["boolean/equals?", ["object/get", "res", "vacuous"], true]
+          ]
+        ],
+        [
+          "define",
+          "isProved",
+          [
+            "and",
+            ["object/has?", "res", "proved"],
+            ["boolean/equals?", ["object/get", "res", "proved"], true]
+          ]
+        ],
+        {
+          "name": "name",
+          "applicable": true,
+          "proved": "isProved",
+          "vacuous": "isVacuous",
+          "valid": [
+            "and",
+            "isProved",
+            ["not", "isVacuous"],
+            ["object/has?", "res", "proof"],
+            ["proof/valid?", ["object/get", "res", "proof"]]
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "define",
+    "notApplicable",
+    [
+      "lambda",
+      ["name"],
+      {
+        "name": "name",
+        "applicable": false,
+        "proved": true,
+        "vacuous": false,
+        "valid": true
+      }
+    ]
+  ],
+  ["define", "scopeCount", ["aggregate/count", ["find", "?sc", ["blueprint_scope", "?sc", "?_", "?_"]]]],
+  ["define", "gatePolicyCount", ["aggregate/count", ["find", "?t", ["x_lion_gate_required", "?t", "?_"]]]],
+  ["define", "scorerCount", ["aggregate/count", ["find", "?s", ["scorer", "?s", "?_", "?_", "?_", "?_", "?_"]]]],
+
+  ["define", "p_zero_violations", ["proof/prove", ["not", ["ofs_violation", "?c", "?s", "?d"]]]],
+  [
+    "define",
+    "p_unique_foreman",
+    [
+      "proof/prove",
+      [
+        "=",
+        ["aggregate/count", ["find", "?w", ["worker", "?w", "foreman", "?_", "?_", "?_", "?_"]]],
+        1
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_all_workers_have_model",
+    [
+      "proof/prove",
+      [
+        "forall",
+        [["?w", "value/string?"]],
+        [
+          "implies",
+          ["worker", "?w", "?_", "?_", "?_", "?_", "?_"],
+          ["exists", ["?m"], ["effective_worker_model", "?w", "?m"]]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "r_all_scopes_reach_end",
+    [
+      "cond",
+      [
+        ["number/greaterThan", "scopeCount", 0],
+        [
+          "checkCert",
+          "all-scopes-reach-end",
+          [
+            "proof/prove",
+            [
+              "forall",
+              [["?sc", "value/string?"]],
+              [
+                "implies",
+                ["blueprint_scope", "?sc", "?_", "?_"],
+                ["scope_reaches_end", "?sc"]
+              ]
+            ]
+          ]
+        ]
+      ],
+      ["else", ["notApplicable", "all-scopes-reach-end"]]
+    ]
+  ],
+  [
+    "define",
+    "p_acyclic_worker_containment",
+    ["proof/prove", ["not", ["worker_contains_trans", "?w", "?w"]]]
+  ],
+  [
+    "define",
+    "r_gates_dominate_targets",
+    [
+      "cond",
+      [
+        ["number/greaterThan", "gatePolicyCount", 0],
+        [
+          "checkCert",
+          "required-gates-dominate-targets",
+          [
+            "proof/prove",
+            [
+              "forall",
+              [
+                ["?target", "value/string?"],
+                ["?guard", "value/string?"]
+              ],
+              [
+                "implies",
+                ["x_lion_gate_required", "?target", "?guard"],
+                ["stage_dominator", "?guard", "?target"]
+              ]
+            ]
+          ]
+        ]
+      ],
+      ["else", ["notApplicable", "required-gates-dominate-targets"]]
+    ]
+  ],
+  [
+    "define",
+    "r_all_scorers_valid",
+    [
+      "cond",
+      [
+        ["number/greaterThan", "scorerCount", 0],
+        [
+          "checkCert",
+          "all-scorers-valid",
+          [
+            "proof/prove",
+            [
+              "forall",
+              [["?slug", "value/string?"]],
+              [
+                "implies",
+                ["scorer", "?slug", "?_", "?_", "?_", "?_", "?_"],
+                ["scorer", "?slug", "?_", "?_", true, true, true]
+              ]
+            ]
+          ]
+        ]
+      ],
+      ["else", ["notApplicable", "all-scorers-valid"]]
+    ]
+  ],
+  [
+    "define",
+    "p_transition_safety_bmc",
+    [
+      "proof/prove",
+      {
+        "depth": 6,
+        "vars": {
+          "stage": "value/integer?",
+          "gate_required": "value/integer?",
+          "gate_approved": "value/integer?",
+          "review_passed": "value/integer?",
+          "retries": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "stage"], 0],
+            ["=", ["object/get", "s", "gate_required"], 1],
+            ["=", ["object/get", "s", "gate_approved"], 0],
+            ["=", ["object/get", "s", "review_passed"], 0],
+            ["=", ["object/get", "s", "retries"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "stage"], 0],
+              ["=", ["object/get", "s2", "stage"], 1],
+              ["=", ["object/get", "s2", "gate_required"], ["object/get", "s", "gate_required"]],
+              ["=", ["object/get", "s2", "gate_approved"], 1],
+              ["=", ["object/get", "s2", "review_passed"], 0],
+              ["=", ["object/get", "s2", "retries"], ["object/get", "s", "retries"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "stage"], 1],
+              ["=", ["object/get", "s", "gate_approved"], 1],
+              ["=", ["object/get", "s2", "stage"], 2],
+              ["=", ["object/get", "s2", "gate_required"], ["object/get", "s", "gate_required"]],
+              ["=", ["object/get", "s2", "gate_approved"], 1],
+              ["=", ["object/get", "s2", "review_passed"], 1],
+              ["=", ["object/get", "s2", "retries"], ["object/get", "s", "retries"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "stage"], 1],
+              ["number/lessThan", ["object/get", "s", "retries"], 3],
+              ["=", ["object/get", "s2", "stage"], 1],
+              ["=", ["object/get", "s2", "gate_required"], ["object/get", "s", "gate_required"]],
+              ["=", ["object/get", "s2", "gate_approved"], ["object/get", "s", "gate_approved"]],
+              ["=", ["object/get", "s2", "review_passed"], 0],
+              ["=", ["object/get", "s2", "retries"], ["number/add", ["object/get", "s", "retries"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "stage"], 2],
+              ["=", ["object/get", "s", "gate_approved"], 1],
+              ["=", ["object/get", "s", "review_passed"], 1],
+              ["=", ["object/get", "s2", "stage"], 3],
+              ["=", ["object/get", "s2", "gate_required"], ["object/get", "s", "gate_required"]],
+              ["=", ["object/get", "s2", "gate_approved"], 1],
+              ["=", ["object/get", "s2", "review_passed"], 1],
+              ["=", ["object/get", "s2", "retries"], ["object/get", "s", "retries"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "retries"], 3],
+            [
+              "or",
+              ["not", ["=", ["object/get", "s", "stage"], 3]],
+              [
+                "and",
+                ["=", ["object/get", "s", "gate_approved"], 1],
+                ["=", ["object/get", "s", "review_passed"], 1]
+              ]
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  {
+    "obligations": [
+      "array/make",
+      ["checkCert", "zero-ofs-violations", "p_zero_violations"],
+      ["checkCert", "unique-foreman", "p_unique_foreman"],
+      ["checkCert", "all-workers-have-model", "p_all_workers_have_model"],
+      "r_all_scopes_reach_end",
+      ["checkCert", "acyclic-worker-containment", "p_acyclic_worker_containment"],
+      "r_gates_dominate_targets",
+      "r_all_scorers_valid",
+      ["checkCert", "blueprint-transition-safety-bmc", "p_transition_safety_bmc"]
+    ],
+    "violations": ["find", { "code": "?c", "subject": "?s", "detail": "?d" }, ["ofs_violation", "?c", "?s", "?d"]],
+    "loopStages": ["find", { "stage": "?st", "comp": "?c" }, ["blueprint_loop_stage", "?st", "?c"]]
+  }
+]

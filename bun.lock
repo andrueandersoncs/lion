@@ -99,6 +99,22 @@
         "typescript": "catalog:",
       },
     },
+    "packages/factory": {
+      "name": "@lionlang/factory",
+      "version": "0.1.0",
+      "dependencies": {
+        "@lionlang/core": "workspace:*",
+        "@lionlang/store": "workspace:*",
+        "@lionlang/ui": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.1.2",
+        "@types/node": "latest",
+        "tsdown": "^0.21.10",
+        "vitest": "^5.0.1",
+      },
+    },
     "packages/metrics": {
       "name": "@lionlang/metrics",
       "version": "0.0.0",
@@ -366,6 +382,8 @@
     "@lionlang/core": ["@lionlang/core@workspace:packages/core"],
 
     "@lionlang/examples": ["@lionlang/examples@workspace:packages/examples"],
+
+    "@lionlang/factory": ["@lionlang/factory@workspace:packages/factory"],
 
     "@lionlang/metrics": ["@lionlang/metrics@workspace:packages/metrics"],
 

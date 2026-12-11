@@ -57,6 +57,7 @@ const INVENTORY_SKIP_DIRS = new Set([
 const JSON_MODEL_DIRS = new Set([
   "docs-model",
   "examples",
+  "factory",
   "history",
   "improvement",
   "packages",

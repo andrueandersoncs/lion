@@ -1,0 +1,225 @@
+{
+  "module": "factory-intent-kernel",
+  "target": "packages/factory/src/intent-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure kernel for user-intent polarity/scope classification, bounded monotonic confidence scoring (basis points), conflict/supersession decisions, and secret-bearing excerpt redaction.",
+  "types": {
+    "IntentPolarity": "\"must_not\" | \"must\" | \"prefer\"",
+    "IntentScope": "\"verification\" | \"factory\" | \"architecture\" | \"performance\" | \"ergonomics\" | \"general\"",
+    "IntentSourceKind": "\"decision_doc\" | \"user_explicit\" | \"gate_answer\" | \"commit_msg\""
+  },
+  "functions": [
+    {
+      "name": "classifyIntentPolarity",
+      "export": true,
+      "doc": "Deterministically classifies a user directive as must_not (prohibition), must (hard requirement), or prefer (soft preference).",
+      "params": [
+        ["isProhibition", "boolean"],
+        ["isRequirement", "boolean"]
+      ],
+      "returns": "IntentPolarity",
+      "body": [
+        "cond",
+        [["value/equals?", "isProhibition", true], ["quote", "must_not"]],
+        [["value/equals?", "isRequirement", true], ["quote", "must"]],
+        ["else", ["quote", "prefer"]]
+      ]
+    },
+    {
+      "name": "classifyIntentScope",
+      "export": true,
+      "doc": "Assigns a canonical intent domain scope with deterministic priority order.",
+      "params": [
+        ["mentionsProof", "boolean"],
+        ["mentionsFactory", "boolean"],
+        ["mentionsArch", "boolean"],
+        ["mentionsPerf", "boolean"],
+        ["mentionsUx", "boolean"]
+      ],
+      "returns": "IntentScope",
+      "body": [
+        "cond",
+        [["value/equals?", "mentionsProof", true], ["quote", "verification"]],
+        [["value/equals?", "mentionsFactory", true], ["quote", "factory"]],
+        [["value/equals?", "mentionsArch", true], ["quote", "architecture"]],
+        [["value/equals?", "mentionsPerf", true], ["quote", "performance"]],
+        [["value/equals?", "mentionsUx", true], ["quote", "ergonomics"]],
+        ["else", ["quote", "general"]]
+      ]
+    },
+    {
+      "name": "intentConfidenceBps",
+      "export": true,
+      "doc": "Computes exact integer confidence in basis points [0, 10000] from source authority and corroborated session count, monotonically non-decreasing and capped at 10000.",
+      "params": [
+        ["sourceKind", "IntentSourceKind"],
+        ["corroboratedCount", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "base",
+          [
+            "cond",
+            [["=", "sourceKind", ["quote", "decision_doc"]], 9500],
+            [["=", "sourceKind", ["quote", "user_explicit"]], 9000],
+            [["=", "sourceKind", ["quote", "gate_answer"]], 8800],
+            ["else", 7500]
+          ]
+        ],
+        [
+          "define",
+          "extraSessions",
+          [
+            "cond",
+            [["number/lessThanOrEqualTo", "corroboratedCount", 1], 0],
+            ["else", ["number/subtract", "corroboratedCount", 1]]
+          ]
+        ],
+        [
+          "define",
+          "raw",
+          ["number/add", "base", ["number/multiply", "extraSessions", 250]]
+        ],
+        [
+          "cond",
+          [["number/greaterThan", "raw", 10000], 10000],
+          ["else", "raw"]
+        ]
+      ]
+    },
+    {
+      "name": "isSecretBearingText",
+      "export": true,
+      "doc": "Rejects excerpts carrying common API keys, bearer tokens, or private key headers so intent facts never leak credentials.",
+      "params": [["text", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/includes", "text", ["quote", "sk-"]],
+        ["string/includes", "text", ["quote", "ghp_"]],
+        ["string/includes", "text", ["quote", "github_pat_"]],
+        ["string/includes", "text", ["quote", "AIza"]],
+        ["string/includes", "text", ["quote", "Bearer "]],
+        ["string/includes", "text", ["quote", "BEGIN PRIVATE KEY"]],
+        ["string/includes", "text", ["quote", "BEGIN RSA PRIVATE KEY"]]
+      ]
+    },
+    {
+      "name": "shouldSupersedeIntent",
+      "export": true,
+      "doc": "Returns true iff a strictly newer intent revision on the same topic directly conflicts in polarity with an older intent.",
+      "params": [
+        ["oldRev", "number"],
+        ["newRev", "number"],
+        ["sameTopic", "boolean"],
+        ["conflictingPolarity", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/lessThan", "oldRev", "newRev"],
+        ["value/equals?", "sameTopic", true],
+        ["value/equals?", "conflictingPolarity", true]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "classifyIntentPolarity maps all boolean pairs cleanly with prohibition taking precedence",
+      "goal": [
+        "and",
+        ["=", ["classifyIntentPolarity", true, true], ["quote", "must_not"]],
+        ["=", ["classifyIntentPolarity", true, false], ["quote", "must_not"]],
+        ["=", ["classifyIntentPolarity", false, true], ["quote", "must"]],
+        ["=", ["classifyIntentPolarity", false, false], ["quote", "prefer"]]
+      ]
+    },
+    {
+      "name": "classifyIntentScope respects strict priority across all 6 scopes",
+      "goal": [
+        "and",
+        ["=", ["classifyIntentScope", true, true, true, true, true], ["quote", "verification"]],
+        ["=", ["classifyIntentScope", false, true, true, true, true], ["quote", "factory"]],
+        ["=", ["classifyIntentScope", false, false, true, true, true], ["quote", "architecture"]],
+        ["=", ["classifyIntentScope", false, false, false, true, true], ["quote", "performance"]],
+        ["=", ["classifyIntentScope", false, false, false, false, true], ["quote", "ergonomics"]],
+        ["=", ["classifyIntentScope", false, false, false, false, false], ["quote", "general"]]
+      ]
+    },
+    {
+      "name": "intentConfidenceBps always remains within [7500, 10000] and is monotonically non-decreasing in corroboration count",
+      "goal": [
+        "and",
+        [
+          "forall",
+          [["?n", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["intentConfidenceBps", ["quote", "decision_doc"], "?n"], 9500],
+            ["number/lessThanOrEqualTo", ["intentConfidenceBps", ["quote", "decision_doc"], "?n"], 10000],
+            ["number/greaterThanOrEqualTo", ["intentConfidenceBps", ["quote", "user_explicit"], "?n"], 9000],
+            ["number/lessThanOrEqualTo", ["intentConfidenceBps", ["quote", "user_explicit"], "?n"], 10000],
+            ["number/greaterThanOrEqualTo", ["intentConfidenceBps", ["quote", "gate_answer"], "?n"], 8800],
+            ["number/lessThanOrEqualTo", ["intentConfidenceBps", ["quote", "gate_answer"], "?n"], 10000],
+            ["number/greaterThanOrEqualTo", ["intentConfidenceBps", ["quote", "commit_msg"], "?n"], 7500],
+            ["number/lessThanOrEqualTo", ["intentConfidenceBps", ["quote", "commit_msg"], "?n"], 10000]
+          ]
+        ],
+        [
+          "forall",
+          [
+            ["?a", "value/integer?"],
+            ["?b", "value/integer?"]
+          ],
+          [
+            "implies",
+            ["number/lessThanOrEqualTo", "?a", "?b"],
+            [
+              "number/lessThanOrEqualTo",
+              ["intentConfidenceBps", ["quote", "user_explicit"], "?a"],
+              ["intentConfidenceBps", ["quote", "user_explicit"], "?b"]
+            ]
+          ]
+        ],
+        ["=", ["intentConfidenceBps", ["quote", "user_explicit"], 2], 9250],
+        ["=", ["intentConfidenceBps", ["quote", "commit_msg"], 1], 7500]
+      ]
+    },
+    {
+      "name": "shouldSupersedeIntent requires strictly newer revision, same topic, and conflicting polarity",
+      "goal": [
+        "forall",
+        [
+          ["?old", "value/integer?"],
+          ["?new", "value/integer?"],
+          ["?same", "value/boolean?"],
+          ["?conflict", "value/boolean?"]
+        ],
+        [
+          "=",
+          ["shouldSupersedeIntent", "?old", "?new", "?same", "?conflict"],
+          [
+            "and",
+            ["number/lessThan", "?old", "?new"],
+            ["=", "?same", true],
+            ["=", "?conflict", true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSecretBearingText flags credential markers and allows clean architecture intent text",
+      "goal": [
+        "and",
+        ["=", ["isSecretBearingText", ["quote", "token=sk-1234567890"]], true],
+        ["=", ["isSecretBearingText", ["quote", "ghp_secretvalue"]], true],
+        ["=", ["isSecretBearingText", ["quote", "Authorization: Bearer abc"]], true],
+        ["=", ["isSecretBearingText", ["quote", "-----BEGIN PRIVATE KEY-----"]], true],
+        ["=", ["isSecretBearingText", ["quote", "Dogfood Lion as the primary programming language"]], false]
+      ]
+    }
+  ]
+}

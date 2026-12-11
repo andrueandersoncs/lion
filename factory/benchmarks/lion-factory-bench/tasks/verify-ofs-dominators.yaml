@@ -1,0 +1,10 @@
+title: Prove blueprint gate domination and semantic PR blast radius in Lion Datalog
+prompt: >-
+  Model Open Factory Spec v0.1 blueprint reachability, worker containment
+  acyclicity, and graph/dominators gate coverage in Lion Datalog with
+  non-vacuous proofs and zsetDelta PR diffs.
+successCriteria: >-
+  All OFS verification obligations pass proof/valid? non-vacuously on factory/
+  and counterfactual PR diffs detect secret leaks and bypassed gates.
+startingRepoRefs:
+  - github.com:andrueandersoncs/lion@cae0a752099e396040e45cf13961258c46f135f0

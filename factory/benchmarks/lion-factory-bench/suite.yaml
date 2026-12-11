@@ -1,0 +1,21 @@
+name: Lion Factory Core Bench
+description: Reproducible benchmark comparing worker harness/model configurations on real Lion verification and OFS tasks.
+stage: implement
+configurations:
+  - name: agy-neon-high
+    workers:
+      - worker: implementer
+        harness:
+          type: agy
+          model: gemini-4-neon-high
+          reasoningLevel: high
+  - name: agy-carbon-medium
+    workers:
+      - worker: implementer
+        harness:
+          type: agy
+          model: gemini-4-carbon-medium
+          reasoningLevel: medium
+tasks:
+  - eliminate-vacuous-proofs
+  - verify-ofs-dominators
