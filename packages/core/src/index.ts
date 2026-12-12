@@ -91,12 +91,8 @@ export {
   PermissionError,
 } from "./errors/evaluation.ts";
 export { readJson, writeJson } from "./evaluation/reading.ts";
-export {
-  analyzeCalm,
-  extractMonotonicDelta,
-  proveCalm,
-  verifyCalmCertificate,
-} from "./logic/calm.ts";
+export { extractMonotonicDelta, proveCalm } from "./logic/calm.ts";
+export { analyzeCalm, verifyCalmCertificate } from "./logic/calm-analysis.ts";
 export { LogicDatabase } from "./logic/database.ts";
 export { DependencyTracker } from "./logic/dependency-tracking.ts";
 export { DistributedStore, openDistributedStore } from "./logic/distributed.ts";

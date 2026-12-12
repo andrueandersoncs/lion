@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect } from "effect";
 import { run } from "@/evaluation/evaluate";
-import { analyzeCalm } from "@/logic/calm";
+import { analyzeCalm } from "@/logic/calm-analysis";
 import { LogicDatabase } from "@/logic/database";
 import { stdlib } from "@/modules";
 import { element } from "./programs";

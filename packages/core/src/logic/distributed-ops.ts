@@ -6,7 +6,7 @@ import { Effect, Result } from "effect";
 import { errorMessage, type LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
 import { decodeWire } from "@/evaluation/wire";
-import { analyzeCalm } from "@/logic/calm";
+import { analyzeCalm } from "@/logic/calm-analysis";
 import type { LogicDatabase } from "@/logic/database";
 import { dbApiError } from "@/logic/datomic";
 import { classifyAuditOutcome } from "@/logic/distributed-kernel";

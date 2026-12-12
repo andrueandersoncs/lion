@@ -1,11 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Exit, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
-import {
-  analyzeCalm,
-  extractMonotonicDelta,
-  mergeMonotonicDelta,
-} from "@/logic/calm";
+import { extractMonotonicDelta, mergeMonotonicDelta } from "@/logic/calm";
+import { analyzeCalm } from "@/logic/calm-analysis";
 import {
   classifyEffectTier,
   type EffectTier,

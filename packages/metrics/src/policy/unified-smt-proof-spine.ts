@@ -1,5 +1,5 @@
 /**
- * Modular Lion policy collector enforcing lazy DPLL(T) disequality splitting in smt.ts, convex-first short-circuiting in solver.ts, CDCL-first obligation routing in bmc.ts, SMT fallback in proof.ts, and verified formal/TLA+ proof shards.
+ * Modular Lion policy collector enforcing lazy DPLL(T) disequality splitting in smt.ts, convex-first short-circuiting in solver.ts, CDCL-first obligation routing from bmc.ts through symbolic-obligations.ts, SMT fallback in proof.ts, and verified formal/TLA+ proof shards.
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -38,8 +38,13 @@ const REQUIRED_SMT_SPINE_MARKERS: readonly {
   },
   {
     file: "packages/core/src/logic/bmc.ts",
+    label: "bmc-obligation-routing",
+    needle: "yield* dischargeObligation(",
+  },
+  {
+    file: "packages/core/src/logic/symbolic-obligations.ts",
     label: "bmc-cdcl-first-guards",
-    needle: "buildSmtInputFromGuards",
+    needle: "buildSmtInputFromGuards(",
   },
   {
     file: "packages/core/src/logic/proof.ts",

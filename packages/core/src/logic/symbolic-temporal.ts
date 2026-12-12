@@ -5,15 +5,15 @@
 import { Effect } from "effect";
 import { writing } from "@/evaluation/asking";
 import { apply } from "@/evaluation/special-forms/function";
+import type { LogicDatabase } from "@/logic/database";
+import { Model } from "@/logic/model";
+import { numCall, type PdrOps, resolveNumericOps } from "@/logic/pdr";
 import {
   checkPremiseSatisfiable,
   combineForm,
   dischargeObligation,
   evalSymbolicFormula,
-} from "@/logic/bmc";
-import type { LogicDatabase } from "@/logic/database";
-import { Model } from "@/logic/model";
-import { numCall, type PdrOps, resolveNumericOps } from "@/logic/pdr";
+} from "@/logic/symbolic-obligations";
 import { checkSymbolicLivenessCertificate as checkSymbolicLivenessKernel } from "@/logic/temporal-kernel";
 import { isPlainObject, LogicForm, optionalField } from "@/logic/terms";
 import {

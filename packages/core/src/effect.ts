@@ -34,11 +34,8 @@ export {
   viewDatabaseValidDuring,
 } from "./logic/bitemporal.ts";
 export type {
-  CalmAnalysis,
   CalmProofResult,
   CalmProofSpec,
-  CoordinationKind,
-  CoordinationPoint,
   MonotonicDelta,
   ZSetDeltaEntry,
   ZSetDeltaOptions,
@@ -46,12 +43,16 @@ export type {
   ZSetGuarantee,
 } from "./logic/calm.ts";
 export {
-  analyzeCalm,
   computeZSetDelta,
   extractMonotonicDelta,
   proveCalm,
-  verifyCalmCertificate,
 } from "./logic/calm.ts";
+export type {
+  CalmAnalysis,
+  CoordinationKind,
+  CoordinationPoint,
+} from "./logic/calm-analysis.ts";
+export { analyzeCalm, verifyCalmCertificate } from "./logic/calm-analysis.ts";
 export type { EffectTier } from "./logic/calm-kernel.ts";
 export {
   copyOf,

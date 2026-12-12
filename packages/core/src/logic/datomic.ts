@@ -4,7 +4,7 @@
 
 import { Effect } from "effect";
 import { type LogicError, logicError } from "@/errors/evaluation";
-import { analyzeCalm, type CalmAnalysis } from "@/logic/calm";
+import { analyzeCalm, type CalmAnalysis } from "@/logic/calm-analysis";
 import type { EffectTier } from "@/logic/calm-kernel";
 import type { Literal } from "@/logic/compile";
 import {

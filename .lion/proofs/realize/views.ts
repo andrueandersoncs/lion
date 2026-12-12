@@ -21,8 +21,15 @@ const program = [
 ];
 const input = {
   goal: ["item", 0],
-  observe:[["item",0]],
-  requirements:[{name:"assigned",uses:[0],predicate:["lambda",["v"],"v"],counterexample:[false]}],
+  observe: [["item", 0]],
+  requirements: [
+    {
+      name: "assigned",
+      uses: [0],
+      predicate: ["lambda", ["v"], "v"],
+      counterexample: [false],
+    },
+  ],
   preserve: [],
   budget: 2,
   actions: Array.from({ length: n }, (_, i) => ({

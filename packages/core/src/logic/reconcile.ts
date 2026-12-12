@@ -6,13 +6,12 @@ import { Effect, Exit } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
 import {
-  analyzeCalm,
   type CalmProofResult,
-  type CoordinationPoint,
   computeZSetDelta,
   proveCalm,
   type ZSetDeltaReport,
 } from "@/logic/calm";
+import { analyzeCalm, type CoordinationPoint } from "@/logic/calm-analysis";
 import type { EffectTier } from "@/logic/calm-kernel";
 import { copyOf, type LogicDatabase } from "@/logic/database";
 import {

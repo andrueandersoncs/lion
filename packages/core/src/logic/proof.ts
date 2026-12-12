@@ -12,7 +12,7 @@ import {
   takes,
 } from "@/errors/evaluation";
 import { verifyFiniteStateCheckCertificate } from "@/logic/bmc";
-import { verifyCalmCertificate } from "@/logic/calm";
+import { verifyCalmCertificate } from "@/logic/calm-analysis";
 import {
   checksProof,
   contradictionCertificate,

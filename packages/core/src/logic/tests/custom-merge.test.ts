@@ -11,7 +11,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
-import { analyzeCalm } from "@/logic/calm";
+import { analyzeCalm } from "@/logic/calm-analysis";
 import { LogicDatabase } from "@/logic/database";
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import { stdlib } from "@/modules";

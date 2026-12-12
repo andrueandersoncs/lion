@@ -15,7 +15,7 @@
     [
       "policy_hint",
       "unified-smt-proof-spine",
-      "Maintain lazy DPLL(T) disequality splitting in smt.ts, convex-first short-circuiting in solver.ts, CDCL-first obligation routing in bmc.ts, SMT fallback in proof.ts, and verified formal/TLA+ proof shards ({subject}: {detail})"
+      "Maintain lazy DPLL(T) disequality splitting in smt.ts, convex-first short-circuiting in solver.ts, CDCL-first obligation routing from bmc.ts through symbolic-obligations.ts, SMT fallback in proof.ts, and verified formal/TLA+ proof shards ({subject}: {detail})"
     ]
   ],
   [
