@@ -3,6 +3,8 @@
  */
 
 import { spawnSync } from "node:child_process";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { runMetricsCli, table } from "./src/report.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
@@ -80,6 +82,54 @@ const results = tools.map(([name, script, extraArgs]) =>
   runJsonTool(name, script, extraArgs)
 );
 const allOk = results.every((r) => r.ok);
+
+const appendScoreboardTelemetry = (): void => {
+  try {
+    const common = spawnSync("git", ["rev-parse", "--git-common-dir"], {
+      cwd: REPOSITORY,
+      encoding: "utf8",
+    });
+    if (common.status !== 0 || common.stdout.trim().length === 0) {
+      return;
+    }
+    const gitCommonDir = common.stdout.trim();
+    const outPath = join(
+      gitCommonDir.startsWith("/")
+        ? gitCommonDir
+        : join(REPOSITORY, gitCommonDir),
+      "lion-factory-metrics.jsonl"
+    );
+    mkdirSync(dirname(outPath), { recursive: true });
+    const head = spawnSync("git", ["rev-parse", "--short", "HEAD"], {
+      cwd: REPOSITORY,
+      encoding: "utf8",
+    });
+    const surface = results.find((r) => r.name === "surface")?.data;
+    const measure = results.find((r) => r.name === "measure")?.data;
+    const firstMeasure = (Array.isArray(measure) ? measure[0] : measure) as
+      | Record<string, unknown>
+      | undefined;
+    const code = firstMeasure?.code as Record<string, unknown> | undefined;
+    const entry = {
+      allOk,
+      cliFlags: surface?.cliFlagCount ?? null,
+      configFiles: surface?.configFileCount ?? null,
+      coreLoc: code?.lines ?? null,
+      envKnobs: surface?.envKnobCount ?? null,
+      kind: "scoreboard",
+      quick,
+      ...(head.status === 0 && head.stdout.trim().length > 0
+        ? { sha: head.stdout.trim() }
+        : {}),
+      surfaceTotal: surface?.total ?? null,
+      ts: new Date().toISOString(),
+    };
+    appendFileSync(outPath, `${JSON.stringify(entry)}\n`, "utf8");
+  } catch {
+    // Best-effort longitudinal telemetry append.
+  }
+};
+appendScoreboardTelemetry();
 
 const summarizeMetric = (r: InstrumentResult): string => {
   if (!r.ok) {

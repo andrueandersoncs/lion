@@ -9,6 +9,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { runGitSync } from "./factory-exec.ts";
+import { appendLongitudinalMetricRecord } from "./factory-metrics.ts";
 import type { LiveFactoryTask, StageScoreRecord } from "./factory-types.ts";
 import { createAcpHarness, type WorkerHarness } from "./harness.ts";
 import { computePassPowK } from "./runtime-kernel.ts";
@@ -384,7 +385,7 @@ export const runFactoryBenchmarkSuite = async (options: {
         a.avgDurationMs - b.avgDurationMs
     );
 
-  return {
+  const report: FactoryBenchReport = {
     finishedAt: new Date().toISOString(),
     results,
     startedAt,
@@ -392,4 +393,18 @@ export const runFactoryBenchmarkSuite = async (options: {
     suiteSlug: suite.slug,
     summaryByConfig,
   };
+  appendLongitudinalMetricRecord(repoRoot, {
+    kind: "bench",
+    rollouts,
+    suiteSlug: suite.slug,
+    summaryByConfig: summaryByConfig.map((s) => ({
+      avgTokens: s.avgTokens,
+      configName: s.configName,
+      passAt1: s.passAt1,
+      passAtK: s.passAtK,
+      passPowK: s.passPowK,
+      passRate: s.passRate,
+    })),
+  });
+  return report;
 };

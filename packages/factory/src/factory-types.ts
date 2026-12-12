@@ -124,6 +124,7 @@ export interface LiveFactoryTask {
 export interface CreateFactoryTaskInput {
   readonly autoStart?: boolean;
   readonly goal: string;
+  readonly initialWorker?: string;
   readonly recordIntent?: boolean;
   readonly sourceAutomation?: string;
   readonly targetPaths?: readonly string[];

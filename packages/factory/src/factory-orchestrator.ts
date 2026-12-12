@@ -7,11 +7,10 @@
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { generateSigningKeyPair } from "@lionlang/core/logic";
-import { Effect } from "effect";
 import type { AcpActiveSessionHandle, AcpServerCommand } from "./acp-client.ts";
 import {
   createTaskStreamingHarness,
+  loadOrCreateFactorySigningKey,
   recordLiveTaskIntent,
   refreshTaskGitState,
   runGitSync,
@@ -203,7 +202,7 @@ export const createFactoryOrchestrator = (options: {
       throw new Error(`Unknown task "${taskId}"`);
     }
     const rt = await ensureRuntime(task);
-    const keyPair = await Effect.runPromise(generateSigningKeyPair());
+    const keyPair = await loadOrCreateFactorySigningKey(runtimeDir);
     const verified = await rt.verifyRunTrace(keyPair);
     task.traceReport = verified.report;
     task.envelopeHash = verified.envelope?.payloadHash ?? null;
@@ -431,7 +430,7 @@ export const createFactoryOrchestrator = (options: {
         sourceKind: "studio",
         stage: "triage",
         taskId: id,
-        worker: "triage",
+        worker: input.initialWorker ?? "triage",
       });
       await syncRuntimeState(task, rt);
 

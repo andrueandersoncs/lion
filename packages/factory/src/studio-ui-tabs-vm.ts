@@ -169,7 +169,7 @@ export const buildFactoryVm = (
   const autonomySummary =
     hm === undefined
       ? ""
-      : ` · Autonomy ${(hm.autonomyRate * 100).toFixed(0)}% (${hm.autoLandedCount}/${hm.totalCompleted}) · Scorers ${(hm.scorerPassRate * 100).toFixed(0)}% (${hm.totalScores}) · Workers ${hm.runningWorkers}/${hm.maxConcurrentWorkers} · Breaker ${breakerOpen ? "OPEN" : "closed"}`;
+      : ` · Autonomy ${(hm.autonomyRate * 100).toFixed(0)}% (${hm.autoLandedCount}/${hm.totalCompleted}) · Scorers ${(hm.scorerPassRate * 100).toFixed(0)}% (${hm.totalScores}) · Esc Precision ${(hm.escalationPrecision * 100).toFixed(0)}% · Wasted Tokens ${(hm.wastedTokenRatio * 100).toFixed(0)}% · Harness Faults ${(hm.harnessFaultRate * 100).toFixed(0)}% · Shadow Budget Hits ${hm.wouldHaveStoppedByBudget} · p95 ${hm.p95ChangedFiles} files / ${Math.round(hm.p95StageDurationMs / 1000)}s · Workers ${hm.runningWorkers}/${hm.maxConcurrentWorkers} · Breaker ${breakerOpen ? "OPEN" : "closed"}`;
   const violationsText =
     config.ofsReport.violations.length > 0
       ? config.ofsReport.violations

@@ -4,8 +4,10 @@
  * optional custom detectors) and enqueues cooldown-deduplicated scoped tasks.
  */
 
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { buildSanitizedGitEnv } from "./harness.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import { verifyFactoryTree } from "./ofs-verifier.ts";
 import type { FactoryScheduler } from "./scheduler.ts";
@@ -14,7 +16,7 @@ export interface ScoutFinding {
   readonly findingKey: string;
   readonly goal: string;
   readonly severity: "high" | "medium";
-  readonly source: "custom" | "intent" | "ofs";
+  readonly source: "custom" | "intent" | "metrics" | "ofs";
   readonly targetPaths?: readonly string[];
   readonly title: string;
 }
@@ -34,6 +36,7 @@ export const runLocalHealthScout = async (options: {
   readonly detectors?: readonly (() => Promise<readonly ScoutFinding[]>)[];
   readonly enqueue?: boolean;
   readonly factoryDir: string;
+  readonly includeRepoMetrics?: boolean;
   readonly intentDbPath?: string;
   readonly now?: Date;
   readonly scheduler?: FactoryScheduler;
@@ -85,6 +88,67 @@ export const runLocalHealthScout = async (options: {
         targetPaths: ["factory/intent/intent-db.json"],
         title: `Ground intent evidence: ${m.topic}`,
       });
+    }
+  }
+
+  if (options.includeRepoMetrics === true) {
+    const repoRoot = dirname(factoryDir);
+    const surfaceScript = join(repoRoot, "packages/metrics/surface.ts");
+    if (existsSync(surfaceScript)) {
+      const sRes = spawnSync("bun", ["run", surfaceScript, "--json"], {
+        cwd: repoRoot,
+        encoding: "utf8",
+        env: buildSanitizedGitEnv(),
+      });
+      if (sRes.status === 0 && sRes.stdout.trim().length > 0) {
+        try {
+          const parsed = JSON.parse(sRes.stdout) as {
+            readonly total?: number;
+            readonly withinDefaultCeiling?: boolean;
+          };
+          if (parsed.withinDefaultCeiling === false) {
+            findings.push({
+              findingKey: "metrics:surface:ceiling",
+              goal: `Reduce CLI flag and configuration surface area (currently total=${String(parsed.total ?? "?")}) by baking in defaults.`,
+              severity: "medium",
+              source: "metrics",
+              targetPaths: ["packages/metrics/surface.ts"],
+              title: "Reduce CLI/config surface sprawl",
+            });
+          }
+        } catch {
+          // Ignore malformed output.
+        }
+      }
+    }
+    const variantsScript = join(repoRoot, "packages/metrics/variants.ts");
+    if (existsSync(variantsScript)) {
+      const vRes = spawnSync("bun", ["run", variantsScript, "--json"], {
+        cwd: repoRoot,
+        encoding: "utf8",
+        env: buildSanitizedGitEnv(),
+      });
+      if (vRes.status === 0 && vRes.stdout.trim().length > 0) {
+        try {
+          const parsed = JSON.parse(vRes.stdout) as {
+            readonly warned?: readonly unknown[];
+          };
+          const warnedCount = Array.isArray(parsed.warned)
+            ? parsed.warned.length
+            : 0;
+          if (warnedCount > 0) {
+            findings.push({
+              findingKey: `metrics:variants:${warnedCount}`,
+              goal: `Resolve ${warnedCount} Datalog lint warning(s) reported by packages/metrics/variants.ts.`,
+              severity: "medium",
+              source: "metrics",
+              title: `Resolve ${warnedCount} Lion Datalog variant warning(s)`,
+            });
+          }
+        } catch {
+          // Ignore malformed output.
+        }
+      }
     }
   }
 

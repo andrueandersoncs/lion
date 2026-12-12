@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { executeLocalVerifiedMerge } from "../factory-metrics.ts";
+import { loadOrCreateFactorySigningKey } from "../factory-exec.ts";
+import {
+  appendLongitudinalMetricRecord,
+  executeLocalVerifiedMerge,
+} from "../factory-metrics.ts";
 import { createFactoryOrchestrator } from "../factory-orchestrator.ts";
 import type { LiveFactoryTask } from "../factory-types.ts";
 import {
@@ -24,6 +28,10 @@ import {
   runFactoryBenchmarkSuite,
   selectAcpPermissionOptionForRole,
 } from "../index.ts";
+import { parseAutomationSchedules } from "../scheduler.ts";
+import { createPersistentDeliveryStore } from "../studio-http.ts";
+import { loadFactoryConfigSnapshot } from "../studio-snapshot.ts";
+import { buildFactoryVm } from "../studio-ui-tabs-vm.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const FACTORY_DIR = join(REPO_ROOT, "factory");
@@ -474,4 +482,83 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
         }
       })
   );
+
+  it("persists longitudinal JSONL metrics, Ed25519 signing keys, and webhook delivery dedupe across restarts", async () => {
+    const repo = initTempGitRepo();
+    const rtDir = mkdtempSync(join(tmpdir(), "lion-persist-"));
+    try {
+      const logPath = appendLongitudinalMetricRecord(repo, {
+        kind: "bench",
+        rollouts: 3,
+      });
+      expect(logPath).not.toBeNull();
+
+      const k1 = await loadOrCreateFactorySigningKey(rtDir);
+      const k2 = await loadOrCreateFactorySigningKey(rtDir);
+      expect(k1.publicKeyJwk).toEqual(k2.publicKeyJwk);
+
+      const dedupePath = join(rtDir, "deliveries.json");
+      const s1 = createPersistentDeliveryStore(dedupePath, 2);
+      s1.add("hook:d1");
+      s1.add("hook:d2");
+      s1.add("hook:d3");
+      const s2 = createPersistentDeliveryStore(dedupePath, 2);
+      expect(s2.has("hook:d1")).toBe(false);
+      expect(s2.has("hook:d2")).toBe(true);
+      expect(s2.has("hook:d3")).toBe(true);
+    } finally {
+      rmSync(repo, { force: true, recursive: true });
+      rmSync(rtDir, { force: true, recursive: true });
+    }
+  });
+
+  it("parseAutomationSchedules honors declared worker targets and Studio Factory VM surfaces all 6 new KPIs", async () => {
+    const schedules = parseAutomationSchedules(FACTORY_DIR);
+    const scoutSched = schedules.find(
+      (s) => s.automationName === "health-scout"
+    );
+    expect(scoutSched?.worker).toBe("verifier");
+
+    const config = await loadFactoryConfigSnapshot({
+      factoryDir: FACTORY_DIR,
+      intentDbPath: REPO_INTENT_DB,
+    });
+    const vm = buildFactoryVm(config, {
+      automationRuns: {},
+      healthMetrics: {
+        autoLandedCount: 2,
+        autonomyRate: 0.5,
+        circuitBreakerOpen: false,
+        consecutiveFailures: 0,
+        consecutiveReverts: 0,
+        escalationPrecision: 0.75,
+        harnessFaultRate: 0.05,
+        humanEscalations: 4,
+        maxConcurrentWorkers: 2,
+        mergedCount: 2,
+        p95ChangedFiles: 6,
+        p95StageDurationMs: 12_000,
+        revertedCount: 0,
+        revertRate: 0,
+        runningWorkers: 1,
+        scorerPassRate: 1,
+        scoutEnqueuedCount: 2,
+        scoutLandedCount: 2,
+        scoutSignalToNoise: 1,
+        totalCompleted: 4,
+        totalScores: 4,
+        totalTasks: 4,
+        totalTokens: 10_000,
+        wastedTokenRatio: 0.1,
+        wouldHaveStoppedByBudget: 1,
+      },
+      secretPresence: {},
+      webhookDeliveries: {},
+    });
+    expect(vm.healthBody).toContain("Esc Precision 75%");
+    expect(vm.healthBody).toContain("Wasted Tokens 10%");
+    expect(vm.healthBody).toContain("Harness Faults 5%");
+    expect(vm.healthBody).toContain("Shadow Budget Hits 1");
+    expect(vm.healthBody).toContain("p95 6 files / 12s");
+  });
 });

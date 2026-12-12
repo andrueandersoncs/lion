@@ -4,9 +4,15 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import type { webcrypto } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { query } from "@lionlang/core";
+import {
+  generateSigningKeyPair,
+  type SigningKeyPair,
+} from "@lionlang/core/logic";
+import { Effect } from "effect";
 import {
   type AcpActiveSessionHandle,
   type AcpServerCommand,
@@ -439,4 +445,55 @@ export const recordLiveTaskIntent = async (params: {
     }
   );
   handle.saveToFile(intentDbPath);
+};
+
+/** Loads or generates a persistent local Ed25519 signing keypair under `<runtimeDir>/factory-signing-key.json` (mode 0600). */
+export const loadOrCreateFactorySigningKey = async (
+  runtimeDir: string
+): Promise<SigningKeyPair> => {
+  const keyPath = join(runtimeDir, "factory-signing-key.json");
+  if (existsSync(keyPath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(keyPath, "utf8")) as {
+        readonly privateJwk?: webcrypto.JsonWebKey;
+        readonly publicJwk?: SigningKeyPair["publicKeyJwk"];
+      };
+      if (parsed.privateJwk !== undefined && parsed.publicJwk !== undefined) {
+        const privateKey = await crypto.subtle.importKey(
+          "jwk",
+          parsed.privateJwk,
+          { name: "Ed25519" },
+          true,
+          ["sign"]
+        );
+        const publicKey = await crypto.subtle.importKey(
+          "jwk",
+          parsed.publicJwk,
+          { name: "Ed25519" },
+          true,
+          ["verify"]
+        );
+        return {
+          privateKey,
+          publicKey,
+          publicKeyJwk: parsed.publicJwk,
+        };
+      }
+    } catch {
+      // Fall through to regenerate.
+    }
+  }
+  const fresh = await Effect.runPromise(generateSigningKeyPair());
+  try {
+    const privateJwk = await crypto.subtle.exportKey("jwk", fresh.privateKey);
+    mkdirSync(runtimeDir, { recursive: true });
+    writeFileSync(
+      keyPath,
+      JSON.stringify({ privateJwk, publicJwk: fresh.publicKeyJwk }, null, 2),
+      { encoding: "utf8", mode: 0o600 }
+    );
+  } catch {
+    // Best-effort key persistence.
+  }
+  return fresh;
 };

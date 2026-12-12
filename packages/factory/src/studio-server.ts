@@ -27,8 +27,10 @@ import {
   resolveLionUiAssetPath,
 } from "./studio-html.ts";
 import {
+  createPersistentDeliveryStore,
   parseJsonBody,
   readRawBody,
+  rejectBrowserCsrfIfMissingHeader,
   sendJson,
   verifyWebhookAuth,
 } from "./studio-http.ts";
@@ -92,7 +94,12 @@ export const startFactoryStudioServer = async (options: {
   let cachedConfig = await loadFactoryConfigSnapshot(snapshotOpts);
   const uiState = createInitialUiState(cachedConfig);
   let uiRev = 1;
-  const seenDeliveries = new Set<string>();
+  const runtimeDirResolved = resolve(
+    options.runtimeDir ?? join(repoRoot, ".lion", "factory")
+  );
+  const seenDeliveries = createPersistentDeliveryStore(
+    join(runtimeDirResolved, "webhook-deliveries.json")
+  );
   const webhookDeliveries: Record<
     string,
     { readonly count: number; readonly lastAt: string }
@@ -254,6 +261,9 @@ export const startFactoryStudioServer = async (options: {
   ): Promise<void> => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
     try {
+      if (rejectBrowserCsrfIfMissingHeader(req, res, url.pathname)) {
+        return;
+      }
       if (
         req.method === "GET" &&
         (url.pathname === "/" || url.pathname === "/index.html")

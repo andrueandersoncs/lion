@@ -24,6 +24,7 @@ export interface ScheduledAutomation {
   readonly displayName: string;
   readonly prompt: string;
   readonly scheduleName: string;
+  readonly worker?: string;
 }
 
 export interface FactoryScheduler {
@@ -160,6 +161,11 @@ export const parseAutomationSchedules = (
       if (sched === undefined || typeof sched.cron !== "string") {
         continue;
       }
+      const workerName =
+        typeof doc.frontmatter.worker === "string" &&
+        doc.frontmatter.worker.trim().length > 0
+          ? doc.frontmatter.worker.trim()
+          : undefined;
       out.push({
         automationName: entry.name,
         cron: sched.cron.trim(),
@@ -169,6 +175,7 @@ export const parseAutomationSchedules = (
           typeof sched.name === "string" && sched.name.trim().length > 0
             ? sched.name.trim()
             : entry.name,
+        ...(workerName === undefined ? {} : { worker: workerName }),
       });
     }
   }
@@ -243,6 +250,7 @@ export const createFactoryScheduler = (options: {
           sched.prompt.length > 0
             ? sched.prompt
             : `Execute scheduled automation ${sched.displayName}.`,
+        ...(sched.worker === undefined ? {} : { initialWorker: sched.worker }),
         recordIntent: false,
         sourceAutomation: sched.automationName,
         title: sched.displayName,

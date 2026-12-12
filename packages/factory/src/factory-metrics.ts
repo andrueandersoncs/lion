@@ -2,8 +2,15 @@
  * Factory health metrics calculation and serialized local git merge-queue helper.
  */
 
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import { refreshTaskGitState, runGitSync } from "./factory-exec.ts";
 import type {
   CreateFactoryTaskInput,
@@ -516,4 +523,37 @@ export const shouldAutoApproveWaitingGate = (params: {
   const tier = classifyChangeRisk(candidatePaths, maxAutoFiles);
   task.riskTier = tier;
   return canAutoApproveGate(tier, circuitBreakerOpen);
+};
+
+/** Resolves $(git rev-parse --git-common-dir)/lion-factory-metrics.jsonl and appends one JSONL telemetry record. */
+export const appendLongitudinalMetricRecord = (
+  repoRoot: string,
+  record: Readonly<Record<string, unknown>>
+): string | null => {
+  try {
+    const common = runGitSync(repoRoot, ["rev-parse", "--git-common-dir"]);
+    if (!common.ok || common.stdout.trim().length === 0) {
+      return null;
+    }
+    const gitCommonDir = common.stdout.trim();
+    const outPath = join(
+      gitCommonDir.startsWith("/")
+        ? gitCommonDir
+        : join(repoRoot, gitCommonDir),
+      "lion-factory-metrics.jsonl"
+    );
+    mkdirSync(dirname(outPath), { recursive: true });
+    const head = runGitSync(repoRoot, ["rev-parse", "--short", "HEAD"]);
+    const entry = {
+      ts: new Date().toISOString(),
+      ...(head.ok && head.stdout.trim().length > 0
+        ? { sha: head.stdout.trim() }
+        : {}),
+      ...record,
+    };
+    appendFileSync(outPath, `${JSON.stringify(entry)}\n`, "utf8");
+    return outPath;
+  } catch {
+    return null;
+  }
 };
