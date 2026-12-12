@@ -141,6 +141,15 @@
       2026
     ],
     [
+      "source",
+      "src_psival_factory_audit",
+      "packages/factory/src/tests/psival-hardening.test.ts",
+      "PSIVal Autonomous Software Factory Hardening Audit & Verified Runtime Kernel",
+      "Lion",
+      "primary",
+      2026
+    ],
+    [
       "claim",
       "clm_grpo_group_relative",
       "src_shao_2024_grpo",
@@ -253,6 +262,27 @@
       "language-design",
       "Enforcing one canonical representation per concept across syntax, stdlib, CLI flags, schemas, UI actions, and protocols prevents strict/partial divergence, data hijacking, grammar collisions, and downstream special-case carve-outs while reducing core LOC.",
       "src_lion_canonical_form_audit"
+    ],
+    [
+      "finding",
+      "rf_psival_fail_closed_tree_sha",
+      "factory-runtime",
+      "Fail-closed review verdict parsing (explicit VERDICT: APPROVED required) paired with HEAD^{tree} SHA verification pinning prevents crashed reviews and stale pre-loopback approvals from gating merges.",
+      "src_psival_factory_audit"
+    ],
+    [
+      "finding",
+      "rf_psival_shadow_budget_and_loop_cap",
+      "factory-runtime",
+      "Shadow-mode 400k token budget calibration with a 75% pacing warning and an explicit 16-transition waiting_gate cap bounds runaway autonomous loops without prematurely halting hard core proof tasks.",
+      "src_psival_factory_audit"
+    ],
+    [
+      "finding",
+      "rf_psival_least_privilege_and_pass_k",
+      "factory-runtime",
+      "Worker environment allowlisting, fail-closed read-only ACP role permissions, and opaque Pass^k blind holdout rollouts prevent host credential leakage and eval-mode overfitting.",
+      "src_psival_factory_audit"
     ]
   ]
 ]
