@@ -5,10 +5,16 @@ import {
   type MakeTrueProblem,
   makeTrue,
   type PlanRequest,
+  readJson,
   verifyChange,
+  writeJson,
 } from "@lionlang/core";
+import { Effect } from "effect";
 import { h } from "./vdom.ts";
 
+const read = <T = unknown>(text: string) => Effect.runSync(readJson(text)) as T;
+const write = (value: unknown, space?: number) =>
+  Effect.runSync(writeJson(value, space));
 type Basis = Pick<MakeTrueProblem, "program" | "revision">;
 type ReadView = () => Basis | Promise<Basis>;
 const sources = new WeakMap<Element, ReadView>();
@@ -24,7 +30,7 @@ export const planSource = (text: string, revision: number): Basis => {
       maxDurationMs: 1500,
     },
   });
-  session.evalSync(JSON.parse(text));
+  session.evalSync(read(text));
   return {
     revision: String(revision),
     program: session.snapshot() as readonly unknown[],
@@ -57,7 +63,7 @@ const style = `
 .lion-planner .close{float:right}
 .lion-planner .result{border-top:1px solid #ccd7ce;margin:12px 0}
 `;
-const json = (data: unknown) => JSON.stringify(data, null, 2);
+const json = (data: unknown) => write(data, 2);
 const suggestion = (data: unknown) =>
   Array.isArray(data) && typeof data[0] === "string" ? data : [];
 const facts = (program: readonly unknown[]) =>
@@ -70,7 +76,7 @@ const unwrap = (x: unknown) =>
 export function openPlanner(
   button: Element,
   atom: unknown,
-  read = sourceOf(button)
+  source = sourceOf(button)
 ) {
   const doc = button.ownerDocument;
   const node = <T extends keyof HTMLElementTagNameMap>(tag: T, text = "") => {
@@ -91,7 +97,7 @@ export function openPlanner(
   const field = (name: string, value: unknown, rows: number) => {
     const label = node("label", name);
     const input = node("textarea");
-    input.value = JSON.stringify(value);
+    input.value = write(value);
     input.rows = rows;
     input.spellcheck = false;
     label.append(input);
@@ -112,10 +118,10 @@ export function openPlanner(
       "Use Lion goals and ground fact edits. Only the listed edits are permitted. Each can be used once. The original database stays unchanged."
     )
   );
-  const manual = read
+  const manual = source
     ? undefined
     : field("Lion database program", ["begin"], 4);
-  const basis = () => (read ? read() : planSource(manual?.value ?? "", 0));
+  const basis = () => (source ? source() : planSource(manual?.value ?? "", 0));
   const goal = field("Desired outcome", suggestion(atom), 2);
   const edits = field("Allowed edits and positive costs", [], 3);
   const choices = node("details");
@@ -132,9 +138,9 @@ export function openPlanner(
   };
   const appendEdit = (op: "fact" | "retract", row: unknown) => {
     try {
-      const list = JSON.parse(edits.value);
+      const list = read<unknown[]>(edits.value);
       list.push({
-        id: `${op} ${JSON.stringify(row)}`,
+        id: `${op} ${write(row)}`,
         cost: 1,
         edit: [op, row],
       });
@@ -155,7 +161,7 @@ export function openPlanner(
         node("summary", "Choose facts to change"),
         action("Allow asserting the target", () => {
           try {
-            appendEdit("fact", JSON.parse(goal.value));
+            appendEdit("fact", read(goal.value));
           } catch (e) {
             fail(e);
           }
@@ -168,9 +174,7 @@ export function openPlanner(
       for (const f of options.slice(0, 100)) {
         const row = f.map(unwrap);
         choices.append(
-          action(`Remove ${JSON.stringify(row)}`, () =>
-            appendEdit("retract", row)
-          )
+          action(`Remove ${write(row)}`, () => appendEdit("retract", row))
         );
       }
       if (options.length > 100) {
@@ -186,11 +190,11 @@ export function openPlanner(
   const current = async (): Promise<MakeTrueProblem> => {
     const active = await basis();
     const request: PlanRequest = {
-      goal: JSON.parse(goal.value),
-      actions: JSON.parse(edits.value),
-      preserve: JSON.parse(keep.value),
-      protect: JSON.parse(protect.value),
-      budget: JSON.parse(budget.value),
+      goal: read<PlanRequest["goal"]>(goal.value),
+      actions: read<PlanRequest["actions"]>(edits.value),
+      preserve: read<PlanRequest["preserve"]>(keep.value),
+      protect: read<NonNullable<PlanRequest["protect"]>>(protect.value),
+      budget: read<PlanRequest["budget"]>(budget.value),
     };
     return { ...active, ...request };
   };
@@ -277,10 +281,12 @@ export function openPlanner(
   dialog.showModal();
 }
 
+export const openPlanTarget = (el: Element, source?: ReadView) =>
+  openPlanner(el, read(el.getAttribute("data-plan-goal") ?? "[]"), source);
 const show = (event: Event, el: Element) => {
   event.preventDefault();
   event.stopPropagation();
-  openPlanner(el, JSON.parse(el.getAttribute("data-plan-goal") ?? "[]"));
+  openPlanTarget(el);
 };
 export const planTrigger = (atom: unknown, visible: boolean) =>
   visible
@@ -289,7 +295,7 @@ export const planTrigger = (atom: unknown, visible: boolean) =>
         {
           className: "lion-plan-trigger",
           attrs: { type: "button" },
-          dataset: { planGoal: JSON.stringify(atom) },
+          dataset: { planGoal: write(atom) },
           events: { click: show },
         },
         "Make this true"

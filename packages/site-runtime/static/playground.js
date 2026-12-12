@@ -165,12 +165,10 @@ const setupPlayground = (root, evaluate) => {
       return;
     }
     event.preventDefault();
-    const { openPlanner, planSource } = await import(
+    const { openPlanTarget, planSource } = await import(
       `./lion-artifact-runtime.js${VERSION}`
     );
-    openPlanner(button, JSON.parse(button.dataset.planGoal), () =>
-      planSource(input.value, latest)
-    );
+    openPlanTarget(button, () => planSource(input.value, latest));
   });
   let latest = 0;
   let debounce = 0;

@@ -54,16 +54,41 @@ const sync = <T, E>(effect: Effect.Effect<T, E>) => {
   throw Cause.squash(result.cause);
 };
 export type Scope = Readonly<Record<string, unknown>>;
-export const snapshotOf = (database: LogicDatabase, stdlib: Scope) => {
+export const snapshotOf = (
+  database: LogicDatabase,
+  stdlib: Scope,
+  relations?: readonly string[]
+) => {
   requireCondition(
     !(database.externalView || partialViews.has(database)),
     "Planning requires a fully materialized database"
   );
   const required = planningInvariants(database);
   const view =
-    required === database.invariants ? database : copyOf(database, [], "clone");
+    required === database.invariants && !relations
+      ? database
+      : copyOf(database, [], "clone");
   if (view !== database) {
     view.invariants = [...required];
+  }
+  if (relations !== undefined) {
+    requireCondition(
+      Array.isArray(relations) &&
+        relations.length > 0 &&
+        new Set(relations).size === relations.length &&
+        relations.every((name) => database.relations.has(name)),
+      "Invalid relation scope"
+    );
+    // Plan over this explicitly declared subdatabase. Preserve every invariant.
+    // Outside dependencies are errors when reloading the program.
+    const scope = new Set(relations);
+    view.rules = view.rules.filter((r) => scope.has(r.head.relation.name));
+    for (const name of view.relations.keys()) {
+      if (!scope.has(name)) {
+        view.relations.delete(name);
+        view.facts.delete(name);
+      }
+    }
   }
   return sync(
     saveDatabase(view, { isBound: (name) => Object.hasOwn(stdlib, name) })

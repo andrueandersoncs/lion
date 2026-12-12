@@ -17,7 +17,9 @@ import {
 } from "./runtime.ts";
 import type { MakeTrueProblem } from "./world.ts";
 
-export type PlanRequest = Omit<MakeTrueProblem, "program" | "revision">;
+export type PlanRequest = Omit<MakeTrueProblem, "program" | "revision"> & {
+  readonly relations?: readonly string[];
+};
 
 // A proposal in a live session belongs to that database instance. Copies (including
 // temporal/filter views and merged roots) never inherit the original approval.
@@ -28,7 +30,7 @@ const currentProblem = (
   request: PlanRequest,
   environment: Scope
 ): MakeTrueProblem => {
-  const input = plainCopy(request);
+  const { relations, ...input } = plainCopy(request);
   requireCondition(
     !(Object.hasOwn(input, "program") || Object.hasOwn(input, "revision")),
     "The active database supplies the basis"
@@ -41,8 +43,13 @@ const currentProblem = (
     db.revision,
     db.nextTxId,
     db.excisions,
+    relations,
   ]);
-  return { ...input, revision, program: snapshotOf(db, environment) };
+  return {
+    ...input,
+    revision,
+    program: snapshotOf(db, environment, relations),
+  };
 };
 type Planner = ReturnType<typeof createPlanner>;
 export const planningModule = (environment: () => Scope) => {

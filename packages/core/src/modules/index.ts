@@ -53,9 +53,10 @@ const pureStdlib = {
 
 const base = { ...pureStdlib, ...namespaceEntries("db", db) };
 const planScope = (): Scope => planningScope;
+export const plan = planningModule(planScope);
 export const stdlib = {
   ...base,
-  ...namespaceEntries("plan", planningModule(planScope)),
+  ...namespaceEntries("plan", plan),
 };
 
 /** Standard library names excluded from `safeStdlib` because they perform host I/O or arbitrary JavaScript object/method reflection. */

@@ -390,8 +390,14 @@ export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
       "root",
       ...names.map((n) => JSON.stringify(["relation", n])),
     ];
-    const reported = [...scope];
-    let last = inventory(s, names);
+    const reported = [
+      "root",
+      ...[...plain.database.relations.keys()].map((n) =>
+        JSON.stringify(["relation", n])
+      ),
+    ];
+    const independentStart = inventory(s, names);
+    let last = independentStart;
     const account = (i: number, delta: ReturnType<typeof changes>) => {
       const current = inventory(s, names);
       for (const [k] of current) {
@@ -438,6 +444,9 @@ export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
         direct(checked).state === "goal",
       "Snapshot changed result"
     );
+    last = independentStart;
+    const delta = changes(start, prior);
+    account(steps.length, delta);
     return {
       consequences: certifySet(runtime, scope, reported),
       initial: initialObservations,
@@ -447,7 +456,7 @@ export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
       goal: witness(0),
       snapshot,
       relations: names,
-      delta: changes(start, prior),
+      delta,
     };
   };
   return {

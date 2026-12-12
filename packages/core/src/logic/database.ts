@@ -2103,7 +2103,7 @@ export const copyOf = (
   for (const [name, def] of database.definitions) {
     copy.definitions.set(name, def);
   }
-  inheritView(database, copy);
+  inheritView(database, copy, resolved);
   copyFactsForMode(database, copy, changing, resolved);
   copy.rules = resolved === "assume" ? database.rules : [...database.rules];
   if (resolved === "clone") {

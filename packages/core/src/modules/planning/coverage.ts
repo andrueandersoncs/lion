@@ -14,7 +14,7 @@ export const certifySet = (
     ],
     ["define", "p", ["proof/prove", ["not", ["missing", "?p"]]]],
     {
-      proved: ["object/get", "p", "proved", false],
+      proved: ["object/get", "p", "proved"],
       valid: [
         "and",
         ["not", ["object/get", "p", "vacuous", false]],

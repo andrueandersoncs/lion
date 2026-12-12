@@ -227,3 +227,39 @@ describe("ui/why: the derivation view", () => {
     }
   );
 });
+
+import { makeTrue } from "@lionlang/core";
+import { planSource } from "../why-plan.ts";
+
+it.prop(
+  "ground absence is actionable and an exact decimal cannot turn into an integer premise",
+  { k: node },
+  ({ k }) => {
+    const source =
+      '["begin",["relation","r",["id"]],["fact",["r",1.00000000000000000001]],["query",["r",1]]]';
+    expect(() =>
+      makeTrue({
+        ...planSource(source, 1),
+        actions: [],
+        goal: ["r", 1],
+        budget: 1,
+        preserve: [],
+      })
+    ).toThrow();
+    const atom = ["r", k];
+    for (const op of ["why", "query"]) {
+      const program = ["begin", ["relation", "r", ["id"]], [op, atom]];
+      const answers = whyAnswersOf(
+        Effect.runSync(run(whyProgram(program), stdlib))
+      );
+      expect(answers[0]?.tree).toHaveProperty("absent", atom);
+      const triggers = elementsOf(lowerWhyTree(answers[0]?.tree)).filter(
+        (el) => el.dataset?.planGoal
+      );
+      expect(triggers.map((el) => el.dataset?.planGoal)).toEqual([
+        JSON.stringify(atom),
+      ]);
+    }
+  },
+  { arbitrary: { runs: 3 } }
+);

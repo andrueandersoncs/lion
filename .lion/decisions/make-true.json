@@ -15,7 +15,7 @@
       "implicit_choice": "Bound the domain and count evaluated prefixes",
       "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
       "mechanical_verification": {
-        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "method": "Run bunx vitest run packages/core/src/modules/tests/planning.test.ts packages/factory/src/tests/workflow-plan.test.ts packages/factory/src/tests/make-true.test.ts and bun run verify.",
         "positive_checks": [
           "The permutation oracle agrees on optimum cost and tie order."
         ],
@@ -60,7 +60,7 @@
       "research_refs": [
         {
           "database": ".lion/research/model.json",
-          "id": "rf_psival_shadow_budget_and_loop_cap",
+          "id": "rf_psival_fail_closed_tree_sha",
           "relation": "finding"
         }
       ],
@@ -89,7 +89,7 @@
       "implicit_choice": "Reconstruct evidence before replay",
       "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
       "mechanical_verification": {
-        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "method": "Run bunx vitest run packages/core/src/modules/tests/planning.test.ts packages/factory/src/tests/workflow-plan.test.ts packages/factory/src/tests/make-true.test.ts and bun run verify.",
         "positive_checks": [
           "An exact approval returns a fresh snapshot."
         ],
@@ -163,7 +163,7 @@
       "implicit_choice": "Choose the next ready Factory repair by a checked cost minimum",
       "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
       "mechanical_verification": {
-        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "method": "Run bunx vitest run packages/core/src/modules/tests/planning.test.ts packages/factory/src/tests/workflow-plan.test.ts packages/factory/src/tests/make-true.test.ts and bun run verify.",
         "positive_checks": [
           "A cheaper finding after the first 48 wins."
         ],
@@ -208,7 +208,7 @@
       "research_refs": [
         {
           "database": ".lion/research/model.json",
-          "id": "rf_psival_least_privilege_and_pass_k",
+          "id": "rf_psival_fail_closed_tree_sha",
           "relation": "finding"
         }
       ],
@@ -237,7 +237,7 @@
       "implicit_choice": "Scope program synthesis to independently checkable contracts",
       "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
       "mechanical_verification": {
-        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "method": "Run bunx vitest run packages/core/src/modules/tests/planning.test.ts packages/factory/src/tests/workflow-plan.test.ts packages/factory/src/tests/make-true.test.ts and bun run verify.",
         "positive_checks": [
           "Typed cases determine a replacement and required paths survive a cut."
         ],
@@ -282,7 +282,7 @@
       "research_refs": [
         {
           "database": ".lion/research/model.json",
-          "id": "rf_hazel_live_holes_membranes",
+          "id": "rf_psival_fail_closed_tree_sha",
           "relation": "finding"
         }
       ],
@@ -311,7 +311,7 @@
       "implicit_choice": "Bind planning to the active materialized view",
       "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
       "mechanical_verification": {
-        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "method": "Run bunx vitest run packages/core/src/modules/tests/planning.test.ts packages/factory/src/tests/workflow-plan.test.ts packages/factory/src/tests/make-true.test.ts and bun run verify.",
         "positive_checks": [
           "Merging a branch invalidates evidence and a fixed root stays usable."
         ],
@@ -330,7 +330,7 @@
       "options": [
         {
           "id": "selected",
-          "summary": "Expose three read-only library calls, reconstruct with sandboxed interpreters and invalidate on view or commit changes.",
+          "summary": "Expose three read-only library calls, reconstruct with sandboxed interpreters and invalidate on view or commit changes. A planning rule supplies an explicit relation scope excluding its own output. All invariants remain mandatory.",
           "tradeoffs": [
             "Two inventories per step and the independent traversal increase latency and retained proof size."
           ]
@@ -351,12 +351,12 @@
         }
       ],
       "chosen_option": "selected",
-      "chosen": "Expose three read-only library calls, reconstruct with sandboxed interpreters and invalidate on view or commit changes.",
+      "chosen": "Expose three read-only library calls, reconstruct with sandboxed interpreters and invalidate on view or commit changes. A planning rule supplies an explicit relation scope excluding its own output. All invariants remain mandatory.",
       "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
       "research_refs": [
         {
           "database": ".lion/research/model.json",
-          "id": "rf_psival_shadow_budget_and_loop_cap",
+          "id": "rf_psival_fail_closed_tree_sha",
           "relation": "finding"
         }
       ],
@@ -380,12 +380,16 @@
         {
           "file": "packages/factory/src/plan-studio.ts",
           "snippet": "const configure"
+        },
+        {
+          "file": "packages/ui/src/why-plan.ts",
+          "snippet": "export const planSource"
         }
       ],
       "implicit_choice": "Check every declared consequence",
       "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
       "mechanical_verification": {
-        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "method": "Run bunx vitest run packages/core/src/modules/tests/planning.test.ts packages/factory/src/tests/workflow-plan.test.ts packages/factory/src/tests/make-true.test.ts and bun run verify.",
         "positive_checks": [
           "The example sees an extra derived permission."
         ],
@@ -430,7 +434,7 @@
       "research_refs": [
         {
           "database": ".lion/research/model.json",
-          "id": "rf_psival_shadow_budget_and_loop_cap",
+          "id": "rf_psival_fail_closed_tree_sha",
           "relation": "finding"
         }
       ],
@@ -459,7 +463,7 @@
       "implicit_choice": "Propose conditional route removals on real Factory inputs",
       "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
       "mechanical_verification": {
-        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "method": "Run bunx vitest run packages/core/src/modules/tests/planning.test.ts packages/factory/src/tests/workflow-plan.test.ts packages/factory/src/tests/make-true.test.ts and bun run verify.",
         "positive_checks": [
           "A bypass is repaired in the copied blueprint."
         ],
@@ -504,7 +508,7 @@
       "research_refs": [
         {
           "database": ".lion/research/model.json",
-          "id": "rf_psival_shadow_budget_and_loop_cap",
+          "id": "rf_psival_fail_closed_tree_sha",
           "relation": "finding"
         }
       ],

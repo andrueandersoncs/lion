@@ -194,3 +194,159 @@ it.effect.prop(
     }),
   small
 );
+
+import { copyOf } from "@/logic/database";
+import {
+  assertionFailure,
+  invariantRejected,
+} from "@/logic/invariant-rejection";
+import { inventory } from "../planning/consequences.ts";
+import { certifySet } from "../planning/coverage.ts";
+import { runtimeFor } from "../planning/runtime.ts";
+
+it.prop(
+  "preserves current assertions on clones and omitted assertions in nested hypotheses",
+  { n: Schema.Int },
+  ({ n }) => {
+    const { program, revision: _, ...request } = base(n);
+    const live = createSession();
+    live.evalSync([
+      ...program,
+      ["invariant", ["active", "unrelated"], { assert: "none" }],
+    ]);
+    const cloned = createSession({
+      database: copyOf(live.database, [], "clone"),
+    });
+    const guard = ["invariant", ["active", n], { assert: "none" }];
+    const plan = ["plan/make-true", ["quote", request]];
+    const prior = cloned.evalSync(plan) as ChangeProposal;
+    expect(prior.cost).toBe(1);
+    cloned.evalSync(guard);
+    expect(() => cloned.evalSync(["fact", ["active", n]])).toThrow();
+    expect((cloned.evalSync(plan) as ChangeProposal).status).toBe("impossible");
+    expect(
+      (
+        cloned.evalSync([
+          "assuming",
+          ["fact", ["node", "a"]],
+          ["assuming", ["fact", ["node", "b"]], plan],
+        ]) as ChangeProposal
+      ).status
+    ).toBe("impossible");
+    expect(() =>
+      cloned.evalSync([
+        "plan/replay",
+        ["quote", request],
+        ["quote", prior],
+        prior.digest,
+      ])
+    ).toThrow();
+    expect(invariantRejected(assertionFailure(String(n), "invariant"))).toBe(
+      true
+    );
+    expect(invariantRejected(assertionFailure(String(n), "query"))).toBe(false);
+  },
+  small
+);
+
+it.prop(
+  "separates planner input relations from consumer rules with explainable query results",
+  { n: Schema.Int },
+  ({ n }) => {
+    const db = createSession();
+    const request = {
+      goal: ["item", n],
+      budget: 2,
+      preserve: [],
+      actions: [{ id: "choose", edit: ["fact", ["item", n]], cost: 1 }],
+      relations: ["item"],
+    };
+    const price = [
+      "object/get",
+      ["plan/make-true", ["quote", request]],
+      "cost",
+    ];
+    db.evalSync([
+      "begin",
+      ["relation", "item", ["id"]],
+      ["relation", "seed", ["x"]],
+      ["relation", "price", ["v"]],
+      ["fact", ["seed", 1]],
+      ["rule", ["price", price], ["seed", "?x"]],
+    ]);
+    expect(db.evalSync(["query", ["price", "?p"]])).toEqual([{ p: 1 }]);
+    expect(db.evalSync(["why", ["price", 1]])).toHaveProperty("fact");
+    expect(db.evalSync(["proof/prove", ["price", 1]])).toHaveProperty(
+      "proved",
+      true
+    );
+    expect(db.evalSync(price)).toBe(1);
+    db.evalSync(["fact", ["item", n]]);
+    expect(db.evalSync(["query", ["price", "?p"]])).toEqual([{ p: 0 }]);
+    db.evalSync(["retract", ["item", n]]);
+    expect(db.evalSync(["query", ["price", "?p"]])).toEqual([{ p: 1 }]);
+    for (const relations of [
+      [],
+      ["missing"],
+      ["item", "item"],
+      ["price", "item"],
+    ]) {
+      expect(() =>
+        db.evalSync(["plan/make-true", ["quote", { ...request, relations }]])
+      ).toThrow();
+    }
+  },
+  small
+);
+
+it.prop(
+  "the two read paths are separate, read-only and bounded at the inventory limit",
+  { swap: Schema.Boolean },
+  ({ swap }) => {
+    const runtime = runtimeFor(() => safeStdlib);
+    const s = runtime.session();
+    s.evalSync(["relation", "r", ["i"]]);
+    const modes: string[] = [];
+    const spy = {
+      ...s,
+      evalSync: (p: unknown, permissions?: { readonly readOnly?: boolean }) => {
+        if (!Array.isArray(p) || permissions?.readOnly !== true) {
+          throw new Error("Expected a read-only query");
+        }
+        modes.push(p[0]);
+        return s.evalSync(p, permissions);
+      },
+    };
+    inventory(spy, ["r"]);
+    inventory(spy, ["r"], true);
+    expect(modes).toEqual(["find", "query"]);
+    const tuples = Array.from({ length: 50_000 }, (_, i) => [swap ? -i : i]);
+    const table = { ...s, evalSync: () => tuples };
+    expect(inventory(table, ["r"]).size).toBe(50_000);
+    tuples.push([50_001]);
+    expect(() => inventory(table, ["r"])).toThrow(/inventory/);
+  },
+  { arbitrary: { runs: 2 } }
+);
+
+it.prop(
+  "exact set coverage needs a root, a valid proof and a counterfactual gap",
+  { label: Schema.Boolean },
+  ({ label }) => {
+    const runtime = runtimeFor(() => safeStdlib);
+    const k = label ? "a" : "b";
+    expect(certifySet(runtime, ["root", k], [k, "root"]).valid).toBe(true);
+    expect(() => certifySet(runtime, [k], [k])).toThrow();
+    expect(() => certifySet(runtime, ["root"], [])).toThrow();
+    for (const evidence of [
+      { proved: true, valid: false, removed: ["root"] },
+      { proved: false, valid: true, removed: ["root"] },
+      { proved: true, valid: true, removed: [] },
+    ]) {
+      expect(() =>
+        certifySet({ ...runtime, evaluate: () => evidence }, ["root"], ["root"])
+      ).toThrow();
+    }
+  },
+  small
+);

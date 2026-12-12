@@ -8,7 +8,7 @@ import { module as console } from "../console.ts";
 import { module as db } from "../db.ts";
 import { module as func } from "../func.ts";
 import { module as graph } from "../graph.ts";
-import { namespaceEntries, stdlib } from "../index.ts";
+import { namespaceEntries, plan, stdlib } from "../index.ts";
 import { module as number } from "../number.ts";
 import { module as object } from "../object.ts";
 import { module as proof } from "../proof.ts";
@@ -28,6 +28,7 @@ const modules: Record<string, Record<string, unknown>> = {
   graph,
   number,
   object,
+  plan,
   proof,
   quantity,
   schema,

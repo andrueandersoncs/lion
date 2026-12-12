@@ -1,7 +1,12 @@
 import { createSession } from "@lionlang/core";
 import { bindPlanSource } from "./why-plan.ts";
 
-export { bindPlanSource, openPlanner, planSource } from "./why-plan.ts";
+export {
+  bindPlanSource,
+  openPlanner,
+  openPlanTarget,
+  planSource,
+} from "./why-plan.ts";
 
 /**
  * Browser runtime bootstrap, typed async browser host ports, and declarative
