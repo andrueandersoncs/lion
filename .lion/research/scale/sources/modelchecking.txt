@@ -1,0 +1,1 @@
+there is a unique BDD for a given Boolean function together with a given variable ordering

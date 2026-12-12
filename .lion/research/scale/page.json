@@ -1,0 +1,73 @@
+{
+ "title": "How Lion checks edit families",
+ "summary": [
+  "string/concat",
+  [
+   "words/count",
+   [
+    "aggregate/count",
+    [
+     "find",
+     "?n",
+     [
+      "technique",
+      "?n"
+     ]
+    ]
+   ],
+   "approach",
+   "approaches"
+  ],
+  " in the request. Each row links to a paper and a concrete implementation decision."
+ ],
+ "views": [
+  {
+   "name": "Methods",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Where each idea applies",
+     "query": [
+      "query",
+      [
+       "assessment",
+       "?technique",
+       "?source",
+       "?file",
+       "?anchor",
+       "?result"
+      ]
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Missing or ambiguous mappings",
+     "query": [
+      "query",
+      [
+       "gap",
+       "?name"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Limits",
+   "blocks": [
+    {
+     "type": "trust",
+     "note": "These source excerpts explain the methods. Only the executable checks test the implementation."
+    }
+   ]
+  },
+  {
+   "name": "Sources",
+   "blocks": [
+    {
+     "type": "sources"
+    }
+   ]
+  }
+ ]
+}

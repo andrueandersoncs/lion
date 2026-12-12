@@ -139,7 +139,13 @@ export const runtimeFor = (getScope: () => Scope, meter?: ExecutionMeter) => {
       snapshot: () => snapshotOf(database, getScope()),
     };
   };
-  return { evaluate, session };
+  const charge = (steps: number) => {
+    const error = meter?.tick(steps, true);
+    if (error) {
+      throw error;
+    }
+  };
+  return { evaluate, session, charge };
 };
 export type Runtime = ReturnType<typeof runtimeFor>;
 export type Session = ReturnType<Runtime["session"]>;

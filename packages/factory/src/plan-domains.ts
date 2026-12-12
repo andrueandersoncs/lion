@@ -148,8 +148,8 @@ export const planHole = (source: HoleProblem) => {
       expression[0] === "lambda" &&
       Array.isArray(expression[1]) &&
       cases.length > 0 &&
-      candidates.length <= 48,
-    "Expected a lambda, nonempty contract and at most 48 candidates"
+      candidates.length <= 256,
+    "Expected a lambda, nonempty contract and at most 256 candidates"
   );
   const scalar = (v: unknown) =>
     typeof v === "string" || typeof v === "boolean" || Number.isSafeInteger(v);

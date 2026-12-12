@@ -1,0 +1,12 @@
+["lambda",["emptyState","safeStates","targets","grow","intersect","optima","subsets"],
+ ["begin",
+  ["define","closure",["lambda",["seed","allowed","forward"],
+    ["begin",
+     ["define","next",["intersect","allowed",["grow","seed","forward"]]],
+     ["cond",[["=","seed","next"],"seed"],["else",["closure","next","allowed","forward"]]]]]],
+  ["define","downward",["=",["grow","safeStates",false],"safeStates"]],
+  ["define","reachable",
+   ["cond",["downward","safeStates"],
+    ["else",["closure","emptyState","safeStates",true]]]],
+  ["define","best",["optima",["intersect","targets","reachable"]]],
+  {"forward":"reachable","backward":["cond",["downward",["subsets","best"]],["else",["closure","best","reachable",false]]],"best":"best"}]]

@@ -105,7 +105,7 @@ export {
   lionImportProblem,
   planHole,
 } from "./plan-domains.ts";
-export { planWorkflow } from "./plan-workflow.ts";
+export { planWorkflow, type WorkerChoice } from "./plan-workflow.ts";
 export {
   type FactoryRuntime,
   type FactoryStagePolicy,

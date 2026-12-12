@@ -7,6 +7,14 @@
  ["relation","without_gate",["guard","stage"]],
  ["relation","bypass",["target","guard"]],
  ["relation","safe_workflow",["id"]],
+ ["relation","vacancy",["stage"]],
+ ["relation","binding",["stage","worker"]],
+ ["relation","filled",["stage"]],
+ ["relation","unfilled",["stage"]],
+ ["relation","conflicting",["stage"]],
+ ["rule",["filled","?s"],["binding","?s","?w"]],
+ ["rule",["unfilled","?s"],["vacancy","?s"],["not",["filled","?s"]]],
+ ["rule",["conflicting","?s"],["binding","?s","?a"],["binding","?s","?b"],["not",["=","?a","?b"]]],
  ["rule",["entered","?x"],["entry","?x"]],
  ["rule",["entered","?y"],["entered","?x"],["route","?x","?y","?i"]],
  ["fact",["finishes","end"]],
@@ -14,5 +22,5 @@
  ["rule",["without_gate","?g","?x"],["required_gate","?t","?g"],["entry","?x"],["not",["=","?g","?x"]]],
  ["rule",["without_gate","?g","?y"],["without_gate","?g","?x"],["route","?x","?y","?i"],["not",["=","?g","?y"]]],
  ["rule",["bypass","?t","?g"],["required_gate","?t","?g"],["without_gate","?g","?t"]],
- ["rule",["safe_workflow",1],["required_gate","?t","?g"],["entered","end"],["not",["bypass","?a","?b"]]]
+ ["rule",["safe_workflow",1],["required_gate","?t","?g"],["entered","end"],["not",["unfilled","?s"]],["not",["bypass","?a","?b"]]]
 ]

@@ -5069,9 +5069,17 @@
       "reads",
       [
         "quote",
-        "At most 48 permitted actions"
+        "At most 256 permitted actions"
       ],
       "planning-actions"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Invalid initial or unsafe cut"
+      ],
+      "planning-replay"
     ],
     [
       "reads",

@@ -36,6 +36,47 @@ export const planningGrid = (variable: string): readonly Expression[] => [
     form: ["number/add", variable, "price_of_plan"],
   },
   {
+    name: "verified family minimum",
+    setup: [
+      ["relation", "choice", ["id"]],
+      [
+        "define",
+        "request",
+        [
+          "quote",
+          {
+            goal: ["choice", 1],
+            preserve: [
+              {
+                atom: ["and", ["choice", 1], ["not", ["choice", 2]]],
+                holds: false,
+              },
+            ],
+            actions: [1, 2, 3, 4].map((i) => ({
+              id: String(i),
+              cost: 1,
+              edit: ["fact", ["choice", i]],
+            })),
+            budget: 3,
+          },
+        ],
+      ],
+      ["define", "answer", ["plan/make-true", "request"]],
+      [
+        "define",
+        "minimum",
+        [
+          "and",
+          ["plan/verify?", "request", "answer"],
+          ["object/has?", ["object/get", "answer", "coverage"], "cuts"],
+          ["=", ["object/get", "answer", "cost"], 2],
+        ],
+      ],
+    ],
+    form: ["and", "minimum", ["number/greaterThan", variable, 0]],
+    boolean: true,
+  },
+  {
     name: "proof sensitivity check",
     setup: [
       ["relation", "base_ok", ["k"]],

@@ -1,0 +1,111 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   "modelchecking",
+   "https://www.cs.cmu.edu/~modelcheck/ed-papers/smctsab.pdf",
+   "Symbolic model checking",
+   "Burch et al.",
+   "primary",
+   1992
+  ]
+ ],
+ [
+  "fact",
+  [
+   "claim",
+   "c_modelchecking",
+   "modelchecking",
+   [
+    "quote",
+    "there is a unique BDD for a given Boolean function together with a given variable ordering"
+   ],
+   {
+    "topic": "canonical"
+   }
+  ]
+ ],
+ [
+  "fact",
+  [
+   "source",
+   "provenance",
+   "https://openproceedings.org/2014/conf/icdt/DeutchMRT14.pdf",
+   "Circuits for Datalog Provenance",
+   "Deutch et al.",
+   "primary",
+   2014
+  ]
+ ],
+ [
+  "fact",
+  [
+   "claim",
+   "c_provenance",
+   "provenance",
+   [
+    "quote",
+    "an answer tuple can be derived in infinitely many different ways"
+   ],
+   {
+    "topic": "recursion"
+   }
+  ]
+ ],
+ [
+  "fact",
+  [
+   "source",
+   "inductive",
+   "https://ai.dmi.unibas.ch/papers/eriksson-et-al-ijcai2018sister.pdf",
+   "Inductive Certificates of Unsolvability for Domain-Independent Planning",
+   "Eriksson et al.",
+   "primary",
+   2018
+  ]
+ ],
+ [
+  "fact",
+  [
+   "claim",
+   "c_inductive",
+   "inductive",
+   [
+    "quote",
+    "To prove unsolvability we need to show that this graph contains no path"
+   ],
+   {
+    "topic": "exclusion"
+   }
+  ]
+ ],
+ [
+  "fact",
+  [
+   "source",
+   "bounds",
+   "https://ai.dmi.unibas.ch/papers/dold-et-al-icaps2025.pdf",
+   "Pseudo-Boolean Proof Logging for Optimal Classical Planning",
+   "Dold et al.",
+   "primary",
+   2025
+  ]
+ ],
+ [
+  "fact",
+  [
+   "claim",
+   "c_bounds",
+   "bounds",
+   [
+    "quote",
+    "We introduce lower-bound certificates for classical planning tasks"
+   ],
+   {
+    "topic": "optimality"
+   }
+  ]
+ ]
+]

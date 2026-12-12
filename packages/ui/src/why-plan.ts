@@ -227,6 +227,15 @@ export function openPlanner(
               (q.cost === null ? "" : ` · Cost ${q.cost}`)
           )
         );
+        if (q.coverage?.cuts) {
+          result.append(
+            node(
+              "p",
+              `Verified family certificate · ${p.actions.length} permitted edits · ${q.coverage.cuts.nodes.length} decision nodes`
+            ),
+            disclosure("Inspect certificate", q.coverage)
+          );
+        }
         if (w) {
           for (const [i, step] of w.steps.entries()) {
             result.append(

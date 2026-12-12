@@ -5726,14 +5726,14 @@
                     {
                       "cells": [
                         "`[\"plan/make-true\", request]`",
-                        "Search the active materialized database in declaration order. Quote a request with goal, actions, preserve and budget. Each action has an id, a positive safe integer cost and one ground fact or retract edit. Use protect to freeze whole relations except named rows. The result includes status, cost, checked prefixes, a coverage certificate when complete, and per-step and net consequences for a witness."
+                        "Minimize cost on the active materialized database. Break ties by the first differing action in declaration order. Quote a request with goal, up to 256 single-use actions, preserve and a budget of 0–2048 concrete prefixes. Each action has an id, a positive safe integer cost and one ground fact or retract edit. Use protect to freeze whole relations except named rows. The result includes status, cost, checked prefixes, a coverage certificate when complete, and per-step and net consequences for a witness."
                       ],
                       "entry": "plan/make-true"
                     },
                     {
                       "cells": [
                         "`[\"plan/verify?\", request, proposal]`",
-                        "Independently reconstruct the bounded search and recheck the witness against the active view. A true result can describe an honest incomplete search. Check status separately. New views, edits, merged roots and excision invalidate old proposals."
+                        "Check the inductive sets in coverage.cuts when present. Otherwise reconstruct the ordered trace. Replay every witness against the active view. Both checks bind all inputs and rederive the consequences. A true result can describe an honest incomplete search. Check status separately. New views, edits, merged roots and excision invalidate old proposals."
                       ],
                       "entry": "plan/verify?"
                     },

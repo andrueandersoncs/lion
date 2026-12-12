@@ -213,9 +213,10 @@ const workflow = async (
   res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verify Factory routes</title><style>${style}</style></head><body><main>
  <nav><strong>Lion / Software Factory</strong><a href="/plan/">Deployment policy</a><a href="/inspect/">Inspector</a></nav>
  <header><small>Live workflow / factory.yaml</small><h1>Keep required gates<span>.</span></h1>
- <p>Every route to a protected stage must pass its required gates. Preserve every stage and a path to completion. Only conditional branches with alternatives can be removed. Each removal costs one.</p></header>
+ <p>Every route to a protected stage must pass its required gates. Preserve every stage and a path to completion. Worker assignments stay fixed in Studio. Only conditional branches with alternatives can be removed. Each removal costs one.</p></header>
  <div class="grid"><section><small>Graph search / ${q.status}</small><h2>${htmlEscape(evalLionSync([headline, q.status, !!q.witness, q.cost]) as string)}</h2>
- <p>${q.visits.length} ordered prefixes checked · Cost ${q.cost ?? "unknown"}</p>
+ <p>${q.visits.length} ordered prefixes checked · ${report.permitted} permitted edits · Cost ${q.cost ?? "unknown"}</p>
+ ${q.coverage?.cuts ? `<p>Verified family certificate · ${q.coverage.cuts.nodes.length} decision nodes · ${q.coverage.obligations} checks</p>` : ""}
  <p>${report.verified ? "Factory verification passed" : "No independently verified repair"}</p>
  ${report.patch.length ? `<pre>${json(report.patch)}</pre>` : ""}
  ${report.verified && report.patch.length ? `<button id="approve" data-digest="${q.digest}">Approve &amp; replay in sandbox</button><div id="notice" role="status"></div>` : ""}

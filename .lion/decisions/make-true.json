@@ -34,7 +34,7 @@
       "options": [
         {
           "id": "selected",
-          "summary": "Order single-use edits by declaration and minimize positive integral cost over at most 48 edits and 2048 visited prefixes. Preserve a possible incumbent when the budget expires.",
+          "summary": "Order single-use edits by declaration and minimize positive integral cost over at most 256 edits and 2048 evaluated prefixes. Preserve a possible incumbent when the budget expires.",
           "tradeoffs": [
             "Large domains can exhaust the budget."
           ]
@@ -55,7 +55,7 @@
         }
       ],
       "chosen_option": "selected",
-      "chosen": "Order single-use edits by declaration and minimize positive integral cost over at most 48 edits and 2048 visited prefixes. Preserve a possible incumbent when the budget expires.",
+      "chosen": "Order single-use edits by declaration and minimize positive integral cost over at most 256 edits and 2048 evaluated prefixes. Preserve a possible incumbent when the budget expires.",
       "research_context": "The local runtime study separates bounded work from a verdict about success. Prefixes count deterministic search work separately from the session limits of 250000 steps, 250000 slots and 50000 facts. These are engineering ceilings, not measured optimal settings. Search limits protect stack and trace size. Resource errors propagate. Positive integral costs and safe totals make pruning exact. Unknown keys, non-ground edits and invalid initial conditions are rejected even for budget zero.",
       "research_refs": [
         {
@@ -278,7 +278,7 @@
       ],
       "chosen_option": "selected",
       "chosen": "Evaluate typed literal candidates on explicit cases. For Lion core model only reroutable imports in the selected component graph and preserve declared reachability.",
-      "research_context": "The hole study identifies structural pointer validation as essential. Accept exactly one scalar number, string or Boolean hole, safe integer numerics and at most 48 literals. Limit each example to 100000 steps, 100000 slots and 1000 facts. Reject unknown fields, tuple suffixes and noncanonical paths. The graph is induced over at least two named Lion core directories represented by normalized TypeScript file endpoints. Isolated components with file evidence are allowed. Input completeness remains a caller obligation.",
+      "research_context": "The hole study identifies structural pointer validation as essential. Accept complete substitutions of typed scalar holes, safe integer numerics and at most 256 alternatives. Limit each example to 100000 steps, 100000 slots and 1000 facts. Reject unknown fields, tuple suffixes and noncanonical paths. The graph is induced over at least two named Lion core directories represented by normalized TypeScript file endpoints. Isolated components with file evidence are allowed. Input completeness remains a caller obligation.",
       "research_refs": [
         {
           "database": ".lion/research/model.json",
@@ -522,6 +522,248 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-008",
+      "status": "active",
+      "title": "Bound symbolic work independently of concrete replay",
+      "anchors": [
+        {
+          "file": "packages/core/src/modules/planning/families.ts",
+          "snippet": "export class Families"
+        }
+      ],
+      "implicit_choice": "Bound symbolic work independently of concrete replay",
+      "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/core/src/modules/tests/families.test.ts packages/factory/src/tests/workflow-plan.test.ts and bun run verify.",
+        "positive_checks": [
+          "Ordered search and the family solver agree on small finite models."
+        ],
+        "negative_checks": [
+          "A safe but unreachable cheaper goal cannot win."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "Ordered search and the family solver agree on small finite models."
+        ],
+        "negative_indicators": [
+          "A safe but unreachable cheaper goal cannot win."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Use ordered decision diagrams for eligible sets of four or more actions. Order variables by first use in the goal and guards, breaking remaining ties by declaration. Retain declaration order for plan ties.",
+          "tradeoffs": [
+            "Large diagrams and joins can exhaust memory or the step allowance."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Memoize exact prefixes",
+          "tradeoffs": [
+            "Equivalent states can still require exponentially many entries."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Compile to an external optimization solver",
+          "tradeoffs": [
+            "Introduces a new trusted process and a second proof format."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Use ordered decision diagrams for eligible sets of four or more actions. Order variables by first use in the goal and guards, breaking remaining ties by declaration. Retain declaration order for plan ties.",
+      "research_context": "A three-action trace has at most sixteen prefixes, so it retains detailed diagnostics. Larger exhaustive traces grow factorially. Boolean provenance shares recursive derivations and repeated effects. The set abstraction is valid only when the subset uniquely determines all future observations. The 256 limit bounds recursion depth, the 200000 node ceiling bounds allocation and the step allowance limits repeated joins. These engineering limits leave room for the 100-edit workloads and can still trigger bounded enumeration. A fixed dispatch batch of 48 retains bounded journal and worker costs.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c_modelchecking"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c_provenance"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c_por"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Large diagrams and joins can exhaust memory or the step allowance.",
+          "techniques": [
+            "Use at most 256 actions, fewer than 200000 nodes, at most 50000 simultaneous join answers and four million charged operations per diagram context. Fall back only for unsupported structure, internal saturation or a witness longer than the replay budget. Propagate sandbox errors."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The owner requested independent optimality verification at scale and real cross-subsystem Factory repairs. Representation, bounds and permission design are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-009",
+      "status": "active",
+      "title": "Check inductive cuts independently of optimization",
+      "anchors": [
+        {
+          "file": "packages/core/src/modules/planning/check-cuts.ts",
+          "snippet": "export function checkCuts"
+        }
+      ],
+      "implicit_choice": "Check inductive cuts independently of optimization",
+      "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/core/src/modules/tests/families.test.ts packages/factory/src/tests/workflow-plan.test.ts and bun run verify.",
+        "positive_checks": [
+          "A valid nonminimal inductive overapproximation passes."
+        ],
+        "negative_checks": [
+          "Omitted ties, reversed priorities and open cuts fail even with a recomputed digest."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "A valid nonminimal inductive overapproximation passes."
+        ],
+        "negative_indicators": [
+          "Omitted ties, reversed priorities and open cuts fail even with a recomputed digest."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Rebuild Boolean semantics, validate forward and reverse closure for each edit, bound all goals and reject earlier winning prefixes. Pack closure checks into two position masks and replay the winner in independent Lion sessions.",
+          "tradeoffs": [
+            "Both sides depend on the correctness of the relational translation and diagram primitives."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Trust an optimizer digest",
+          "tradeoffs": [
+            "Authentic bytes alone do not exclude cheaper paths."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Recompute the whole search",
+          "tradeoffs": [
+            "Certification repeats expensive fixed points."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Rebuild Boolean semantics, validate forward and reverse closure for each edit, bound all goals and reject earlier winning prefixes. Pack closure checks into two position masks and replay the winner in independent Lion sessions.",
+      "research_context": "Inductive certificates and cost lower bounds allow verification without repeating synthesis. The verifier does recompute relational derivations. Positive integer prices make shortest paths exact and make skipped bits false on a minimum. The Lion proof checks obligation membership, while the diagram checks establish the transition inequalities.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c_bounds"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c_inductive"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c_discrete"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Both sides depend on the correctness of the relational translation and diagram primitives.",
+          "techniques": [
+            "Compare with actual ordered evaluations and an independent state oracle, check tampered cuts and replay consequences with direct queries."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The owner requested independent optimality verification at scale and real cross-subsystem Factory repairs. Representation, bounds and permission design are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-010",
+      "status": "active",
+      "title": "Repair only explicitly permitted broken worker references",
+      "anchors": [
+        {
+          "file": "packages/factory/src/plan-workflow.ts",
+          "snippet": "export interface WorkerChoice"
+        }
+      ],
+      "implicit_choice": "Repair only explicitly permitted broken worker references",
+      "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/core/src/modules/tests/families.test.ts packages/factory/src/tests/workflow-plan.test.ts and bun run verify.",
+        "positive_checks": [
+          "A projected repair fixes two missing workers and gate violations together."
+        ],
+        "negative_checks": [
+          "Permission drift and changes to valid worker assignments fail closed."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "A projected repair fixes two missing workers and gate violations together."
+        ],
+        "negative_indicators": [
+          "Permission drift and changes to valid worker assignments fail closed."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Allow costed replacements of dangling worker names on root stages through a supplied permission list. Include vacancies in the workflow goal and forbid two bindings for one stage. Studio and the scout have no replacement permissions.",
+          "tradeoffs": [
+            "Graph feasibility alone cannot establish broader Factory compliance or authorize a worker."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Guess the worker from the stage label",
+          "tradeoffs": [
+            "Can silently assign authority to the wrong worker."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Search only the routing layer",
+          "tradeoffs": [
+            "Gate and worker failures cannot be repaired together."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Allow costed replacements of dangling worker names on root stages through a supplied permission list. Include vacancies in the workflow goal and forbid two bindings for one stage. Studio and the scout have no replacement permissions.",
+      "research_context": "The prior stale-tree finding requires re-reading facts and permissions before replay. Unit route costs combine with positive binding costs. The optimum pertains to this declared graph and assignment model. Full OFS remains an independent execution gate.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_psival_fail_closed_tree_sha",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Graph feasibility alone cannot establish broader Factory compliance or authorize a worker.",
+          "techniques": [
+            "Require declared workers, exact permissions and a second full overlay verification before approval. Replay never writes or dispatches."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The owner requested independent optimality verification at scale and real cross-subsystem Factory repairs. Representation, bounds and permission design are engineering choices.",
       "reversibility": "trivial"
     }
   ]

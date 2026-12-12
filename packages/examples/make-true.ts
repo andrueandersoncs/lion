@@ -163,3 +163,43 @@ demonstrate(
   },
   2
 );
+
+const ids = Array.from({ length: 128 }, (_, i) => i);
+const rollout = {
+  revision: "fleet-v1",
+  program: [
+    "begin",
+    ["relation", "host", ["id"]],
+    ["relation", "ready", ["id"]],
+    ["fact", ...ids.map((i) => ["host", i])],
+  ],
+  goal: [
+    "forall",
+    ["?h"],
+    ["implies", ["host", "?h"], ["ready", "?h"]],
+  ] as const,
+  actions: ids.map((i) => ({
+    id: `enable ${i}`,
+    edit: ["fact", ["ready", i]] as const,
+    cost: 1,
+  })),
+  preserve: [],
+  protect: [{ relation: "host", except: [] }],
+  budget: ids.length + 1,
+};
+const proposed = makeTrue(rollout);
+if (
+  !verifyChange(rollout, proposed) ||
+  proposed.cost !== ids.length ||
+  !proposed.coverage?.cuts
+) {
+  throw new Error("Expected a certified full rollout");
+}
+console.log(
+  JSON.stringify({
+    label: "complete rollout",
+    cost: proposed.cost,
+    edits: proposed.witness?.steps.length,
+    optimalityBytes: Buffer.byteLength(JSON.stringify(proposed.coverage)),
+  })
+);

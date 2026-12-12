@@ -1,0 +1,57 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   "discrete",
+   "https://johnhooker.tepper.cmu.edu/bdd-bounds4Post.pdf",
+   "Optimization Bounds from Binary Decision Diagrams",
+   "Bergman et al.",
+   "primary",
+   null
+  ]
+ ],
+ [
+  "fact",
+  [
+   "claim",
+   "c_discrete",
+   "discrete",
+   [
+    "quote",
+    "solving a shortest (or longest) path problem in the BDD"
+   ],
+   {
+    "topic": "pricing"
+   }
+  ]
+ ],
+ [
+  "fact",
+  [
+   "source",
+   "por",
+   "https://ai.dmi.unibas.ch/papers/wehrle-helmert-icaps2012.pdf",
+   "About Partial Order Reduction in Planning and Computer Aided Verification",
+   "Wehrle and Helmert",
+   "primary",
+   2012
+  ]
+ ],
+ [
+  "fact",
+  [
+   "claim",
+   "c_por",
+   "por",
+   [
+    "quote",
+    "Partial order reduction is a state space pruning approach"
+   ],
+   {
+    "topic": "independence"
+   }
+  ]
+ ]
+]

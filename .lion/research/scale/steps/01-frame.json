@@ -1,0 +1,36 @@
+[
+ "begin",
+ [
+  "relation",
+  "basis_for",
+  [
+   "idea",
+   "paper"
+  ]
+ ],
+ [
+  "rule",
+  [
+   "basis_for",
+   "?idea",
+   "?p"
+  ],
+  [
+   "claim",
+   "?id",
+   "?p",
+   "?q",
+   {
+    "topic": "?idea"
+   }
+  ]
+ ],
+ [
+  "relation",
+  "comprehensiveness_proof",
+  [
+   "run",
+   "file"
+  ]
+ ]
+]

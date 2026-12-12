@@ -34,7 +34,7 @@ export interface MakeTrueProblem {
   }[];
   readonly revision: string;
 }
-const probeName = "make_true_observation";
+const reserved = "make_true_observation";
 const literal = ([name, ...args]: Atom) => [
   name,
   ...args.map((x) => ["quote", x]),
@@ -100,7 +100,7 @@ const declarations = (p: MakeTrueProblem) => {
     if (form[0] === "relation") {
       requireCondition(
         typeof form[1] === "string" &&
-          form[1] !== probeName &&
+          form[1] !== reserved &&
           Array.isArray(form[2]),
         "Invalid relation declaration"
       );
@@ -112,7 +112,7 @@ const declarations = (p: MakeTrueProblem) => {
         atoms.length > 0 &&
           atoms.every(
             (a) =>
-              Array.isArray(a) && typeof a[0] === "string" && a[0] !== probeName
+              Array.isArray(a) && typeof a[0] === "string" && a[0] !== reserved
           ),
         "Invalid or reserved relation head"
       );
@@ -171,7 +171,7 @@ const checkActions = (p: MakeTrueProblem, atom: (a: Atom) => void) => {
     Array.isArray(p.actions),
     "Expected arrays of conditions and actions"
   );
-  requireCondition(p.actions.length <= 48, "At most 48 permitted actions");
+  requireCondition(p.actions.length <= 256, "At most 256 permitted actions");
   const ids = new Set<string>();
   let total = 0;
   for (const a of p.actions) {
@@ -259,8 +259,61 @@ const compileGoal = (
 
 const change = (a: AllowedChange) => [a.edit[0], literal(a.edit[1])];
 const readOnly = { readOnly: true };
-const ask = (s: Session, goal: unknown[]) =>
-  (s.evalSync(["query", goal], readOnly) as unknown[]).length > 0;
+const ask = (s: Session, goal: unknown[]): boolean => {
+  if (goal[0] === "and") {
+    return goal.slice(1).every((g) => ask(s, g as unknown[]));
+  }
+  if (goal[0] === "or") {
+    return goal.slice(1).some((g) => ask(s, g as unknown[]));
+  }
+  if (goal[0] === "not") {
+    return !ask(s, goal[1] as unknown[]);
+  }
+  return (s.evalSync(["query", goal], readOnly) as unknown[]).length > 0;
+};
+// Factor ground alternatives into private rules before Lion distributes AND
+// over OR. Never lift a term across a binder or leak helpers into snapshots.
+function observations(claims: unknown[][], program: readonly unknown[]) {
+  const helpers: unknown[][] = [];
+  const occupied = new Set<string>();
+  JSON.stringify(program, (_, value: unknown) => {
+    if (typeof value === "string") {
+      occupied.add(value);
+    }
+    return value;
+  });
+  let counter = 0;
+  const freshName = () => {
+    let name: string;
+    do {
+      name = `${reserved}_${counter++}`;
+    } while (occupied.has(name));
+    return name;
+  };
+  const probeName = occupied.has(reserved) ? freshName() : reserved;
+  const factor = (g: unknown[]): unknown[] => {
+    const op = g[0];
+    if (op === "and" || op === "not") {
+      return [op, ...g.slice(1).map((x) => factor(x as unknown[]))];
+    }
+    if (op !== "or") {
+      return g;
+    }
+    const name = freshName();
+    helpers.push(["relation", name, ["id"]]);
+    for (const sub of g.slice(1)) {
+      const branch = factor(sub as unknown[]);
+      helpers.push(["rule", [name, 1], branch]);
+    }
+    return [name, 1];
+  };
+  const probes = claims.map((g, i) => ["rule", [probeName, i], factor(g)]);
+  return {
+    probeName,
+    definitions: [...helpers, ["relation", probeName, ["id"]], ...probes],
+    factored: helpers.length > 0,
+  };
+}
 
 export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
   const initial = runtime.session();
@@ -283,10 +336,7 @@ export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
     ...conditions.map((c) => (c.holds ? c.goal : ["not", c.goal])),
     ...(p.observe ?? []).map(literal),
   ];
-  const definitions = [
-    ["relation", probeName, ["id"]],
-    ...claims.map((g, i) => ["rule", [probeName, i], g]),
-  ];
+  const { definitions, factored, probeName } = observations(claims, p.program);
   const root = inventory(initial, protectedNames);
   const reference = inventory(initial, protectedNames, true);
   requireCondition(equalInventory(root, reference), "Inconsistent baseline");
@@ -418,10 +468,13 @@ export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
       }
       last = current;
     };
-    const before = plain.evalSync(
-      declared.has(p.goal[0]) ? ["why", goal] : ["proof/prove", goal],
-      readOnly
-    );
+    const before =
+      factored && !declared.has(p.goal[0])
+        ? s.evalSync(["proof/prove", [probeName, 0]], readOnly)
+        : plain.evalSync(
+            declared.has(p.goal[0]) ? ["why", goal] : ["proof/prove", goal],
+            readOnly
+          );
     const initialProofs = guards();
     const initialObservations = observed();
     let prior = start;
@@ -460,6 +513,7 @@ export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
     };
   };
   return {
+    symbolic: () => ({ database: fresh(true).database, probeName }),
     measurePath: (path: readonly number[]) => evaluate(path, true),
     checkPrefix: (path: readonly number[]) => evaluate(path, false),
     replay,

@@ -109,3 +109,71 @@ describe("repair contracts", () => {
     }
   );
 });
+
+it.effect.prop(
+  "joins projected gate deletions with explicit worker choices and invalidates changed permissions",
+  { reverse: Schema.Boolean },
+  ({ reverse }) =>
+    Effect.promise(async () => {
+      const dir = mkdtempSync(join(tmpdir(), "joint-repair-"));
+      try {
+        cpSync(join(import.meta.dirname, "../../../../factory"), dir, {
+          recursive: true,
+        });
+        const file = join(dir, "factory.yaml");
+        const text = readFileSync(file, "utf8")
+          .replace("worker: reviewer", "worker: absent")
+          .replace("worker: verifier", "worker: missing")
+          .replace(
+            "        - stage: spec",
+            "        - stage: implement\n          when: skip design\n        - stage: handoff\n          when: skip gates\n        - stage: spec"
+          );
+        writeFileSync(file, text);
+        const permissions = [
+          { stage: "review", worker: "reviewer", cost: 1 },
+          { stage: "verify", worker: "verifier", cost: 2 },
+          { stage: "verify", worker: "architect", cost: 3 },
+        ];
+        if (reverse) {
+          permissions.reverse();
+        }
+        const r = await planWorkflow(dir, undefined, permissions);
+        expect(r.verified).toBe(true);
+        expect(r.proposal.coverage?.cuts).toBeDefined();
+        expect(r.proposal.cost).toBe(5);
+        expect(r.patch.filter((op) => op.op === "remove")).toHaveLength(2);
+        expect(
+          r.patch
+            .filter((op) => op.op === "replace")
+            .map((op) => op.value)
+            .sort()
+        ).toEqual(["reviewer", "verifier"]);
+        expect((await planWorkflow(dir)).proposal.status).toBe("impossible");
+        await expect(
+          planWorkflow(dir, r.proposal.digest, permissions.slice(1))
+        ).rejects.toThrow();
+        await expect(
+          planWorkflow(dir, undefined, [
+            { stage: "triage", worker: "reviewer", cost: 1 },
+          ])
+        ).rejects.toThrow();
+        await expect(
+          planWorkflow(dir, undefined, [
+            { stage: "review", worker: "missing", cost: 1 },
+          ])
+        ).rejects.toThrow();
+        const worker = join(dir, "workers/reviewer/worker.md");
+        writeFileSync(
+          worker,
+          `${readFileSync(worker, "utf8")}\nInstructions changed.\n`
+        );
+        await expect(
+          planWorkflow(dir, r.proposal.digest, permissions)
+        ).rejects.toThrow("approval");
+        expect(readFileSync(file, "utf8")).toBe(text);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }),
+  { arbitrary: { runs: 2 } }
+);

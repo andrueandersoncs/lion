@@ -1,8 +1,12 @@
-/** Finite change synthesis. Lion searches. The checker enumerates prefixes independently and replays real writes. */
+/** Finite change synthesis. Lion searches ordered prefixes or families. The checker replays real writes. */
 
 import { ResourceLimitError } from "@/errors/evaluation";
+import { checkCuts } from "./check-cuts.ts";
 import { certifySet } from "./coverage.ts";
+import { type Cuts, supported, UnsupportedFamily } from "./families.ts";
+import { lineage } from "./lineage.ts";
 import search from "./make-true.json" with { type: "json" };
+import { optimize } from "./optimize.ts";
 import {
   digest,
   equal,
@@ -30,6 +34,7 @@ export interface ChangeProposal {
   readonly basis: string;
   readonly cost: number | null;
   readonly coverage: {
+    readonly cuts?: Cuts;
     readonly proved: boolean;
     readonly valid: boolean;
     readonly obligations: number;
@@ -121,7 +126,8 @@ const present = (
   world: ReturnType<typeof prepareWorld>,
   p: MakeTrueProblem,
   r: Result,
-  visits: readonly Visit[]
+  visits: readonly Visit[],
+  family?: ReturnType<typeof checkCuts>
 ): ChangeProposal => {
   let witness: ChangeProposal["witness"] = null;
   if (r.path !== null) {
@@ -135,18 +141,49 @@ const present = (
     cost: r.price,
     witness,
     visits,
-    coverage: r.cut ? null : certify(runtime, p, visits, r.price),
+    coverage: r.cut
+      ? null
+      : (family?.coverage ?? certify(runtime, p, visits, r.price)),
   } as const;
   // Normalize the wire representation so round-tripped proposals have the same meaning.
   return JSON.parse(
     JSON.stringify({ ...result, digest: digest(result) })
   ) as ChangeProposal;
 };
+type World = ReturnType<typeof prepareWorld>;
+function model(runtime: Runtime, p: MakeTrueProblem, world: World) {
+  const { database, probeName } = world.symbolic();
+  return lineage(runtime, p, database, probeName);
+}
+function withCuts(
+  runtime: Runtime,
+  p: MakeTrueProblem,
+  world: World,
+  cuts: Cuts,
+  path: Path | null
+) {
+  requireCondition(
+    path === null || Array.isArray(path),
+    "Missing certified path"
+  );
+  const length = path?.length ?? 0;
+  supported(length < p.budget);
+  const family = checkCuts(runtime, model(runtime, p, world), cuts, path);
+  const visits: Visit[] = Array.from({ length: length + 1 }, (_, i) => ({
+    path: path?.slice(0, i) ?? [],
+    failed: -1,
+    state: path && i === length ? "goal" : "open",
+  }));
+  const answer = {
+    path,
+    cut: false,
+    price: family.cost,
+    visited: visits.length,
+  };
+  return present(runtime, world, p, answer, visits, family);
+}
 export const createPlanner = (runtime: Runtime) => {
-  const makeTrue = (input: MakeTrueProblem): ChangeProposal => {
-    const p = plainCopy(input);
-    validateProblem(p);
-    const world = prepareWorld(runtime, p);
+  const enumerate = (p: MakeTrueProblem, world: World) => {
     const visits: Visit[] = [];
     const assess = (path: Path) => {
       const v = { path, ...world.measurePath(path) };
@@ -163,6 +200,29 @@ export const createPlanner = (runtime: Runtime) => {
     );
     return present(runtime, world, p, answer, visits);
   };
+  const makeTrue = (input: MakeTrueProblem): ChangeProposal => {
+    const p = plainCopy(input);
+    validateProblem(p);
+    const world = prepareWorld(runtime, p);
+    // At most 16 ordered prefixes for three actions. Preserve the detailed
+    // trace there, and use the same reference solver for unsupported worlds.
+    if (p.actions.length > 3 && p.budget) {
+      try {
+        const { cuts, path } = optimize(runtime, model(runtime, p, world));
+        return withCuts(runtime, p, world, cuts, path);
+      } catch (error) {
+        if (!(error instanceof UnsupportedFamily)) {
+          throw error;
+        }
+      }
+    }
+    return enumerate(p, world);
+  };
+  const exhaustive = (input: MakeTrueProblem) => {
+    const p = plainCopy(input);
+    validateProblem(p);
+    return enumerate(p, prepareWorld(runtime, p));
+  };
   // Reconstruct on private wire copies. Never call methods on submitted steps or take a
   // path, verdict or approval digest from them after comparison.
   const check = (input: MakeTrueProblem, submitted: ChangeProposal) => {
@@ -175,6 +235,15 @@ export const createPlanner = (runtime: Runtime) => {
       "Expected an array of visits"
     );
     const world = prepareWorld(runtime, current);
+    const cuts = proposal.coverage?.cuts;
+    if (cuts !== undefined) {
+      const path =
+        proposal.witness === null ? null : proposal.visits.at(-1)?.path;
+      requireCondition(path !== undefined, "Missing winning prefix");
+      const expected = withCuts(runtime, current, world, cuts, path);
+      requireCondition(equal(proposal, expected), "Certificate mismatch");
+      return { world, expected, path };
+    }
     const result = reconstruct(current, world, proposal.visits);
     const expected = present(runtime, world, current, result, proposal.visits);
     requireCondition(equal(proposal, expected), "Evidence mismatch");
@@ -211,5 +280,5 @@ export const createPlanner = (runtime: Runtime) => {
     return checked.world.replay(checked.path).snapshot;
   };
 
-  return { makeTrue, verifyChange, approveChange };
+  return { makeTrue, verifyChange, approveChange, exhaustive };
 };

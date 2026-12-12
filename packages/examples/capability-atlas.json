@@ -4469,9 +4469,9 @@
           [
             "number/add",
             47,
-            164
+            168
           ],
-          211
+          215
         ],
         [
           "=",
@@ -6871,8 +6871,8 @@
                         "ui/section",
                         {
                           "step": "04",
-                          "subtitle": "47 of 211 non-test files in @lionlang/core are generated from verified Lion specs; only these 164 files remain handwritten TypeScript.",
-                          "title": "Exact 164-File Core TS Host Boundary"
+                          "subtitle": "47 of 215 non-test files in @lionlang/core are generated from verified Lion specs; only these 168 files remain handwritten TypeScript.",
+                          "title": "Exact 168-File Core TS Host Boundary"
                         },
                         [
                           "ui/list",
@@ -7723,144 +7723,168 @@
                                 {
                                   "badge": "#141",
                                   "id": "host-141",
-                                  "title": "packages/core/src/modules/planning/consequences.ts",
+                                  "title": "packages/core/src/modules/planning/check-cuts.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#142",
                                   "id": "host-142",
-                                  "title": "packages/core/src/modules/planning/coverage.ts",
+                                  "title": "packages/core/src/modules/planning/consequences.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#143",
                                   "id": "host-143",
-                                  "title": "packages/core/src/modules/planning/make-true.ts",
+                                  "title": "packages/core/src/modules/planning/coverage.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#144",
                                   "id": "host-144",
-                                  "title": "packages/core/src/modules/planning/native.ts",
+                                  "title": "packages/core/src/modules/planning/families.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#145",
                                   "id": "host-145",
-                                  "title": "packages/core/src/modules/planning/runtime.ts",
+                                  "title": "packages/core/src/modules/planning/lineage.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#146",
                                   "id": "host-146",
-                                  "title": "packages/core/src/modules/planning/world.ts",
+                                  "title": "packages/core/src/modules/planning/make-true.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#147",
                                   "id": "host-147",
-                                  "title": "packages/core/src/modules/proof.ts",
+                                  "title": "packages/core/src/modules/planning/native.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#148",
                                   "id": "host-148",
-                                  "title": "packages/core/src/modules/quantity.ts",
+                                  "title": "packages/core/src/modules/planning/optimize.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#149",
                                   "id": "host-149",
-                                  "title": "packages/core/src/modules/schema.ts",
+                                  "title": "packages/core/src/modules/planning/runtime.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#150",
                                   "id": "host-150",
-                                  "title": "packages/core/src/modules/string.ts",
+                                  "title": "packages/core/src/modules/planning/world.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#151",
                                   "id": "host-151",
-                                  "title": "packages/core/src/modules/time.ts",
+                                  "title": "packages/core/src/modules/proof.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#152",
                                   "id": "host-152",
-                                  "title": "packages/core/src/modules/value.ts",
+                                  "title": "packages/core/src/modules/quantity.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#153",
                                   "id": "host-153",
-                                  "title": "packages/core/src/numbers/exact.ts",
+                                  "title": "packages/core/src/modules/schema.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#154",
                                   "id": "host-154",
-                                  "title": "packages/core/src/numbers/index.ts",
+                                  "title": "packages/core/src/modules/string.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#155",
                                   "id": "host-155",
-                                  "title": "packages/core/src/schemas/evaluation.ts",
+                                  "title": "packages/core/src/modules/time.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#156",
                                   "id": "host-156",
-                                  "title": "packages/core/src/schemas/index.ts",
+                                  "title": "packages/core/src/modules/value.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#157",
                                   "id": "host-157",
-                                  "title": "packages/core/src/schemas/json-primitive.ts",
+                                  "title": "packages/core/src/numbers/exact.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#158",
                                   "id": "host-158",
-                                  "title": "packages/core/src/schemas/lion-expression.ts",
+                                  "title": "packages/core/src/numbers/index.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#159",
                                   "id": "host-159",
-                                  "title": "packages/core/src/schemas/number.ts",
+                                  "title": "packages/core/src/schemas/evaluation.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#160",
                                   "id": "host-160",
-                                  "title": "packages/core/src/services/asker.ts",
+                                  "title": "packages/core/src/schemas/index.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#161",
                                   "id": "host-161",
-                                  "title": "packages/core/src/services/checking.ts",
+                                  "title": "packages/core/src/schemas/json-primitive.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#162",
                                   "id": "host-162",
-                                  "title": "packages/core/src/services/database.ts",
+                                  "title": "packages/core/src/schemas/lion-expression.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#163",
                                   "id": "host-163",
-                                  "title": "packages/core/src/services/evaluation.ts",
+                                  "title": "packages/core/src/schemas/number.ts",
                                   "tone": "muted"
                                 },
                                 {
                                   "badge": "#164",
                                   "id": "host-164",
+                                  "title": "packages/core/src/services/asker.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#165",
+                                  "id": "host-165",
+                                  "title": "packages/core/src/services/checking.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#166",
+                                  "id": "host-166",
+                                  "title": "packages/core/src/services/database.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#167",
+                                  "id": "host-167",
+                                  "title": "packages/core/src/services/evaluation.ts",
+                                  "tone": "muted"
+                                },
+                                {
+                                  "badge": "#168",
+                                  "id": "host-168",
                                   "title": "packages/core/src/types/evaluation.ts",
                                   "tone": "muted"
                                 }
@@ -7980,7 +8004,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (99 + 0 = 99 specs, 47 + 164 = 211 core files, 9 + 22 = 31 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (99 + 0 = 99 specs, 47 + 168 = 215 core files, 9 + 22 = 31 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [
