@@ -16,6 +16,18 @@ import {
   normalizeExpectedType,
   shouldBlockProofWithHoles,
 } from "@/evaluation/hole-kernel";
+import {
+  cloneLogicLoweringState,
+  createLogicLoweringState,
+  finalizeBlockedLinks,
+  LOGIC_FORM_HEADS,
+  type LogicLoweringHost,
+  type LogicLoweringState,
+  lowerBareLogicGoal,
+  lowerLogicFormWithSemantics,
+  lowerProofFormWithLogic,
+  preScanLogicProgram,
+} from "@/evaluation/incomplete-logic";
 import { readJson, writeJson } from "@/evaluation/reading";
 import { isPlainObject, show } from "@/logic/terms";
 
@@ -63,11 +75,11 @@ export interface IncompleteEvalReport {
 }
 
 interface LowerContext {
-  readonly blockedRelations: Set<string>;
   completeCount: number;
   readonly holeBindings: Record<string, string>;
   readonly holes: TypedHoleClosure[];
   readonly invalidPointers: Readonly<Record<string, string>>;
+  readonly logic: LogicLoweringState;
   readonly maxMembranes: number;
   truncated: boolean;
 }
@@ -91,17 +103,6 @@ type RunOutcome =
   | { readonly error: unknown; readonly ok: false };
 
 export const DEFAULT_MAX_MEMBRANES: number = 32;
-
-const LOGIC_FORM_HEADS = new Set<string>([
-  "fact",
-  "rule",
-  "relation",
-  "find",
-  "query",
-  "assuming",
-  "invariant",
-  "retract",
-]);
 
 export const isTypedHoleValue = (value: unknown): value is TypedHoleClosure =>
   isPlainObject(value) &&
@@ -254,66 +255,40 @@ const wrapHoleStep = (
     ? { expr: fallbackExpr, holeId: null }
     : { expr: ["quote", closure], holeId: closure.id };
 
-const collectNestedHoles = (
-  node: unknown,
-  pointer: string,
-  ctx: LowerContext,
-  foundIds: string[]
-): void => {
-  if (isExplicitHoleExpr(node)) {
-    const meta = extractExplicitHoleMeta(node, "unknown");
-    const h = registerHole(
+const makeLogicHost = (ctx: LowerContext): LogicLoweringHost => ({
+  extractExplicitHoleMeta,
+  getHoleBinding: (name) => ctx.holeBindings[name],
+  getInvalidPointer: (pointer) => ctx.invalidPointers[pointer],
+  incrementCompleteCount: () => {
+    ctx.completeCount += 1;
+  },
+  isExplicitHoleExpr,
+  registerHole: (
+    kind,
+    label,
+    pointer,
+    expectedType,
+    reason,
+    source,
+    dependsOn,
+    expectedSchema,
+    meta
+  ) =>
+    registerHole(
       ctx,
-      meta.kind,
-      meta.label,
+      kind,
+      label,
       pointer,
-      meta.expectedType,
-      meta.reason,
-      node,
-      [],
-      meta.expectedSchema,
-      meta.meta
-    );
-    if (h !== null) {
-      foundIds.push(h.id);
-    }
-    return;
-  }
-  if (ctx.invalidPointers[pointer] !== undefined) {
-    const h = registerHole(
-      ctx,
-      "non_empty_error",
-      "invalid",
-      pointer,
-      "unknown",
-      ctx.invalidPointers[pointer] || "Invalid Lion expression",
-      node,
-      []
-    );
-    if (h !== null) {
-      foundIds.push(h.id);
-    }
-    return;
-  }
-  if (Array.isArray(node)) {
-    for (let i = 0; i < node.length; i += 1) {
-      collectNestedHoles(node[i], `${pointer}/${i}`, ctx, foundIds);
-    }
-    return;
-  }
-  if (isPlainObject(node)) {
-    for (const __item0 of Object.entries(node)) {
-      const k = __item0[0];
-      const v = __item0[1];
-      collectNestedHoles(
-        v,
-        `${pointer}/${escapePointerSegment(k)}`,
-        ctx,
-        foundIds
-      );
-    }
-  }
-};
+      expectedType,
+      reason,
+      source,
+      dependsOn,
+      expectedSchema,
+      meta
+    ),
+  wrapHoleStep: (closure, fallbackExpr) =>
+    wrapHoleStep(closure as TypedHoleClosure | null, fallbackExpr),
+});
 
 const lowerRecordExpr = (
   record: Readonly<Record<string, unknown>>,
@@ -504,62 +479,6 @@ const lowerMatchExpr = (
   return { expr: out, holeId: null };
 };
 
-const lowerFactForm = (
-  items: readonly unknown[],
-  pointer: string,
-  ctx: LowerContext
-): LowerStep => {
-  const kept: unknown[] = ["fact"];
-  const droppedIds: string[] = [] as string[];
-  for (let i = 1; i < items.length; i += 1) {
-    const atom = items[i];
-    const nested: string[] = [] as string[];
-    collectNestedHoles(atom, `${pointer}/${i}`, ctx, nested);
-    if (nested.length === 0) {
-      kept.push(atom);
-    } else {
-      if (Array.isArray(atom) && typeof atom[0] === "string") {
-        ctx.blockedRelations.add(atom[0]);
-      }
-      for (const hid of nested) {
-        droppedIds.push(hid);
-      }
-    }
-  }
-  if (kept.length > 1) {
-    ctx.completeCount += 1;
-    return { expr: kept, holeId: null };
-  }
-  if (droppedIds.length > 0) {
-    const prop = registerHole(
-      ctx,
-      "propagated",
-      "fact",
-      pointer,
-      "unknown",
-      holeReason("propagated", "fact"),
-      items,
-      droppedIds
-    );
-    return wrapHoleStep(prop, items);
-  }
-  ctx.completeCount += 1;
-  return { expr: items, holeId: null };
-};
-
-const extractRelationNameFromForm = (
-  items: readonly unknown[]
-): string | null => {
-  const head = items[1];
-  if (Array.isArray(head) && typeof head[0] === "string") {
-    return head[0];
-  }
-  if (typeof head === "string") {
-    return head;
-  }
-  return null;
-};
-
 const lowerAssumingForm = (
   items: readonly unknown[],
   pointer: string,
@@ -579,50 +498,62 @@ const lowerAssumingForm = (
     );
     return wrapHoleStep(h, items);
   }
-  const out: unknown[] = ["assuming"];
-  let lastHoleId: string | null = null;
-  for (let i = 1; i < items.length; i += 1) {
-    const isLast = i === items.length - 1;
-    const step = lowerNode(
-      items[i],
-      `${pointer}/${i}`,
-      isLast ? expectedType : "unknown",
-      ctx
-    );
-    out.push(step.expr);
-    if (isLast) {
-      lastHoleId = step.holeId;
+  const scopedLogic = cloneLogicLoweringState(ctx.logic);
+  preScanLogicProgram(
+    ["begin", ...items.slice(1)],
+    scopedLogic,
+    isExplicitHoleExpr,
+    new Set(Object.keys(ctx.holeBindings))
+  );
+  const scopedCtx: LowerContext = {
+    completeCount: ctx.completeCount,
+    holeBindings: { ...ctx.holeBindings },
+    holes: ctx.holes,
+    invalidPointers: ctx.invalidPointers,
+    logic: scopedLogic,
+    maxMembranes: ctx.maxMembranes,
+    truncated: ctx.truncated,
+  };
+  const changes: unknown[] = [];
+  const lastIdx = items.length - 1;
+  for (let i = 1; i < lastIdx; i += 1) {
+    const step = lowerNode(items[i], `${pointer}/${i}`, "unknown", scopedCtx);
+    if (step.holeId === null) {
+      changes.push(step.expr);
     }
   }
-  return { expr: out, holeId: lastHoleId };
-};
-
-const referencesBlockedRelation = (
-  node: unknown,
-  blocked: ReadonlySet<string>
-): boolean => {
-  if (blocked.size === 0) {
-    return false;
+  const lastItem = items[lastIdx];
+  const lastHead = Array.isArray(lastItem) ? lastItem[0] : null;
+  const isStructuredGoal =
+    typeof lastHead === "string" &&
+    (LOGIC_FORM_HEADS.has(lastHead) || lastHead.startsWith("proof/"));
+  const lastStep = isStructuredGoal
+    ? lowerNode(lastItem, `${pointer}/${lastIdx}`, expectedType, scopedCtx)
+    : lowerBareLogicGoal(
+        lastItem,
+        `${pointer}/${lastIdx}`,
+        scopedLogic,
+        makeLogicHost(scopedCtx)
+      );
+  ctx.completeCount = scopedCtx.completeCount;
+  ctx.truncated = scopedCtx.truncated;
+  finalizeBlockedLinks(scopedLogic);
+  if (lastStep.holeId !== null) {
+    return lastStep;
   }
-  if (typeof node === "string") {
-    return blocked.has(node);
+  if (changes.length === 0) {
+    return isStructuredGoal
+      ? lastStep
+      : {
+          expr: [
+            "number/greaterThan",
+            ["array/length", ["query", lastStep.expr]],
+            0,
+          ],
+          holeId: null,
+        };
   }
-  if (Array.isArray(node)) {
-    for (const item of node) {
-      if (referencesBlockedRelation(item, blocked)) {
-        return true;
-      }
-    }
-    return false;
-  }
-  if (isPlainObject(node)) {
-    for (const val of Object.values(node)) {
-      if (referencesBlockedRelation(val, blocked)) {
-        return true;
-      }
-    }
-  }
-  return false;
+  return { expr: ["assuming", ...changes, lastStep.expr], holeId: null };
 };
 
 const lowerProofForm = (
@@ -630,33 +561,8 @@ const lowerProofForm = (
   items: readonly unknown[],
   pointer: string,
   ctx: LowerContext
-): LowerStep => {
-  const found: string[] = [] as string[];
-  collectNestedHoles(items, pointer, ctx, found);
-  const touchesBlocked = referencesBlockedRelation(items, ctx.blockedRelations);
-  if (shouldBlockProofWithHoles(found.length) || touchesBlocked) {
-    const h = registerHole(
-      ctx,
-      "propagated",
-      head,
-      pointer,
-      "record",
-      holeReason("proof-incomplete", head),
-      items,
-      found
-    );
-    const cert = {
-      __lion_hole__: true,
-      blockedByHoles: found,
-      ...(h === null ? {} : { holeId: h.id }),
-      proved: false,
-      verdict: "incomplete",
-    };
-    return { expr: ["quote", cert], holeId: h === null ? null : h.id };
-  }
-  ctx.completeCount += 1;
-  return { expr: items, holeId: null };
-};
+): LowerStep =>
+  lowerProofFormWithLogic(head, items, pointer, ctx.logic, makeLogicHost(ctx));
 
 const lowerLogicForm = (
   head: string,
@@ -664,35 +570,16 @@ const lowerLogicForm = (
   pointer: string,
   ctx: LowerContext
 ): LowerStep => {
-  if (head === "fact") {
-    return lowerFactForm(items, pointer, ctx);
-  }
   if (head === "assuming") {
     return lowerAssumingForm(items, pointer, "unknown", ctx);
   }
-  const found: string[] = [] as string[];
-  collectNestedHoles(items, pointer, ctx, found);
-  if (found.length === 0) {
-    ctx.completeCount += 1;
-    return { expr: items, holeId: null };
-  }
-  if (head === "rule" || head === "relation" || head === "invariant") {
-    const relName = extractRelationNameFromForm(items);
-    if (relName !== null) {
-      ctx.blockedRelations.add(relName);
-    }
-  }
-  const prop = registerHole(
-    ctx,
-    "propagated",
+  return lowerLogicFormWithSemantics(
     head,
-    pointer,
-    "unknown",
-    holeReason("logic", head),
     items,
-    found
+    pointer,
+    ctx.logic,
+    makeLogicHost(ctx)
   );
-  return wrapHoleStep(prop, items);
 };
 
 const lowerArrayMakeExpr = (
@@ -893,18 +780,21 @@ export const lowerAstWithTypedHoles = (
   invalidPointers: Readonly<Record<string, string>> = {},
   maxMembranes: number = DEFAULT_MAX_MEMBRANES
 ): HoleLoweringResult => {
+  const logic = createLogicLoweringState();
+  preScanLogicProgram(ast, logic, isExplicitHoleExpr);
   const ctx: LowerContext = {
-    blockedRelations: new Set<string>(),
     completeCount: 0,
     holeBindings: {},
     holes: [],
     invalidPointers,
+    logic,
     maxMembranes,
     truncated: false,
   };
   const step = lowerNode(ast, "", "unknown", ctx);
+  finalizeBlockedLinks(logic);
   return {
-    blockedRelations: [...ctx.blockedRelations].sort(),
+    blockedRelations: [...logic.blockedRelations].sort(),
     completeCount: ctx.completeCount,
     holes: ctx.holes,
     loweredAst: step.expr,

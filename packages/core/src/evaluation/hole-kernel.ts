@@ -11,6 +11,7 @@
  * - [prove] canLowerSubexpression is always false once isolatedCount reaches or exceeds maxMembranes (proved: true, proof/valid?: true)
  * - [prove] computeCompletionPct is always bounded in [0, 100] and returns 100 when holeCount is 0 (proved: true, proof/valid?: true)
  * - [prove] shouldBlockProofWithHoles fails closed iff holeCount is strictly positive (proved: true, proof/valid?: true)
+ * - [prove] shouldIsolateBlockedLogicForm enforces open-world CALM monotonicity across proof, invariant, why, rule, query, and find (proved: true, proof/valid?: true)
  */
 
 export type HoleKind = "empty" | "pending" | "conflict" | "non_empty_error" | "runtime_error" | "propagated";
@@ -205,3 +206,18 @@ export const computeCompletionPct = (completeCount: number, holeCount: number): 
 /** Fail-closed proof soundness predicate: any proof touching one or more active holes must return incomplete instead of proved. */
 export const shouldBlockProofWithHoles = (holeCount: number): boolean =>
   holeCount > 0;
+
+/** Open-world CALM monotonicity soundness gate: isolates proof/*, invariant, and why whenever any referenced relation is blocked, and isolates rule/query/find iff a non-monotonic operator (not, aggregate/*, or a non-monotonically blocked derived relation) touches a blocked relation while keeping monotonic positive joins live. */
+export const shouldIsolateBlockedLogicForm = (head: string, hasNonMonotonicBlockedRef: boolean, touchesBlockedRelation: boolean): boolean => {
+  const norm = ((head).trim()).toLowerCase();
+  if (!(touchesBlockedRelation)) {
+    return false;
+  }
+  if ((norm).startsWith("proof/") || (norm === "invariant") || (norm === "why")) {
+    return true;
+  }
+  if ((norm === "rule") || (norm === "query") || (norm === "find")) {
+    return hasNonMonotonicBlockedRef;
+  }
+  return false;
+};

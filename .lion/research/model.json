@@ -150,6 +150,15 @@
       2026
     ],
     [
+      "source",
+      "src_hellerstein_2020_calm",
+      "https://doi.org/10.1145/3369736",
+      "Keeping CALM: When Distributed Consistency Is Easy",
+      "Communications of the ACM",
+      "primary",
+      2020
+    ],
+    [
       "claim",
       "clm_grpo_group_relative",
       "src_shao_2024_grpo",
@@ -198,6 +207,16 @@
       {
         "aliases_removed": 5,
         "canonical_forms": 1
+      }
+    ],
+    [
+      "claim",
+      "clm_calm_monotone_open_world",
+      "src_hellerstein_2020_calm",
+      "A program has a consistent, coordination-free execution if and only if it is monotonic; non-monotonic operations such as negation and aggregation require complete input sets before producing sound answers.",
+      {
+        "monotone_safe_under_open_world": true,
+        "non_monotone_requires_completeness": true
       }
     ],
     [
@@ -283,6 +302,13 @@
       "factory-runtime",
       "Worker environment allowlisting, fail-closed read-only ACP role permissions, and opaque Pass^k blind holdout rollouts prevent host credential leakage and eval-mode overfitting.",
       "src_psival_factory_audit"
+    ],
+    [
+      "finding",
+      "rf_calm_monotone_datalog_holes",
+      "datalog-typed-holes",
+      "Under open-world incomplete Datalog evaluation, positive monotonic joins over relations with isolated hole-bearing facts or disjunctive rules remain sound lower bounds, whereas negation (not), aggregates (aggregate/*), invariants, why explanations, and proof/* certificates are non-monotonic or whole-relation and must fail closed with upstream hole dependency links while keeping assuming blocks strictly scoped.",
+      "src_hellerstein_2020_calm"
     ]
   ]
 ]

@@ -74,7 +74,7 @@
             "kind": "prose",
             "text": [
               "Typed hole membranes compose seamlessly across the REPL: in an incomplete Datalog program where one `fact` contains `[\"func/hole\", \"latency_ms\", \"number\"]`, the incomplete fact is isolated behind a membrane while all complete `relation`, `fact`, and `find` statements execute live — automatically feeding complete rows straight into `@lionlang/repl`'s **Moldable Contextual Inspector** (`Metric Bars` + `Table`). Inside Moldable cells, typed-hole values render cleanly as `?label : expectedType` with zero layout overflow (`verifyUiTree` = `0` violations). Each hole card also offers **Select node** (jumping in the Fold Map graph) and **Fill with `<literal>`** (applying an explicit undoable edit via `fillHoleAtPointer`).",
-              "Every decision rule is extracted from `specs/eval-hole-kernel.lion.json` (8 kernel-checked theorems) and differentially verified in `typed-hole-preview.test.ts`, where live REPL membrane execution traces (`optIn = 0 -> optIn = 1 with holes -> filled complete`) are validated directly against an opt-in safety spec using `proof/prove` (`trace` mode) and independently replayed by `proof/valid?`."
+              "Every decision rule is extracted from `specs/eval-hole-kernel.lion.json` (9 kernel-checked theorems, including open-world CALM isolation across monotonic vs. non-monotonic Datalog forms) and differentially verified in `incomplete.test.ts` and `typed-hole-preview.test.ts`, where live REPL membrane execution traces (`optIn = 0 -> optIn = 1 with holes -> filled complete`) are validated directly against an opt-in safety spec using `proof/prove` (`trace` mode) and independently replayed by `proof/valid?`."
             ]
           },
           {
