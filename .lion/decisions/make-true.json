@@ -56,11 +56,11 @@
       ],
       "chosen_option": "selected",
       "chosen": "Order single-use edits by declaration and minimize positive integral cost over at most 48 edits and 2048 visited prefixes. Preserve a possible incumbent when the budget expires.",
-      "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
+      "research_context": "The local runtime study separates bounded work from a verdict about success. Prefixes count deterministic search work separately from the session limits of 250000 steps, 250000 slots and 50000 facts. These are engineering ceilings, not measured optimal settings. Search limits protect stack and trace size. Resource errors propagate. Positive integral costs and safe totals make pruning exact. Unknown keys, non-ground edits and invalid initial conditions are rejected even for budget zero.",
       "research_refs": [
         {
           "database": ".lion/research/model.json",
-          "id": "rf_psival_fail_closed_tree_sha",
+          "id": "rf_psival_shadow_budget_and_loop_cap",
           "relation": "finding"
         }
       ],
@@ -130,7 +130,7 @@
       ],
       "chosen_option": "selected",
       "chosen": "Bind the full JSON input and revision to the proposal. Require a matching digest and an independently rechecked optimal result to produce an isolated snapshot. Studio accepts only bounded choices for a fixed policy.",
-      "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
+      "research_context": "The stale-tree finding requires verification on the exact inputs used. Use private JSON copies for verification and execute only a reconstructed path. Trusted programs belong at the package boundary. Studio limits the bundled example to three edit controls, three goals and costs 1 through 1000. This keeps browser input small and prevents submitting programs. Digests bind data. The caller must supply a current revision and obtain approval.",
       "research_refs": [
         {
           "database": ".lion/research/model.json",
@@ -204,11 +204,11 @@
       ],
       "chosen_option": "selected",
       "chosen": "Partition the single-worker reservation domain, rank with priority plus one, verify each optimum, and cross-check against the existing dispatch and capacity rules.",
-      "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
+      "research_context": "The least-privilege finding informs separation of scheduling authority from execution. One eligible reservation suffices. Different single-choice batches cannot jointly improve its cost, and an empty batch has no valid reservation. Verification against a separate rule set and existing worker capacity is mandatory even for a single candidate.",
       "research_refs": [
         {
           "database": ".lion/research/model.json",
-          "id": "rf_psival_fail_closed_tree_sha",
+          "id": "rf_psival_least_privilege_and_pass_k",
           "relation": "finding"
         }
       ],
@@ -278,11 +278,11 @@
       ],
       "chosen_option": "selected",
       "chosen": "Evaluate typed literal candidates on explicit cases. For Lion core model only reroutable imports in the selected component graph and preserve declared reachability.",
-      "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
+      "research_context": "The hole study identifies structural pointer validation as essential. Accept exactly one scalar number, string or Boolean hole, safe integer numerics and at most 48 literals. Limit each example to 100000 steps, 100000 slots and 1000 facts. Reject unknown fields, tuple suffixes and noncanonical paths. The graph is induced over at least two named Lion core directories represented by normalized TypeScript file endpoints. Isolated components with file evidence are allowed. Input completeness remains a caller obligation.",
       "research_refs": [
         {
           "database": ".lion/research/model.json",
-          "id": "rf_psival_fail_closed_tree_sha",
+          "id": "rf_hazel_live_holes_membranes",
           "relation": "finding"
         }
       ],

@@ -1,11 +1,29 @@
+import { isDeepStrictEqual } from "node:util";
 import { evalLionSync } from "@lionlang/core";
-import { makeTrue, verifyChange } from "./make-true.ts";
+import { type ChangeProposal, makeTrue, verifyChange } from "./make-true.ts";
 import {
   digest,
   type MakeTrueProblem,
   requireCondition,
 } from "./plan-world.ts";
 
+export const checkDispatch = (
+  id: number | undefined,
+  selected: readonly number[]
+) => {
+  requireCondition(
+    isDeepStrictEqual(selected, id === undefined ? [] : [id]),
+    "Invalid dispatch set"
+  );
+};
+export const reservation = (problem: MakeTrueProblem, q: ChangeProposal) => {
+  requireCondition(verifyChange(problem, q), "Invalid reservation evidence");
+  requireCondition(q.status === "optimal", "Reservation is not optimal");
+  const id = q.witness?.steps[0]?.action.edit[1][1];
+  requireCondition(typeof id === "number", "Missing worker assignment");
+  requireCondition(q.cost !== null, "Missing reservation cost");
+  return { id, cost: q.cost };
+};
 // A single reservation satisfies the goal. Disjoint batches therefore compose by minimum,
 // in source order on ties. No candidate is silently dropped at the planner's action bound.
 export const planDispatch = (
@@ -48,18 +66,10 @@ export const planDispatch = (
       goal: ["scheduled", 1],
     };
     const q = makeTrue(problem);
-    const step = q.witness?.steps[0];
-    const id = step?.action.edit[1][1];
-    requireCondition(
-      q.status === "optimal" &&
-        typeof id === "number" &&
-        q.cost !== null &&
-        verifyChange(problem, q),
-      "Unverified reservation"
-    );
+    const candidate = reservation(problem, q);
     batches.push(q.digest);
-    if (!best || q.cost < best.cost) {
-      best = { id, cost: q.cost };
+    if (!best || candidate.cost < best.cost) {
+      best = candidate;
     }
   }
   return best

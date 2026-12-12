@@ -1,7 +1,6 @@
 /** Trusted Lion rule programs, isolated from the caller. Only ground data can enter the edit list. */
 
 import { createHash } from "node:crypto";
-import { isDeepStrictEqual } from "node:util";
 import { createSession, type LionSession } from "@lionlang/core";
 
 export type Atom = readonly [string, ...(boolean | string | number)[]];
@@ -32,7 +31,7 @@ export const requireCondition: (
     throw new Error(message);
   }
 };
-const strict = (x: object, keys: string[]) =>
+export const strict = (x: object, keys: string[]) =>
   requireCondition(
     x !== null &&
       typeof x === "object" &&
@@ -47,14 +46,6 @@ const literal = ([name, ...args]: Atom) => [
 ];
 const limits = { maxSteps: 250_000, maxSlots: 250_000, maxFacts: 50_000 };
 export const validateProblem = (p: MakeTrueProblem) => {
-  requireCondition(
-    isDeepStrictEqual(p, JSON.parse(JSON.stringify(p))),
-    "Expected a plain JSON problem"
-  );
-  requireCondition(
-    !JSON.stringify(p.program)?.includes(probeName),
-    "Reserved observation relation"
-  );
   strict(p, [
     "revision",
     "program",
@@ -91,6 +82,16 @@ export const validateProblem = (p: MakeTrueProblem) => {
       );
       requireCondition(!declared.has(form[1]), "Duplicate relation");
       declared.set(form[1], form[2].length);
+    } else {
+      const atoms = form[0] === "fact" ? form.slice(1) : [form[1]];
+      requireCondition(
+        atoms.length > 0 &&
+          atoms.every(
+            (a) =>
+              Array.isArray(a) && typeof a[0] === "string" && a[0] !== probeName
+          ),
+        "Invalid or reserved relation head"
+      );
     }
   }
   const atom = (a: Atom) => {
@@ -149,6 +150,10 @@ export const validateProblem = (p: MakeTrueProblem) => {
       "Expected one permitted fact assertion or retraction"
     );
     atom(a.edit[1]);
+  }
+  // A zero search budget still requires a valid initial database.
+  if (p.budget === 0) {
+    checkPrefix(p, []);
   }
 };
 const definitions = (p: MakeTrueProblem) => {

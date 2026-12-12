@@ -7,6 +7,7 @@ import {
   digest,
   type MakeTrueProblem,
   requireCondition,
+  strict,
 } from "./plan-world.ts";
 
 const program = (name: string) =>
@@ -25,7 +26,24 @@ export interface LionImports {
 // The universe is the induced graph of declared Lion core components. Cost counts the
 // distinct file dependencies which would need rerouting. Edits never add a public API.
 export const lionImportProblem = (input: LionImports): MakeTrueProblem => {
+  strict(input, ["edges", "components", "removable", "retain", "budget"]);
+  requireCondition(
+    isDeepStrictEqual(input, JSON.parse(JSON.stringify(input))),
+    "Expected JSON data"
+  );
   const { edges, components, removable, retain, budget } = input;
+  for (const list of [edges, removable, retain]) {
+    requireCondition(Array.isArray(list), "Expected dependency pairs");
+    for (const pair of list) {
+      requireCondition(
+        Array.isArray(pair) &&
+          pair.length === 2 &&
+          pair.every((part) => typeof part === "string" && part.length > 0),
+        "Expected two endpoints"
+      );
+    }
+  }
+  requireCondition(Array.isArray(components), "Expected component names");
   const names = new Set(components);
   requireCondition(
     names.size >= 2 &&
@@ -36,17 +54,28 @@ export const lionImportProblem = (input: LionImports): MakeTrueProblem => {
   const pairs = new Map<string, Set<string>>();
   const found = new Set<string>();
   const component = (file: string) => {
+    requireCondition(
+      file.startsWith("packages/core/src/") &&
+        file.endsWith(".ts") &&
+        !file.includes("\\") &&
+        !file.split("/").some((x) => x === "" || x === ".." || x === "."),
+      "Expected a normalized Lion core source path"
+    );
     const match = /^packages\/core\/src\/([a-z][a-z-]*)\/.+\.ts$/.exec(file);
     return match?.[1] ?? "";
   };
   for (const [a, b] of edges) {
     const from = component(a);
     const to = component(b);
+    if (names.has(from)) {
+      found.add(from);
+    }
+    if (names.has(to)) {
+      found.add(to);
+    }
     if (!(names.has(from) && names.has(to)) || from === to) {
       continue;
     }
-    found.add(from);
-    found.add(to);
     const key = `${from}/${to}`;
     const files = pairs.get(key) ?? new Set<string>();
     files.add(JSON.stringify([a, b]));
@@ -65,7 +94,10 @@ export const lionImportProblem = (input: LionImports): MakeTrueProblem => {
   });
   return {
     revision: digest({ edges, components }),
-    program: [...program("plan-imports"), ["fact", ...facts]],
+    program: [
+      ...program("plan-imports"),
+      ...(facts.length ? [["fact", ...facts]] : []),
+    ],
     actions,
     budget,
     goal: ["acyclic", 1],
@@ -87,14 +119,26 @@ export interface HoleProblem {
 // One explicit typed hole in a trusted Lion function. Evaluate each literal substitution
 // in a fresh session. A finite example contract proves only these input/output pairs.
 export const planHole = (input: HoleProblem) => {
+  strict(input, ["expression", "candidates", "cases", "budget"]);
   const { expression, candidates, cases, budget } = input;
+  requireCondition(
+    Array.isArray(candidates) && Array.isArray(cases),
+    "Expected candidates and cases"
+  );
+  for (const c of cases) {
+    strict(c, ["args", "expected"]);
+  }
+  for (const c of candidates) {
+    strict(c, ["value", "cost"]);
+  }
   const holes = extractHoles(expression);
   const hole = holes[0];
   requireCondition(
     holes.length === 1 &&
       hole &&
       hole.kind === "hole" &&
-      ["boolean", "number", "string"].includes(String(hole.schema)),
+      typeof hole.schema === "string" &&
+      ["boolean", "number", "string"].includes(hole.schema),
     "Expected one scalar func/hole"
   );
   requireCondition(
@@ -153,7 +197,7 @@ export const planHole = (input: HoleProblem) => {
       (c) =>
         createSession({
           limits: { maxSteps: 100_000, maxFacts: 1000, maxSlots: 100_000 },
-        }).evalSync([filled, ...c.args.map((a) => ["quote", a])], {
+        }).evalSync([filled, ...c.args.map((a: Scalar) => ["quote", a])], {
           permissions: { readOnly: true },
         }) === c.expected
     );

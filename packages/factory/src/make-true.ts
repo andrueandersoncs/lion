@@ -50,10 +50,6 @@ export interface ChangeProposal {
 }
 const inspect = (p: MakeTrueProblem, path: Path): Visit => {
   const { state, failed } = measurePath(p, path);
-  requireCondition(
-    path.length > 0 || state !== "blocked",
-    "Initial invariant violation"
-  );
   return { path, state, failed };
 };
 const price = (p: MakeTrueProblem, path: Path) =>
@@ -65,29 +61,18 @@ const certify = (
 ) => {
   // An optimum only needs exclusion of strictly cheaper paths. Every extension costs more.
   // The root is required even for a zero-cost solution or an empty action domain.
-  const required: number[][] = [[-1, -1]];
-  const visited: number[][] = [];
-  const ids = new Map<string, number>();
-  for (const [id, v] of visits.entries()) {
-    const key = v.path.join(",");
-    requireCondition(!ids.has(key), "Duplicate search prefix");
-    ids.set(key, id);
+  const required = ["root"];
+  const visited: string[] = [];
+  for (const v of visits) {
+    const key = ["root", ...v.path].join(",");
     const cost = price(p, v.path);
-    if (v.path.length === 0) {
-      visited.push([-1, -1]);
-    } else if (best === null || cost < best) {
-      const parent = ids.get(v.path.slice(0, -1).join(","));
-      const i = v.path.at(-1);
-      requireCondition(
-        parent !== undefined && i !== undefined,
-        "Missing predecessor"
-      );
-      visited.push([parent, i]);
+    if (v.path.length === 0 || best === null || cost < best) {
+      visited.push(key);
     }
     if (v.state === "open") {
       for (const [i, a] of p.actions.entries()) {
         if (!v.path.includes(i) && (best === null || cost + a.cost < best)) {
-          required.push([id, i]);
+          required.push(`${key},${i}`);
         }
       }
     }
@@ -96,10 +81,10 @@ const certify = (
     ...coverage,
     [
       "fact",
-      ...required.map((e) => ["required", ...e]),
-      ...visited.map((e) => ["visited", ...e]),
+      ...required.map((e) => ["required", e]),
+      ...visited.map((e) => ["visited", e]),
     ],
-    ["define", "p", ["proof/prove", ["not", ["missing", "?p", "?a"]]]],
+    ["define", "p", ["proof/prove", ["not", ["missing", "?p"]]]],
     {
       proved: ["object/get", "p", "proved", false],
       valid: [
@@ -111,15 +96,15 @@ const certify = (
       proof: ["object/get", "p", "proof", null],
       removed: [
         "assuming",
-        ["retract", ["visited", -1, -1]],
-        ["find", "?a", ["missing", -1, "?a"]],
+        ["retract", ["visited", "root"]],
+        ["find", "?a", ["missing", "?a"]],
       ],
     },
-  ]) as { proved: boolean; valid: boolean; proof: unknown; removed: number[] };
+  ]) as { proved: boolean; valid: boolean; proof: unknown; removed: string[] };
   requireCondition(
     result.proved === true &&
       result.valid === true &&
-      isDeepStrictEqual(result.removed, [-1]),
+      isDeepStrictEqual(result.removed, ["root"]),
     "Incomplete search certificate"
   );
   return {
@@ -193,7 +178,13 @@ const present = (
     JSON.stringify({ ...result, digest: digest(result) })
   ) as ChangeProposal;
 };
-export const makeTrue = (p: MakeTrueProblem): ChangeProposal => {
+const plainCopy = <T>(input: T): T => {
+  const value = JSON.parse(JSON.stringify(input)) as T;
+  requireCondition(isDeepStrictEqual(input, value), "Expected JSON data");
+  return value;
+};
+export const makeTrue = (input: MakeTrueProblem): ChangeProposal => {
+  const p = plainCopy(input);
   validateProblem(p);
   const visits: Visit[] = [];
   const assess = (path: Path) => {
@@ -211,20 +202,30 @@ export const makeTrue = (p: MakeTrueProblem): ChangeProposal => {
   );
   return present(p, answer, visits);
 };
+// Reconstruct on private wire copies. Never call methods on submitted steps or take a
+// path, verdict or approval digest from them after comparison.
+const check = (input: MakeTrueProblem, submitted: ChangeProposal) => {
+  const current = plainCopy(input);
+  const proposal = plainCopy(submitted);
+  validateProblem(current);
+  requireCondition(proposal.basis === digest(current), "Stale basis");
+  requireCondition(
+    Array.isArray(proposal.visits),
+    "Expected an array of visits"
+  );
+  const result = reconstruct(current, proposal.visits);
+  const expected = present(current, result, proposal.visits);
+  requireCondition(isDeepStrictEqual(proposal, expected), "Evidence mismatch");
+  return { current, expected, path: result.path };
+};
 /** Verify against a fresh problem including its revision, rules, facts, allowed edits, costs and budget. */
 export const verifyChange = (
   current: MakeTrueProblem,
   proposal: ChangeProposal
 ): boolean => {
   try {
-    validateProblem(current);
-    if (proposal.basis !== digest(current)) {
-      return false;
-    }
-    return isDeepStrictEqual(
-      proposal,
-      present(current, reconstruct(current, proposal.visits), proposal.visits)
-    );
+    check(current, proposal);
+    return true;
   } catch {
     return false;
   }
@@ -235,15 +236,12 @@ export const approveChange = (
   proposal: ChangeProposal,
   approvedDigest: string
 ): ReturnType<typeof replay>["snapshot"] => {
+  const checked = check(current, proposal);
   requireCondition(
-    proposal.status === "optimal" &&
-      approvedDigest === proposal.digest &&
-      verifyChange(current, proposal),
+    checked.expected.status === "optimal" &&
+      approvedDigest === checked.expected.digest &&
+      checked.path !== null,
     "Only a current, verified optimum with matching approval can be replayed"
   );
-  const path = proposal.witness?.steps.map((step) =>
-    current.actions.findIndex((a) => a.id === step.action.id)
-  );
-  requireCondition(path, "Missing replay witness");
-  return replay(current, path).snapshot;
+  return replay(checked.current, checked.path).snapshot;
 };

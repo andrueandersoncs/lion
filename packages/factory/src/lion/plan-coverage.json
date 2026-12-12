@@ -1,7 +1,7 @@
 ["begin",
- ["relation","required",["parent","action"]],
- ["relation","visited",["parent","action"]],
- ["relation","missing",["parent","action"]],
- ["rule",["missing","?p","?a"],["required","?p","?a"],["not",["visited","?p","?a"]]],
- ["rule",["missing","?p","?a"],["visited","?p","?a"],["not",["required","?p","?a"]]]
+ ["relation","required",["prefix"]],
+ ["relation","visited",["prefix"]],
+ ["relation","missing",["prefix"]],
+ ["rule",["missing","?p"],["required","?p"],["not",["visited","?p"]]],
+ ["rule",["missing","?p"],["visited","?p"],["not",["required","?p"]]]
 ]

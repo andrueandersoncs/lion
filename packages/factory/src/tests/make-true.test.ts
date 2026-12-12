@@ -15,6 +15,8 @@ import {
   startFactoryStudioServer,
   verifyChange,
 } from "../index.ts";
+import { checkDispatch, reservation } from "../plan-dispatch.ts";
+import { digest } from "../plan-world.ts";
 
 const read = (path: string) =>
   JSON.parse(readFileSync(join(import.meta.dirname, path), "utf8"));
@@ -30,6 +32,30 @@ const solve = (p: MakeTrueProblem) => {
   return q;
 };
 describe("Bounded change synthesis", () => {
+  it.prop(
+    "each missing or unexpected prefix independently defeats exact coverage",
+    { n: price },
+    ({ n }) => {
+      const claims = Array.from({ length: n }, (_, i) => `root,${i}`);
+      const coverage = read("../lion/plan-coverage.json");
+      const missing = (seen: string[]) =>
+        evalLionSync([
+          ...coverage,
+          [
+            "fact",
+            ...claims.map((x) => ["required", x]),
+            ...seen.map((x) => ["visited", x]),
+          ],
+          ["find", "?p", ["missing", "?p"]],
+        ]);
+      expect(missing(claims)).toEqual([]);
+      for (const x of claims) {
+        expect(missing(claims.filter((c) => c !== x))).toEqual([x]);
+      }
+      expect(missing([...claims, "unexpected"])).toEqual(["unexpected"]);
+    },
+    small
+  );
   it.prop(
     "selects the cheapest valid order against an exhaustive permutation oracle",
     { direct: price, x: price, y: price, ...flags },
@@ -162,6 +188,14 @@ describe("Bounded change synthesis", () => {
       expect(q.status).toBe("incomplete");
       expect(q.cost).toBe(a ? 2 : null);
       expect(q.visits).toHaveLength(p.budget);
+      const { digest: _, ...report } = q;
+      const bad = {
+        ...report,
+        visits: { ...q.visits, length: q.visits.length, ignore: true },
+      };
+      expect(
+        verifyChange(p, { ...bad, digest: digest(bad) } as ChangeProposal)
+      ).toBe(false);
       expect(q.coverage).toBeNull();
       expect(() => approveChange(p, q, q.digest)).toThrow();
       const impossible = {
@@ -233,6 +267,8 @@ describe("Bounded change synthesis", () => {
         { actions: [c, c] },
         { actions: [{ ...c, edit: ["rule", ["can", "a", "b"]] }] },
         { actions: [{ ...c, edit: ["fact", ["suspended", "?u"]] }] },
+        { budget: 0, program: [...deploy.program, ["rule"]] },
+        { budget: 0, preserve: [{ atom: deploy.goal, holds: true }] },
         { budget: 2049 },
         { budget: -1 },
         { mode: "relaxed" },
@@ -249,6 +285,15 @@ describe("Bounded change synthesis", () => {
         ).toThrow();
       }
       expect(verifyChange(deploy, {} as ChangeProposal)).toBe(false);
+      expect(
+        makeTrue({
+          ...deploy,
+          program: [
+            ...deploy.program,
+            ["fact", ["suspended", "before_make_true_observation_after"]],
+          ],
+        }).cost
+      ).toBe(2);
     },
     small
   );
@@ -273,6 +318,18 @@ describe("Bounded change synthesis", () => {
         ],
         budget: 3,
       };
+      for (const invalid of [
+        { ...problem, mode: "proof" },
+        {
+          ...problem,
+          candidates: [],
+          expression: ["lambda", ["n"], ["func/hole", "x", ["number"]]],
+        },
+        { ...problem, candidates: [{ value: x, cost: 1, enabled: false }] },
+        { ...problem, cases: [{ args: [1], expected: x + 1, optional: true }] },
+      ]) {
+        expect(() => planHole(invalid)).toThrow();
+      }
       const q = planHole(problem);
       expect(q.proposal.cost).toBe(2);
       expect(evalLionSync([q.filled, 42])).toBe(42 + x);
@@ -310,6 +367,39 @@ describe("Bounded change synthesis", () => {
         retain: b ? [keep] : [cut],
         budget: 5,
       };
+      for (const bad of [
+        {
+          edges: [
+            ...edges,
+            [f("errors", 1), "packages/core/src/logic/../errors/x.ts"],
+          ],
+        },
+        { mode: "proof" },
+        { components: ["logic", "logic", "errors"] },
+        { components: ["logic"] },
+        { removable: [["logic", "errors", false]] },
+        { retain: [["logic"]] },
+        { edges: [["a", "b", 0]] },
+        { retain: [["a", 0]] },
+        { retain: [["a", ""]] },
+        { retain: ["ab"] },
+        { retain: "ab" },
+        { edges: [["a", "b", "c"]] },
+      ]) {
+        expect(() =>
+          lionImportProblem({ ...input, ...bad } as typeof input)
+        ).toThrow();
+      }
+      const noCycle = lionImportProblem({
+        ...input,
+        edges: [
+          [f("errors", 1), f("errors", 2)],
+          [f("logic", 1), f("logic", 2)],
+        ],
+        retain: [],
+        removable: [],
+      });
+      expect(solve(noCycle).cost).toBe(0);
       const p = lionImportProblem(input);
       const q = solve(p);
       expect(q.cost).toBe(b ? 1 : 2);
@@ -324,6 +414,66 @@ describe("Bounded change synthesis", () => {
     small
   );
 
+  it.prop(
+    "binds approval to a reconstructed path even when the submitted steps shadow array methods",
+    { x: price },
+    ({ x }) => {
+      const p: MakeTrueProblem = {
+        revision: "method",
+        budget: 4,
+        program: [
+          "begin",
+          ["relation", "done", ["id"]],
+          ["relation", "extra", ["id"]],
+        ],
+        goal: ["done", x],
+        preserve: [],
+        actions: [
+          { id: "allowed", cost: 1, edit: ["fact", ["done", x]] },
+          { id: "extra", cost: 2, edit: ["fact", ["extra", x]] },
+        ],
+      };
+      const q = solve(p);
+      Object.defineProperty(q.witness?.steps, "map", {
+        value: () => [1, 0],
+        enumerable: false,
+      });
+      const db = createSession();
+      db.evalSync(approveChange(p, q, q.digest));
+      expect(db.evalSync(["query", ["extra", x]])).toEqual([]);
+      expect(db.evalSync(["query", ["done", x]])).toEqual([{}]);
+    },
+    small
+  );
+  it.prop(
+    "independent dispatch rejects missing, extraneous, unfinished or forged choices",
+    { id: price },
+    ({ id }) => {
+      checkDispatch(undefined, []);
+      checkDispatch(id, [id]);
+      expect(() => checkDispatch(undefined, [id])).toThrow();
+      for (const selected of [[], [id + 1], [id, id]]) {
+        expect(() => checkDispatch(id, selected)).toThrow();
+      }
+      const p: MakeTrueProblem = {
+        revision: "dispatch",
+        budget: 2,
+        program: ["begin", ["relation", "reserve", ["id"]]],
+        goal: ["reserve", id],
+        preserve: [],
+        actions: [
+          { id: "candidate", cost: 1, edit: ["fact", ["reserve", id]] },
+        ],
+      };
+      const q = solve(p);
+      expect(reservation(p, q)).toEqual({ id, cost: 1 });
+      expect(() => reservation(p, { ...q, cost: 2 })).toThrow();
+      const unfinished = { ...p, budget: 1 };
+      expect(() => reservation(unfinished, makeTrue(unfinished))).toThrow();
+      expect(() => reservation(deploy, makeTrue(deploy))).toThrow();
+    },
+    small
+  );
   it.effect.prop(
     "a lower-cost reservation in a later batch wins without dropping any eligible finding",
     { last: Schema.Boolean },
@@ -339,6 +489,9 @@ describe("Bounded change synthesis", () => {
         expect(winner?.id).toBe(last ? 48 : 0);
         expect(winner?.plan.eligible).toBe(49);
         expect(winner?.plan.batches).toHaveLength(2);
+        expect(
+          (await chooseFinding(rows.slice(0, 48), 0, 1))?.plan.batches
+        ).toHaveLength(1);
       }),
     { arbitrary: { runs: 2 } }
   );
@@ -358,15 +511,31 @@ describe("Bounded change synthesis", () => {
         liveValid: true,
         refinementValid: true,
         safetyValid: true,
-        bug: {
+        unchecked: {
           proved: false,
           depth: 2,
           trace: [
-            { phase: 0, verified: 0 },
-            { phase: 1, verified: 0 },
-            { phase: 4, verified: 0 },
+            { phase: 0, verified: 0, approved: 0 },
+            { phase: 1, verified: 0, approved: 0 },
+            { phase: 3, verified: 0, approved: 1 },
           ],
         },
+        unapproved: {
+          proved: false,
+          depth: 3,
+          trace: [
+            { phase: 0, verified: 0, approved: 0 },
+            { phase: 1, verified: 0, approved: 0 },
+            { phase: 2, verified: 1, approved: 0 },
+            { phase: 4, verified: 1, approved: 0 },
+          ],
+        },
+        terminal: [false, false, false, false, true, true],
+        initial: [true, false, false, false, false, false],
+        successful: [0, 1, 2, 3, 4],
+        projection: [0, 0, 0, 0, 1, 0],
+        premature: null,
+        stale: null,
       });
       const changed = { ...deploy, budget: a ? 0 : 4 };
       const q = makeTrue(changed);

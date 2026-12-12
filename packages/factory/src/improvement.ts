@@ -8,7 +8,7 @@ import { evalLion } from "@lionlang/core";
 import { runGitSync } from "./factory-exec.ts";
 import type { FactoryOrchestrator, LiveFactoryTask } from "./factory-types.ts";
 import { buildWorkerEnv } from "./harness.ts";
-import { planDispatch } from "./plan-dispatch.ts";
+import { checkDispatch, planDispatch } from "./plan-dispatch.ts";
 import {
   activeRepair,
   findingPriority,
@@ -55,18 +55,13 @@ export const chooseFinding = async (
     ...base,
     ["find", "?i", ["dispatch", "?i"]],
   ])) as number[];
-  if (!(selected.length || planned)) {
+  checkDispatch(planned?.id, selected);
+  if (!planned) {
     return null;
   }
-  const id = planned?.id;
-  if (
-    !planned ||
-    selected[0] !== id ||
-    selected.length !== 1 ||
-    id === undefined ||
-    !rows[id]
-  ) {
-    throw new Error("Invalid dispatch set");
+  const { id } = planned;
+  if (!rows[id]) {
+    throw new Error("Unknown reservation");
   }
   const claim = ["dispatch", id];
   // Prove that reserving exactly one worker cannot exceed capacity. A satisfiable violation blocks admission.
