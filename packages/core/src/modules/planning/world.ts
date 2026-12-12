@@ -203,7 +203,13 @@ export const at = (p: MakeTrueProblem, i: number) => {
 };
 
 import { invariantRejected } from "@/logic/invariant-rejection";
-import { breach, changes, equalInventory, inventory } from "./consequences.ts";
+import {
+  breach,
+  changes,
+  equalInventory,
+  inventory,
+  type World,
+} from "./consequences.ts";
 
 export interface Outcome {
   readonly conflict?: Atom;
@@ -404,13 +410,17 @@ export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
         "Unsafe or inconsistent replay"
       );
       const view = inventory(plain, names, true);
+      const independent = inventory(s, names);
       requireCondition(
-        equalInventory(view, inventory(s, names)),
+        equalInventory(view, independent),
         "Consequence enumeration mismatch"
       );
-      return view;
+      return { view, independent };
     };
-    const observed = () => (p.observe ?? []).map((a) => ask(plain, literal(a)));
+    // Every observed atom is ground and scalar. Query and find have
+    // independently enumerated every row of this same revision above.
+    const keys = (p.observe ?? []).map((a) => JSON.stringify(a));
+    const observed = (view: World) => keys.map((k) => view.has(k));
     const witness = (id: number) => {
       const result = s.evalSync(
         [
@@ -433,7 +443,7 @@ export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
       return result.proof;
     };
     const guards = () => p.preserve.map((_, i) => witness(i + 1));
-    const start = verify();
+    const { view: start, independent: independentStart } = verify();
     // Compare signed deltas from the published steps to an independently read
     // before/after universe, including relations with no tuples and no changes.
     const scope = [
@@ -446,10 +456,12 @@ export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
         JSON.stringify(["relation", n])
       ),
     ];
-    const independentStart = inventory(s, names);
     let last = independentStart;
-    const account = (i: number, delta: ReturnType<typeof changes>) => {
-      const current = inventory(s, names);
+    const account = (
+      i: number,
+      delta: ReturnType<typeof changes>,
+      current: World
+    ) => {
       for (const [k] of current) {
         if (!last.has(k)) {
           scope.push(`${i}+${k}`);
@@ -476,17 +488,17 @@ export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
             readOnly
           );
     const initialProofs = guards();
-    const initialObservations = observed();
+    const initialObservations = observed(start);
     let prior = start;
     const steps = path.map((i, index) => {
       const action = at(p, i);
       write(s, action);
       write(plain, action);
-      const next = verify();
+      const { view: next, independent } = verify();
       const delta = changes(prior, next);
-      account(index, delta);
+      account(index, delta, independent);
       prior = next;
-      return { action, delta, observed: observed(), invariants: guards() };
+      return { action, delta, observed: observed(next), invariants: guards() };
     });
     requireCondition(direct(plain).state === "goal", "Replay missed goal");
     const snapshot = plain.snapshot();
@@ -497,9 +509,10 @@ export const prepareWorld = (runtime: Runtime, p: MakeTrueProblem) => {
         direct(checked).state === "goal",
       "Snapshot changed result"
     );
+    const final = last;
     last = independentStart;
     const delta = changes(start, prior);
-    account(steps.length, delta);
+    account(steps.length, delta, final);
     return {
       consequences: certifySet(runtime, scope, reported),
       initial: initialObservations,

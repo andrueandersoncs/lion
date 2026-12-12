@@ -1,10 +1,4 @@
 import { readFileSync } from "node:fs";
-import { digest } from "../planning/runtime.ts";
-
-const model = JSON.parse(
-  readFileSync(new URL("./realize-model.json", import.meta.url), "utf8")
-) as unknown[];
-
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import {
@@ -15,6 +9,11 @@ import {
   realizeChange,
   verifyRealization,
 } from "@/index";
+import { digest } from "../planning/runtime.ts";
+
+const model = JSON.parse(
+  readFileSync(new URL("./realize-model.json", import.meta.url), "utf8")
+) as unknown[];
 
 function problem(n: number): MakeTrueProblem {
   const actions = Array.from({ length: n }, (_, i) => ({
@@ -279,4 +278,28 @@ it.effect.prop(
       await expect(pending).rejects.toThrow();
     }),
   { arbitrary: { runs: 2 } }
+);
+
+it.effect.prop(
+  "reports each signed observation like a fresh query on every prefix",
+  { n: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8 })) },
+  ({ n }) =>
+    Effect.promise(async () => {
+      const p = problem(n + 1);
+      const input = { ...p, goal: ["and", ["set", 0], ["set", n]] as const };
+      const q = await realizeChange(input, [need(n)]);
+      const session = createSession();
+      session.evalSync(p.program);
+      const observed = () =>
+        p.observe?.map(
+          (a) => (session.evalSync(["query", a]) as unknown[]).length > 0
+        );
+      expect(q.witness?.initial).toEqual(observed());
+      expect(q.witness?.steps).toHaveLength(2);
+      for (const step of q.witness?.steps ?? []) {
+        session.evalSync(step.action.edit);
+        expect(step.observed).toEqual(observed());
+      }
+    }),
+  { arbitrary: { runs: 4 } }
 );

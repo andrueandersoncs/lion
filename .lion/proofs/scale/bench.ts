@@ -192,7 +192,8 @@ measure(
   },
   null
 );
-const root = process.cwd();
+// An archived input tree keeps the import benchmark fixed across refactors.
+const root = process.argv[2] ?? process.cwd();
 const files = listNonTestPackageTs(root).filter((f) =>
   f.startsWith("packages/core/src/")
 );

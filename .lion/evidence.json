@@ -16,7 +16,7 @@
     ["anchor","@lionlang/contracts","packages/contracts/package.json","\"name\": \"@lionlang/contracts\","],
     ["anchor","@lionlang/core","packages/core/package.json","\"name\": \"@lionlang/core\","],
     ["anchor","@lionlang/examples->@lionlang/core","packages/examples/cloudflare-do.ts","import { decodeWire, stringifyWire } from \"@lionlang/core/evaluation\";"],
-    ["anchor","@lionlang/examples->@lionlang/factory","packages/examples/make-true.ts","import { planHole } from \"@lionlang/factory\";"],
+    ["anchor","@lionlang/examples->@lionlang/factory","packages/examples/make-true.ts","import {\n  approveProgram,\n  planHole,\n  planProgram,\n  verifyProgram,\n} from \"@lionlang/factory\";"],
     ["anchor","@lionlang/examples->@lionlang/typesafe-ai","packages/examples/jev.ts","import { makeTypeSafeBindings } from \"@lionlang/typesafe-ai\";"],
     ["anchor","@lionlang/examples","packages/examples/package.json","\"name\": \"@lionlang/examples\","],
     ["anchor","@lionlang/factory->@lionlang/core","packages/factory/src/ofs-loader.ts","import { evalLion, type LogicDatabase, loadDatabase } from \"@lionlang/core\";"],

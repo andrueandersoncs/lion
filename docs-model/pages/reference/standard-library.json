@@ -5726,14 +5726,14 @@
                     {
                       "cells": [
                         "`[\"plan/make-true\", request]`",
-                        "Minimize cost on the active materialized database. Break ties by the first differing action in declaration order. Quote a request with goal, up to 256 single-use actions, preserve and a budget of 0–2048 concrete prefixes. Each action has an id, a positive safe integer cost and one ground fact or retract edit. Use protect to freeze whole relations except named rows. The result includes status, cost, checked prefixes, a coverage certificate when complete, and per-step and net consequences for a witness."
+                        "Minimize cost on the active materialized database. Break ties by the first differing action in declaration order. Quote a request with goal, up to 256 single-use actions, preserve and a budget of 0–2048 concrete prefixes. Each action has an id, a positive safe integer cost and one ground fact or retract edit. Use protect to freeze whole relations except named rows. The result includes status, cost, checked prefixes, a coverage certificate when complete, and per-step and net consequences for a witness. To check concrete constraints, provide ground observe atoms and a nonempty requirements array. Each requirement has a unique name, distinct zero-based uses indices, a Boolean predicate lambda over those observations and a counterexample Boolean vector it must reject. A rejection excludes only the matching final observations. The original budget covers the visits of all rounds. refinement.previous contains rejected proposals with checks and refinement.checks records the final checks. Incomplete concrete proposals have null cost and witness. An abstract incumbent can appear in refinement.incumbent."
                       ],
                       "entry": "plan/make-true"
                     },
                     {
                       "cells": [
                         "`[\"plan/verify?\", request, proposal]`",
-                        "Check the inductive sets in coverage.cuts when present. Otherwise reconstruct the ordered trace. Replay every witness against the active view. Both checks bind all inputs and rederive the consequences. A true result can describe an honest incomplete search. Check status separately. New views, edits, merged roots and excision invalidate old proposals."
+                        "Check the inductive sets in coverage.cuts when present. Otherwise reconstruct the ordered trace. Replay every witness against the active view. Both checks bind all inputs and rederive the consequences. With requirements, verification also replays every failed and successful inspection without a cache. A true result can describe an honest incomplete search. Check status separately. New views, edits, merged roots and excision invalidate old proposals."
                       ],
                       "entry": "plan/verify?"
                     },
@@ -6321,6 +6321,154 @@
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"ready\", [\"id\"]],\n  [\"define\", \"request\", [\"quote\", {\"goal\": [\"ready\", \"bo\"], \"preserve\": [], \"actions\": [{\"id\": \"enable\", \"edit\": [\"fact\", [\"ready\", \"bo\"]], \"cost\": 1}], \"budget\": 2}]],\n  [\"define\", \"plan\", [\"plan/make-true\", \"request\"]],\n  {\"cost\": [\"object/get\", \"plan\", \"cost\"], \"valid\": [\"plan/verify?\", \"request\", \"plan\"], \"sandbox\": [\"plan/replay\", \"request\", \"plan\", [\"object/get\", \"plan\", \"digest\"]], \"unchanged\": [\"query\", [\"ready\", \"bo\"]]}\n]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "standard-library",
+      50,
+      "example",
+      [
+        "quote",
+        {
+          "name": "planning with concrete requirements",
+          "program": [
+            "begin",
+            [
+              "relation",
+              "send",
+              [
+                "option"
+              ]
+            ],
+            [
+              "define",
+              "request",
+              [
+                "quote",
+                {
+                  "goal": [
+                    "or",
+                    [
+                      "send",
+                      "local"
+                    ],
+                    [
+                      "send",
+                      "express"
+                    ]
+                  ],
+                  "preserve": [],
+                  "budget": 32,
+                  "actions": [
+                    {
+                      "id": "local",
+                      "edit": [
+                        "fact",
+                        [
+                          "send",
+                          "local"
+                        ]
+                      ],
+                      "cost": 1
+                    },
+                    {
+                      "id": "express",
+                      "edit": [
+                        "fact",
+                        [
+                          "send",
+                          "express"
+                        ]
+                      ],
+                      "cost": 4
+                    },
+                    {
+                      "id": "cold",
+                      "edit": [
+                        "fact",
+                        [
+                          "send",
+                          "cold"
+                        ]
+                      ],
+                      "cost": 2
+                    }
+                  ],
+                  "observe": [
+                    [
+                      "send",
+                      "local"
+                    ],
+                    [
+                      "send",
+                      "cold"
+                    ]
+                  ],
+                  "requirements": [
+                    {
+                      "name": "fresh",
+                      "uses": [
+                        0,
+                        1
+                      ],
+                      "predicate": [
+                        "lambda",
+                        [
+                          "local",
+                          "cold"
+                        ],
+                        [
+                          "or",
+                          [
+                            "not",
+                            "local"
+                          ],
+                          "cold"
+                        ]
+                      ],
+                      "counterexample": [
+                        true,
+                        false
+                      ]
+                    }
+                  ]
+                }
+              ]
+            ],
+            [
+              "define",
+              "answer",
+              [
+                "plan/make-true",
+                "request"
+              ]
+            ],
+            {
+              "cost": [
+                "object/get",
+                "answer",
+                "cost"
+              ],
+              "verified": [
+                "plan/verify?",
+                "request",
+                "answer"
+              ],
+              "changed": [
+                "query",
+                [
+                  "send",
+                  "?name"
+                ]
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"send\", [\"option\"]],\n  [\"define\", \"request\", [\"quote\", {\"goal\": [\"or\", [\"send\", \"local\"], [\"send\", \"express\"]], \"preserve\": [], \"budget\": 32, \"actions\": [{\"id\": \"local\", \"edit\": [\"fact\", [\"send\", \"local\"]], \"cost\": 1}, {\"id\": \"express\", \"edit\": [\"fact\", [\"send\", \"express\"]], \"cost\": 4}, {\"id\": \"cold\", \"edit\": [\"fact\", [\"send\", \"cold\"]], \"cost\": 2}], \"observe\": [[\"send\", \"local\"], [\"send\", \"cold\"]], \"requirements\": [{\"name\": \"fresh\", \"uses\": [0, 1], \"predicate\": [\"lambda\", [\"local\", \"cold\"], [\"or\", [\"not\", \"local\"], \"cold\"]], \"counterexample\": [true, false]}]}]],\n  [\"define\", \"answer\", [\"plan/make-true\", \"request\"]],\n  {\"cost\": [\"object/get\", \"answer\", \"cost\"], \"verified\": [\"plan/verify?\", \"request\", \"answer\"], \"changed\": [\"query\", [\"send\", \"?name\"]]}]"
         }
       ]
     ]

@@ -1,6 +1,18 @@
 /** Run with bun packages/examples/make-true.ts after the workspace build. */
-import { makeTrue, verifyChange } from "@lionlang/core";
-import { planHole } from "@lionlang/factory";
+import {
+  evalLionSync,
+  makeTrue,
+  type Requirement,
+  realizeChange,
+  verifyChange,
+  verifyRealization,
+} from "@lionlang/core";
+import {
+  approveProgram,
+  planHole,
+  planProgram,
+  verifyProgram,
+} from "@lionlang/factory";
 
 const p = await Bun.file(
   new URL("../factory/src/lion/deployment.json", import.meta.url)
@@ -201,5 +213,112 @@ console.log(
     cost: proposed.cost,
     edits: proposed.witness?.steps.length,
     optimalityBytes: Buffer.byteLength(JSON.stringify(proposed.coverage)),
+  })
+);
+
+// Another consumer with no Factory or compiler dependencies. Two orchards,
+// a single cold truck and a shelf-stable alternative for each delivery.
+// A cheap refrigerated pair overloads the truck for every label choice.
+const loads = [7, 6, 0, 0, 0, 0];
+const freight = {
+  revision: JSON.stringify({ loads, capacity: 10 }),
+  program: ["begin", ["relation", "ship", ["id"]]],
+  actions: [1, 1, 3, 5, 1, 1].map((cost, i) => ({
+    cost,
+    id: String(i),
+    edit: ["fact", ["ship", i]] as const,
+  })),
+  goal: [
+    "and",
+    ["or", ["ship", 0], ["ship", 2]],
+    ["or", ["ship", 1], ["ship", 3]],
+    ["or", ["ship", 4], ["ship", 5]],
+  ] as const,
+  preserve: [],
+  observe: loads.map((_, i) => ["ship", i] as const),
+  budget: 100,
+};
+const capacity: Requirement[] = [
+  {
+    name: "truck",
+    version: "1",
+    inspect: (read) => {
+      let kg = 0;
+      for (const [i, load] of loads.entries()) {
+        if (load && read(i)) {
+          kg += load;
+        }
+      }
+      return { verdict: kg <= 10 ? "pass" : "fail", evidence: { kg } };
+    },
+  },
+];
+const delivery = await realizeChange(freight, capacity);
+if (
+  delivery.cost !== 5 ||
+  !(await verifyRealization(freight, capacity, delivery))
+) {
+  throw new Error("Invalid delivery");
+}
+console.log(
+  JSON.stringify({
+    delivery: delivery.cost,
+    cut: delivery.refinement.previous[0]?.checks[0]?.reads,
+    checks: delivery.refinement.checks,
+  })
+);
+
+const specification = {
+  template: [
+    "lambda",
+    ["x"],
+    [
+      "number/add",
+      ["func/hole", "term", "number"],
+      ["func/hole", "shift", "number"],
+    ],
+  ],
+  grammar: [
+    {
+      name: "term",
+      choices: [
+        { cost: 1, body: "x" },
+        { cost: 2, body: ["number/add", "x", "x"] },
+        { cost: 4, body: ["number/multiply", 2, "x"] },
+      ],
+    },
+    {
+      name: "shift",
+      choices: [
+        { cost: 1, body: 0 },
+        { cost: 2, body: 3 },
+      ],
+    },
+  ],
+  domain: [Array.from({ length: 21 }, (_, i) => i - 10)],
+  properties: [
+    {
+      name: "balance",
+      predicate: [
+        "lambda",
+        ["n", "value"],
+        ["=", ["number/subtract", "value", "n"], ["number/add", "n", 3]],
+      ],
+      reject: -100,
+    },
+  ],
+  budget: 300,
+};
+const synthesis = await planProgram(specification);
+if (!(await verifyProgram(specification, synthesis)) || synthesis.cost !== 4) {
+  throw new Error("Unverified program");
+}
+const fn = await approveProgram(specification, synthesis, synthesis.digest);
+console.log(
+  JSON.stringify({
+    program: fn,
+    cost: synthesis.cost,
+    rejected: synthesis.refinement.previous.length,
+    output: evalLionSync([fn, 9]),
   })
 );
