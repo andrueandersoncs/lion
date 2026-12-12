@@ -86,7 +86,8 @@ export const quoteFactTuple = (
 
 /** Collects all Lion Datalog facts representing an Open Factory Spec directory tree. */
 export const collectFactoryFacts = (
-  rootDir: string
+  rootDir: string,
+  overlay?: Record<string, unknown>
 ): {
   readonly facts: readonly unknown[];
   readonly files: readonly string[];
@@ -99,9 +100,9 @@ export const collectFactoryFacts = (
   let defaultReasoning = "";
   if (files.includes("factory.yaml")) {
     try {
-      const rootDoc = parseYamlMapping(
-        readFileSync(join(rootDir, "factory.yaml"), "utf8")
-      );
+      const rootDoc =
+        overlay ??
+        parseYamlMapping(readFileSync(join(rootDir, "factory.yaml"), "utf8"));
       if (
         isRecord(rootDoc.workerDefaults) &&
         isRecord(rootDoc.workerDefaults.harness)
@@ -235,14 +236,17 @@ export const DEFAULT_FACTORY_LIMITS: ExecutionLimits = {
 /** Loads an Open Factory Spec directory tree into a live Lion LogicDatabase with ofs-rules.json active. */
 export const loadFactoryDatabase = async (
   rootDir: string,
-  options?: { readonly limits?: ExecutionLimits }
+  options?: {
+    readonly limits?: ExecutionLimits;
+    readonly overlay?: Record<string, unknown>;
+  }
 ): Promise<LoadedFactoryTree> => {
   const limits = options?.limits ?? DEFAULT_FACTORY_LIMITS;
   const rulesProgram = JSON.parse(
     readFileSync(OFS_RULES_PATH, "utf8")
   ) as unknown;
   const database = await loadDatabase(rulesProgram, { limits });
-  const { facts, files } = collectFactoryFacts(rootDir);
+  const { facts, files } = collectFactoryFacts(rootDir, options?.overlay);
   if (facts.length > 0) {
     const quoted = facts.map((f) => quoteFactTuple(f as readonly unknown[]));
     await evalLion(["fact", ...quoted], { database, limits });

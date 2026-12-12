@@ -1,3 +1,8 @@
+import { createSession } from "@lionlang/core";
+import { bindPlanSource } from "./why-plan.ts";
+
+export { bindPlanSource, openPlanner, planSource } from "./why-plan.ts";
+
 /**
  * Browser runtime bootstrap, typed async browser host ports, and declarative
  * global keyboard shortcuts for Lion UI applications (`@lionlang/ui/browser-runtime`).
@@ -365,6 +370,12 @@ export const mountLionArtifact = (
   options: MountArtifactOptions = {}
 ) => {
   const session = createUiSession();
+  bindPlanSource(container, () => ({
+    revision: String(session.database.revision),
+    program: createSession({
+      database: session.database,
+    }).snapshot() as readonly unknown[],
+  }));
   const showError = (err: unknown) => {
     const msg = err instanceof Error ? err.message : String(err);
     options.onError?.(msg);

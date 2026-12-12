@@ -159,6 +159,19 @@ const setupPlayground = (root, evaluate) => {
   );
   const ui = buildOutput(output, initialResult);
 
+  ui.why.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-plan-goal]");
+    if (!button) {
+      return;
+    }
+    event.preventDefault();
+    const { openPlanner, planSource } = await import(
+      `./lion-artifact-runtime.js${VERSION}`
+    );
+    openPlanner(button, JSON.parse(button.dataset.planGoal), () =>
+      planSource(input.value, latest)
+    );
+  });
   let latest = 0;
   let debounce = 0;
   let runningTimer = 0;
@@ -191,7 +204,7 @@ const setupPlayground = (root, evaluate) => {
     const derivations = response.ok ? (response.derivationsHtml ?? "") : "";
     ui.why.hidden = derivations === "";
     ui.why.innerHTML = derivations
-      ? `<div class="playground-why-head">Why each answer holds</div>${derivations}`
+      ? `<div class="playground-why-head">Explain the result</div>${derivations}`
       : "";
     ui.result.classList.remove("is-flash");
     // Restart the flash animation.

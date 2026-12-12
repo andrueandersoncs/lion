@@ -1,3 +1,4 @@
+import { planningGrid } from "./planning-grid.ts";
 /**
  * Interop grid feature matrix cases for @lionlang/metrics.
  */
@@ -1234,17 +1235,7 @@ export const EXPRESSIONS: readonly Expression[] = [
     ],
     boolean: true,
   },
-  {
-    name: "proof sensitivity check",
-    setup: [
-      ["relation", "base_ok", ["k"]],
-      ["relation", "derived_ok", ["k"]],
-      ["fact", ["base_ok", 1], ["base_ok", 2]],
-      ["rule", ["derived_ok", "?k"], ["base_ok", "?k"]],
-    ],
-    form: ["object/get", ["proof/sensitivity", ["derived_ok", X]], "holds"],
-    boolean: true,
-  },
+  ...planningGrid(X),
   {
     name: "claim-bound proof validation",
     form: [

@@ -273,5 +273,17 @@
       "deploy"
     ]
   ],
-  "budget": 32
+  "budget": 32,
+  "protect": [
+    {
+      "relation": "can",
+      "except": [
+        [
+          "can",
+          "bo",
+          "deploy"
+        ]
+      ]
+    }
+  ]
 }

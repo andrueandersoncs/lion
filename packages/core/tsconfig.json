@@ -1,7 +1,8 @@
 {
-  "include": ["src", "*.config.ts", "../../vitest.shared.ts"],
+  "include": ["src", "src/modules/planning/*.json", "*.config.ts", "../../vitest.shared.ts"],
   "compilerOptions": {
     "isolatedModules": true,
+    "resolveJsonModule": true,
     "lib": ["ESNext"],
     "target": "ESNext",
     "module": "ESNext",

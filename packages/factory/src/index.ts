@@ -72,12 +72,6 @@ export {
   shouldSupersedeIntent,
 } from "./intent-kernel.ts";
 export {
-  approveChange,
-  type ChangeProposal,
-  makeTrue,
-  verifyChange,
-} from "./make-true.ts";
-export {
   collectFactoryFacts,
   type LoadedFactoryTree,
   loadFactoryDatabase,
@@ -111,7 +105,7 @@ export {
   lionImportProblem,
   planHole,
 } from "./plan-domains.ts";
-export type { AllowedChange, Atom, MakeTrueProblem } from "./plan-world.ts";
+export { planWorkflow } from "./plan-workflow.ts";
 export {
   type FactoryRuntime,
   type FactoryStagePolicy,

@@ -4926,6 +4926,265 @@
         "db/pull-many database error (unknown relation): …."
       ],
       "db-api-args"
+    ],
+    [
+      "stated",
+      "planning-world",
+      "library",
+      [
+        "quote",
+        "Use a complete materialized snapshot of the active view and finite ground goals or range-restricted queries"
+      ]
+    ],
+    [
+      "kept",
+      "planning-world",
+      [
+        "quote",
+        "Identify the malformed declaration, relation, domain or snapshot needed to ground the goal"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "A universal goal needs a finite domain"
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Exception outside protected relation"
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Expected a database snapshot."
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Expected a declared, ground atom with scalar arguments"
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Expected a Lion database program"
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Expected plain JSON data"
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Goal requires a declared relation and matching arity"
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Invalid logical goal arity"
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Invalid or reserved relation head"
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Planning inventory exceeds 50000 rows"
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Planning requires a fully materialized database"
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Quantified variables need positive domain bindings"
+      ],
+      "planning-world"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The active database supplies the basis"
+      ],
+      "planning-world"
+    ],
+    [
+      "stated",
+      "planning-actions",
+      "library",
+      [
+        "quote",
+        "Enumerate only explicit unique ground edits under nonnegative prefix bounds and positive costs"
+      ]
+    ],
+    [
+      "kept",
+      "planning-actions",
+      [
+        "quote",
+        "Separate action, budget, identity, cost and shape errors so the input can be repaired"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "At most 48 permitted actions"
+      ],
+      "planning-actions"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Budget must be between 0 and 2048 prefixes"
+      ],
+      "planning-actions"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Costs must be positive safe integers"
+      ],
+      "planning-actions"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Expected arrays of conditions and actions"
+      ],
+      "planning-actions"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Expected one permitted fact assertion or retraction"
+      ],
+      "planning-actions"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Expected unique action IDs"
+      ],
+      "planning-actions"
+    ],
+    [
+      "stated",
+      "planning-replay",
+      "library",
+      [
+        "quote",
+        "Reconstruct the evidence independently and require exact approval of a current verified optimum"
+      ]
+    ],
+    [
+      "kept",
+      "planning-replay",
+      [
+        "quote",
+        "Point out the mismatched prefix, replay, evidence or approval"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Expected an array of visits"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Missing or incorrect prefix evidence"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Only a current, verified optimum with matching approval can be replayed"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "request, proposal, approved digest"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Search disagrees with replay"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Unexpected evidence beyond budget"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Unsafe or inconsistent replay"
+      ],
+      "planning-replay"
     ]
   ]
 ]

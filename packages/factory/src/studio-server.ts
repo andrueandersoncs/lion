@@ -262,7 +262,7 @@ export const startFactoryStudioServer = async (options: {
       }
       if (
         rejectBrowserCsrfIfMissingHeader(req, res, url.pathname) ||
-        servePlan(req, res, url)
+        (await servePlan(req, res, url, factoryDir))
       ) {
         return;
       }

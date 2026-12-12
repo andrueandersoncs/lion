@@ -1,3 +1,4 @@
+import { planWorkflow } from "./plan-workflow.ts";
 /**
  * Live Local Health Scout for the solo, local-first Lion Software Factory.
  * Runs deterministic Lion detectors (OFS verification, Intent DB proofs, plus
@@ -60,10 +61,25 @@ export const runLocalHealthScout = async (options: {
       title: "Restore Factory proof evidence",
     });
   }
+  const gate = "x-lion-gate-not-dominating";
+  const routeRepair = ofs.violations.some((v) => v.code === gate)
+    ? await planWorkflow(factoryDir)
+        .then((r) =>
+          r.verified && r.patch.length
+            ? "Verified sandbox proposal " +
+              r.proposal.digest +
+              " for factory.yaml. Review the ordered patch at /plan/workflow/ before any edit. " +
+              JSON.stringify(r.patch)
+            : "No verified route repair."
+        )
+        .catch(() => "Route planner could not verify this workflow.")
+    : "";
   for (const v of ofs.violations) {
     findings.push({
       findingKey: `ofs:${v.code}:${v.subject}`,
-      goal: `Resolve Open Factory Spec violation [${v.code}] on "${v.subject}": ${v.detail}`,
+      goal:
+        `Resolve Open Factory Spec violation [${v.code}] on "${v.subject}": ${v.detail}` +
+        (v.code === gate ? ` ${routeRepair}` : ""),
       severity: "high",
       source: "ofs",
       title: `Fix OFS violation: ${v.code} (${v.subject})`,

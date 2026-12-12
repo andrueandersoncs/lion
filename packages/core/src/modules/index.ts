@@ -3,6 +3,9 @@
  */
 
 import { nameFunctions, readsOnlyArguments } from "@/logic/terms";
+import { createPlanner } from "@/modules/planning/make-true";
+import { planningModule } from "@/modules/planning/native";
+import { runtimeFor, type Scope } from "@/modules/planning/runtime";
 import { module as aggregate } from "./aggregate.ts";
 import { module as array } from "./array.ts";
 import { module as boolean } from "./boolean.ts";
@@ -48,7 +51,12 @@ const pureStdlib = {
   ...namespaceEntries("value", value),
 };
 
-export const stdlib = { ...pureStdlib, ...namespaceEntries("db", db) };
+const base = { ...pureStdlib, ...namespaceEntries("db", db) };
+const planScope = (): Scope => planningScope;
+export const stdlib = {
+  ...base,
+  ...namespaceEntries("plan", planningModule(planScope)),
+};
 
 /** Standard library names excluded from `safeStdlib` because they perform host I/O or arbitrary JavaScript object/method reflection. */
 export const UNSAFE_STDLIB_NAMES: ReadonlySet<string> = new Set([
@@ -70,6 +78,15 @@ export const safeStdlib: Readonly<Record<string, unknown>> = Object.freeze(
   )
 );
 
+// Inner sessions cannot call planning recursively or acquire host I/O.
+const planningScope: Scope = Object.freeze(
+  Object.fromEntries(
+    Object.entries(base).filter(([k]) => !UNSAFE_STDLIB_NAMES.has(k))
+  )
+);
+export const { makeTrue, verifyChange, approveChange } = createPlanner(
+  runtimeFor(planScope)
+);
 nameFunctions(stdlib);
 
 readsOnlyArguments(pureStdlib);

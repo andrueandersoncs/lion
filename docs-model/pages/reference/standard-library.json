@@ -5725,6 +5725,27 @@
                   "rows": [
                     {
                       "cells": [
+                        "`[\"plan/make-true\", request]`",
+                        "Search the active materialized database in declaration order. Quote a request with goal, actions, preserve and budget. Each action has an id, a positive safe integer cost and one ground fact or retract edit. Use protect to freeze whole relations except named rows. The result includes status, cost, checked prefixes, a coverage certificate when complete, and per-step and net consequences for a witness."
+                      ],
+                      "entry": "plan/make-true"
+                    },
+                    {
+                      "cells": [
+                        "`[\"plan/verify?\", request, proposal]`",
+                        "Independently reconstruct the bounded search and recheck the witness against the active view. A true result can describe an honest incomplete search. Check status separately. New views, edits, merged roots and excision invalidate old proposals."
+                      ],
+                      "entry": "plan/verify?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"plan/replay\", request, proposal, approvedDigest]`",
+                        "Require an independently verified optimum and its exact digest, then return a fresh snapshot program. Replay performs no live writes. The digest identifies a proposal. It does not authenticate the approver."
+                      ],
+                      "entry": "plan/replay"
+                    },
+                    {
+                      "cells": [
                         "`[\"db/pull\", relation, key, pattern]`",
                         "Projects a nested JSON document starting from the row matching `key` (across base or derived relations) using an explicit-stack state machine. Pattern items may be `\"*\"`, column names, `{\"attr\", \"as\"?, \"default\"?}`, or reference hops `{\"ref\", \"pattern\"?, \"attr\"?, \"as\"?, \"default\"?, \"limit\"?, \"depth\"?}` (prefix `_` for reverse foreign-key hops; `\"depth\": \"...\"` for cycle-safe recursion). Returns `null` when no row matches."
                       ],
@@ -6209,6 +6230,97 @@
               ]
             ]
           ]
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "standard-library",
+      49,
+      "example",
+      [
+        "quote",
+        {
+          "name": "planning",
+          "program": [
+            "begin",
+            [
+              "relation",
+              "ready",
+              [
+                "id"
+              ]
+            ],
+            [
+              "define",
+              "request",
+              [
+                "quote",
+                {
+                  "goal": [
+                    "ready",
+                    "bo"
+                  ],
+                  "preserve": [],
+                  "actions": [
+                    {
+                      "id": "enable",
+                      "edit": [
+                        "fact",
+                        [
+                          "ready",
+                          "bo"
+                        ]
+                      ],
+                      "cost": 1
+                    }
+                  ],
+                  "budget": 2
+                }
+              ]
+            ],
+            [
+              "define",
+              "plan",
+              [
+                "plan/make-true",
+                "request"
+              ]
+            ],
+            {
+              "cost": [
+                "object/get",
+                "plan",
+                "cost"
+              ],
+              "valid": [
+                "plan/verify?",
+                "request",
+                "plan"
+              ],
+              "sandbox": [
+                "plan/replay",
+                "request",
+                "plan",
+                [
+                  "object/get",
+                  "plan",
+                  "digest"
+                ]
+              ],
+              "unchanged": [
+                "query",
+                [
+                  "ready",
+                  "bo"
+                ]
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"ready\", [\"id\"]],\n  [\"define\", \"request\", [\"quote\", {\"goal\": [\"ready\", \"bo\"], \"preserve\": [], \"actions\": [{\"id\": \"enable\", \"edit\": [\"fact\", [\"ready\", \"bo\"]], \"cost\": 1}], \"budget\": 2}]],\n  [\"define\", \"plan\", [\"plan/make-true\", \"request\"]],\n  {\"cost\": [\"object/get\", \"plan\", \"cost\"], \"valid\": [\"plan/verify?\", \"request\", \"plan\"], \"sandbox\": [\"plan/replay\", \"request\", \"plan\", [\"object/get\", \"plan\", \"digest\"]], \"unchanged\": [\"query\", [\"ready\", \"bo\"]]}\n]"
         }
       ]
     ]

@@ -1,6 +1,9 @@
 import { pathToPointer } from "@lionlang/core/analysis";
 import type { ProgramSchemaMode } from "@lionlang/core/logic";
-import { createBrowserHostBridge } from "@lionlang/ui/browser-runtime";
+import {
+  createBrowserHostBridge,
+  openPlanner,
+} from "@lionlang/ui/browser-runtime";
 import { renderUi } from "@lionlang/ui/dom";
 import { createLocalDisController } from "./dis-local-store";
 import { createDisPanelUiState, handleDisPanelAction } from "./dis-panel";
@@ -15,6 +18,7 @@ import type { LiveServerPanelUiState } from "./live-server-panel";
 import { MOLDABLE_DEMO_PRESETS } from "./moldable-inspector";
 import { handleOntologyTabAction } from "./ontology-tab";
 import { searchProjection } from "./parse";
+import { bindEditorPlanner } from "./planner";
 import { PROOF_DEMO_PRESETS } from "./proof-inspector";
 import {
   buildDiagnosticsUi,
@@ -59,6 +63,7 @@ export const mountReplEditor = (
 ): MountedReplApp => {
   registerSemanticGraphElement();
   const editor = createEditorController([], initialSource);
+  bindEditorPlanner(root, () => editor.snapshot, initialSource);
   const liveServer = createLiveServerController();
   const localDis = createLocalDisController();
   let narrow =
@@ -1318,7 +1323,10 @@ export const mountReplEditor = (
         ?.then(() => showToast("Result copied", "ok"))
         .catch(() => showToast("Could not copy the result", "error"));
     });
-    header.append(summaryBtn, copyBtn);
+    const plan = createEl("button", "repl-badge", { type: "button" });
+    plan.textContent = "Make this true";
+    plan.onclick = () => openPlanner(plan, []);
+    header.append(summaryBtn, plan, copyBtn);
     section.append(header);
     if (evalExpanded) {
       renderUi(

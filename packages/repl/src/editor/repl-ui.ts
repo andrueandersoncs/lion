@@ -224,7 +224,7 @@ export const buildEvaluationBodyUi = (
           {
             className: "repl-derivations",
             id: "eval-derivations",
-            title: "Why each answer holds",
+            title: "Explain the result",
             subtitle:
               "Open an answer to see the facts and rules that derived it.",
           },

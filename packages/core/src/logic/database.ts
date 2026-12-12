@@ -1,3 +1,5 @@
+import { assertionFailure } from "./invariant-rejection.ts";
+import { inheritView } from "./planning-view.ts";
 /**
  * Core `LogicDatabase` managing relations, facts, rules, schemas, incremental maintenance, and queries.
  */
@@ -320,7 +322,6 @@ let registeredModelProvers: ModelProvers | undefined;
 let registeredStatsObserver:
   | (() => QueryObserver & { readonly finish: (n: number) => unknown })
   | undefined;
-
 /** Registers the query-stats observer factory used by `query(..., { stats: true })` (avoids circular runtime import with logic/datomic). */
 export const registerQueryStatsFactory = (
   factory: () => QueryObserver & { readonly finish: (n: number) => unknown }
@@ -402,12 +403,10 @@ export class LogicDatabase {
 
 const evolutionErrorMsg = (relation: string, detail: string): string =>
   relationEvolutionErrorMsg(relation, detail);
-
 /** Registers proof/bounds/sensitivity evaluators for Models created by LogicDatabase (avoids circular runtime import with logic/proof). */
 export const registerModelProvers = (provers: ModelProvers): void => {
   registeredModelProvers = provers;
 };
-
 /** Invokes the registered proof evaluator on `model` and `goal` (works on any Model instance without circular import of logic/proof). */
 export const proveWithRegisteredProver = (
   model: Model,
@@ -422,15 +421,12 @@ export const proveWithRegisteredProver = (
         proved: false,
       })
     : registeredModelProvers.prove(model, goal, vars, options);
-
 /** A name is a relation or a schema, never both. */
 const namedTwice = (name: string, kind: string, other: string) =>
   nameAlreadyKindMsg(name, kind, other);
-
 /** A relation or schema is declared again only as it was declared. */
 const declaredAlready = (kind: string, name: string, declared: string) =>
   alreadyDeclaredWithMsg(kind, name, declared);
-
 /** What a relation's merge says, as the option writes it: column to aggregate or merge lambda. */
 export const mergeOption = (
   relation: RelationInfo,
@@ -2107,6 +2103,7 @@ export const copyOf = (
   for (const [name, def] of database.definitions) {
     copy.definitions.set(name, def);
   }
+  inheritView(database, copy);
   copyFactsForMode(database, copy, changing, resolved);
   copy.rules = resolved === "assume" ? database.rules : [...database.rules];
   if (resolved === "clone") {
@@ -2490,7 +2487,7 @@ const checkAssertion = (
       ? Effect.succeed("")
       : misfitOf(database, goal, exampleOf(rows));
   return Effect.flatMap(where, (suffix) =>
-    logicError(`${context}${problem}${suffix}`)
+    Effect.fail(assertionFailure(`${context}${problem}${suffix}`, subject))
   );
 };
 

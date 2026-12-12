@@ -87,7 +87,7 @@ const TRACKED_DIFF_RELATIONS: readonly string[] = [
 ];
 
 /** Verifies an Open Factory Spec directory tree and returns both the verified report and live LogicDatabase. */
-export const verifyFactoryTreeWithDatabase = async (
+export const verifyFactoryTreeWithDatabase = (
   rootDir: string,
   options?: {
     readonly keyPair?: SigningKeyPair;
@@ -97,8 +97,26 @@ export const verifyFactoryTreeWithDatabase = async (
   readonly database: LogicDatabase;
   readonly report: OfsVerificationReport;
 }> => {
+  return verifyLoaded(rootDir, options);
+};
+// Only the on-disk entry point accepts a signing key.
+export const verifyOverlay = async (
+  rootDir: string,
+  overlay: Record<string, unknown>
+) => (await verifyLoaded(rootDir, {}, overlay)).report;
+const verifyLoaded = async (
+  rootDir: string,
+  options?: {
+    readonly keyPair?: SigningKeyPair;
+    readonly limits?: ExecutionLimits;
+  },
+  overlay?: Record<string, unknown>
+) => {
   const limits = options?.limits ?? DEFAULT_FACTORY_LIMITS;
-  const { database, facts } = await loadFactoryDatabase(rootDir, { limits });
+  const { database, facts } = await loadFactoryDatabase(rootDir, {
+    limits,
+    ...(overlay ? { overlay } : {}),
+  });
   const proofsProgram = JSON.parse(
     readFileSync(OFS_PROOFS_PATH, "utf8")
   ) as unknown;

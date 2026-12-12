@@ -72,7 +72,13 @@ export const whyProgram = (program: unknown): unknown => {
   const inBegin =
     Array.isArray(program) && program[0] === "begin" && program.length > 1;
   const last = inBegin ? program.at(-1) : program;
-  if (!(Array.isArray(last) && last[0] === "query" && last.length > 1)) {
+  if (
+    !(
+      Array.isArray(last) &&
+      (last[0] === "query" || last[0] === "why") &&
+      last.length > 1
+    )
+  ) {
     return undefined;
   }
   const goal = last[1];
@@ -80,6 +86,24 @@ export const whyProgram = (program: unknown): unknown => {
     return undefined;
   }
   const before = inBegin ? (program as readonly unknown[]).slice(1, -1) : [];
+  if (
+    last[0] === "why" ||
+    (last.length === 2 &&
+      goal
+        .slice(1)
+        .every(
+          (x) =>
+            !Array.isArray(x) &&
+            typeof x !== "object" &&
+            !(typeof x === "string" && x.startsWith("?"))
+        ))
+  ) {
+    return [
+      "begin",
+      ...before,
+      ["array/make", { answer: {}, tree: ["why", goal] }],
+    ];
+  }
   return [
     "begin",
     ...before,
@@ -125,7 +149,13 @@ export const whyAnswerNodes = (
       {
         $ui: "badge",
         props: { tone: "muted", id: `why-answer-label-${at}` },
-        children: [answerLabel(item.answer)],
+        children: [
+          typeof item.tree === "object" &&
+          item.tree !== null &&
+          "absent" in item.tree
+            ? "absent"
+            : answerLabel(item.answer),
+        ],
       },
     ],
   }));

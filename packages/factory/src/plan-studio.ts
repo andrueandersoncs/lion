@@ -1,9 +1,15 @@
 import { readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
-import { evalLionSync } from "@lionlang/core";
-import { approveChange, type ChangeProposal, makeTrue } from "./make-true.ts";
-import { type MakeTrueProblem, requireCondition } from "./plan-world.ts";
+import type { Atom, Goal, MakeTrueProblem } from "@lionlang/core";
+import {
+  approveChange,
+  type ChangeProposal,
+  evalLionSync,
+  makeTrue,
+} from "@lionlang/core";
+import { planWorkflow } from "./plan-workflow.ts";
+import { requireCondition } from "./plan-world.ts";
 import { sendJson } from "./studio-http.ts";
 
 const base = JSON.parse(
@@ -12,12 +18,20 @@ const base = JSON.parse(
 const headline = JSON.parse(
   readFileSync(join(import.meta.dirname, "lion", "plan-ui.json"), "utf8")
 );
-const goals = [
-  { label: "Let Bo deploy", atom: base.goal },
+const goals: readonly { label: string; atom: Atom; negative?: boolean }[] = [
+  { label: "Let Bo deploy", atom: base.goal as Atom },
   { label: "Let Bo publish", atom: ["can", "bo", "publish"] as const },
   { label: "Let Ana deploy", atom: ["can", "ana", "deploy"] as const },
+  {
+    label: "Ana cannot publish",
+    atom: ["can", "ana", "publish"],
+    negative: true,
+  },
 ];
-const guards = ["Bo cannot publish", "Ana can deploy", "Ana can publish"];
+const permission = (atom: Goal, holds: boolean) =>
+  `${atom[1] === "ana" ? "Ana" : "Bo"} can${holds ? "" : "not"} ${String(atom[2])}`;
+const guards = (p: MakeTrueProblem) =>
+  p.preserve.map((g) => permission(g.atom, g.holds));
 const observe = [
   "Bo suspended",
   "Bo has release role",
@@ -38,6 +52,8 @@ const configure = (params: URLSearchParams) => {
   const keys = [
     "goal",
     "budget",
+    "keep",
+    "submitted",
     ...base.actions.flatMap((_, i) => [`cost${i}`, `allow${i}`]),
   ];
   for (const key of params.keys()) {
@@ -61,16 +77,25 @@ const configure = (params: URLSearchParams) => {
   const options = base.actions.map((a, i) => ({
     ...a,
     cost: number(`cost${i}`, a.cost, 1, 1000),
-    enabled: number(`allow${i}`, params.has("goal") ? 0 : 1, 0, 1) === 1,
+    enabled: number(`allow${i}`, params.has("submitted") ? 0 : 1, 0, 1) === 1,
   }));
   const actions = options.flatMap(({ enabled, ...a }) => (enabled ? [a] : []));
-  const p = {
+  const keep = number("keep", number("submitted", 0, 0, 1) ? 0 : 1, 0, 1) === 1;
+  const same = (a: Goal, b: Goal) => JSON.stringify(a) === JSON.stringify(b);
+  const preserve = keep
+    ? [...base.preserve, { atom: base.goal, holds: false }].filter(
+        (g) => !same(g.atom, goal.atom)
+      )
+    : [];
+  const p: MakeTrueProblem = {
     ...base,
     actions,
-    goal: goal.atom,
+    goal: goal.negative ? ["not", goal.atom] : goal.atom,
+    preserve,
+    protect: keep ? [{ relation: "can", except: [goal.atom] }] : [],
     budget: number("budget", base.budget, 0, 2048),
   };
-  return { p, options, index };
+  return { p, options, index, keep, atom: goal.atom };
 };
 
 const style = `
@@ -94,11 +119,11 @@ const results = (q: ChangeProposal, p: MakeTrueProblem) => {
     .filter((v) => v.state === "blocked")
     .map(
       (v) =>
-        `${v.path.map((i) => p.actions[i]?.id).join(" → ")} violates “${guards[v.failed]}”`
+        `${v.path.map((i) => p.actions[i]?.id).join(" → ")} violates “${v.rejection ?? (v.conflict ? JSON.stringify(v.conflict) : guards(p)[v.failed])}”`
     );
   return `<div class="line"><small>Plan / ${q.status}</small>${q.cost === null ? "" : `<span class="badge">Cost ${q.cost}</span>`}</div>
  <h2>${htmlEscape(title)}</h2>
- <p>${q.visits.length} of ${p.budget} prefixes checked${q.coverage ? ` · ${q.coverage.obligations} coverage checks passed` : " · Increase the budget to continue"}</p>
+ <p>${q.visits.length} of ${p.budget} prefixes checked${q.coverage ? ` · ${q.coverage.obligations} coverage obligations verified` : " · Increase the budget to continue"}</p>
  ${
    w?.steps
      .map((step, i) => {
@@ -106,58 +131,114 @@ const results = (q: ChangeProposal, p: MakeTrueProblem) => {
        const effects = step.observed.flatMap((v, j) =>
          before?.[j] === v ? [] : [`${observe[j]} → ${v ? "yes" : "no"}`]
        );
-       return `<div class="step"><b>${i + 1}</b><div><strong>${htmlEscape(step.action.id)}</strong> · ${step.action.cost}<p>${htmlEscape(effects.join(" · "))}</p><span class="safe">All ${step.invariants.length} conditions hold</span></div></div>`;
+       return `<div class="step"><b>${i + 1}</b><div><strong>${htmlEscape(step.action.id)}</strong> · ${step.action.cost}<p>${htmlEscape(effects.join(" · "))}</p><span class="safe">Verified against all constraints</span><details><summary>Every change at this step</summary><pre>${json(step.delta)}</pre></details></div></div>`;
      })
      .join("") ?? ""
  }
+ ${w ? `<details open><summary>All consequences · +${w.delta.added.length} −${w.delta.removed.length}</summary><pre>${htmlEscape([...w.delta.added.map((a) => `+ ${a.join(" ")}`), ...w.delta.removed.map((a) => `− ${a.join(" ")}`)].join("\n") || "No changes")}</pre></details>` : ""}
  ${blocked.length ? `<aside>${blocked.map(htmlEscape).join("<br>")}</aside>` : ""}
  ${q.status === "optimal" && w?.steps.length ? `<button id="approve" data-digest="${q.digest}">Approve &amp; replay in sandbox</button><div role="status" id="notice"></div>` : ""}
  <details><summary>Inspect search and proofs</summary><pre>${json(q)}</pre></details>`;
 };
-const page = ({ p, options, index }: ReturnType<typeof configure>) => {
-  const why = evalLionSync([...p.program, ["why", p.goal]]);
-  const q = makeTrue(p);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Make this true · Lion Factory</title><style>${style}</style></head>
- <body><main><nav><strong><span class="marker"></span>Lion / Software Factory</strong><a href="/">← Back to Studio</a></nav>
- <header><small>Deployment policy / sandbox</small><h1>Make this true<span>.</span></h1><p>Find the least expensive sequence that keeps every condition true at every step.</p></header>
- <div class="grid"><form method="get" action="/plan/"><small>Desired outcome</small>
- <select aria-label="Desired outcome" name="goal">${goals.map((g, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${g.label}</option>`).join("")}</select>
- <details><summary>Why ${index === 2 ? "is this true" : "is this blocked"}?</summary><pre>${json(why)}</pre></details><hr>
- <div class="line"><small>Allowed changes</small><small>Cost</small></div>
- ${options.map((a, i) => `<div class="line"><label><input type="checkbox" name="allow${i}" value="1" ${a.enabled ? "checked" : ""}>${htmlEscape(a.id)}</label><input type="number" required min="1" max="1000" aria-label="Cost of ${htmlEscape(a.id)}" name="cost${i}" value="${a.cost}"></div>`).join("")}
- <hr><small>Keep true throughout</small>${guards.map((g) => `<span class="safe">${g}</span>`).join("")}
- <hr><div class="line"><label for="budget">Search budget</label><input id="budget" type="number" name="budget" min="0" max="2048" required value="${p.budget}"></div>
- <button>Make this true →</button></form><section aria-live="polite">${results(q, p)}
- <hr><small>Local simulation</small><p>Replay creates a new in-memory snapshot. No worker runs and no permissions change.</p></section></div></main>
- <script>
+const approvalScript = ` <script>
  const button=document.getElementById("approve");
- document.querySelector("form").oninput=()=>{if(button)button.disabled=true};
+ const form=document.querySelector("form");if(form)form.oninput=()=>{if(button)button.disabled=true};
  if(button)button.onclick=async()=>{
  button.disabled=true;
  const notice=document.getElementById("notice");
  try{
  const response=await fetch(location.href,{method:"POST",headers:{"X-Lion-Ops":"1","X-Lion-Approval":button.dataset.digest}});
  if(!response.ok)throw Error();
- const {snapshot}=await response.json();
+ const {snapshot,blueprint}=await response.json();
  notice.textContent="Verified and replayed in isolation.";
  const details=document.createElement("details"),summary=document.createElement("summary"),pre=document.createElement("pre");
- summary.textContent="Inspect new snapshot";pre.textContent=JSON.stringify(snapshot,null,2);
+ summary.textContent="Inspect new snapshot";pre.textContent=JSON.stringify(blueprint??snapshot,null,2);
  details.append(summary,pre);notice.append(details);
  }catch{notice.textContent="Replay declined. Run a fresh search."}
  };
- </script></body></html>`;
+ </script>`;
+const page = ({
+  p,
+  options,
+  index,
+  keep,
+  atom,
+}: ReturnType<typeof configure>) => {
+  const why = evalLionSync([...p.program, ["why", atom]]);
+  const q = makeTrue(p);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Make this true · Lion Factory</title><style>${style}</style></head>
+ <body><main><nav><strong><span class="marker"></span>Lion / Software Factory</strong><a href="/plan/workflow/">Live workflow</a><a href="/">← Back to Studio</a></nav>
+ <header><small>Deployment policy / sandbox</small><h1>Make this true<span>.</span></h1><p>Find the least expensive sequence that keeps every condition true at every step.</p></header>
+ <div class="grid"><form method="get" action="/plan/"><input name="submitted" value="1" type="hidden"><small>Desired outcome</small>
+ <select aria-label="Desired outcome" name="goal">${goals.map((g, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${g.label}</option>`).join("")}</select>
+ <details><summary>Why ${index === 3 ? "can Ana publish" : index === 2 ? "is this true" : "is this blocked"}?</summary><pre>${json(why)}</pre></details><hr>
+ <div class="line"><small>Allowed changes</small><small>Cost</small></div>
+ ${options.map((a, i) => `<div class="line"><label><input type="checkbox" name="allow${i}" value="1" ${a.enabled ? "checked" : ""}>${htmlEscape(a.id)}</label><input type="number" required min="1" max="1000" aria-label="Cost of ${htmlEscape(a.id)}" name="cost${i}" value="${a.cost}"></div>`).join("")}
+ <hr><small>Keep true throughout</small><label><input type="checkbox" name="keep" value="1" ${keep ? "checked" : ""}>Keep all other permissions unchanged</label>${guards(
+   p
+ )
+   .map((g) => `<span class="safe">${g}</span>`)
+   .join("")}
+ <hr><div class="line"><label for="budget">Search budget</label><input id="budget" type="number" name="budget" min="0" max="2048" required value="${p.budget}"></div>
+ <button>Make this true →</button></form><section aria-live="polite">${results(q, p)}
+ <hr><small>Local simulation</small><p>Replay creates a new in-memory snapshot. No worker runs and no permissions change.</p></section></div></main>
+ ${approvalScript}</body></html>`;
 };
-export const servePlan = (
+const workflow = async (
   req: IncomingMessage,
   res: ServerResponse,
+  factoryDir: string,
   url: URL
 ) => {
-  if (url.pathname !== "/plan/") {
+  if (url.search) {
+    return sendJson(res, 400, { error: "Unexpected query" });
+  }
+  if (req.method === "POST") {
+    const approval = req.headers["x-lion-approval"];
+    if (typeof approval === "string") {
+      try {
+        return sendJson(res, 200, await planWorkflow(factoryDir, approval));
+      } catch {
+        return sendJson(res, 409, { error: "Refresh proposal" });
+      }
+    }
+    return sendJson(res, 409, { error: "Approval required" });
+  }
+  if (req.method !== "GET") {
+    return sendJson(res, 405, { error: "Unsupported method" });
+  }
+  const report = await planWorkflow(factoryDir);
+  const q = report.proposal;
+  res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+  res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verify Factory routes</title><style>${style}</style></head><body><main>
+ <nav><strong>Lion / Software Factory</strong><a href="/plan/">Deployment policy</a><a href="/inspect/">Inspector</a></nav>
+ <header><small>Live workflow / factory.yaml</small><h1>Keep required gates<span>.</span></h1>
+ <p>Every route to a protected stage must pass its required gates. Preserve every stage and a path to completion. Only conditional branches with alternatives can be removed. Each removal costs one.</p></header>
+ <div class="grid"><section><small>Graph search / ${q.status}</small><h2>${htmlEscape(evalLionSync([headline, q.status, !!q.witness, q.cost]) as string)}</h2>
+ <p>${q.visits.length} ordered prefixes checked · Cost ${q.cost ?? "unknown"}</p>
+ <p>${report.verified ? "Factory verification passed" : "No independently verified repair"}</p>
+ ${report.patch.length ? `<pre>${json(report.patch)}</pre>` : ""}
+ ${report.verified && report.patch.length ? `<button id="approve" data-digest="${q.digest}">Approve &amp; replay in sandbox</button><div id="notice" role="status"></div>` : ""}
+ <p>Replay returns an isolated blueprint. No file or task changes.</p></section>
+ <section><small>Evidence</small><h2>All consequences</h2><pre>${json(q.witness?.delta ?? null)}</pre>
+ <details><summary>Inspect routes, proofs and verification</summary><pre>${json(report)}</pre></details></section></div></main>${approvalScript}</body></html>`);
+};
+export const servePlan = async (
+  req: IncomingMessage,
+  res: ServerResponse,
+  url: URL,
+  factoryDir: string
+) => {
+  if (url.pathname !== "/plan/" && url.pathname !== "/plan/workflow/") {
     return false;
   }
   try {
-    const config = configure(url.searchParams);
     res.setHeader("cache-control", "no-store");
+    if (url.pathname === "/plan/workflow/") {
+      await workflow(req, res, factoryDir, url);
+      return true;
+    }
+    const config = configure(url.searchParams);
     if (req.method === "GET") {
       const html = page(config);
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });

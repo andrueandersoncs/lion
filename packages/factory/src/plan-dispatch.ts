@@ -1,11 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
-import { evalLionSync } from "@lionlang/core";
-import { type ChangeProposal, makeTrue, verifyChange } from "./make-true.ts";
+import type { MakeTrueProblem } from "@lionlang/core";
 import {
-  digest,
-  type MakeTrueProblem,
-  requireCondition,
-} from "./plan-world.ts";
+  type ChangeProposal,
+  evalLionSync,
+  makeTrue,
+  verifyChange,
+} from "@lionlang/core";
+import { digest, requireCondition } from "./plan-world.ts";
 
 export const checkDispatch = (
   id: number | undefined,

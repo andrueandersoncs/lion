@@ -6,18 +6,16 @@ import { classifyProofBadge } from "./proof-inspect.ts";
 import { str } from "./render-rich.ts";
 import { isRecord, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h } from "./vdom.ts";
+import { planTrigger } from "./why-plan.ts";
 
 const LEADING_QMARK = /^\?/;
-
 const WHY_EVIDENCE = ["example", "certificate", "induction", "contradicting"];
-
 const formatAtom = (value: unknown): string => {
   if (Array.isArray(value)) {
     return `[${(value.map((item) => JSON.stringify(item))).join(", ")}]`;
   }
   return typeof value === "string" ? value : JSON.stringify(value);
 };
-
 const formatModelValue = (val: unknown): string => {
   if (typeof val === "boolean" || typeof val === "number") {
     return String(val);
@@ -27,7 +25,6 @@ const formatModelValue = (val: unknown): string => {
   }
   return JSON.stringify(val);
 };
-
 /** What a node of a why tree says of itself: its tag, its tone, and the goal or fact it is about. */
 const whyHead = (
   rec: Readonly<Record<string, unknown>>
@@ -58,7 +55,6 @@ const whyHead = (
   }
   return ["node", "is-muted", rec];
 };
-
 /** The groups of nodes under a node: what it holds because of, each match an aggregate combined, and the goal that blocked a way. */
 const whyBranches = (
   rec: Readonly<Record<string, unknown>>
@@ -80,7 +76,6 @@ const whyBranches = (
   }
   return out;
 };
-
 /** Draws a why tree. A node with nothing under it is a leaf, marked with its tag (`given` for a fact that was added) and its fact; any other node is a disclosure, opened and closed from the keyboard, with the rule that derived it, its evidence, and the nodes under it. */
 export const lowerWhyTree = (data: unknown, depth = 0): DomVNode => {
   const cls = `lion-ui-why-node depth-${Math.min(depth, 4)}`;
@@ -96,6 +91,10 @@ export const lowerWhyTree = (data: unknown, depth = 0): DomVNode => {
   const head: DomVChild[] = [
     h("span", { className: `lion-ui-why-tag ${tone}` }, tag),
     h("code", { className: "lion-ui-why-atom" }, formatAtom(atom)),
+    planTrigger(
+      atom,
+      depth === 0 || "fact" in rec || "absent" in rec || "undecided" in rec
+    ),
     rec.assumed === true
       ? h(
           "span",
@@ -159,7 +158,6 @@ export const lowerWhyTree = (data: unknown, depth = 0): DomVNode => {
     branches
   );
 };
-
 /** Draws a ui/why node. With children, the children are the value shown, and activating them, by click or from the keyboard, opens the value's derivation. */
 export const lowerWhy = (
   node: UiNode,
@@ -203,13 +201,11 @@ export const lowerWhy = (
     h("div", { className: "lion-ui-why-panel" }, title, tree)
   );
 };
-
 const proofBadge = (
   props: Readonly<Record<string, unknown>>,
   data: Record<string, unknown> | null
 ): readonly [label: string, tone: string] =>
   classifyProofBadge(data, props.valid);
-
 const summarizeProofKind = (
   data: Record<string, unknown> | null
 ): string | undefined => {
@@ -229,7 +225,6 @@ const summarizeProofKind = (
   }
   return parts.join(" · ");
 };
-
 const lowerAssignmentStrip = (
   label: string,
   rec: Record<string, unknown>,
@@ -266,7 +261,6 @@ const lowerAssignmentStrip = (
     )
   );
 };
-
 const inferLemmaKind = (cert: Record<string, unknown>): string => {
   if (typeof cert.kind === "string") {
     return cert.kind;
@@ -276,7 +270,6 @@ const inferLemmaKind = (cert: Record<string, unknown>): string => {
   }
   return "lemma";
 };
-
 const describeForallLemma = (cert: Record<string, unknown>): string => {
   let sub: Record<string, unknown> | null = null;
   if (isRecord(cert.substitution)) {

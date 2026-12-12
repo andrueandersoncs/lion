@@ -8,8 +8,8 @@
       "title": "Bound the domain and count evaluated prefixes",
       "anchors": [
         {
-          "file": "packages/factory/src/make-true.ts",
-          "snippet": "export const makeTrue"
+          "file": "packages/core/src/modules/planning/make-true.ts",
+          "snippet": "const makeTrue ="
         }
       ],
       "implicit_choice": "Bound the domain and count evaluated prefixes",
@@ -82,8 +82,8 @@
       "title": "Reconstruct evidence before replay",
       "anchors": [
         {
-          "file": "packages/factory/src/make-true.ts",
-          "snippet": "export const approveChange"
+          "file": "packages/core/src/modules/planning/make-true.ts",
+          "snippet": "const approveChange ="
         }
       ],
       "implicit_choice": "Reconstruct evidence before replay",
@@ -291,6 +291,228 @@
           "tradeoff": "Passing examples or graph predicates cannot certify application behavior.",
           "techniques": [
             "Publish the exact problem, run the packaged consumer against live imports, and retain separate acceptance checks."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-005",
+      "status": "active",
+      "title": "Bind planning to the active materialized view",
+      "anchors": [
+        {
+          "file": "packages/core/src/modules/planning/native.ts",
+          "snippet": "export const planningModule"
+        }
+      ],
+      "implicit_choice": "Bind planning to the active materialized view",
+      "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "positive_checks": [
+          "Merging a branch invalidates evidence and a fixed root stays usable."
+        ],
+        "negative_checks": [
+          "A partial snapshot or altered digest cannot authorize replay."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "Merging a branch invalidates evidence and a fixed root stays usable."
+        ],
+        "negative_indicators": [
+          "A partial snapshot or altered digest cannot authorize replay."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Expose three read-only library calls, reconstruct with sandboxed interpreters and invalidate on view or commit changes.",
+          "tradeoffs": [
+            "Two inventories per step and the independent traversal increase latency and retained proof size."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Add a new evaluator special form",
+          "tradeoffs": [
+            "Adds another evaluation mode."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Use only portable caller snapshots",
+          "tradeoffs": [
+            "Cannot track active views automatically."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Expose three read-only library calls, reconstruct with sandboxed interpreters and invalidate on view or commit changes.",
+      "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_psival_shadow_budget_and_loop_cap",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Two inventories per step and the independent traversal increase latency and retained proof size.",
+          "techniques": [
+            "Cap actions, evaluated prefixes, slots, facts and steps. Reject partial snapshots."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-006",
+      "status": "active",
+      "title": "Check every declared consequence",
+      "anchors": [
+        {
+          "file": "packages/factory/src/plan-studio.ts",
+          "snippet": "const configure"
+        }
+      ],
+      "implicit_choice": "Check every declared consequence",
+      "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "positive_checks": [
+          "The example sees an extra derived permission."
+        ],
+        "negative_checks": [
+          "A forbidden new permission makes that path inadmissible."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "The example sees an extra derived permission."
+        ],
+        "negative_indicators": [
+          "A forbidden new permission makes that path inadmissible."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Protect every tuple outside declared exceptions, check the contents independently, and require quantified domains to be inhabited.",
+          "tradeoffs": [
+            "Full enumeration limits the size of supported views."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Sample named observations",
+          "tradeoffs": [
+            "Omits unexpected new permissions."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Accept vacuous universal success",
+          "tradeoffs": [
+            "Deleting a domain could make an obligation disappear."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Protect every tuple outside declared exceptions, check the contents independently, and require quantified domains to be inhabited.",
+      "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_psival_shadow_budget_and_loop_cap",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Full enumeration limits the size of supported views.",
+          "techniques": [
+            "Reject unsupported values and display every step and the total delta."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-007",
+      "status": "active",
+      "title": "Propose conditional route removals on real Factory inputs",
+      "anchors": [
+        {
+          "file": "packages/factory/src/plan-workflow.ts",
+          "snippet": "export const planWorkflow"
+        }
+      ],
+      "implicit_choice": "Propose conditional route removals on real Factory inputs",
+      "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "positive_checks": [
+          "A bypass is repaired in the copied blueprint."
+        ],
+        "negative_checks": [
+          "An invalid projection or stale approval fails closed."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "A bypass is repaired in the copied blueprint."
+        ],
+        "negative_indicators": [
+          "An invalid projection or stale approval fails closed."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Use unit costs for conditional branch deletions. Verify the in-memory projection against every applicable OFS requirement before replay.",
+          "tradeoffs": [
+            "A minimum graph repair can fail the whole-tree check."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Generate unrestricted worker instructions",
+          "tradeoffs": [
+            "Cannot certify the proposed patch."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Mutate factory.yaml in place",
+          "tradeoffs": [
+            "An unapproved patch could be executed."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Use unit costs for conditional branch deletions. Verify the in-memory projection against every applicable OFS requirement before replay.",
+      "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_psival_shadow_budget_and_loop_cap",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "A minimum graph repair can fail the whole-tree check.",
+          "techniques": [
+            "Refuse replay and keep the scout finding open."
           ]
         }
       ],

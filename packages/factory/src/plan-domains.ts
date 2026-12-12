@@ -1,14 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createSession, extractHoles } from "@lionlang/core";
-import { makeTrue, verifyChange } from "./make-true.ts";
+import type { MakeTrueProblem } from "@lionlang/core";
 import {
-  digest,
-  type MakeTrueProblem,
-  plainCopy,
-  requireCondition,
-  strict,
-} from "./plan-world.ts";
+  createSession,
+  extractHoles,
+  makeTrue,
+  verifyChange,
+} from "@lionlang/core";
+import { digest, plainCopy, requireCondition, strict } from "./plan-world.ts";
 
 const program = (name: string) =>
   JSON.parse(
@@ -109,11 +108,14 @@ export const lionImportProblem = (source: LionImports): MakeTrueProblem => {
 type Scalar = boolean | string | number;
 export interface HoleProblem {
   readonly budget: number;
-  readonly candidates: readonly { value: Scalar; cost: number }[];
+  readonly candidates: readonly {
+    value: Scalar | Readonly<Record<string, Scalar>>;
+    cost: number;
+  }[];
   readonly cases: readonly { args: readonly Scalar[]; expected: Scalar }[];
   readonly expression: unknown;
 }
-// One explicit typed hole in a trusted Lion function. Evaluate each literal substitution
+// A finite portfolio of typed substitutions in a trusted Lion function. Evaluate each
 // in a fresh session. A finite example contract proves only these input/output pairs.
 export const planHole = (source: HoleProblem) => {
   const input = plainCopy(source);
@@ -130,15 +132,17 @@ export const planHole = (source: HoleProblem) => {
     strict(c, ["value", "cost"]);
   }
   const holes = extractHoles(expression);
-  const hole = holes[0];
   requireCondition(
-    holes.length === 1 &&
-      hole &&
-      hole.kind === "hole" &&
-      typeof hole.schema === "string" &&
-      ["boolean", "number", "string"].includes(hole.schema),
-    "Expected one scalar func/hole"
+    holes.length > 0 &&
+      holes.every(
+        (h) =>
+          h.kind === "hole" &&
+          typeof h.schema === "string" &&
+          ["boolean", "number", "string"].includes(h.schema)
+      ),
+    "Expected typed scalar holes"
   );
+  const names = new Set(holes.map((h) => h.name));
   requireCondition(
     Array.isArray(expression) &&
       expression[0] === "lambda" &&
@@ -160,36 +164,48 @@ export const planHole = (source: HoleProblem) => {
     "Invalid example contract"
   );
   const choices = candidates.map(({ value, cost }, i) => {
-    requireCondition(
-      scalar(value) && typeof value === hole.schema,
-      "Wrong hole type"
-    );
-    // Use the parser's pointer. A quoted lookalike with the same name is data.
     const filled = structuredClone(expression);
-    const path = hole.pointer
-      .split("/")
-      .slice(1)
-      .map((k) => k.replaceAll("~1", "/").replaceAll("~0", "~"));
-    const last = path.pop();
-    let target: unknown = filled;
-    for (const key of path) {
-      requireCondition(
-        target !== null &&
-          typeof target === "object" &&
-          Object.hasOwn(target, key),
-        "Invalid hole pointer"
-      );
-      target = Reflect.get(target, key);
-    }
+    const map = typeof value === "object" && value !== null ? value : undefined;
     requireCondition(
-      last !== undefined &&
-        target !== null &&
-        typeof target === "object" &&
-        Object.hasOwn(target, last) &&
-        Reflect.set(target, last, ["quote", value]) &&
-        extractHoles(filled).length === 0,
-      "Hole substitution failed"
+      map
+        ? names.size === Object.keys(map).length && !Array.isArray(map)
+        : names.size === 1,
+      "Expected a complete substitution"
     );
+    for (const hole of holes) {
+      if (map) {
+        requireCondition(Object.hasOwn(map, hole.name), "Missing named hole");
+      }
+      const literal = map ? map[hole.name] : value;
+      requireCondition(
+        scalar(literal) && typeof literal === hole.schema,
+        "Wrong hole type"
+      );
+      const path = hole.pointer
+        .split("/")
+        .slice(1)
+        .map((k) => k.replaceAll("~1", "/").replaceAll("~0", "~"));
+      const last = path.pop();
+      let target: unknown = filled;
+      for (const key of path) {
+        requireCondition(
+          target !== null &&
+            typeof target === "object" &&
+            Object.hasOwn(target, key),
+          "Invalid hole pointer"
+        );
+        target = Reflect.get(target, key);
+      }
+      requireCondition(
+        last !== undefined &&
+          target !== null &&
+          typeof target === "object" &&
+          Object.hasOwn(target, last) &&
+          Reflect.set(target, last, ["quote", literal]),
+        "Hole substitution failed"
+      );
+    }
+    requireCondition(extractHoles(filled).length === 0, "Remaining holes");
     const passed = cases.every(
       (c) =>
         createSession({

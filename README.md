@@ -91,7 +91,7 @@ bun add --dev @lionlang/cli
 
 ## Make this true
 
-After the workspace build, run `bun packages/examples/make-true.ts` or open **Make this true** in Factory Studio. Allow Bo to deploy without ever granting publishing access. Lion searches ordered edits, checks the cheapest safe sequence, and reports unfinished search separately. The example also fills a typed hole against a finite contract.
+After the workspace build, run `bun packages/examples/make-true.ts` or open **Make this true** in Factory Studio. Allow Bo to deploy without ever granting publishing access. Lion searches ordered edits, checks the cheapest safe sequence, and reports unfinished search separately. Try **Make this true** beside a why explanation or call `plan/make-true` with a quoted request. Inspect the full change list and check the proposal with `plan/verify?` before approving sandbox replay. Examples cover typed holes, profit with protected contracts and surviving any single node failure.
 
 ## Workspace Packages
 

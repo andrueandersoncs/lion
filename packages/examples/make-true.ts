@@ -1,5 +1,6 @@
 /** Run with bun packages/examples/make-true.ts after the workspace build. */
-import { makeTrue, planHole, verifyChange } from "@lionlang/factory";
+import { makeTrue, verifyChange } from "@lionlang/core";
+import { planHole } from "@lionlang/factory";
 
 const p = await Bun.file(
   new URL("../factory/src/lion/deployment.json", import.meta.url)
@@ -40,4 +41,125 @@ const hole = planHole({
 });
 console.log(
   JSON.stringify({ status: hole.proposal.status, filled: hole.filled })
+);
+
+import {
+  type ChangeProposal,
+  createSession,
+  type PlanRequest,
+} from "@lionlang/core";
+
+// The active session supplies the database, including rules and constraints.
+const demonstrate = (
+  label: string,
+  program: unknown[],
+  request: PlanRequest,
+  expected: number
+) => {
+  const session = createSession();
+  session.evalSync(program);
+  const quote = ["quote", request];
+  const proposal = session.evalSync([
+    "plan/make-true",
+    quote,
+  ]) as ChangeProposal;
+  if (
+    proposal.cost !== expected ||
+    proposal.status !== "optimal" ||
+    !session.evalSync(["plan/verify?", quote, ["quote", proposal]])
+  ) {
+    throw new Error(`Unverified ${label}`);
+  }
+  const result = session.evalSync([
+    "plan/replay",
+    quote,
+    ["quote", proposal],
+    proposal.digest,
+  ]);
+  const checked = createSession();
+  checked.evalSync(result);
+  if (
+    (checked.evalSync(["plan/make-true", quote]) as ChangeProposal).cost !== 0
+  ) {
+    throw new Error("Unmet goal");
+  }
+  console.log(
+    JSON.stringify({
+      label,
+      cost: proposal.cost,
+      delta: proposal.witness?.delta,
+    })
+  );
+};
+
+demonstrate(
+  "positive margin",
+  [
+    "begin",
+    ["relation", "salary", ["amount"]],
+    ["relation", "contract", ["amount"]],
+    ["relation", "revenue", ["period", "amount"], { key: ["period"] }],
+    ["relation", "profitable", ["period"]],
+    ["fact", ["salary", 80], ["contract", 30], ["revenue", "year", 100]],
+    [
+      "rule",
+      ["profitable", "?p"],
+      ["salary", "?s"],
+      ["contract", "?c"],
+      ["revenue", "?p", "?r"],
+      ["number/greaterThan", "?r", ["number/add", "?s", "?c"]],
+    ],
+  ],
+  {
+    goal: ["profitable", "year"],
+    actions: [
+      { id: "grow sales", edit: ["fact", ["revenue", "year", 120]], cost: 3 },
+      { id: "cancel contract", edit: ["retract", ["contract", 30]], cost: 1 },
+      {
+        id: "larger campaign",
+        edit: ["fact", ["revenue", "year", 140]],
+        cost: 5,
+      },
+    ],
+    protect: [
+      { relation: "salary", except: [] },
+      { relation: "contract", except: [] },
+    ],
+    preserve: [],
+    budget: 16,
+  },
+  3
+);
+
+demonstrate(
+  "single node failure",
+  [
+    "begin",
+    ["relation", "node", ["id"]],
+    ["relation", "online", ["id"]],
+    ["relation", "survives", ["failed"]],
+    ["fact", ["node", "a"], ["node", "b"], ["node", "c"], ["online", "a"]],
+    [
+      "rule",
+      ["survives", "?failed"],
+      ["node", "?failed"],
+      ["online", "?other"],
+      ["not", ["=", "?other", "?failed"]],
+    ],
+  ],
+  {
+    goal: [
+      "forall",
+      ["?id"],
+      ["implies", ["node", "?id"], ["survives", "?id"]],
+    ],
+    actions: [
+      { id: "start b", edit: ["fact", ["online", "b"]], cost: 4 },
+      { id: "start c", edit: ["fact", ["online", "c"]], cost: 2 },
+    ],
+    protect: [{ relation: "node", except: [] }],
+    preserve: [],
+    budget: 8,
+  },
+  2
 );

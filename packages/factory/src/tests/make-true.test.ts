@@ -2,18 +2,21 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { createSession, evalLionSync } from "@lionlang/core";
-import { Arbitrary, Effect, Schema } from "effect";
-import { chooseFinding } from "../improvement.ts";
 import {
   approveChange,
   type ChangeProposal,
-  lionImportProblem,
+  createSession,
+  evalLionSync,
   type MakeTrueProblem,
   makeTrue,
+  verifyChange,
+} from "@lionlang/core";
+import { Arbitrary, Effect, Schema } from "effect";
+import { chooseFinding } from "../improvement.ts";
+import {
+  lionImportProblem,
   planHole,
   startFactoryStudioServer,
-  verifyChange,
 } from "../index.ts";
 import { checkDispatch, reservation } from "../plan-dispatch.ts";
 import { digest } from "../plan-world.ts";
@@ -37,7 +40,9 @@ describe("Bounded change synthesis", () => {
     { n: price },
     ({ n }) => {
       const claims = Array.from({ length: n }, (_, i) => `root,${i}`);
-      const coverage = read("../lion/plan-coverage.json");
+      const coverage = read(
+        "../../../core/src/modules/planning/plan-coverage.json"
+      );
       const missing = (seen: string[]) =>
         evalLionSync([
           ...coverage,

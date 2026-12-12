@@ -1,3 +1,4 @@
+import { commitRoots, partialViews } from "./planning-view.ts";
 /**
  * Demand-paged lazy `ProllyRows` and `DistributedSnapshot` opening DIS commits in O(1) and hydrating only queried relations and Prolly blocks.
  */
@@ -407,7 +408,10 @@ export class DistributedSnapshot {
       for (const relName of Object.keys(this.commit.relationRoots)) {
         yield* this.hydrateRelation(relName);
       }
-      return copyOf(shell, [], "clone");
+      const full = copyOf(shell, [], "clone");
+      partialViews.delete(full);
+      commitRoots.set(full, this.commit.commitId);
+      return full;
     });
   }
 }

@@ -21,6 +21,9 @@ const ANY = Number.POSITIVE_INFINITY;
 
 /** The fewest and the most arguments each function takes. */
 const TAKES: Record<string, readonly [least: number, most: number]> = {
+  "plan/make-true": [1, 1],
+  "plan/verify?": [2, 2],
+  "plan/replay": [3, 3],
   "aggregate/argMax": [1, 1],
   "aggregate/argMin": [1, 1],
   "aggregate/binnedHistogram": [1, 2],

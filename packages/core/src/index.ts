@@ -134,7 +134,21 @@ export {
   syncDistributedReplica,
   walkCommitReachable,
 } from "./logic/sync-walker.ts";
-export { safeStdlib, stdlib } from "./modules/index.ts";
+export {
+  approveChange,
+  makeTrue,
+  safeStdlib,
+  stdlib,
+  verifyChange,
+} from "./modules/index.ts";
+export type { ChangeProposal } from "./modules/planning/make-true.ts";
+export type { PlanRequest } from "./modules/planning/native.ts";
+export type {
+  AllowedChange,
+  Atom,
+  Goal,
+  MakeTrueProblem,
+} from "./modules/planning/world.ts";
 
 export interface EvalLionOptions {
   readonly database?: LogicDatabase;
