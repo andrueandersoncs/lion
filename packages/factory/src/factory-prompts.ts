@@ -8,9 +8,15 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { engineeringPrompt } from "./engineering.ts";
+import {
+  engineeringPlan,
+  engineeringPrompt,
+  practiceIntents,
+} from "./engineering.ts";
 import type { LiveFactoryTask } from "./factory-types.ts";
+import { buildInitialFactoryTask } from "./factory-types.ts";
 import { openIntentDatabase } from "./intent-db.ts";
+import type { JudgmentContext } from "./judgment.ts";
 import { parseFrontmatterMarkdown } from "./yaml-frontmatter.ts";
 
 export interface StagePromptContext {
@@ -126,16 +132,38 @@ const loadMandatoryIntentsText = async (
 };
 
 /** Builds the real OFS-grounded prompt for a worker stage, enforcing clean-context isolation on review. */
-export const assembleStagePrompt = async (
-  ctx: StagePromptContext
-): Promise<string> => {
+export const prepareStagePrompt = async (
+  ctx: StagePromptContext,
+  context: JudgmentContext
+) => {
   const workerBody = readBodyIfExists(
     join(ctx.factoryDir, "workers", ctx.worker, "worker.md")
   );
   const stageBody = readBodyIfExists(
     join(ctx.factoryDir, "stages", `${ctx.stage}.md`)
   );
-  const evidence = engineeringPrompt(ctx.stage, ctx.task, ctx.intentDbPath);
+  const subject = ctx.task ?? {
+    ...buildInitialFactoryTask({
+      id: ctx.taskId,
+      baseSha: ctx.baseSha,
+      input: { goal: ctx.goal, title: ctx.title },
+      branch: null,
+      worktreePath: null,
+    }),
+    headSha: ctx.headSha,
+    gitDiff: ctx.gitDiff,
+  };
+  const judgment = engineeringPlan(ctx.stage, subject, ctx.intentDbPath, {
+    ...context,
+    directives: await practiceIntents(ctx.intentDbPath),
+    pressure: ctx.budgetWarning !== undefined,
+  });
+  const evidence = engineeringPrompt(
+    ctx.stage,
+    subject,
+    ctx.intentDbPath,
+    judgment
+  );
   const skillsText = loadEffectiveSkillsText(ctx.factoryDir, ctx.worker);
   const intentsText = await loadMandatoryIntentsText(ctx.intentDbPath);
 
@@ -216,5 +244,9 @@ export const assembleStagePrompt = async (
     }
   }
 
-  return sections.join("\n\n");
+  return { prompt: sections.join("\n\n"), judgment };
 };
+
+export const assembleStagePrompt = async (
+  ctx: StagePromptContext
+): Promise<string> => (await prepareStagePrompt(ctx, {})).prompt;

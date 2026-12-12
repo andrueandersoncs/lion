@@ -1,10 +1,8 @@
 import { executeLocalVerifiedMerge } from "./verified-merge.ts";
 
 /**
- * Real live Open Factory Spec orchestrator.
- * Manages persistent factory tasks backed by Lion's durable JournaledDatabase WAL,
- * isolated per-task git worktree branches (`factory/<taskId>`), live streaming workers,
- * SHA-pinned human gate approvals with Intent DB capture, and live proof/trace envelopes.
+ * Durable Factory tasks, isolated Git worktrees, streaming workers,
+ * SHA-pinned approvals, intent capture and verified traces.
  */
 
 import { mkdirSync, rmSync } from "node:fs";
@@ -19,7 +17,6 @@ import {
   runGitSync,
 } from "./factory-exec.ts";
 import {
-  buildInitialFactoryTask,
   computeFactoryHealthMetrics,
   createTaskWorktree,
   createWorkerSlotPool,
@@ -30,12 +27,13 @@ import {
   removeTaskWorktree,
   shouldAutoApproveWaitingGate,
 } from "./factory-metrics.ts";
-import type {
-  FactoryAutonomyMode,
-  FactoryEventListener,
-  FactoryHealthMetrics,
-  FactoryOrchestrator,
-  LiveFactoryTask,
+import {
+  buildInitialFactoryTask,
+  type FactoryAutonomyMode,
+  type FactoryEventListener,
+  type FactoryHealthMetrics,
+  type FactoryOrchestrator,
+  type LiveFactoryTask,
 } from "./factory-types.ts";
 import { type FactoryRuntime, openFactoryRuntime } from "./runtime.ts";
 import { recordApplicableTaskScores } from "./scorers.ts";
@@ -181,6 +179,8 @@ export const createFactoryOrchestrator = (options: {
           ? {}
           : { acpCommand: options.acpCommand }),
         activeSessions,
+        runtimeDir,
+        previous: () => [...tasks.values()],
         verifyCandidate:
           options.verifyCandidate ??
           ((cwd, sha) => freezeAcceptance(repoRoot, task.baseSha)(cwd, sha)),

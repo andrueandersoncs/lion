@@ -1,5 +1,5 @@
 /** Translate controller observations to data. Workers never supply Lion programs or verification facts. */
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -13,14 +13,17 @@ import { Effect, Option, Schema } from "effect";
 import type { LiveFactoryTask, LiveStageRun } from "./factory-types.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import { isSecretBearingText } from "./intent-kernel.ts";
+import {
+  allocate,
+  hash,
+  instruction,
+  type JudgmentContext,
+  policy,
+  policyDigest,
+  readExperiments,
+} from "./judgment.ts";
 import { DEFAULT_FACTORY_LIMITS, quoteFactTuple } from "./ofs-loader.ts";
 
-const policy = JSON.parse(
-  readFileSync(join(import.meta.dirname, "lion/engineering.json"), "utf8")
-) as unknown[];
-const hash = (value: unknown) =>
-  createHash("sha256").update(JSON.stringify(value)).digest("hex");
-const policyDigest = hash(policy);
 const text = Schema.Trimmed.check(Schema.isMinLength(1));
 const decode = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -90,6 +93,21 @@ const runFacts = (t: string, n: number, r: LiveStageRun) => {
   const facts: unknown[][] = [
     ["attempt", t, n, r.stage, r.headSha, r.methodRevision ?? "", ok],
   ];
+  if (r.judgment) {
+    const { decisions, ...context } = r.judgment;
+    facts.push(["deliberation", t, n, ["quote", context]]);
+    facts.push(
+      ...decisions.map((d) => [
+        "allocation",
+        t,
+        n,
+        d.id,
+        d.depth,
+        d.extra,
+        ["quote", d],
+      ])
+    );
+  }
   for (const line of (r.workerEvidence ?? "").split(/\r?\n/)) {
     if (!line.startsWith("EVIDENCE ")) {
       continue;
@@ -120,7 +138,15 @@ const intentDigest = (path?: string) =>
 const feedback = (task: LiveFactoryTask) =>
   task.gate?.autoApproved ? "" : (task.gate?.feedback ?? "");
 const revision = (task: LiveFactoryTask, digest: string) =>
-  hash([policyDigest, digest, task.goal, task.baseSha, feedback(task)]);
+  hash([
+    policyDigest,
+    digest,
+    task.goal,
+    task.title,
+    task.targetPaths,
+    task.baseSha,
+    feedback(task),
+  ]);
 export const methodRevision = (task: LiveFactoryTask, path?: string) =>
   revision(task, intentDigest(path));
 
@@ -168,7 +194,18 @@ const taskFacts = (task: LiveFactoryTask, digest: string) => {
     ],
     ["task_context", t, digest],
     ["task_source", t, hash(task.goal), hash(feedback(task))],
-    ...task.stageRuns.flatMap((run, i) => runFacts(t, i, run)),
+    ...task.stageRuns.flatMap((run, i) => [
+      ...runFacts(t, i, run),
+      [
+        "effort_observed",
+        t,
+        i,
+        run.durationMs ?? null,
+        run.totalTokens ?? null,
+        run.promptBytes ?? null,
+        task.intervened ?? null,
+      ],
+    ]),
     ...(task.changedFiles ?? []).map((path) => ["artifact", t, path]),
     ...(task.revertedAt ? [["reverted", t]] : []),
     ...(traceSummary(task)
@@ -224,10 +261,53 @@ export const engineeringProgram = (
   ],
 ];
 
+/** Explicit practice components use the same active, non-secret intents as the gate. */
+export const practiceIntents = async (path?: string) => {
+  if (!(path && existsSync(path))) {
+    return [];
+  }
+  const rows = await (await openIntentDatabase(path)).queryIntents([
+    "and",
+    ["active_intent", "?source", "?_", "?_", "?polarity", "?_", "?_"],
+    ["or", ["=", "?polarity", "must"], ["=", "?polarity", "must_not"]],
+    ["intent_applies_to", "?source", "?component"],
+    ["string/startsWith", "?component", "practice/"],
+  ]);
+  return rows.map((r) => ({
+    source: String(r.source),
+    id: String(r.component).slice("practice/".length),
+    polarity: String(r.polarity),
+  }));
+};
+
+export const engineeringPlan = (
+  stage: string,
+  task?: LiveFactoryTask,
+  path?: string,
+  context: JudgmentContext = {}
+) => {
+  const digest = intentDigest(path);
+  const facts = task
+    ? taskFacts(task, digest)
+    : [["task_snapshot", "preview", "", "", "", "high", true]];
+  const sample =
+    context.directory && context.previous?.length
+      ? lastObservation(context.directory)
+      : undefined;
+  return allocate(facts, stage, task, digest, task ? feedback(task) : "", {
+    ...context,
+    regressions:
+      sample?.outcomes
+        .filter((o) => o.status === "regressed")
+        .map((o) => o.task) ?? [],
+  });
+};
+
 export const engineeringPrompt = (
   stage: string,
   task?: LiveFactoryTask,
-  path?: string
+  path?: string,
+  plan = engineeringPlan(stage, task, path)
 ) => {
   const facts = task
     ? taskFacts(task, intentDigest(path))
@@ -237,26 +317,6 @@ export const engineeringPrompt = (
       ...policy,
       ["fact", ...facts.map(quoteFactTuple)],
       {
-        practices: [
-          "query",
-          [
-            "and",
-            ["applies", "?t", "?id", ["quote", stage]],
-            [
-              "practice",
-              "?id",
-              "?_",
-              "?_",
-              "?_",
-              "?action",
-              "?_",
-              "?_",
-              "?_",
-              "?_",
-              "?_",
-            ],
-          ],
-        ],
         forecast:
           stage === "verify"
             ? [
@@ -284,16 +344,16 @@ export const engineeringPrompt = (
     ],
     { limits: DEFAULT_FACTORY_LIMITS }
   ) as {
-    practices: { id: string; action: string }[];
     forecast: unknown[];
     open: { id: string; owner: string }[];
   };
-  if (!result.practices.length) {
+  const practices = plan.decisions.filter((d) => d.depth > 0);
+  if (!practices.length) {
     return "";
   }
   return [
     "## Engineering evidence",
-    ...result.practices.map((r) => `- ${r.id} — ${r.action}`),
+    ...practices.map((d) => instruction(d)),
     ...(result.forecast.length
       ? [`Frozen measurement (data only) ${JSON.stringify(result.forecast)}`]
       : []),
@@ -330,6 +390,10 @@ const evaluateReport = (program: unknown[]) => {
     [
       ...program,
       {
+        audits: [
+          "query",
+          ["practice_audit", "?task", "?attempt", "?id", "?finding"],
+        ],
         concerns: ["query", ["concern", "?task", "?id", "?reason"]],
         ready: ["query", ["follow_up", "?task", "?id", "?stage", "?_", "?_"]],
         blocked: ["query", ["blocked_by", "?task", "?id", "?earlier"]],
@@ -344,6 +408,7 @@ const evaluateReport = (program: unknown[]) => {
     ],
     { limits: DEFAULT_FACTORY_LIMITS }
   ) as {
+    audits: { task: string; attempt: number; id: string; finding: string }[];
     ready: { task: string; id: string; stage: string }[];
     blocked: { task: string; id: string; earlier: string }[];
     recurring: EngineeringCount[];
@@ -413,6 +478,7 @@ const summarize = (
   return {
     ...combined,
     reminders: [...reminders.values()],
+    audits: halves.flatMap((r) => r.audits),
     concerns: halves.flatMap((r) => r.concerns),
     ready: halves.flatMap((r) => r.ready),
     blocked: halves.flatMap((r) => r.blocked),
@@ -456,11 +522,45 @@ export const recordEngineering = async (
     sample
   );
   mkdirSync(directory, { recursive: true });
+  const experiments = readExperiments(directory);
+  const predictions: {
+    digest: string;
+    id: string;
+    split: string;
+    effect: string;
+    verdict: string;
+  }[] = [];
+  if (experiments.length) {
+    const rows = [
+      "fact",
+      ...experiments.map((pair) => ["experiment", hash(pair), ["quote", pair]]),
+    ];
+    program.push(rows);
+    const result = evalLionSync(
+      [
+        ...policy,
+        rows,
+        [
+          "query",
+          [
+            "prediction_check",
+            "?digest",
+            "?id",
+            "?split",
+            "?effect",
+            "?verdict",
+          ],
+        ],
+      ],
+      { limits: DEFAULT_FACTORY_LIMITS }
+    ) as typeof predictions;
+    predictions.push(...result);
+  }
   const file = join(directory, "engineering.json");
   const tmp = `${file}.${randomUUID()}`;
   writeFileSync(tmp, JSON.stringify(program), { mode: 0o600, flag: "wx" });
   renameSync(tmp, file);
-  return report;
+  return { ...report, predictions };
 };
 
 /** The prompt ablation counts only complete, unambiguous batches. */

@@ -91,7 +91,7 @@ bun add --dev @lionlang/cli
 
 ## Engineering evidence
 
-From a built checkout run `bun run packages/factory/src/cli.ts scout factory`. The local Factory rebuilds a queryable Lion snapshot from recorded attempts. Follow `concern` to find missing evidence, `follow_up` for the next unblocked check and `comparison` for a reported forecast and outcome. See the software factory guide for the scope of those reports and the independent acceptance checks.
+From a built checkout run `bun run packages/factory/src/cli.ts scout factory`. The local Factory rebuilds a queryable Lion snapshot from recorded attempts. For example, a recursive change can add a structural check to a low-risk implementation. Inspect `allocation` for the depth, cost, evidence and best alternative to each choice. `practice_audit` flags missed checks and possible wasted effort. `prediction_check` compares paired benchmark predictions with measured outcomes. Follow `concern` to find missing evidence, `follow_up` for the next unblocked check and `comparison` for a reported forecast and outcome. See the software factory guide for the scope of those reports and the independent acceptance checks.
 
 ## Make this true
 

@@ -39,6 +39,7 @@ const protectedInputs = [
   ":(glob)packages/*/vitest.config.*",
   "packages/factory/src/acceptance.ts",
   "packages/factory/src/bench-runner.ts",
+  "packages/factory/src/bench-report.ts",
   "factory/scorers",
   "factory/benchmarks",
   "factory/factory.yaml",
@@ -46,10 +47,15 @@ const protectedInputs = [
 ];
 const controllerInputs = [
   "packages/factory/src/engineering.ts",
+  "packages/factory/src/judgment.ts",
+  "packages/factory/src/lion/judgment.json",
+  "packages/factory/src/lion/judgment-plan.json",
+  "packages/factory/src/factory-prompts.ts",
   "packages/factory/src/lion/engineering.json",
   "packages/factory/src/scorers.ts",
   "packages/factory/src/verified-merge.ts",
   "packages/factory/src/factory-metrics.ts",
+  "packages/factory/src/factory-types.ts",
   "packages/factory/src/factory-orchestrator.ts",
   "packages/factory/src/factory-exec.ts",
   "packages/factory/src/improvement.ts",

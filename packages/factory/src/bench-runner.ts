@@ -8,11 +8,18 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { reportBenchmark } from "./bench-report.ts";
+import {
+  engineeringPlan,
+  engineeringPrompt,
+  practiceIntents,
+} from "./engineering.ts";
 import { runGitSync } from "./factory-exec.ts";
-import { appendLongitudinalMetricRecord } from "./factory-metrics.ts";
 import type { LiveFactoryTask, StageScoreRecord } from "./factory-types.ts";
+import { buildInitialFactoryTask } from "./factory-types.ts";
 import { createAcpHarness, type WorkerHarness } from "./harness.ts";
-import { acceptRollout, computePassPowK } from "./runtime-kernel.ts";
+import { type Experiment, hash, recordExperiment } from "./judgment.ts";
+import { acceptRollout } from "./runtime-kernel.ts";
 import { evaluateApplicableScorers } from "./scorers.ts";
 import { parseYamlMapping } from "./yaml-frontmatter.ts";
 
@@ -225,10 +232,86 @@ export const assertPinnedRefs = (
   }
 };
 
+/** Change exactly one discretionary increment. Required evidence stays in both arms. */
+const ablation = async (input: {
+  id: string;
+  stage: string;
+  task: BenchmarkTaskSpec;
+  model: string;
+  evaluator: string | undefined;
+  test: string | undefined;
+  intent: string | undefined;
+  directory: string;
+  holdout: boolean;
+  index: number;
+}) => {
+  const { task, id, stage, model, evaluator, test, intent, holdout, index } =
+    input;
+  if (!(evaluator && test && model)) {
+    throw new Error("Ablation requires a pinned model, evaluator and test");
+  }
+  const subject = buildInitialFactoryTask({
+    input: { title: task.title, goal: task.prompt },
+    id: task.slug,
+    baseSha: evaluator,
+    branch: null,
+    worktreePath: null,
+  });
+  const plan = engineeringPlan(stage, subject, intent, {
+    model,
+    directory: input.directory,
+    directives: await practiceIntents(intent),
+  });
+  const target = plan.decisions.find((d) => d.id === id);
+  if (!target?.mandatory) {
+    throw new Error("Expected a required practice in the benchmark stage");
+  }
+  const first = (index + Number(holdout)) % 2 === 0 ? "control" : "method";
+  const arms: Partial<Record<"control" | "method", Experiment["method"]>> = {};
+  const variant = (n: number) =>
+    n === 0 ? first : first === "control" ? "method" : "control";
+  return {
+    variant,
+    prompt: (n: number) =>
+      engineeringPrompt(stage, subject, intent, {
+        ...plan,
+        decisions: plan.decisions.map((d) => ({
+          ...d,
+          depth: Number(d.mandatory),
+          extra: d.id === id && variant(n) === "method",
+        })),
+      }),
+    observe: (n: number, arm: Experiment["method"]) => {
+      arms[variant(n)] = arm;
+    },
+    pair: (): Experiment => {
+      if (!(arms.control && arms.method)) {
+        throw new Error("Incomplete ablation");
+      }
+      return {
+        epoch: plan.epoch,
+        basis: plan.basis,
+        subject: hash(task.prompt),
+        test,
+        id,
+        features: target.features,
+        mandatory: target.mandatory,
+        predicted: target.extra,
+        base: task.startingRefSha,
+        split: holdout ? "holdout" : "train",
+        first,
+        control: arms.control,
+        method: arms.method,
+      };
+    },
+  };
+};
+
 /** Executes a local OFS benchmark suite across all configurations, tasks, and k rollouts in isolated worktrees. */
 export const runFactoryBenchmarkSuite = async (options: {
   readonly factoryDir: string;
   readonly harness?: WorkerHarness;
+  readonly ablate?: string;
   readonly evaluatorSha?: string;
   readonly acceptanceDigests?: Readonly<Record<string, string>>;
   readonly holdoutDir?: string;
@@ -244,6 +327,9 @@ export const runFactoryBenchmarkSuite = async (options: {
   const factoryDir = resolve(options.factoryDir);
   const repoRoot = resolve(options.repoRoot);
   const rollouts = options.rollouts ?? 1;
+  if (options.ablate !== undefined && rollouts !== 1) {
+    throw new Error("Ablation uses a single matched pair per case");
+  }
   if (
     !Number.isSafeInteger(rollouts) ||
     rollouts < 1 ||
@@ -261,12 +347,13 @@ export const runFactoryBenchmarkSuite = async (options: {
   const harness = options.harness ?? createAcpHarness();
   const startedAt = new Date().toISOString();
   const results: BenchmarkRunOutcome[] = [];
+  const pairs: Experiment[] = [];
   const tmpBase = mkdtempSync(join(tmpdir(), "lion-factory-bench-"));
 
   try {
     assertPinnedRefs(repoRoot, suite);
     for (const cfg of suite.configurations) {
-      for (const task of suite.tasks) {
+      for (const [index, task] of suite.tasks.entries()) {
         const workerOverride = cfg.workers[0];
         const worker = workerOverride?.worker ?? "implementer";
         const modelId =
@@ -274,7 +361,26 @@ export const runFactoryBenchmarkSuite = async (options: {
             ? workerOverride.model
             : undefined;
         const baseSha = task.startingRefSha;
-        for (let rolloutIdx = 0; rolloutIdx < rollouts; rolloutIdx += 1) {
+        const trial =
+          options.ablate === undefined
+            ? undefined
+            : await ablation({
+                id: options.ablate,
+                directory: join(repoRoot, ".lion/factory"),
+                task,
+                index,
+                stage: suite.stage,
+                model: modelId ?? "",
+                evaluator: options.evaluatorSha,
+                test: options.acceptanceDigests?.[task.slug],
+                intent: options.intentDbPath,
+                holdout: Boolean(options.holdoutDir?.trim()),
+              });
+        for (
+          let rolloutIdx = 0;
+          rolloutIdx < (trial ? 2 : rollouts);
+          rolloutIdx += 1
+        ) {
           const opaqueId = `task-${createHash("sha256")
             .update(`${cfg.name}:${task.slug}:${rolloutIdx}:${startedAt}`)
             .digest("hex")
@@ -299,9 +405,12 @@ export const runFactoryBenchmarkSuite = async (options: {
           const t0 = Date.now();
 
           try {
-            const prompt = `${task.title}\n\n${task.prompt}\n\nSuccess criteria:\n${task.successCriteria}`;
+            const request = `${task.title}\n\n${task.prompt}\n\nSuccess criteria:\n${task.successCriteria}`;
+            const prompt = trial
+              ? `${request}\n\n${trial.prompt(rolloutIdx)}`
+              : request;
             const runOut = await harness.executeStage({
-              attempt: rolloutIdx,
+              attempt: trial ? 0 : rolloutIdx,
               headSha: baseSha,
               ...(modelId === undefined ? {} : { modelId }),
               prompt,
@@ -315,12 +424,13 @@ export const runFactoryBenchmarkSuite = async (options: {
               "rev-parse",
               "HEAD",
             ]).stdout.trim();
+            let verifierError = false;
             const graded = await options
               .verifyTask(cwd, task)
-              .catch((error: unknown) => ({
-                ok: false,
-                output: String(error),
-              }));
+              .catch((error: unknown) => {
+                verifierError = true;
+                return { ok: false, output: String(error) };
+              });
             const patch = runGitSync(cwd, ["diff", baseSha, candidateSha]);
             const status = runGitSync(cwd, ["status", "--porcelain"]);
             const unchanged =
@@ -349,22 +459,15 @@ export const runFactoryBenchmarkSuite = async (options: {
             const durationMs = Date.now() - t0;
             const nowIso = new Date().toISOString();
             const syntheticTask: LiveFactoryTask = {
-              activeStageRunning: false,
-              autoRunning: false,
-              baseSha,
-              branch: null,
-              createdAt: nowIso,
-              envelopeHash: null,
-              gate: null,
+              ...buildInitialFactoryTask({
+                id: opaqueId,
+                baseSha,
+                branch: null,
+                worktreePath: cwd,
+                input: { title: task.title, goal: task.prompt },
+              }),
               gitDiff: patch.stdout,
-              gitStatus: "",
-              goal: task.prompt,
               headSha: candidateSha,
-              id: opaqueId,
-              mergeAuthorized: false,
-              mergedAt: null,
-              mergedSha: null,
-              proposedActs: [],
               revision: 1,
               stage: suite.stage,
               stageRuns: [
@@ -384,10 +487,8 @@ export const runFactoryBenchmarkSuite = async (options: {
                 },
               ],
               status: rolloutOk ? "completed" : "failed",
-              title: task.title,
-              traceReport: null,
+              createdAt: nowIso,
               updatedAt: nowIso,
-              worktreePath: cwd,
             };
             const scores = await evaluateApplicableScorers({
               factoryDir,
@@ -410,12 +511,28 @@ export const runFactoryBenchmarkSuite = async (options: {
               worldCheck.ok,
               scores.length > 0 && scores.every((s) => s.passed)
             );
+            trial?.observe(rolloutIdx, {
+              candidate: candidateSha,
+              prompt: hash(prompt),
+              bytes: Buffer.byteLength(prompt),
+              passed: ok,
+              completed:
+                !verifierError &&
+                runOut.ok &&
+                runOut.exitCode === 0 &&
+                runOut.modelId === modelId &&
+                !runOut.faultKind,
+              ms: durationMs,
+              tokens: tokens === 0 ? null : tokens,
+            });
             results.push({
               candidateSha,
               evaluatorSha: options.evaluatorSha ?? null,
               acceptanceDigest: options.acceptanceDigests?.[task.slug] ?? null,
               promptBytes: Buffer.byteLength(prompt),
-              configName: cfg.name,
+              configName: trial
+                ? `${cfg.name}-${trial.variant(rolloutIdx)}`
+                : cfg.name,
               durationMs,
               ...(modelId === undefined ? {} : { modelId }),
               ok,
@@ -430,7 +547,7 @@ export const runFactoryBenchmarkSuite = async (options: {
                     ).slice(-2000),
                   }),
               outputPreview: runOut.output.slice(0, 400),
-              rolloutIndex: rolloutIdx,
+              rolloutIndex: trial ? 0 : rolloutIdx,
               scores,
               stage: suite.stage,
               taskSlug: task.slug,
@@ -441,124 +558,24 @@ export const runFactoryBenchmarkSuite = async (options: {
             runGitSync(repoRoot, ["worktree", "remove", "--force", wtPath]);
           }
         }
+        if (trial) {
+          pairs.push(trial.pair());
+        }
       }
     }
   } finally {
     rmSync(tmpBase, { force: true, recursive: true });
   }
 
-  const summaryByConfig: BenchmarkConfigSummary[] = suite.configurations
-    .map((cfg) => {
-      const cfgRuns = results.filter((r) => r.configName === cfg.name);
-      const passedTasks = cfgRuns.filter((r) => r.ok).length;
-      const allScores = cfgRuns.flatMap((r) => r.scores.map((s) => s.score));
-      const avgScore =
-        allScores.length > 0
-          ? allScores.reduce((a, b) => a + b, 0) / allScores.length
-          : 0;
-      const avgDurationMs =
-        cfgRuns.length > 0
-          ? Math.round(
-              cfgRuns.reduce((a, b) => a + b.durationMs, 0) / cfgRuns.length
-            )
-          : 0;
-      const missingUsage = cfgRuns.filter((r) => r.tokens === null).length;
-      const totalTokens = cfgRuns.reduce((a, r) => a + (r.tokens ?? 0), 0);
-      const avgTokens = missingUsage
-        ? null
-        : Math.round(totalTokens / cfgRuns.length);
-      const uniqueTaskCount = suite.tasks.length;
-      let passAt1Count = 0;
-      let passAtKCount = 0;
-      let passPowKCount = 0;
-      for (const t of suite.tasks) {
-        const taskRuns = cfgRuns.filter((r) => r.taskSlug === t.slug);
-        if (taskRuns.some((r) => r.rolloutIndex === 0 && r.ok)) {
-          passAt1Count += 1;
-        }
-        const taskPasses = taskRuns.filter((r) => r.ok).length;
-        if (taskPasses > 0) {
-          passAtKCount += 1;
-        }
-        if (computePassPowK(taskPasses, rollouts)) {
-          passPowKCount += 1;
-        }
-      }
-      return {
-        avgDurationMs,
-        avgScore,
-        avgTokens,
-        missingUsage,
-        recoveredTasks: passAtKCount - passAt1Count,
-        tokensPerVerifiedTask:
-          missingUsage || !passAtKCount ? null : totalTokens / passAtKCount,
-        millisecondsPerVerifiedTask: passAtKCount
-          ? cfgRuns.reduce((a, r) => a + r.durationMs, 0) / passAtKCount
-          : null,
-        configName: cfg.name,
-        passAt1: uniqueTaskCount > 0 ? passAt1Count / uniqueTaskCount : 0,
-        passAtK: uniqueTaskCount > 0 ? passAtKCount / uniqueTaskCount : 0,
-        passedRollouts: passedTasks,
-        passedTasks: passAtKCount,
-        passPowK: uniqueTaskCount > 0 ? passPowKCount / uniqueTaskCount : 0,
-        passRate: cfgRuns.length > 0 ? passedTasks / cfgRuns.length : 0,
-        rollouts,
-        totalRollouts: cfgRuns.length,
-        totalTasks: uniqueTaskCount,
-      };
-    })
-    .sort(
-      (a, b) =>
-        b.passPowK - a.passPowK ||
-        b.passRate - a.passRate ||
-        b.avgScore - a.avgScore ||
-        (a.avgTokens ?? Number.POSITIVE_INFINITY) -
-          (b.avgTokens ?? Number.POSITIVE_INFINITY) ||
-        a.avgDurationMs - b.avgDurationMs
-    );
-
-  const report: FactoryBenchReport = {
-    finishedAt: new Date().toISOString(),
+  for (const pair of pairs) {
+    recordExperiment(join(repoRoot, ".lion/factory"), pair);
+  }
+  return reportBenchmark(
+    suite,
     results,
     startedAt,
-    suiteName: suite.name,
-    suiteSlug: suite.slug,
-    summaryByConfig,
-  };
-  appendLongitudinalMetricRecord(repoRoot, {
-    kind: "bench",
+    repoRoot,
     rollouts,
-    suiteSlug: suite.slug,
-    summaryByConfig,
-    samples: results.map(
-      ({
-        baseSha,
-        candidateSha,
-        evaluatorSha,
-        acceptanceDigest,
-        promptBytes,
-        configName,
-        durationMs,
-        ok,
-        rolloutIndex,
-        taskSlug,
-        tokens,
-        verifiedByWorld,
-      }) => ({
-        baseSha,
-        candidateSha,
-        evaluatorSha,
-        acceptanceDigest,
-        promptBytes,
-        configName,
-        durationMs,
-        ok,
-        rolloutIndex,
-        taskSlug,
-        tokens,
-        verifiedByWorld,
-      })
-    ),
-  });
-  return report;
+    options.ablate
+  );
 };

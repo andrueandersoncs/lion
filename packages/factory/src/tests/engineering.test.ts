@@ -13,8 +13,8 @@ import {
   recordEngineering,
   trialAnswers,
 } from "../engineering.ts";
-import { buildInitialFactoryTask } from "../factory-metrics.ts";
 import type { LiveFactoryTask, LiveStageRun } from "../factory-types.ts";
+import { buildInitialFactoryTask } from "../factory-types.ts";
 
 const stages = [
   ["triage", "purpose assumptions"],

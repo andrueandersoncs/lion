@@ -200,7 +200,7 @@
           "snippet": "\"name\": \"selectAcpPermissionOptionForRole\""
         },
         {
-          "file": "packages/factory/src/bench-runner.ts",
+          "file": "packages/factory/src/bench-report.ts",
           "snippet": "if (computePassPowK(taskPasses, rollouts))"
         }
       ],

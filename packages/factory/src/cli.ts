@@ -130,13 +130,16 @@ export const runFactoryCli = async (
     const factoryDir = resolve("factory");
     const intentDbPath = join(factoryDir, "intent", "intent-db.json");
     const defaultHoldoutDir = join(homedir(), ".lion-holdout-bench");
+    const ablate = arg2 === "--ablate" ? argv[3] : undefined;
     if (
-      argv.length !== 3 ||
+      argv.length !== (ablate ? 4 : 3) ||
       !arg1 ||
       !/^[a-z0-9][a-z0-9_-]*$/i.test(arg1) ||
-      !(arg2 === "--dry-run" || arg2 === "--execute")
+      !(arg2 === "--dry-run" || arg2 === "--execute" || ablate?.trim())
     ) {
-      console.error("Usage: bench <suite> <--dry-run | --execute>");
+      console.error(
+        "Usage: bench <suite> <--dry-run | --execute | --ablate practice>"
+      );
       return 2;
     }
     const repoRoot = dirname(factoryDir);
@@ -185,7 +188,7 @@ export const runFactoryCli = async (
       ...(holdout ? { holdoutDir: holdout } : {}),
       ...(existsSync(intentDbPath) ? { intentDbPath } : {}),
       repoRoot,
-      rollouts: 3,
+      ...(ablate ? { ablate } : { rollouts: 3 }),
       suiteSlug: arg1,
       evaluatorSha,
       acceptanceDigests: Object.fromEntries(

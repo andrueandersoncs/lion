@@ -31,7 +31,7 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
 ## Factory evidence
 
-Factory prompts select checks from `packages/factory/src/lion/engineering.json`. Derive acceptance from the human goal and record the baseline, metric and target before editing. Mark assumptions inferred. Test a competing explanation. For consequential choices compare at least three viable options and cite the decision record. Recheck changed assumptions, defaults and accepted costs against current feedback.
+Factory stages preserve the obligations in `packages/factory/src/lion/engineering.json`. The Lion judgment planner orders the checks and budgets extra effort. Stop a focused check at its target or record the unresolved gap. Treat reported outcomes and associations as leads. To test an extra check use `bench <suite> --ablate <practice>` with isolated training and private holdout cases. Derive acceptance from the human goal and record the baseline, metric and target before editing. Mark assumptions inferred. Test a competing explanation. For consequential choices compare at least three viable options and cite the decision record. Recheck changed assumptions, defaults and accepted costs against current feedback.
 
 Return one EVIDENCE line per requested ID. Name a source and a concrete observation. A new attempt supersedes the previous one. Compare the same unit at verification and investigate misses. Keep user outcomes separate from controller acceptance. When a defect returns, identify the defect and the missed detection, add a property or policy and check it against an independent case. Evaluate the procedure itself against its ablation before claiming a gain.
 

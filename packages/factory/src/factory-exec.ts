@@ -20,7 +20,7 @@ import {
   runAcpStage,
 } from "./acp-client.ts";
 import { collectEvidence, methodRevision } from "./engineering.ts";
-import { assembleStagePrompt } from "./factory-prompts.ts";
+import { prepareStagePrompt } from "./factory-prompts.ts";
 import type { LiveFactoryTask, LiveStageRun } from "./factory-types.ts";
 import {
   buildSanitizedGitEnv,
@@ -216,6 +216,8 @@ const deriveWorkerModel = async (
 export const createTaskStreamingHarness = (params: {
   readonly acpCommand?: AcpServerCommand;
   readonly verifyCandidate: CandidateVerifier;
+  readonly runtimeDir?: string;
+  readonly previous?: () => LiveFactoryTask[];
   readonly activeSessions: Map<string, AcpActiveSessionHandle>;
   readonly factoryDir: string;
   readonly intentDbPath?: string;
@@ -279,11 +281,19 @@ export const createTaskStreamingHarness = (params: {
         title: task.title,
         worker: req.worker,
       };
-      const assembledPrompt = await assembleStagePrompt(promptCtx);
+      const { prompt: assembledPrompt, judgment } = await prepareStagePrompt(
+        promptCtx,
+        {
+          ...(params.runtimeDir ? { directory: params.runtimeDir } : {}),
+          ...(modelId ? { model: modelId } : {}),
+          previous: params.previous?.() ?? [],
+        }
+      );
       if (revision !== methodRevision(task, intentDbPath)) {
         throw new Error("Intent changed during prompt assembly");
       }
       const runEntry: LiveStageRun = {
+        judgment,
         methodRevision: revision,
         promptBytes: Buffer.byteLength(assembledPrompt),
         executionMode,

@@ -6,7 +6,7 @@ import { expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { recordEngineering } from "../engineering.ts";
 import { observeTaskRevision } from "../factory-exec.ts";
-import { buildInitialFactoryTask } from "../factory-metrics.ts";
+import { buildInitialFactoryTask } from "../factory-types.ts";
 import { buildSanitizedGitEnv } from "../harness.ts";
 
 it.prop(

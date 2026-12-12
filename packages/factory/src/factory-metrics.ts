@@ -14,7 +14,6 @@ import {
 import { dirname, join } from "node:path";
 import { runGitSync } from "./factory-exec.ts";
 import type {
-  CreateFactoryTaskInput,
   FactoryAutonomyMode,
   FactoryHealthMetrics,
   LiveFactoryTask,
@@ -365,53 +364,6 @@ export const persistTasksToFile = (
   } catch {
     // Best-effort snapshot persistence.
   }
-};
-
-/** Constructs a fresh LiveFactoryTask record from input + worktree metadata. */
-export const buildInitialFactoryTask = (params: {
-  readonly baseSha: string;
-  readonly branch: string | null;
-  readonly id: string;
-  readonly input: CreateFactoryTaskInput;
-  readonly worktreePath: string | null;
-}): LiveFactoryTask => {
-  const now = new Date().toISOString();
-  return {
-    activeStageRunning: false,
-    autoRunning: false,
-    baseSha: params.baseSha,
-    branch: params.branch,
-    createdAt: now,
-    envelopeHash: null,
-    gate: null,
-    gitDiff: "",
-    gitStatus: "",
-    goal: params.input.goal.trim(),
-    headSha: params.baseSha,
-    id: params.id,
-    mergeAuthorized: false,
-    mergedAt: null,
-    mergedSha: null,
-    proposedActs: [],
-    revision: 0,
-    ...(params.input.detectorDigest
-      ? { detectorDigest: params.input.detectorDigest }
-      : {}),
-    ...(params.input.findingKey ? { findingKey: params.input.findingKey } : {}),
-    ...(params.input.sourceAutomation === undefined
-      ? {}
-      : { sourceAutomation: params.input.sourceAutomation }),
-    stage: "triage",
-    stageRuns: [],
-    status: "running",
-    ...(params.input.targetPaths === undefined
-      ? {}
-      : { targetPaths: [...params.input.targetPaths] }),
-    title: params.input.title.trim(),
-    traceReport: null,
-    updatedAt: now,
-    worktreePath: params.worktreePath,
-  };
 };
 
 /** Evaluates tree-SHA-pinned review/verify freshness, risk tier, and merge authorization for a task. */

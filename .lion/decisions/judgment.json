@@ -1,0 +1,295 @@
+{
+  "area": "judgment",
+  "phase": "implemented",
+  "decisions": [
+    {
+      "id": "DEC-JUDGMENT-001",
+      "status": "active",
+      "title": "Protect required work while allocating discretionary checks",
+      "goal": "Spend extra effort where it can improve the human outcome and explain the opportunity forgone.",
+      "anchors": [
+        {
+          "file": "packages/factory/src/lion/judgment.json",
+          "snippet": "[\"rule\",[\"allowance\",10]"
+        },
+        {
+          "file": "packages/factory/src/lion/judgment-plan.json",
+          "snippet": "{\"order\":[\"-net\",\"cost\",\"ids\"]}"
+        },
+        {
+          "file": "packages/factory/src/engineering.ts",
+          "snippet": "\"practice/\""
+        }
+      ],
+      "implicit_choice": "Keep the existing policy floor. Close active practice/ID must directives over prerequisites and reject incompatible must_not directives. Infer relevance from goal, feedback, changes and observed escapes. Search every affordable stage subset for one additional check per technique. Use ordinal prior value plus one per further relevant feature and two per complement, less compute, attention and delay. Break ties by lower cost then ordered IDs. Spend at most ten units, five for economy and zero under the existing budget warning. Order by prerequisite count then benefit, cost and ID.",
+      "chosen": "Keep the existing policy floor. Close active practice/ID must directives over prerequisites and reject incompatible must_not directives. Infer relevance from goal, feedback, changes and observed escapes. Search every affordable stage subset for one additional check per technique. Use ordinal prior value plus one per further relevant feature and two per complement, less compute, attention and delay. Break ties by lower cost then ordered IDs. Spend at most ten units, five for economy and zero under the existing budget warning. Order by prerequisite count then benefit, cost and ID.",
+      "chosen_option": "scoped",
+      "options": [
+        {
+          "id": "tier",
+          "summary": "Use the existing risk checklist alone.",
+          "tradeoffs": [
+            "A recursive change and a typo with the same tier get identical questions."
+          ]
+        },
+        {
+          "id": "greedy",
+          "summary": "Choose one affordable item at a time by density.",
+          "tradeoffs": [
+            "Misses prerequisites and synergies even for two dependent choices."
+          ]
+        },
+        {
+          "id": "scoped",
+          "summary": "Keep the existing policy floor. Close active practice/ID must directives over prerequisites and reject incompatible must_not directives. Infer relevance from goal, feedback, changes and observed escapes. Search every affordable stage subset for one additional check per technique. Use ordinal prior value plus one per further relevant feature and two per complement, less compute, attention and delay. Break ties by lower cost then ordered IDs. Spend at most ten units, five for economy and zero under the existing budget warning. Order by prerequisite count then benefit, cost and ID.",
+          "tradeoffs": [
+            "The benefit scale and effort units encode judgment and can overstate value.",
+            "Exact subset search is exponential in the size of a stage.",
+            "Task language can imply the wrong feature."
+          ]
+        }
+      ],
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/judgment.test.ts packages/factory/src/tests/scorers-and-bench.test.ts packages/factory/src/tests/improvement.test.ts and bun run packages/metrics/mutate.ts factory-judgment.",
+        "positive_checks": [
+          "All 23 profiles have a decision. For each stage the utility, minimum spend and opposite scores agree with independent enumeration."
+        ],
+        "negative_checks": [
+          "An unaffordable check, unknown directive, prohibited practice, out of order dependency or skipped obligation is admitted."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "All 23 profiles have a decision. For each stage the utility, minimum spend and opposite scores agree with independent enumeration."
+        ],
+        "negative_indicators": [
+          "An unaffordable check, unknown directive, prohibited practice, out of order dependency or skipped obligation is admitted."
+        ]
+      },
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-sre"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-prov"
+        }
+      ],
+      "research_context": "Local failure evidence warrants revisiting a technical mechanism. A shared path can implicate unrelated work, so the association informs a probe only. Ten units admit two ordinary five-unit checks, including the competitor and alternatives pair. Five fits a single typical probe. Neither value estimates wall time. The unmodified gate, verifier and mandatory reporting requirements stay independent.",
+      "mitigations": [
+        {
+          "tradeoff": "The benefit scale and effort units encode judgment and can overstate value.",
+          "techniques": [
+            "Expose the three costs, every signal, the best opposite plan and the actual measured outcomes. Test the defaults against blinded outcomes."
+          ]
+        },
+        {
+          "tradeoff": "Exact subset search is exponential in the size of a stage.",
+          "techniques": [
+            "Use existing stage boundaries and prune unaffordable extensions. Keep evaluator limits and fail closed if the allocation proof fails."
+          ]
+        },
+        {
+          "tradeoff": "Task language can imply the wrong feature.",
+          "techniques": [
+            "Retain sources, evaluate changed code and explicit human bindings separately and test negated cues. Only direct intent mappings create hard requirements."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The request calls for adaptive evidence and rigor. The algorithm and operational defaults are reversible engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-JUDGMENT-002",
+      "status": "active",
+      "title": "Learn from paired controller results and check predictions",
+      "goal": "Distinguish intervention effects from selection bias without silently spending worker capacity.",
+      "anchors": [
+        {
+          "file": "packages/factory/src/cli.ts",
+          "snippet": "arg2 === \"--ablate\""
+        },
+        {
+          "file": "packages/factory/src/bench-runner.ts",
+          "snippet": "const first = (index + Number(holdout))"
+        },
+        {
+          "file": "packages/factory/src/lion/judgment.json",
+          "snippet": "[\"rule\",[\"replicated\""
+        },
+        {
+          "file": "packages/factory/src/judgment.ts",
+          "snippet": "const epoch = hash(basis);"
+        }
+      ],
+      "implicit_choice": "Use an explicit benchmark mode for counterbalanced one-increment pairs with isolated candidates. Match policy, intent, gate feedback, evaluator, model, stage, technique, obligation and its observed features. Require disjoint cases and tests and unanimous complete training and holdout outcomes. Promote a gain by restoring the cost plus at least one unit of value. Discontinue extra work for replicated harm or uncompensated overhead. Suspend after harm. Conflicts and missing data cannot establish a gain.",
+      "chosen": "Use an explicit benchmark mode for counterbalanced one-increment pairs with isolated candidates. Match policy, intent, gate feedback, evaluator, model, stage, technique, obligation and its observed features. Require disjoint cases and tests and unanimous complete training and holdout outcomes. Promote a gain by restoring the cost plus at least one unit of value. Discontinue extra work for replicated harm or uncompensated overhead. Suspend after harm. Conflicts and missing data cannot establish a gain.",
+      "chosen_option": "scoped",
+      "options": [
+        {
+          "id": "correlation",
+          "summary": "Learn from ordinary worker success rates.",
+          "tradeoffs": [
+            "Hard tasks both need extra checks and fail more often. Attribution is confounded."
+          ]
+        },
+        {
+          "id": "online",
+          "summary": "Randomly drop a chosen check in live work.",
+          "tradeoffs": [
+            "Exposes users to experiments and does not hold the task fixed."
+          ]
+        },
+        {
+          "id": "scoped",
+          "summary": "Use an explicit benchmark mode for counterbalanced one-increment pairs with isolated candidates. Match policy, intent, gate feedback, evaluator, model, stage, technique, obligation and its observed features. Require disjoint cases and tests and unanimous complete training and holdout outcomes. Promote a gain by restoring the cost plus at least one unit of value. Discontinue extra work for replicated harm or uncompensated overhead. Suspend after harm. Conflicts and missing data cannot establish a gain.",
+          "tradeoffs": [
+            "An explicit benchmark flag increases the CLI surface and paired work doubles the runs of a one-shot sample.",
+            "Small or reused holdouts can mislead and strict matching limits transfer."
+          ]
+        }
+      ],
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/judgment.test.ts packages/factory/src/tests/scorers-and-bench.test.ts packages/factory/src/tests/improvement.test.ts and bun run packages/metrics/mutate.ts factory-judgment.",
+        "positive_checks": [
+          "A completed pair and disjoint replication change a later prompt. Incomplete measurements alone yield zero learned gains."
+        ],
+        "negative_checks": [
+          "An overlapping holdout, changed input or worker report alone promotes a check."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "A completed pair and disjoint replication change a later prompt. Incomplete measurements alone yield zero learned gains."
+        ],
+        "negative_indicators": [
+          "An overlapping holdout, changed input or worker report alone promotes a check."
+        ]
+      },
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-eval"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-dspy"
+        }
+      ],
+      "research_context": "The existing prompt study compared classification labels and found no gain. Candidate verification gives a task-level endpoint with model and starting commit fixed within each pair. A second, separately sourced case tests transfer. Agreement is a reversible selection heuristic and cannot establish population-level significance or human satisfaction.",
+      "mitigations": [
+        {
+          "tradeoff": "An explicit benchmark flag increases the CLI surface and paired work doubles the runs of a one-shot sample.",
+          "techniques": [
+            "Reuse bench, worker selection, acceptance calibration and pinned cases. Launch only by explicit request. Compare prompt bytes, elapsed time and tokens by arm."
+          ]
+        },
+        {
+          "tradeoff": "Small or reused holdouts can mislead and strict matching limits transfer.",
+          "techniques": [
+            "Keep scores conditional, label checks per pair, retain missing observations, isolate identities, invalidate changed revisions and check new private samples before extrapolating."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The request calls for adaptive evidence and rigor. The algorithm and operational defaults are reversible engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-JUDGMENT-003",
+      "status": "active",
+      "title": "Keep an attributable record and audit the selector itself",
+      "goal": "Review excess effort and missed opportunities without treating a worker report as an observation by a human.",
+      "anchors": [
+        {
+          "file": "packages/factory/src/engineering.ts",
+          "snippet": "[\"deliberation\", t, n,"
+        },
+        {
+          "file": "packages/factory/src/lion/engineering.json",
+          "snippet": "[\"relation\",\"prediction_check\""
+        }
+      ],
+      "implicit_choice": "Store the verified plan on each run, exact inputs by digest and signal source, and local pairs in judgment.jsonl. Rebuild allocation, practice_audit and prediction_check alongside the existing stage records. Reuse a current witness and reopen gaps after a changed context. Keep prior failures as investigative leads.",
+      "chosen": "Store the verified plan on each run, exact inputs by digest and signal source, and local pairs in judgment.jsonl. Rebuild allocation, practice_audit and prediction_check alongside the existing stage records. Reuse a current witness and reopen gaps after a changed context. Keep prior failures as investigative leads.",
+      "chosen_option": "scoped",
+      "options": [
+        {
+          "id": "recompute",
+          "summary": "Recompute choices at scout time.",
+          "tradeoffs": [
+            "New evidence rewrites the history of old decisions."
+          ]
+        },
+        {
+          "id": "raw",
+          "summary": "Copy complete prompts and diffs into the audit database.",
+          "tradeoffs": [
+            "Replicates sensitive data and increases storage."
+          ]
+        },
+        {
+          "id": "scoped",
+          "summary": "Store the verified plan on each run, exact inputs by digest and signal source, and local pairs in judgment.jsonl. Rebuild allocation, practice_audit and prediction_check alongside the existing stage records. Reuse a current witness and reopen gaps after a changed context. Keep prior failures as investigative leads.",
+          "tradeoffs": [
+            "Local evidence grows with attempts and benchmark pairs.",
+            "A setback can be unrelated to a selected practice."
+          ]
+        }
+      ],
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/judgment.test.ts packages/factory/src/tests/scorers-and-bench.test.ts packages/factory/src/tests/improvement.test.ts and bun run packages/metrics/mutate.ts factory-judgment.",
+        "positive_checks": [
+          "Replay preserves decisions, unsupported obligations and unrequested work. The temporal model rejects premature and stale promotion."
+        ],
+        "negative_checks": [
+          "A stale response earns credit or a report alone authorizes landing."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "Replay preserves decisions, unsupported obligations and unrequested work. The temporal model rejects premature and stale promotion."
+        ],
+        "negative_indicators": [
+          "A stale response earns credit or a report alone authorizes landing."
+        ]
+      },
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-prov"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-eval"
+        }
+      ],
+      "research_context": "Provenance requires the original decision to survive later revisions. That motivates immutable per-attempt projections, with current applicability recomputed independently. The local registry is a trusted controller input. Quoting all nested evidence prevents it from becoming executable code.",
+      "mitigations": [
+        {
+          "tradeoff": "Local evidence grows with attempts and benchmark pairs.",
+          "techniques": [
+            "Store attributed projections, retain only hashes for case identity, keep private inputs outside the checkout and use the existing bounded report evaluator."
+          ]
+        },
+        {
+          "tradeoff": "A setback can be unrelated to a selected practice.",
+          "techniques": [
+            "Separate observational leads from paired results and keep the proof of allocation distinct from acceptance."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The request calls for adaptive evidence and rigor. The algorithm and operational defaults are reversible engineering choices.",
+      "reversibility": "trivial"
+    }
+  ]
+}

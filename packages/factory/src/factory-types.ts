@@ -2,6 +2,7 @@
  * Shared types for the live Open Factory Spec orchestrator, tasks, streaming Antigravity ACP stage runs, and gates.
  */
 
+import type { Judgment } from "./judgment.ts";
 import type { TraceConformanceReport } from "./runtime.ts";
 import type { RiskTier, StageExecutionMode } from "./runtime-kernel.ts";
 
@@ -72,6 +73,7 @@ export interface LiveStageRun {
   readonly faultKind?: "harness" | "model";
   readonly finishedAt: string | null;
   readonly headSha: string;
+  readonly judgment?: Judgment;
   readonly methodRevision?: string;
   readonly modelId?: string;
   readonly ok: boolean | null;
@@ -190,3 +192,50 @@ export interface FactoryOrchestrator {
   readonly subscribe: (listener: FactoryEventListener) => () => void;
   readonly verifyTaskTrace: (taskId: string) => Promise<LiveFactoryTask>;
 }
+
+/** Constructs a fresh LiveFactoryTask record from input + worktree metadata. */
+export const buildInitialFactoryTask = (params: {
+  readonly baseSha: string;
+  readonly branch: string | null;
+  readonly id: string;
+  readonly input: CreateFactoryTaskInput;
+  readonly worktreePath: string | null;
+}): LiveFactoryTask => {
+  const now = new Date().toISOString();
+  return {
+    activeStageRunning: false,
+    autoRunning: false,
+    baseSha: params.baseSha,
+    branch: params.branch,
+    createdAt: now,
+    envelopeHash: null,
+    gate: null,
+    gitDiff: "",
+    gitStatus: "",
+    goal: params.input.goal.trim(),
+    headSha: params.baseSha,
+    id: params.id,
+    mergeAuthorized: false,
+    mergedAt: null,
+    mergedSha: null,
+    proposedActs: [],
+    revision: 0,
+    ...(params.input.detectorDigest
+      ? { detectorDigest: params.input.detectorDigest }
+      : {}),
+    ...(params.input.findingKey ? { findingKey: params.input.findingKey } : {}),
+    ...(params.input.sourceAutomation === undefined
+      ? {}
+      : { sourceAutomation: params.input.sourceAutomation }),
+    stage: "triage",
+    stageRuns: [],
+    status: "running",
+    ...(params.input.targetPaths === undefined
+      ? {}
+      : { targetPaths: [...params.input.targetPaths] }),
+    title: params.input.title.trim(),
+    traceReport: null,
+    updatedAt: now,
+    worktreePath: params.worktreePath,
+  };
+};

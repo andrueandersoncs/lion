@@ -13,6 +13,12 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  engineeringPlan,
+  engineeringPrompt,
+  recordEngineering,
+} from "../engineering.ts";
+import { buildInitialFactoryTask } from "../factory-types.ts";
+import {
   buildSanitizedGitEnv,
   createFactoryOrchestrator,
   createFactoryScheduler,
@@ -26,6 +32,7 @@ import {
   runLocalHealthScout,
   shouldSampleScorer,
 } from "../index.ts";
+import { hash } from "../judgment.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const FACTORY_DIR = join(REPO_ROOT, "factory");
@@ -380,3 +387,105 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
       })
   );
 });
+
+it.effect.prop(
+  "counterbalances isolated arms, grades committed behavior, and carries blind replication into a new prompt",
+  { seed: Schema.Int },
+  ({ seed }) =>
+    Effect.promise(async () => {
+      const repoRoot = initTempRepo();
+      const holdoutDir = mkdtempSync(join(tmpdir(), "lion-private-"));
+      const directory = join(repoRoot, ".lion/factory");
+      try {
+        const factoryDir = join(repoRoot, "factory");
+        cpSync(FACTORY_DIR, factoryDir, { recursive: true });
+        const pin = execFileSync("git", ["rev-parse", "HEAD"], {
+          cwd: repoRoot,
+          env: buildSanitizedGitEnv(),
+          encoding: "utf8",
+        }).trim();
+        const model = "fixed";
+        const goal = "edit";
+        const task = buildInitialFactoryTask({
+          input: { title: "edit", goal },
+          id: "live",
+          branch: null,
+          worktreePath: null,
+          baseSha: pin,
+        });
+        const plan = () =>
+          engineeringPlan("implement", task, undefined, { directory, model });
+        const before = plan();
+        expect(before.best.ids).toEqual([]);
+        for (const held of [false, true]) {
+          const suite = join(
+            held ? holdoutDir : join(factoryDir, "benchmarks"),
+            "check"
+          );
+          mkdirSync(join(suite, "tasks"), { recursive: true });
+          writeFileSync(
+            join(suite, "suite.yaml"),
+            "name: demo\nstage: implement\nconfigurations:\n  - name: config\n    workers:\n      - worker: implementer\n        model: fixed\ntasks:\n  - check\n"
+          );
+          writeFileSync(
+            join(suite, "tasks/check.yaml"),
+            `title: edit\nprompt: edit sample ${seed} ${held}\nsuccessCriteria: sample updated\nstartingRepoRefs:\n  - local:demo@${pin}\n`
+          );
+          const requests: boolean[] = [];
+          const report = await runFactoryBenchmarkSuite({
+            factoryDir,
+            repoRoot,
+            suiteSlug: "check",
+            evaluatorSha: pin,
+            ablate: "property",
+            acceptanceDigests: { check: hash(["grader", held]) },
+            ...(held ? { holdoutDir } : {}),
+            harness: {
+              executeStage: (req) => {
+                expect(req.prompt).toContain("- property");
+                const enhanced = req.prompt.includes("Run red on the control");
+                requests.push(enhanced);
+                if (enhanced) {
+                  commitSample(req.repoRoot);
+                }
+                return Promise.resolve({
+                  ok: true,
+                  exitCode: 0,
+                  modelId: model,
+                  output: "done",
+                  totalTokens: 100,
+                  executionMode: "child_run",
+                  capturedIntentExcerpts: [],
+                  nextHeadSha: req.headSha,
+                });
+              },
+            },
+            verifyTask: async (cwd) => ({
+              ok: readdirSync(cwd).includes("solution.txt"),
+            }),
+          });
+          expect(requests).toEqual([held, !held]);
+          expect(report.results.map((x) => x.ok)).toEqual(requests);
+          expect(report.summaryByConfig.map((c) => c.configName)).toEqual([
+            "config-method",
+            "config-control",
+          ]);
+          expect(plan().best.ids).toEqual(held ? ["property"] : []);
+        }
+        const learned = plan();
+        expect(
+          engineeringPrompt("implement", task, undefined, learned)
+        ).toContain("Run red on the control");
+        expect(learned.evidence).toHaveLength(2);
+        const scout = await recordEngineering(directory, []);
+        expect(scout.predictions.map((p) => p.verdict)).toEqual([
+          "underuse",
+          "underuse",
+        ]);
+      } finally {
+        rmSync(repoRoot, { recursive: true, force: true });
+        rmSync(holdoutDir, { recursive: true, force: true });
+      }
+    }),
+  { arbitrary: { runs: 2 } }
+);
