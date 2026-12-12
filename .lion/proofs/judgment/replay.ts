@@ -75,13 +75,15 @@ const scores = cases.map(([pin, stage, practice, expected]) => {
 for (const row of scores) {
   console.log(JSON.stringify(row));
 }
-const current = make(
-  "Judge technique selection, costs and outcomes, including the selection procedure itself"
-);
-current.targetPaths = [
-  "packages/factory/src/lion/judgment.json",
-  "packages/factory/src/judgment.ts",
-];
+const current = {
+  ...make(
+    "Judge technique selection, costs and outcomes, including the selection procedure itself"
+  ),
+  targetPaths: [
+    "packages/factory/src/lion/judgment.json",
+    "packages/factory/src/judgment.ts",
+  ],
+};
 const self = ["triage", "spec", "implement", "review", "verify"].map(
   (stage) => {
     const plan = engineeringPlan(stage, current);
