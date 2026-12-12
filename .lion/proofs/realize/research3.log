@@ -1,0 +1,481 @@
+model.json rebuilt from 10 steps (batch).
+13 claims: 13 quotes found in their source's text, 0 not found, 0 with no saved text.
+{
+  "complete": true,
+  "valid": true,
+  "sensitive": true,
+  "lemmaValid": true,
+  "vacuous": false,
+  "gaps": [],
+  "scope": [
+    "abstraction refinement",
+    "bidirectional transformations",
+    "counterexample-guided synthesis",
+    "incremental constraint solving",
+    "program synthesis",
+    "proof-producing optimization"
+  ],
+  "omission": [
+    [
+      "counterexample-guided synthesis"
+    ],
+    [
+      "abstraction refinement"
+    ],
+    [
+      "incremental constraint solving"
+    ],
+    [
+      "program synthesis"
+    ],
+    [
+      "bidirectional transformations"
+    ],
+    [
+      "proof-producing optimization"
+    ]
+  ],
+  "support": [
+    {
+      "fact": [
+        "basis_for",
+        "cegis",
+        "realize-cegis"
+      ],
+      "rule": [
+        "rule",
+        [
+          "basis_for",
+          "?idea",
+          "?p"
+        ],
+        [
+          "claim",
+          "?id",
+          "?p",
+          "?q",
+          {
+            "topic": "?idea"
+          }
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "claim",
+            "c-realize-cegis",
+            "realize-cegis",
+            "The inductive synthesis procedure is forced to produce proposals that work for all the counterexample inputs discovered so far.",
+            {
+              "topic": "cegis"
+            }
+          ],
+          "given": true
+        }
+      ]
+    },
+    {
+      "fact": [
+        "basis_for",
+        "cegar",
+        "realize-cegar"
+      ],
+      "rule": [
+        "rule",
+        [
+          "basis_for",
+          "?idea",
+          "?p"
+        ],
+        [
+          "claim",
+          "?id",
+          "?p",
+          "?q",
+          {
+            "topic": "?idea"
+          }
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "claim",
+            "c-realize-cegar",
+            "realize-cegar",
+            "the counterexample may be spurious.",
+            {
+              "topic": "cegar"
+            }
+          ],
+          "given": true
+        }
+      ]
+    },
+    {
+      "fact": [
+        "basis_for",
+        "conflict",
+        "realize-conflict"
+      ],
+      "rule": [
+        "rule",
+        [
+          "basis_for",
+          "?idea",
+          "?p"
+        ],
+        [
+          "claim",
+          "?id",
+          "?p",
+          "?q",
+          {
+            "topic": "?idea"
+          }
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "claim",
+            "c-realize-conflict",
+            "realize-conflict",
+            "learn useful lemmas that allow the synthesizer to prune large parts of the search space.",
+            {
+              "topic": "conflict"
+            }
+          ],
+          "given": true
+        }
+      ]
+    },
+    {
+      "fact": [
+        "basis_for",
+        "incremental",
+        "realize-incremental"
+      ],
+      "rule": [
+        "rule",
+        [
+          "basis_for",
+          "?idea",
+          "?p"
+        ],
+        [
+          "claim",
+          "?id",
+          "?p",
+          "?q",
+          {
+            "topic": "?idea"
+          }
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "claim",
+            "c-realize-incremental",
+            "realize-incremental",
+            "we can compute a set of literals that are logically implied by the next instance.",
+            {
+              "topic": "incremental"
+            }
+          ],
+          "given": true
+        }
+      ]
+    },
+    {
+      "fact": [
+        "basis_for",
+        "putget",
+        "realize-putget"
+      ],
+      "rule": [
+        "rule",
+        [
+          "basis_for",
+          "?idea",
+          "?p"
+        ],
+        [
+          "claim",
+          "?id",
+          "?p",
+          "?q",
+          {
+            "topic": "?idea"
+          }
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "claim",
+            "c-realize-putget",
+            "realize-putget",
+            "then the abstract view obtained from c′ is exactly a.",
+            {
+              "topic": "putget"
+            }
+          ],
+          "given": true
+        }
+      ]
+    },
+    {
+      "fact": [
+        "basis_for",
+        "translation",
+        "realize-translation"
+      ],
+      "rule": [
+        "rule",
+        [
+          "basis_for",
+          "?idea",
+          "?p"
+        ],
+        [
+          "claim",
+          "?id",
+          "?p",
+          "?q",
+          {
+            "topic": "?idea"
+          }
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "claim",
+            "c-realize-translation",
+            "realize-translation",
+            "each compiler run is followed by a validation pass",
+            {
+              "topic": "translation"
+            }
+          ],
+          "given": true
+        }
+      ]
+    },
+    {
+      "fact": [
+        "basis_for",
+        "syntax",
+        "realize-sygus"
+      ],
+      "rule": [
+        "rule",
+        [
+          "basis_for",
+          "?idea",
+          "?p"
+        ],
+        [
+          "claim",
+          "?id",
+          "?p",
+          "?q",
+          {
+            "topic": "?idea"
+          }
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "claim",
+            "c-realize-sygus",
+            "realize-sygus",
+            "a syntactic template that constrains the space of allowed implementation.",
+            {
+              "topic": "syntax"
+            }
+          ],
+          "given": true
+        }
+      ]
+    },
+    {
+      "fact": [
+        "basis_for",
+        "optimality",
+        "bounds"
+      ],
+      "rule": [
+        "rule",
+        [
+          "basis_for",
+          "?idea",
+          "?p"
+        ],
+        [
+          "claim",
+          "?id",
+          "?p",
+          "?q",
+          {
+            "topic": "?idea"
+          }
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "claim",
+            "c_bounds",
+            "bounds",
+            "We introduce lower-bound certificates for classical planning tasks",
+            {
+              "topic": "optimality"
+            }
+          ],
+          "given": true
+        }
+      ]
+    }
+  ],
+  "basis": [
+    {
+      "idea": "canonical",
+      "p": "modelchecking"
+    },
+    {
+      "idea": "recursion",
+      "p": "provenance"
+    },
+    {
+      "idea": "exclusion",
+      "p": "inductive"
+    },
+    {
+      "idea": "optimality",
+      "p": "bounds"
+    },
+    {
+      "idea": "pricing",
+      "p": "discrete"
+    },
+    {
+      "idea": "independence",
+      "p": "por"
+    },
+    {
+      "idea": "cegis",
+      "p": "realize-cegis"
+    },
+    {
+      "idea": "cegar",
+      "p": "realize-cegar"
+    },
+    {
+      "idea": "conflict",
+      "p": "realize-conflict"
+    },
+    {
+      "idea": "incremental",
+      "p": "realize-incremental"
+    },
+    {
+      "idea": "putget",
+      "p": "realize-putget"
+    },
+    {
+      "idea": "translation",
+      "p": "realize-translation"
+    },
+    {
+      "idea": "syntax",
+      "p": "realize-sygus"
+    }
+  ],
+  "grounding": [
+    {
+      "n": "counterexample-guided synthesis",
+      "s": "realize-cegis",
+      "d": "Retry after concrete rejection with the same original goal.",
+      "b": "An unknown check terminates without learning."
+    },
+    {
+      "n": "abstraction refinement",
+      "s": "realize-cegar",
+      "d": "Strengthen the final goal with a negated read trace.",
+      "b": "The checker must be deterministic and observe only final facts."
+    },
+    {
+      "n": "incremental constraint solving",
+      "s": "realize-incremental",
+      "d": "Carry learned exclusions and cache successful inspections by read set.",
+      "b": "Rebuild the optimizer each round and recompute checks during verification."
+    },
+    {
+      "n": "program synthesis",
+      "s": "realize-sygus",
+      "d": "Compose priced expressions at typed holes under independent predicates.",
+      "b": "The integer grammar and Cartesian input domain are finite."
+    },
+    {
+      "n": "bidirectional transformations",
+      "s": "realize-putget",
+      "d": "Compare final observation projection against ordered execution.",
+      "b": "This checks the authorized projection under one revision."
+    },
+    {
+      "n": "proof-producing optimization",
+      "s": "bounds",
+      "d": "Replay the cheaper-family exclusions for each refined minimum.",
+      "b": "Bounds are relative to the declared edits and costs."
+    }
+  ],
+  "ambiguity": [
+    "counterexample-guided synthesis"
+  ]
+}
+{
+  "summary": "Six requested methods and the boundaries of their implementations.",
+  "data": [
+    {
+      "method": "counterexample-guided synthesis",
+      "source": "realize-cegis",
+      "implementation": "Retry after concrete rejection with the same original goal.",
+      "limit": "An unknown check terminates without learning."
+    },
+    {
+      "method": "abstraction refinement",
+      "source": "realize-cegar",
+      "implementation": "Strengthen the final goal with a negated read trace.",
+      "limit": "The checker must be deterministic and observe only final facts."
+    },
+    {
+      "method": "incremental constraint solving",
+      "source": "realize-incremental",
+      "implementation": "Carry learned exclusions and cache successful inspections by read set.",
+      "limit": "Rebuild the optimizer each round and recompute checks during verification."
+    },
+    {
+      "method": "program synthesis",
+      "source": "realize-sygus",
+      "implementation": "Compose priced expressions at typed holes under independent predicates.",
+      "limit": "The integer grammar and Cartesian input domain are finite."
+    },
+    {
+      "method": "bidirectional transformations",
+      "source": "realize-putget",
+      "implementation": "Compare final observation projection against ordered execution.",
+      "limit": "This checks the authorized projection under one revision."
+    },
+    {
+      "method": "proof-producing optimization",
+      "source": "bounds",
+      "implementation": "Replay the cheaper-family exclusions for each refined minimum.",
+      "limit": "Bounds are relative to the declared edits and costs."
+    }
+  ]
+}
+[exit status 0]

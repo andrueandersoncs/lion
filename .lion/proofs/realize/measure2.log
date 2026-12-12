@@ -1,0 +1,55 @@
+Code: packages/core/src, without tests
+                                main     now        change
+  code lines                  86,689  87,129  +440 (+0.5%)
+  functions                    7,613   7,651   +38 (+0.5%)
+  paths through functions     21,056  21,162  +106 (+0.5%)
+  nesting-weighted decisions  17,070  17,148   +78 (+0.5%)
+  tests of a value's kind        466     468    +2 (+0.4%)
+  hardest functions: inferReturnTypeForOperator (14) in evaluation/hole-kernel.ts, collectLogicVarTypes (14) in evaluation/incomplete-logic.ts, headAggregateOrderVar (14) in logic/asof-join.ts
+
+Semantics
+                                main    now       change
+  special forms                   31     31            0
+  library functions              210    210            0
+  kinds of error                  12     12            0
+  messages                       299    304   +5 (+1.7%)
+  grid: cells like plain code  2,356  2,372  +16 (+0.7%)
+  grid: exceptions                 2      2            0
+
+Exceptions: 2
+  aggregate of a list × rule head: refused, as documented: As a whole argument of a rule head, an aggregate combines one value from each of the rule's matches, not a list.
+  aggregate of a list × rule that invents: refused, as documented: As a whole argument of a rule head, an aggregate combines one value from each of the rule's matches, not a list, and a rule that invents values cannot aggregate.
+
+Grid cells that changed since main
+  absent → same: 16
+  absent → skipped: 2
+benchmark                                                                      main       now  speed
+plain: fib(17) through a recursive lambda                                    3.1 ms    3.0 ms  1.02×
+plain: array/map and array/reduce over 20,000 items                         17.5 ms   17.7 ms  0.99×
+rules: goal-directed path on a 3,000 chain                                   3.2 ms    4.4 ms  0.72×
+rules: 30 questions asked in turn of one model of 600 claims                15.1 ms   15.2 ms  0.99×
+rules: every path on a 150 chain                                            18.4 ms   18.1 ms  1.02×
+aggregates: sum and count 20,000 facts into 500 groups                      41.8 ms   44.5 ms  0.94×
+waiting: filter and compute over 20,000 facts                               52.0 ms   53.8 ms  0.97×
+aggregates: shortest distances by lattice recursion                         28.4 ms   27.5 ms  1.04×
+graph: shortest paths over 3,000 roads                                       7.7 ms    7.5 ms  1.02×
+graph: components of 3,000 roads                                             7.9 ms    7.0 ms  1.12×
+negation: over 20,000 facts                                                 43.4 ms   43.3 ms  1.00×
+explaining: why 200 rows hold or do not, over 20,000 facts                  54.3 ms   53.2 ms  1.02×
+asking: one find over 20,000 facts                                          39.2 ms   37.4 ms  1.05×
+asking: a find in a rule head for each of 600 customers                     41.7 ms   41.8 ms  1.00×
+asking: a goal as a value for each of 20,000 rows                           53.8 ms   52.0 ms  1.03×
+asking: cond on a goal for each of 20,000 rows                              96.1 ms   94.7 ms  1.01×
+asking: not over a join for each of 600 customers                           44.6 ms   45.8 ms  0.97×
+asking: a relation as a predicate over 20,000 items                        159.2 ms  163.7 ms  0.97×
+inventing: a mother for each of 5,000 people, 1,000 given                   54.3 ms   61.4 ms  0.88×
+inventing: 2,500 pairs of twins whose unknown mothers a key makes one      161.8 ms  155.4 ms  1.04×
+rules: 300 rules added one form at a time, then a query                     86.5 ms   84.9 ms  1.02×
+join: DP reorders reversed selective clause before full scan (2,000 rows)   22.2 ms   22.2 ms  1.00×
+join: 5-clause entity join across 2,000 entities                            21.4 ms   21.5 ms  1.00×
+join: existential semi-join value join (2,000 entities)                     25.1 ms   24.4 ms  1.03×
+aggregates: grouped exact mean+count & filtered min/max (2,000 rows)        26.3 ms   25.4 ms  1.03×
+explain: static DP query plan without execution (2,000 rows)                21.8 ms   20.2 ms  1.08×
+
+speed: how many times as fast the working tree is.
+[exit status 0]

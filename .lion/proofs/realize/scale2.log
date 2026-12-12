@@ -1,0 +1,94 @@
+workload                                                                                n = 1,000  n = 10,000  n = 100,000   grows    peak    kept  speed
+load: n facts in one form                                                                   11 ms       40 ms       219 ms   n^0.7  169 MB   39 MB  1.14×
+  at main                                                                                   21 ms       43 ms       251 ms   n^0.8  197 MB   39 MB
+load: n facts, one per form                                                                 27 ms       94 ms       702 ms   n^0.9  264 MB   37 MB  1.10×
+  at main                                                                                   26 ms      108 ms       771 ms   n^0.9  230 MB   37 MB
+load: n facts, one per form, rows fit a schema                                              48 ms      260 ms        2.0 s   n^0.9  335 MB   33 MB  1.10×
+  at main                                                                                   54 ms      287 ms        2.2 s   n^0.9  345 MB   33 MB
+load: n facts, 100 per form, an invariant on other facts                                    10 ms       39 ms       215 ms   n^0.7  113 MB   32 MB  1.13×
+  at main                                                                                   11 ms       43 ms       243 ms   n^0.8  121 MB   32 MB
+load: n facts, 100 per form, an invariant on them                                           12 ms       52 ms       262 ms   n^0.7  117 MB   25 MB  1.09×
+  at main                                                                                   14 ms       73 ms       287 ms   n^0.6  121 MB   33 MB
+load: n facts, 100 per form, an invariant over a rule                                       17 ms       90 ms       455 ms   n^0.7  105 MB   28 MB  1.00×
+  at main                                                                                   16 ms       81 ms       454 ms   n^0.7  110 MB   35 MB
+load: n facts, 100 per form, keyed                                                          10 ms       42 ms       260 ms   n^0.8  132 MB   40 MB  1.19×
+  at main                                                                                   13 ms       53 ms       310 ms   n^0.8  130 MB   40 MB
+query: every row of n                                                                        5 ms        9 ms        52 ms   n^0.8    0 MB   37 MB  1.11×
+  at main                                                                                    5 ms        9 ms        58 ms   n^0.8    0 MB   37 MB
+query: 1,000 lookups by id in n                                                             30 ms       29 ms        45 ms   n^0.2    0 MB   35 MB  1.34×
+  at main                                                                                   36 ms       40 ms        61 ms   n^0.2    0 MB   35 MB
+rule: filter n orders and join them to n/40 customers                                        6 ms       13 ms        72 ms   n^0.7    0 MB   28 MB  1.26×
+  at main                                                                                    7 ms       17 ms        91 ms   n^0.7    0 MB   37 MB
+rule: sum n facts into n/40 groups                                                           5 ms       10 ms        45 ms   n^0.7    0 MB   22 MB  1.09×
+  at main                                                                                    6 ms       12 ms        49 ms   n^0.6    0 MB   22 MB
+rule: negation over n facts                                                                  5 ms        9 ms        35 ms   n^0.6    0 MB   17 MB  3.61×
+  at main                                                                                    6 ms       19 ms       128 ms   n^0.8    0 MB   17 MB
+recursion: reach from one node, n edges over n/2 nodes                                       9 ms       28 ms       188 ms   n^0.8    0 MB   56 MB  1.54×
+  at main                                                                                   11 ms       64 ms       288 ms   n^0.7    0 MB   57 MB
+recursion: every path, n nodes in chains of 10                                              22 ms      101 ms        1.0 s   n^1.0  490 MB  259 MB  1.28×
+  at main                                                                                   25 ms      130 ms        1.3 s   n^1.0  488 MB  259 MB
+join: triangles among n edges over n/4 nodes                                                 7 ms       35 ms       351 ms   n^1.0    0 MB   47 MB  1.91×
+  at main                                                                                    7 ms       42 ms       672 ms   n^1.2    0 MB   47 MB
+join: triangles among n edges, each node linked to two hubs                                  9 ms       42 ms       452 ms   n^1.0   45 MB   46 MB  3.30×
+  at main                                                                                   11 ms       63 ms        1.5 s   n^1.4   43 MB   46 MB
+change: add a fact, ask a rule about it, 20 times                                            8 ms       14 ms        16 ms            0 MB   36 MB  2.81×
+  at main                                                                                   61 ms       24 ms        45 ms   n^0.3    0 MB   36 MB
+change: add a fact, ask every row of a rule, 20 times                                       10 ms       39 ms       264 ms   n^0.8    0 MB   29 MB  2.87×
+  at main                                                                                   13 ms      158 ms       758 ms   n^0.7    0 MB   29 MB
+change: add a fact, ask one group's total, 20 times                                          9 ms        8 ms        10 ms            0 MB   22 MB  6.98×
+  at main                                                                                   28 ms       14 ms        66 ms   n^0.7    0 MB   22 MB
+change: add a fact, ask every group's total, 20 times                                        8 ms       10 ms        24 ms   n^0.4    0 MB   22 MB  3.54×
+  at main                                                                                   73 ms       14 ms        84 ms   n^0.8    0 MB   22 MB
+change: add a fact, ask a rule with not, 20 times                                           11 ms       12 ms        22 ms   n^0.3    0 MB   28 MB  1.13×
+  at main                                                                                   22 ms       35 ms        25 ms  n^-0.1    0 MB   28 MB
+change: retract a fact, ask every row of a rule, 20 times                                   14 ms       38 ms       264 ms   n^0.8    0 MB   38 MB  2.92×
+  at main                                                                                   14 ms      124 ms       771 ms   n^0.8    0 MB   38 MB
+change: retract n facts, 100 per form                                                        5 ms       30 ms       209 ms   n^0.8    0 MB   20 MB  2.43×
+  at main                                                                                    6 ms       36 ms       507 ms   n^1.1    0 MB   11 MB
+change: retract n facts, 100 per form, rows fit a schema                                     5 ms       29 ms       226 ms   n^0.9    0 MB   13 MB  2.33×
+  at main                                                                                    7 ms      140 ms       526 ms   n^0.6    0 MB   14 MB
+change: replace n rows of a keyed relation, 100 per form                                     6 ms       53 ms       364 ms   n^0.8   15 MB   76 MB  2.22×
+  at main                                                                                    9 ms      119 ms       810 ms   n^0.8    0 MB   68 MB
+change: add a fact, ask a count that can be zero, 20 times                                  11 ms       16 ms        25 ms   n^0.2    0 MB   22 MB  1.92×
+  at main                                                                                   21 ms       51 ms        49 ms  n^-0.0    0 MB   22 MB
+change: add a road, ask every shortest distance, 20 times                                   11 ms       29 ms       207 ms   n^0.8   33 MB  144 MB  3.24×
+  at main                                                                                   36 ms       39 ms       671 ms   n^1.2   50 MB  144 MB
+change: add a fact, ask a rule that invents, 20 times                                       17 ms       95 ms       991 ms   n^1.0  118 MB  168 MB  3.39×
+  at main                                                                                   24 ms      524 ms        3.4 s   n^0.8  170 MB  228 MB
+change: add a twin, ask the mother a key gave them, 20 times                                17 ms       15 ms        44 ms   n^0.5    0 MB  436 MB  1.51×
+  at main                                                                                   17 ms       63 ms        67 ms   n^0.0    0 MB  438 MB
+change: a twin a key and an equality rule refuse, ask a mother a key gave, 20 times         34 ms       32 ms        35 ms   n^0.0    0 MB  447 MB  1.20×
+  at main                                                                                   43 ms       35 ms        42 ms   n^0.1    0 MB  440 MB
+change: a twin a key cannot make one is kept, ask every mother, take it back, 20 times      39 ms       54 ms        45 ms  n^-0.1    0 MB  438 MB  0.95×
+  at main                                                                                   25 ms       29 ms        42 ms   n^0.2    0 MB  437 MB
+change: add a rule elsewhere, ask every row of a rule, 20 times                             12 ms       46 ms       323 ms   n^0.9    0 MB   29 MB  0.90×
+  at main                                                                                   11 ms       41 ms       292 ms   n^0.9    0 MB   29 MB
+change: a fact an invariant refuses, ask every row of a rule, 20 times                      17 ms       56 ms       331 ms   n^0.8    0 MB   39 MB  0.89×
+  at main                                                                                   16 ms       48 ms       294 ms   n^0.8    0 MB   35 MB
+change: add an edge, ask what one node reaches, 20 times                                    14 ms       38 ms       242 ms   n^0.8    0 MB   55 MB  0.91×
+  at main                                                                                   11 ms       37 ms       221 ms   n^0.8   13 MB   55 MB
+why: one derived row among n                                                                10 ms       21 ms       127 ms   n^0.8    0 MB   49 MB  0.90×
+  at main                                                                                    9 ms       18 ms       115 ms   n^0.8    0 MB   49 MB
+snapshot: write n facts                                                                      2 ms        4 ms        15 ms            0 MB   18 MB  0.92×
+  at main                                                                                    2 ms        3 ms        14 ms            0 MB   18 MB
+well-founded: win-move over n moves                                                         11 ms       42 ms       275 ms   n^0.8    0 MB   59 MB  0.96×
+  at main                                                                                    9 ms       36 ms       265 ms   n^0.9    0 MB   59 MB
+calm: lattice-merged rollup over n facts                                                     7 ms        9 ms        18 ms            0 MB    0 MB  1.02×
+  at main                                                                                    7 ms        9 ms        18 ms            0 MB    0 MB
+join: sparse-closing bow-tie over n rows                                                     4 ms        6 ms        18 ms            0 MB   27 MB  1.02×
+  at main                                                                                    4 ms        6 ms        19 ms            0 MB   27 MB
+join: DP-reordered reversed selective join over n rows                                       5 ms        9 ms        43 ms   n^0.7    0 MB  177 MB  0.96×
+  at main                                                                                    4 ms        8 ms        41 ms   n^0.7    0 MB  177 MB
+join: existential semi-join value join over n entities                                       7 ms       31 ms       298 ms   n^1.0    0 MB  221 MB  0.99×
+  at main                                                                                    8 ms       28 ms       296 ms   n^1.0    0 MB  221 MB
+aggregates: grouped exact mean+count over n rows                                             7 ms       16 ms       113 ms   n^0.8    0 MB  196 MB  1.04×
+  at main                                                                                    7 ms       15 ms       118 ms   n^0.9    0 MB  196 MB
+bitemporal: valid-at lookup over n history-tracked rows                                      5 ms       12 ms        84 ms   n^0.8    0 MB   66 MB  1.06×
+  at main                                                                                    5 ms       12 ms        89 ms   n^0.9    0 MB   66 MB
+
+grows: the power of n the time follows between the two largest sizes
+that ran. n^1.0 grows as the facts do, and n^2.0 as their square.
+peak: the most memory the timed programs added, at the largest size.
+kept: the memory the database holds afterwards, at the largest size.
+speed: how many times as fast the working tree is.
+[exit status 0]

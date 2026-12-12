@@ -1,0 +1,46 @@
+Close
+Make this true
+
+Use Lion goals and ground fact edits. Only the listed edits are permitted. Each can be used once. The original database stays unchanged.
+
+Desired outcome
+Allowed edits and positive costs
+Choose facts to change
+Preserve relations except these rows
+Conditions at every step
+Maximum prefixes · 0 to 2048
+Make this true
+Verified minimum
+
+2 prefixes checked · Cost 1
+
+1. return to verification · Cost 1
+
+Changes at this step
+
+All changes across attempt, reachable, transition
+
+{
+  "added": [
+    [
+      "reachable",
+      "handoff",
+      "handoff"
+    ],
+    [
+      "rea
+Negative goal, workflow and inspector sandbox passed
+Studio preview, approval, incomplete, impossible and mobile passed
+["begin",["relation","ready",["staff"]],["why",["ready","bo"]]]
+RESULT
+<1 ms
+Reset
+Run
+⌘ ↵
+{"absent":["ready","bo"],"because":[]}
+EXPLAIN THE RESULT
+absent
+WHY
+Why trigger, grounded goal, explicit action, approval and stale source passed
+Real gate repair projection, stale approval, suspension lock and permission spill passed
+[exit status 0]

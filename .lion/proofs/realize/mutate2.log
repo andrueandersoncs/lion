@@ -1,0 +1,23 @@
+CAUGHT  [diff L83] packages/core/src/logic/calm-analysis.ts: flip === to !==
+CAUGHT  [diff L69] packages/core/src/logic/calm-analysis.ts: flip === to !==
+CAUGHT  [diff L74] packages/core/src/logic/calm-analysis.ts: flip !== to ===
+CAUGHT  [diff L74] packages/core/src/logic/calm-analysis.ts: flip && to ||
+CAUGHT  [diff L88] packages/core/src/logic/calm-analysis.ts: flip < to <=
+CAUGHT  [diff L93] packages/core/src/logic/calm-analysis.ts: flip || to &&
+CAUGHT  [diff L28] packages/core/src/logic/symbolic-obligations.ts: flip === to !==
+CAUGHT  [diff L34] packages/core/src/logic/symbolic-obligations.ts: flip === to !==
+CAUGHT  [diff L59] packages/core/src/logic/symbolic-obligations.ts: flip === to !==
+CAUGHT  [diff L84] packages/core/src/logic/symbolic-obligations.ts: flip > to >=
+CAUGHT  [diff L59] packages/core/src/logic/symbolic-obligations.ts: flip false to true
+CAUGHT  [diff L91] packages/core/src/logic/symbolic-obligations.ts: flip === to !==
+CAUGHT  [diff L71] packages/core/src/modules/planning/native.ts: flip === to !==
+CAUGHT  [diff L50] packages/core/src/modules/planning/realize.ts: flip && to ||
+CAUGHT  [diff L50] packages/core/src/modules/planning/realize.ts: flip > to >=
+CAUGHT  [diff L50] packages/core/src/modules/planning/realize.ts: flip === to !==
+CAUGHT  [diff L53] packages/core/src/modules/planning/realize.ts: flip && to ||
+CAUGHT  [diff L53] packages/core/src/modules/planning/realize.ts: flip > to >=
+CAUGHT  [diff L63] packages/core/src/modules/planning/realize.ts: flip && to ||
+CAUGHT  [diff L180] packages/factory/src/plan-domains.ts: flip && to ||
+
+20 of 20 mutations caught (0 missed, 0 stale).
+[exit status 0]
