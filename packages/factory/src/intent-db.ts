@@ -118,6 +118,26 @@ export const openIntentDatabase = async (
     }
   >();
 
+  if (snapshotPath !== undefined && existsSync(snapshotPath)) {
+    const existingActive = (await query(
+      database,
+      ["active_intent", "?id", "?topic", "?scope", "?pol", "?stmt", "?conf"],
+      undefined,
+      { limits }
+    )) as readonly {
+      readonly id: string;
+      readonly pol: IntentPolarity;
+      readonly topic: string;
+    }[];
+    for (const row of existingActive) {
+      topicHistory.set(row.topic, {
+        id: row.id,
+        polarity: row.pol,
+        rev: 0,
+      });
+    }
+  }
+
   return {
     database,
     disableIntent: async (intentId, reason = "Disabled by operator") => {

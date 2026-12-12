@@ -3,7 +3,9 @@
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { dirname } from "node:path";
 
 export const readRawBody = async (req: IncomingMessage): Promise<string> => {
   const chunks: Buffer[] = [];
@@ -53,4 +55,74 @@ export const verifyWebhookAuth = (
     ? authHeader.slice(7).trim()
     : authHeader;
   return safeEqualStr(bearer, secret) || safeEqualStr(tokenHeader, secret);
+};
+
+/** Rejects browser-originated mutating REST requests missing the X-Lion-Ops CSRF header. Returns true if rejected. */
+export const rejectBrowserCsrfIfMissingHeader = (
+  req: IncomingMessage,
+  res: ServerResponse,
+  pathname: string
+): boolean => {
+  if (
+    (req.method === "POST" || req.method === "DELETE") &&
+    !pathname.startsWith("/api/webhooks/") &&
+    req.headers.origin !== undefined &&
+    req.headers["x-lion-ops"] !== "1"
+  ) {
+    sendJson(res, 403, { error: "Missing X-Lion-Ops CSRF header" });
+    return true;
+  }
+  return false;
+};
+
+/** Bounded, disk-persisted webhook delivery deduplication store surviving daemon restarts. */
+export const createPersistentDeliveryStore = (
+  filePath: string,
+  maxEntries = 2000
+): {
+  readonly add: (key: string) => void;
+  readonly has: (key: string) => boolean;
+} => {
+  const ordered: string[] = [];
+  const seen = new Set<string>();
+  if (existsSync(filePath)) {
+    try {
+      const saved = JSON.parse(readFileSync(filePath, "utf8")) as unknown;
+      if (Array.isArray(saved)) {
+        for (const item of saved) {
+          if (typeof item === "string" && !seen.has(item)) {
+            seen.add(item);
+            ordered.push(item);
+          }
+        }
+      }
+    } catch {
+      // Start fresh on unreadable state.
+    }
+  }
+  const persist = (): void => {
+    try {
+      mkdirSync(dirname(filePath), { recursive: true });
+      writeFileSync(filePath, JSON.stringify(ordered), "utf8");
+    } catch {
+      // Best-effort persistence.
+    }
+  };
+  return {
+    add: (key: string) => {
+      if (seen.has(key)) {
+        return;
+      }
+      seen.add(key);
+      ordered.push(key);
+      while (ordered.length > maxEntries) {
+        const oldest = ordered.shift();
+        if (oldest !== undefined) {
+          seen.delete(oldest);
+        }
+      }
+      persist();
+    },
+    has: (key: string) => seen.has(key),
+  };
 };

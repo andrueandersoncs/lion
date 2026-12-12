@@ -4,8 +4,15 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import type { webcrypto } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { query } from "@lionlang/core";
+import {
+  generateSigningKeyPair,
+  type SigningKeyPair,
+} from "@lionlang/core/logic";
+import { Effect } from "effect";
 import {
   type AcpActiveSessionHandle,
   type AcpServerCommand,
@@ -15,6 +22,7 @@ import { assembleStagePrompt } from "./factory-prompts.ts";
 import type { LiveFactoryTask, LiveStageRun } from "./factory-types.ts";
 import {
   buildSanitizedGitEnv,
+  buildWorkerEnv,
   type StageRunRequest,
   type StageRunResult,
   type WorkerHarness,
@@ -26,7 +34,15 @@ import {
   isSecretBearingText,
 } from "./intent-kernel.ts";
 import { loadFactoryDatabase } from "./ofs-loader.ts";
-import { executionModeForStage } from "./runtime-kernel.ts";
+import {
+  executionModeForStage,
+  isTokenBudgetWarning,
+  parseFailClosedReviewVerdict,
+} from "./runtime-kernel.ts";
+import {
+  parseFrontmatterMarkdown,
+  parseYamlMapping,
+} from "./yaml-frontmatter.ts";
 
 const MAX_LOG_CHARS = 32_000;
 
@@ -64,12 +80,18 @@ export const refreshTaskGitState = (
   if (rev.ok && rev.stdout.trim().length === 40) {
     task.headSha = rev.stdout.trim();
   }
+  const tree = runGitSync(cwd, ["rev-parse", "HEAD^{tree}"]);
+  if (tree.ok && tree.stdout.trim().length === 40) {
+    task.treeSha = tree.stdout.trim();
+  }
   const st = runGitSync(cwd, ["status", "--short"]);
   task.gitStatus = st.ok ? st.stdout.trim() : "";
   const diff = runGitSync(cwd, ["diff", task.baseSha]);
   const wtDiff = runGitSync(cwd, ["diff"]);
   const combined = diff.stdout.trim() || wtDiff.stdout.trim();
   task.gitDiff = combined.slice(0, 24_000);
+  const diffStat = runGitSync(cwd, ["diff", "--stat", task.baseSha]);
+  task.gitDiffStat = diffStat.ok ? diffStat.stdout.trim() : "";
   const nameDiff = runGitSync(cwd, ["diff", "--name-only", task.baseSha]);
   const untracked = runGitSync(cwd, [
     "ls-files",
@@ -88,12 +110,62 @@ export const refreshTaskGitState = (
   task.changedFiles = [...paths].sort();
 };
 
-const parseReviewVerdict = (
-  output: string
-): "approved" | "changes_requested" =>
-  /VERDICT:\s*CHANGES_REQUESTED/i.test(output)
-    ? "changes_requested"
-    : "approved";
+const READ_ONLY_WORKERS = new Set(["reviewer", "triage"]);
+
+const loadWorkerDeclaredSecrets = (
+  factoryDir: string,
+  worker: string
+): readonly string[] => {
+  const workerPath = join(factoryDir, "workers", worker, "worker.md");
+  if (!existsSync(workerPath)) {
+    return [];
+  }
+  try {
+    const doc = parseFrontmatterMarkdown(readFileSync(workerPath, "utf8"));
+    return Array.isArray(doc.frontmatter.secrets)
+      ? doc.frontmatter.secrets.map(String)
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+const loadFactoryMcpServers = (factoryDir: string): readonly unknown[] => {
+  const yamlPath = join(factoryDir, "factory.yaml");
+  if (!existsSync(yamlPath)) {
+    return [];
+  }
+  try {
+    const parsed = parseYamlMapping(readFileSync(yamlPath, "utf8"));
+    const raw = parsed.mcpServers;
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+      return [];
+    }
+    return Object.entries(raw as Record<string, unknown>).flatMap(
+      ([name, cfg]) => {
+        if (typeof cfg !== "object" || cfg === null || Array.isArray(cfg)) {
+          return [];
+        }
+        const rec = cfg as Record<string, unknown>;
+        if (
+          typeof rec.command !== "string" ||
+          rec.command.trim().length === 0
+        ) {
+          return [];
+        }
+        return [
+          {
+            args: Array.isArray(rec.args) ? rec.args.map(String) : [],
+            command: rec.command.trim(),
+            name,
+          },
+        ];
+      }
+    );
+  } catch {
+    return [];
+  }
+};
 
 const deriveWorkerModel = async (
   factoryDir: string,
@@ -121,6 +193,7 @@ export const createTaskStreamingHarness = (params: {
   readonly activeSessions: Map<string, AcpActiveSessionHandle>;
   readonly factoryDir: string;
   readonly intentDbPath?: string;
+  readonly maxTaskTokens?: number;
   readonly onUpdate: (task: LiveFactoryTask) => void;
   readonly repoRoot: string;
   readonly task: LiveFactoryTask;
@@ -130,6 +203,7 @@ export const createTaskStreamingHarness = (params: {
     activeSessions,
     factoryDir,
     intentDbPath,
+    maxTaskTokens = 0,
     onUpdate,
     repoRoot,
     task,
@@ -139,8 +213,19 @@ export const createTaskStreamingHarness = (params: {
       const executionMode = executionModeForStage(req.worker, req.scopeWorker);
       const modelId =
         req.modelId ?? (await deriveWorkerModel(factoryDir, req.worker));
+      const tokensUsedSoFar = task.stageRuns.reduce(
+        (sum, r) => sum + (r.totalTokens ?? 0),
+        0
+      );
+      const budgetWarning = isTokenBudgetWarning(tokensUsedSoFar, maxTaskTokens)
+        ? `This task has used ${tokensUsedSoFar} of ${maxTaskTokens} budgeted tokens (>=75%). Prioritize essential verification and wrap up cleanly.`
+        : undefined;
       const promptCtx = {
         baseSha: task.baseSha,
+        ...(budgetWarning === undefined ? {} : { budgetWarning }),
+        ...(task.gitDiffStat === undefined
+          ? {}
+          : { diffStat: task.gitDiffStat }),
         factoryDir,
         ...(task.gate?.feedback === undefined
           ? {}
@@ -169,28 +254,56 @@ export const createTaskStreamingHarness = (params: {
         promptPreview: assembledPrompt.slice(0, 8000),
         stage: req.stage,
         startedAt: new Date().toISOString(),
+        ...(task.treeSha === undefined ? {} : { treeSha: task.treeSha }),
         worker: req.worker,
       };
       task.stageRuns.push(runEntry);
       task.activeStageRunning = true;
       onUpdate(task);
 
-      const cwd =
-        task.worktreePath !== null && existsSync(task.worktreePath)
-          ? task.worktreePath
-          : repoRoot;
+      if (task.worktreePath === null || !existsSync(task.worktreePath)) {
+        const errMsg = `Fail-closed worktree isolation: missing or invalid worktree for task "${task.id}". Refusing to run worker in repoRoot.`;
+        const failedRun: LiveStageRun = {
+          ...runEntry,
+          exitCode: 1,
+          faultKind: "harness",
+          finishedAt: new Date().toISOString(),
+          ok: false,
+          output: errMsg,
+          stopReason: "worktree_error",
+        };
+        task.stageRuns[task.stageRuns.length - 1] = failedRun;
+        task.activeStageRunning = false;
+        onUpdate(task);
+        return {
+          capturedIntentExcerpts: [],
+          executionMode,
+          exitCode: 1,
+          faultKind: "harness",
+          nextHeadSha: task.headSha,
+          ok: false,
+          output: errMsg,
+          stopReason: "worktree_error",
+        };
+      }
+      const cwd = task.worktreePath;
       const addDirs: string[] = [];
       const commonDir = runGitSync(cwd, ["rev-parse", "--git-common-dir"]);
       if (commonDir.ok && commonDir.stdout.trim().length > 0) {
         addDirs.push(commonDir.stdout.trim());
       }
+      const allowedSecrets =
+        req.allowedSecrets ?? loadWorkerDeclaredSecrets(factoryDir, req.worker);
+      const readOnly = req.readOnly ?? READ_ONLY_WORKERS.has(req.worker);
+      const mcpServers = req.mcpServers ?? loadFactoryMcpServers(factoryDir);
 
       let logBuf = "";
       const acpRes = await runAcpStage({
         ...(acpCommand === undefined ? {} : { acpCommand }),
         addDirs,
         cwd,
-        env: buildSanitizedGitEnv(),
+        env: buildWorkerEnv(allowedSecrets),
+        mcpServers,
         ...(modelId === undefined ? {} : { modelId }),
         onHandle: (handle) => {
           activeSessions.set(task.id, handle);
@@ -205,21 +318,33 @@ export const createTaskStreamingHarness = (params: {
           onUpdate(task);
         },
         prompt: assembledPrompt,
+        readOnly,
       });
       activeSessions.delete(task.id);
 
       const output = logBuf.length > 0 ? logBuf : acpRes.output;
       refreshTaskGitState(task, repoRoot);
       const verdict =
-        req.stage === "review" ? parseReviewVerdict(output) : undefined;
+        req.stage === "review"
+          ? parseFailClosedReviewVerdict(acpRes.ok, output)
+          : undefined;
       const requestedNextStage =
         req.stage === "triage" && /NEXT_STAGE:\s*end\b/i.test(output)
           ? "end"
           : undefined;
+      const isHarnessFault =
+        !acpRes.ok &&
+        (acpRes.stopReason === "spawn_error" ||
+          acpRes.stopReason === "rpc_error" ||
+          acpRes.stopReason === "closed_early" ||
+          acpRes.stopReason === "timeout");
       const finished: LiveStageRun = {
         ...runEntry,
         durationMs: acpRes.durationMs,
         exitCode: acpRes.exitCode,
+        ...(acpRes.ok
+          ? {}
+          : { faultKind: isHarnessFault ? "harness" : "model" }),
         finishedAt: new Date().toISOString(),
         headSha: task.headSha,
         ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
@@ -233,6 +358,7 @@ export const createTaskStreamingHarness = (params: {
         ...(acpRes.totalTokens === undefined
           ? {}
           : { totalTokens: acpRes.totalTokens }),
+        ...(task.treeSha === undefined ? {} : { treeSha: task.treeSha }),
       };
       task.stageRuns[task.stageRuns.length - 1] = finished;
       task.activeStageRunning = false;
@@ -241,6 +367,9 @@ export const createTaskStreamingHarness = (params: {
         capturedIntentExcerpts: [],
         executionMode,
         exitCode: acpRes.exitCode,
+        ...(acpRes.ok
+          ? {}
+          : { faultKind: isHarnessFault ? "harness" : "model" }),
         ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
         nextHeadSha: task.headSha,
         ok: acpRes.ok,
@@ -251,6 +380,9 @@ export const createTaskStreamingHarness = (params: {
           ? {}
           : { sessionId: acpRes.sessionId }),
         stopReason: acpRes.stopReason,
+        ...(acpRes.totalTokens === undefined
+          ? {}
+          : { totalTokens: acpRes.totalTokens }),
       };
     },
   };
@@ -282,11 +414,11 @@ export const recordLiveTaskIntent = async (params: {
   );
   const polarity = classifyIntentPolarity(hasProhib, hasReq);
   const scope = classifyIntentScope(
-    /\bfactory|gate|worker|blueprint\b/i.test(cleaned),
     /\bproof|test|verify|vacuous\b/i.test(cleaned),
+    /\bfactory|gate|worker|blueprint\b/i.test(cleaned),
+    /\barchitecture|spec|lion\b/i.test(cleaned),
     /\bperf|speed|bench\b/i.test(cleaned),
-    /\bui|visual|studio|ux\b/i.test(cleaned),
-    /\barchitecture|spec|lion\b/i.test(cleaned)
+    /\bui|visual|studio|ux\b/i.test(cleaned)
   );
   await handle.recordIntent(
     {
@@ -313,4 +445,55 @@ export const recordLiveTaskIntent = async (params: {
     }
   );
   handle.saveToFile(intentDbPath);
+};
+
+/** Loads or generates a persistent local Ed25519 signing keypair under `<runtimeDir>/factory-signing-key.json` (mode 0600). */
+export const loadOrCreateFactorySigningKey = async (
+  runtimeDir: string
+): Promise<SigningKeyPair> => {
+  const keyPath = join(runtimeDir, "factory-signing-key.json");
+  if (existsSync(keyPath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(keyPath, "utf8")) as {
+        readonly privateJwk?: webcrypto.JsonWebKey;
+        readonly publicJwk?: SigningKeyPair["publicKeyJwk"];
+      };
+      if (parsed.privateJwk !== undefined && parsed.publicJwk !== undefined) {
+        const privateKey = await crypto.subtle.importKey(
+          "jwk",
+          parsed.privateJwk,
+          { name: "Ed25519" },
+          true,
+          ["sign"]
+        );
+        const publicKey = await crypto.subtle.importKey(
+          "jwk",
+          parsed.publicJwk,
+          { name: "Ed25519" },
+          true,
+          ["verify"]
+        );
+        return {
+          privateKey,
+          publicKey,
+          publicKeyJwk: parsed.publicJwk,
+        };
+      }
+    } catch {
+      // Fall through to regenerate.
+    }
+  }
+  const fresh = await Effect.runPromise(generateSigningKeyPair());
+  try {
+    const privateJwk = await crypto.subtle.exportKey("jwk", fresh.privateKey);
+    mkdirSync(runtimeDir, { recursive: true });
+    writeFileSync(
+      keyPath,
+      JSON.stringify({ privateJwk, publicJwk: fresh.publicKeyJwk }, null, 2),
+      { encoding: "utf8", mode: 0o600 }
+    );
+  } catch {
+    // Best-effort key persistence.
+  }
+  return fresh;
 };

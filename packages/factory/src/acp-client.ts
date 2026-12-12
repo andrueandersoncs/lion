@@ -11,7 +11,7 @@ import {
   type AcpPermissionOption,
   buildAcpSpawnArgs,
   isAcpSuccessStopReason,
-  selectAcpPermissionOption,
+  selectAcpPermissionOptionForRole,
 } from "./runtime-kernel.ts";
 
 export interface AcpServerCommand {
@@ -34,12 +34,14 @@ export interface AcpStageRunParams {
   readonly addDirs?: readonly string[];
   readonly cwd: string;
   readonly env: Record<string, string>;
+  readonly mcpServers?: readonly unknown[];
   readonly modeId?: string;
   readonly modelId?: string;
   readonly onHandle?: (handle: AcpActiveSessionHandle) => void;
   readonly onText?: (chunk: string) => void;
   readonly onUsage?: (totalTokens: number) => void;
   readonly prompt: string;
+  readonly readOnly?: boolean;
   readonly timeoutMs?: number;
 }
 
@@ -250,7 +252,10 @@ export const runAcpStage = (
         const opts = Array.isArray(reqParams.options)
           ? (reqParams.options as AcpPermissionOption[])
           : [];
-        const chosen = selectAcpPermissionOption(opts);
+        const chosen = selectAcpPermissionOptionForRole(
+          opts,
+          params.readOnly === true
+        );
         writeMsg({
           id: msg.id,
           jsonrpc: "2.0",
@@ -341,7 +346,7 @@ export const runAcpStage = (
 
       const newRes = await requestRpc("session/new", {
         cwd: params.cwd,
-        mcpServers: [],
+        mcpServers: params.mcpServers ?? [],
       });
       const sid = String(newRes.sessionId ?? "");
       if (sid.length === 0) {

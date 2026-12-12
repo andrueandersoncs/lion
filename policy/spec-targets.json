@@ -229,6 +229,10 @@
       "target": "packages/metrics/src/cli-args-kernel.ts"
     },
     {
+      "spec": "specs/metrics/cli-surface-kernel.lion.json",
+      "target": "packages/metrics/src/cli-surface-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/component-boundaries-kernel.lion.json",
       "target": "packages/metrics/src/component-boundaries-kernel.ts"
     },
@@ -451,6 +455,7 @@
     "packages/factory/src/runtime-kernel.ts",
     "packages/metrics/src/bundled-asset-path-kernel.ts",
     "packages/metrics/src/cli-args-kernel.ts",
+    "packages/metrics/src/cli-surface-kernel.ts",
     "packages/metrics/src/component-boundaries-kernel.ts",
     "packages/metrics/src/extract-bootstrap-kernel.ts",
     "packages/metrics/src/git-spawn-env-kernel.ts",

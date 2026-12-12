@@ -3,7 +3,18 @@
  * factory/factory.yaml) and live TLA+-style `proof/trace` conformance program builder.
  */
 
-import { query } from "@lionlang/core";
+import {
+  evalLion,
+  type LogicDatabase,
+  query,
+  verifyProof,
+} from "@lionlang/core";
+import {
+  createProofEnvelope,
+  type ProofEnvelope,
+  type SigningKeyPair,
+} from "@lionlang/core/logic";
+import { Effect } from "effect";
 import { loadFactoryDatabase, quoteFactTuple } from "./ofs-loader.ts";
 
 export interface FactoryStagePolicy {
@@ -411,6 +422,7 @@ export const buildReconcilerResultFacts = (
     resObj?.runOut?.ok === false || resObj?.loopedBack === true
       ? Number(payload.attempt ?? 0) + 1
       : Number(payload.attempt ?? 0);
+  const exhausted = nextStage !== "end" && nextRetries >= maxRetriesBound;
   const factsToAdd: unknown[] = [
     quoteFactTuple([
       "run_task",
@@ -420,7 +432,7 @@ export const buildReconcilerResultFacts = (
       nextSha,
       nextRetries,
       maxRetriesBound,
-      nextStage === "end" ? "completed" : "running",
+      nextStage === "end" ? "completed" : exhausted ? "failed" : "running",
     ]),
     ...extraTrace,
   ];
@@ -435,4 +447,100 @@ export const buildReconcilerResultFacts = (
     );
   }
   return ["fact", ...factsToAdd];
+};
+
+/** Builds the certified Lion `begin` expression committed on `approveGate` (approval or revision). */
+export const buildApproveGateCommit = (params: {
+  readonly approvedSha: string;
+  readonly decision: "approved" | "revise";
+  readonly gateName: string;
+  readonly maxRetriesBound: number;
+  readonly nextRetries: number;
+  readonly nextStatus: FactoryTraceEntry["state"]["status"];
+  readonly policyByStage: ReadonlyMap<string, FactoryStagePolicy>;
+  readonly prevStage?: string;
+  readonly taskId: string;
+  readonly traceFact: unknown;
+}): unknown => [
+  "begin",
+  [
+    "fact",
+    quoteFactTuple([
+      "gate_approval",
+      params.taskId,
+      params.gateName,
+      params.approvedSha,
+      params.decision,
+    ]),
+    params.traceFact,
+  ],
+  ...(params.prevStage === undefined
+    ? []
+    : [
+        [
+          "fact",
+          quoteFactTuple([
+            "run_task",
+            params.taskId,
+            params.prevStage,
+            params.policyByStage.get(params.prevStage)?.worker ?? "foreman",
+            params.approvedSha,
+            params.nextRetries,
+            params.maxRetriesBound,
+            params.nextStatus,
+          ]),
+        ],
+      ]),
+];
+
+/** Evaluates live `proof/trace` conformance on `traceEntries` and optionally signs a `ProofEnvelope`. */
+export const verifyFactoryRunTrace = async (params: {
+  readonly database: LogicDatabase;
+  readonly keyPair?: SigningKeyPair;
+  readonly maxRetriesBound: number;
+  readonly traceEntries: readonly FactoryTraceEntry[];
+}): Promise<{
+  readonly envelope?: ProofEnvelope;
+  readonly report: TraceConformanceReport;
+}> => {
+  const normalized = params.traceEntries.map((e, idx) =>
+    idx === 0 ? { state: e.state } : { action: e.action, state: e.state }
+  );
+  const prog = buildTraceConformanceProgram(
+    normalized as readonly FactoryTraceEntry[],
+    params.maxRetriesBound
+  );
+  const res = (await evalLion(prog)) as {
+    readonly matchedActions?: readonly string[];
+    readonly proof?: unknown;
+    readonly proved?: boolean;
+    readonly steps?: number;
+  };
+  const proved = res.proved === true;
+  const kernelValid = proved && verifyProof(res.proof);
+  const report: TraceConformanceReport = {
+    kernelValid,
+    matchedActions: res.matchedActions ?? [],
+    proof: res.proof,
+    proved,
+    steps: res.steps ?? 0,
+  };
+  let envelope: ProofEnvelope | undefined;
+  if (params.keyPair !== undefined) {
+    envelope = await Effect.runPromise(
+      createProofEnvelope({
+        database: params.database,
+        issuer: "@lionlang/factory",
+        keyPair: params.keyPair,
+        meta: {
+          claim: "factory/trace-conformance",
+          verified: proved && kernelValid,
+        },
+        proof: res.proof,
+        query: ["proof/trace", "factory-runtime"],
+        result: report,
+      })
+    );
+  }
+  return { ...(envelope === undefined ? {} : { envelope }), report };
 };

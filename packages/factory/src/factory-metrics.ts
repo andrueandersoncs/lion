@@ -2,37 +2,78 @@
  * Factory health metrics calculation and serialized local git merge-queue helper.
  */
 
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import { refreshTaskGitState, runGitSync } from "./factory-exec.ts";
 import type {
   CreateFactoryTaskInput,
+  FactoryAutonomyMode,
   FactoryHealthMetrics,
   LiveFactoryTask,
 } from "./factory-types.ts";
-import { isCircuitBreakerOpen } from "./runtime-kernel.ts";
+import {
+  canAutoApproveGate,
+  canAutoMergeBranch,
+  canDispatchWithBudget,
+  canMergeOrDismiss,
+  classifyChangeRisk,
+  isCircuitBreakerOpen,
+  isTreeShaVerificationFresh,
+  type RiskTier,
+} from "./runtime-kernel.ts";
 
-/** Computes the 6 operational factory health metrics (autonomy, escalations, reverts, scout SNR, tokens, breaker). */
+const DEFAULT_SHADOW_TOKEN_BUDGET = 400_000;
+
+const computeP95 = (values: readonly number[]): number => {
+  if (values.length === 0) {
+    return 0;
+  }
+  const sorted = [...values].sort((a, b) => a - b);
+  const idx = Math.min(
+    sorted.length - 1,
+    Math.max(0, Math.ceil(sorted.length * 0.95) - 1)
+  );
+  return sorted[idx] ?? 0;
+};
+
+/** Computes operational factory health metrics (autonomy, escalations, reverts, scout SNR, tokens, breaker, efficiency, calibration). */
 export const computeFactoryHealthMetrics = (params: {
   readonly failureThreshold: number;
   readonly maxConcurrentWorkers: number;
   readonly runningWorkers: number;
+  readonly shadowTokenBudget?: number;
   readonly tasks: readonly LiveFactoryTask[];
 }): FactoryHealthMetrics => {
   const { failureThreshold, maxConcurrentWorkers, runningWorkers, tasks } =
     params;
+  const shadowTokenBudget =
+    params.shadowTokenBudget ?? DEFAULT_SHADOW_TOKEN_BUDGET;
   let totalCompleted = 0;
   let autoLandedCount = 0;
   let mergedCount = 0;
   let revertedCount = 0;
   let humanEscalations = 0;
+  let actionableEscalations = 0;
   let scoutEnqueuedCount = 0;
   let scoutLandedCount = 0;
   let totalTokens = 0;
+  let wastedTokens = 0;
+  let totalStageRuns = 0;
+  let harnessFaultRuns = 0;
+  let wouldHaveStoppedByBudget = 0;
   let totalScores = 0;
   let passedScores = 0;
   let consecutiveFailures = 0;
   let consecutiveReverts = 0;
+  const changedFileCounts: number[] = [];
+  const stageDurations: number[] = [];
 
   for (const t of tasks) {
     if (t.status === "completed") {
@@ -53,6 +94,12 @@ export const computeFactoryHealthMetrics = (params: {
       (t.status === "waiting_gate" || t.gate.decision !== "pending")
     ) {
       humanEscalations += 1;
+      if (
+        t.gate.decision === "revise" ||
+        (t.gate.feedback !== undefined && t.gate.feedback.trim().length > 0)
+      ) {
+        actionableEscalations += 1;
+      }
     }
     if (t.sourceAutomation !== undefined && t.sourceAutomation.length > 0) {
       scoutEnqueuedCount += 1;
@@ -60,8 +107,30 @@ export const computeFactoryHealthMetrics = (params: {
         scoutLandedCount += 1;
       }
     }
+    if ((t.changedFiles?.length ?? 0) > 0) {
+      changedFileCounts.push(t.changedFiles?.length ?? 0);
+    }
+    let taskTokens = 0;
     for (const r of t.stageRuns) {
-      totalTokens += r.totalTokens ?? 0;
+      totalStageRuns += 1;
+      if (r.faultKind === "harness") {
+        harnessFaultRuns += 1;
+      }
+      if (typeof r.durationMs === "number" && r.durationMs >= 0) {
+        stageDurations.push(r.durationMs);
+      }
+      const rt = r.totalTokens ?? 0;
+      totalTokens += rt;
+      taskTokens += rt;
+    }
+    if (
+      t.status === "failed" ||
+      (t.revertedAt !== undefined && t.revertedAt !== null)
+    ) {
+      wastedTokens += taskTokens;
+    }
+    if (shadowTokenBudget > 0 && taskTokens >= shadowTokenBudget) {
+      wouldHaveStoppedByBudget += 1;
     }
     for (const s of t.scores ?? []) {
       totalScores += 1;
@@ -76,7 +145,7 @@ export const computeFactoryHealthMetrics = (params: {
     if (t === undefined) {
       continue;
     }
-    if (t.status === "failed") {
+    if (t.status === "failed" && t.failureKind !== "infra_transient") {
       consecutiveFailures += 1;
     } else if (t.status === "completed") {
       break;
@@ -105,9 +174,15 @@ export const computeFactoryHealthMetrics = (params: {
     circuitBreakerOpen,
     consecutiveFailures,
     consecutiveReverts,
+    escalationPrecision:
+      humanEscalations > 0 ? actionableEscalations / humanEscalations : 0,
+    harnessFaultRate:
+      totalStageRuns > 0 ? harnessFaultRuns / totalStageRuns : 0,
     humanEscalations,
     maxConcurrentWorkers,
     mergedCount,
+    p95ChangedFiles: computeP95(changedFileCounts),
+    p95StageDurationMs: computeP95(stageDurations),
     revertRate: mergedCount > 0 ? revertedCount / mergedCount : 0,
     revertedCount,
     runningWorkers,
@@ -120,13 +195,21 @@ export const computeFactoryHealthMetrics = (params: {
     totalScores,
     totalTasks: tasks.length,
     totalTokens,
+    wastedTokenRatio: totalTokens > 0 ? wastedTokens / totalTokens : 0,
+    wouldHaveStoppedByBudget,
   };
 };
 
-/** Records a rollback pre-merge ref, rebases onto moved HEAD if needed, performs local --no-ff merge, and cleans worktree. */
+export type PostRebaseVerifier = (
+  worktreePath: string,
+  rebasedSha: string
+) => { readonly ok: boolean; readonly output?: string };
+
+/** Records a rollback pre-merge ref, rebases onto moved HEAD if needed, re-verifies post-rebase when HEAD moved, performs local --no-ff merge, and cleans worktree. */
 export const executeLocalVerifiedMerge = (
   task: LiveFactoryTask,
-  repoRoot: string
+  repoRoot: string,
+  onPostRebaseVerify?: PostRebaseVerifier
 ): void => {
   if (task.branch === null) {
     throw new Error(`Task "${task.id}" has no git branch to merge.`);
@@ -150,6 +233,14 @@ export const executeLocalVerifiedMerge = (
         );
       }
       refreshTaskGitState(task, repoRoot);
+      if (onPostRebaseVerify !== undefined) {
+        const verified = onPostRebaseVerify(task.worktreePath, task.headSha);
+        if (!verified.ok) {
+          throw new Error(
+            `Fail-closed post-rebase verification rejected ${task.branch} at ${task.headSha}: ${verified.output ?? "verification failed"}`
+          );
+        }
+      }
     }
   }
   const mergeRes = runGitSync(repoRoot, [
@@ -201,7 +292,7 @@ export const createTaskWorktree = (
       : "0000000000000000000000000000000000000000";
   const branch = `factory/${taskId}`;
   const candidateWt = join(worktreesDir, taskId);
-  const addRes = runGitSync(repoRoot, [
+  let addRes = runGitSync(repoRoot, [
     "worktree",
     "add",
     "-b",
@@ -209,6 +300,21 @@ export const createTaskWorktree = (
     candidateWt,
     baseSha,
   ]);
+  if (!addRes.ok) {
+    // One automatic recovery attempt: prune stale worktree refs and clean orphaned target dir.
+    runGitSync(repoRoot, ["worktree", "prune"]);
+    if (existsSync(candidateWt)) {
+      rmSync(candidateWt, { force: true, recursive: true });
+    }
+    addRes = runGitSync(repoRoot, [
+      "worktree",
+      "add",
+      "-b",
+      branch,
+      candidateWt,
+      baseSha,
+    ]);
+  }
   return addRes.ok
     ? { baseSha, branch, worktreePath: candidateWt }
     : { baseSha, branch: null, worktreePath: null };
@@ -288,4 +394,166 @@ export const buildInitialFactoryTask = (params: {
     updatedAt: now,
     worktreePath: params.worktreePath,
   };
+};
+
+/** Evaluates tree-SHA-pinned review/verify freshness, risk tier, and merge authorization for a task. */
+export const evaluateTaskMergeAuthorization = (params: {
+  readonly autonomyMode: FactoryAutonomyMode;
+  readonly circuitBreakerOpen: boolean;
+  readonly maxAutoFiles: number;
+  readonly task: LiveFactoryTask;
+  readonly traceOk: boolean;
+}): { readonly mergeAuthorized: boolean; readonly riskTier: RiskTier } => {
+  const { task } = params;
+  const isRunFreshForTask = (r: {
+    readonly headSha: string;
+    readonly treeSha?: string;
+  }): boolean =>
+    task.treeSha !== undefined &&
+    task.treeSha.length > 0 &&
+    r.treeSha !== undefined &&
+    r.treeSha.length > 0
+      ? isTreeShaVerificationFresh(r.treeSha, task.treeSha)
+      : r.headSha === task.headSha;
+  const reviewOk = task.stageRuns.some(
+    (r) =>
+      r.stage === "review" &&
+      r.reviewVerdict === "approved" &&
+      isRunFreshForTask(r)
+  );
+  const verifyOk = task.stageRuns.some(
+    (r) => r.stage === "verify" && r.ok === true && isRunFreshForTask(r)
+  );
+  const explicitHumanOk =
+    task.gate?.decision === "approved" && task.gate.autoApproved !== true;
+  const riskTier = classifyChangeRisk(
+    task.changedFiles ?? [],
+    params.maxAutoFiles
+  );
+  const scoresPassed = (task.scores ?? []).every((s) => s.passed);
+  const mergeAuthorized =
+    params.autonomyMode === "risk_tiered"
+      ? canAutoMergeBranch(
+          riskTier,
+          explicitHumanOk,
+          reviewOk,
+          params.traceOk,
+          verifyOk,
+          scoresPassed,
+          params.circuitBreakerOpen
+        )
+      : canMergeOrDismiss(explicitHumanOk, reviewOk, params.traceOk);
+  return { mergeAuthorized, riskTier };
+};
+
+/** FIFO concurrency semaphore capping simultaneously active worker loops. */
+export const createWorkerSlotPool = (maxConcurrentWorkers: number) => {
+  const activeWorkers = new Set<string>();
+  const workerWaiters: (() => void)[] = [];
+  return {
+    acquire: async (taskId: string): Promise<void> => {
+      while (
+        activeWorkers.size >= maxConcurrentWorkers &&
+        !activeWorkers.has(taskId)
+      ) {
+        await new Promise<void>((res) => {
+          workerWaiters.push(res);
+        });
+      }
+      activeWorkers.add(taskId);
+    },
+    release: (taskId: string): void => {
+      activeWorkers.delete(taskId);
+      const next = workerWaiters.shift();
+      if (next !== undefined) {
+        next();
+      }
+    },
+    runningCount: (): number => activeWorkers.size,
+  };
+};
+
+/** Checks per-task token budget and pauses the task into `waiting_gate` when exhausted. Returns true if paused. */
+export const enforceTaskTokenBudget = (
+  task: LiveFactoryTask,
+  maxTaskTokens: number
+): boolean => {
+  if (maxTaskTokens <= 0 || task.gate?.gateName === "budget_exhausted") {
+    return false;
+  }
+  const tokensUsed = task.stageRuns.reduce(
+    (sum, r) => sum + (r.totalTokens ?? 0),
+    0
+  );
+  if (
+    canDispatchWithBudget(false, true, 0, 1, true, tokensUsed, maxTaskTokens)
+  ) {
+    return false;
+  }
+  task.status = "waiting_gate";
+  task.gate = {
+    decision: "pending",
+    feedback: `Token budget reached (${tokensUsed}/${maxTaskTokens}). Approve to continue with expanded budget.`,
+    gateName: "budget_exhausted",
+    requiredSha: task.headSha,
+    stage: task.stage,
+  };
+  return true;
+};
+
+/** Evaluates whether a waiting_gate task qualifies for automatic low-risk gate approval. */
+export const shouldAutoApproveWaitingGate = (params: {
+  readonly autonomyMode: FactoryAutonomyMode;
+  readonly circuitBreakerOpen: boolean;
+  readonly maxAutoFiles: number;
+  readonly task: LiveFactoryTask;
+}): boolean => {
+  const { autonomyMode, circuitBreakerOpen, maxAutoFiles, task } = params;
+  if (
+    autonomyMode !== "risk_tiered" ||
+    task.gate?.gateName === "budget_exhausted" ||
+    task.gate?.gateName === "loop_limit_reached"
+  ) {
+    return false;
+  }
+  const candidatePaths =
+    (task.changedFiles?.length ?? 0) > 0
+      ? (task.changedFiles ?? [])
+      : (task.targetPaths ?? []);
+  const tier = classifyChangeRisk(candidatePaths, maxAutoFiles);
+  task.riskTier = tier;
+  return canAutoApproveGate(tier, circuitBreakerOpen);
+};
+
+/** Resolves $(git rev-parse --git-common-dir)/lion-factory-metrics.jsonl and appends one JSONL telemetry record. */
+export const appendLongitudinalMetricRecord = (
+  repoRoot: string,
+  record: Readonly<Record<string, unknown>>
+): string | null => {
+  try {
+    const common = runGitSync(repoRoot, ["rev-parse", "--git-common-dir"]);
+    if (!common.ok || common.stdout.trim().length === 0) {
+      return null;
+    }
+    const gitCommonDir = common.stdout.trim();
+    const outPath = join(
+      gitCommonDir.startsWith("/")
+        ? gitCommonDir
+        : join(repoRoot, gitCommonDir),
+      "lion-factory-metrics.jsonl"
+    );
+    mkdirSync(dirname(outPath), { recursive: true });
+    const head = runGitSync(repoRoot, ["rev-parse", "--short", "HEAD"]);
+    const entry = {
+      ts: new Date().toISOString(),
+      ...(head.ok && head.stdout.trim().length > 0
+        ? { sha: head.stdout.trim() }
+        : {}),
+      ...record,
+    };
+    appendFileSync(outPath, `${JSON.stringify(entry)}\n`, "utf8");
+    return outPath;
+  } catch {
+    return null;
+  }
 };

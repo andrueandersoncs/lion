@@ -43,6 +43,7 @@ export {
 } from "./factory-prompts.ts";
 export {
   buildSanitizedGitEnv,
+  buildWorkerEnv,
   createAcpHarness,
   createMockHarness,
   type StageRunRequest,
@@ -112,18 +113,24 @@ export {
   canAutoApproveGate,
   canAutoMergeBranch,
   canDispatchStage,
+  canDispatchWithBudget,
   canMergeOrDismiss,
   classifyChangeRisk,
   computeIdempotencyKey,
+  computePassPowK,
   executionModeForStage,
   isAcpSuccessStopReason,
   isCircuitBreakerOpen,
   isProtectedPath,
+  isTokenBudgetWarning,
+  isTreeShaVerificationFresh,
+  parseFailClosedReviewVerdict,
   type ReviewVerdict,
   type RiskTier,
   resolveNextStage,
   type StageExecutionMode,
   selectAcpPermissionOption,
+  selectAcpPermissionOptionForRole,
 } from "./runtime-kernel.ts";
 export {
   createFactoryScheduler,

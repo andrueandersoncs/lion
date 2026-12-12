@@ -7,11 +7,10 @@
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { generateSigningKeyPair } from "@lionlang/core/logic";
-import { Effect } from "effect";
 import type { AcpActiveSessionHandle, AcpServerCommand } from "./acp-client.ts";
 import {
   createTaskStreamingHarness,
+  loadOrCreateFactorySigningKey,
   recordLiveTaskIntent,
   refreshTaskGitState,
   runGitSync,
@@ -20,10 +19,15 @@ import {
   buildInitialFactoryTask,
   computeFactoryHealthMetrics,
   createTaskWorktree,
+  createWorkerSlotPool,
+  enforceTaskTokenBudget,
+  evaluateTaskMergeAuthorization,
   executeLocalVerifiedMerge,
   loadPersistedTasks,
+  type PostRebaseVerifier,
   persistTasksToFile,
   removeTaskWorktree,
+  shouldAutoApproveWaitingGate,
 } from "./factory-metrics.ts";
 import type {
   FactoryAutonomyMode,
@@ -33,12 +37,6 @@ import type {
   LiveFactoryTask,
 } from "./factory-types.ts";
 import { type FactoryRuntime, openFactoryRuntime } from "./runtime.ts";
-import {
-  canAutoApproveGate,
-  canAutoMergeBranch,
-  canMergeOrDismiss,
-  classifyChangeRisk,
-} from "./runtime-kernel.ts";
 import { recordApplicableTaskScores } from "./scorers.ts";
 
 export type {
@@ -62,8 +60,12 @@ export const createFactoryOrchestrator = (options: {
   readonly intentDbPath?: string;
   readonly maxAutoFiles?: number;
   readonly maxConcurrentWorkers?: number;
+  readonly maxStageTransitions?: number;
+  readonly maxTaskTokens?: number;
+  readonly onPostRebaseVerify?: PostRebaseVerifier;
   readonly repoRoot: string;
   readonly runtimeDir?: string;
+  readonly shadowTokenBudget?: number;
 }): FactoryOrchestrator => {
   const repoRoot = resolve(options.repoRoot);
   const factoryDir = resolve(options.factoryDir);
@@ -71,6 +73,9 @@ export const createFactoryOrchestrator = (options: {
   const maxConcurrentWorkers = Math.max(1, options.maxConcurrentWorkers ?? 2);
   const maxAutoFiles = Math.max(1, options.maxAutoFiles ?? 12);
   const failureThreshold = Math.max(1, options.failureThreshold ?? 2);
+  const maxStageTransitions = Math.max(1, options.maxStageTransitions ?? 16);
+  const maxTaskTokens = Math.max(0, options.maxTaskTokens ?? 0);
+  const shadowTokenBudget = options.shadowTokenBudget;
   const runtimeDir = resolve(
     options.runtimeDir ?? join(repoRoot, ".lion", "factory")
   );
@@ -84,37 +89,17 @@ export const createFactoryOrchestrator = (options: {
   const runtimes = new Map<string, FactoryRuntime>();
   const activeSessions = new Map<string, AcpActiveSessionHandle>();
   const activeLoops = new Map<string, Promise<LiveFactoryTask>>();
-  const activeWorkers = new Set<string>();
-  const workerWaiters: (() => void)[] = [];
+  const workerPool = createWorkerSlotPool(maxConcurrentWorkers);
   let mergeQueue: Promise<unknown> = Promise.resolve();
   const stopRequested = new Set<string>();
   const listeners = new Set<FactoryEventListener>();
-
-  const acquireWorkerSlot = async (taskId: string): Promise<void> => {
-    while (
-      activeWorkers.size >= maxConcurrentWorkers &&
-      !activeWorkers.has(taskId)
-    ) {
-      await new Promise<void>((res) => {
-        workerWaiters.push(res);
-      });
-    }
-    activeWorkers.add(taskId);
-  };
-
-  const releaseWorkerSlot = (taskId: string): void => {
-    activeWorkers.delete(taskId);
-    const next = workerWaiters.shift();
-    if (next !== undefined) {
-      next();
-    }
-  };
 
   const computeMetrics = (): FactoryHealthMetrics =>
     computeFactoryHealthMetrics({
       failureThreshold,
       maxConcurrentWorkers,
-      runningWorkers: activeWorkers.size,
+      runningWorkers: workerPool.runningCount(),
+      ...(shadowTokenBudget === undefined ? {} : { shadowTokenBudget }),
       tasks: [...tasks.values()],
     });
 
@@ -197,6 +182,7 @@ export const createFactoryOrchestrator = (options: {
         ...(options.intentDbPath === undefined
           ? {}
           : { intentDbPath: options.intentDbPath }),
+        maxTaskTokens,
         onUpdate: persistAndBroadcast,
         repoRoot,
         task,
@@ -216,21 +202,11 @@ export const createFactoryOrchestrator = (options: {
       throw new Error(`Unknown task "${taskId}"`);
     }
     const rt = await ensureRuntime(task);
-    const keyPair = await Effect.runPromise(generateSigningKeyPair());
+    const keyPair = await loadOrCreateFactorySigningKey(runtimeDir);
     const verified = await rt.verifyRunTrace(keyPair);
     task.traceReport = verified.report;
     task.envelopeHash = verified.envelope?.payloadHash ?? null;
-    const reviewOk = task.stageRuns.some(
-      (r) => r.stage === "review" && r.reviewVerdict === "approved"
-    );
-    const verifyOk = task.stageRuns.some(
-      (r) => r.stage === "verify" && r.ok === true
-    );
     const traceOk = verified.report.proved && verified.report.kernelValid;
-    const explicitHumanOk =
-      task.gate?.decision === "approved" && task.gate.autoApproved !== true;
-    const riskTier = classifyChangeRisk(task.changedFiles ?? [], maxAutoFiles);
-    task.riskTier = riskTier;
     await recordApplicableTaskScores({
       attempt: task.stageRuns.length,
       factoryDir,
@@ -242,20 +218,16 @@ export const createFactoryOrchestrator = (options: {
       stage: task.stage,
       task,
     });
-    const scoresPassed = (task.scores ?? []).every((s) => s.passed);
     const metrics = computeMetrics();
-    task.mergeAuthorized =
-      autonomyMode === "risk_tiered"
-        ? canAutoMergeBranch(
-            riskTier,
-            explicitHumanOk,
-            reviewOk,
-            traceOk,
-            verifyOk,
-            scoresPassed,
-            metrics.circuitBreakerOpen
-          )
-        : canMergeOrDismiss(explicitHumanOk, reviewOk, traceOk);
+    const auth = evaluateTaskMergeAuthorization({
+      autonomyMode,
+      circuitBreakerOpen: metrics.circuitBreakerOpen,
+      maxAutoFiles,
+      task,
+      traceOk,
+    });
+    task.riskTier = auth.riskTier;
+    task.mergeAuthorized = auth.mergeAuthorized;
     persistAndBroadcast(task);
     return task;
   };
@@ -293,7 +265,7 @@ export const createFactoryOrchestrator = (options: {
           `Fail-closed merge guard rejected "${taskId}": requires authorization, passing clean-context review, and verified proof/trace.`
         );
       }
-      executeLocalVerifiedMerge(task, repoRoot);
+      executeLocalVerifiedMerge(task, repoRoot, options.onPostRebaseVerify);
       persistAndBroadcast(task);
       return task;
     };
@@ -314,32 +286,38 @@ export const createFactoryOrchestrator = (options: {
       return Promise.reject(new Error(`Unknown task "${taskId}"`));
     }
     const loopPromise = (async (): Promise<LiveFactoryTask> => {
-      await acquireWorkerSlot(taskId);
+      await workerPool.acquire(taskId);
       stopRequested.delete(taskId);
       task.autoRunning = true;
       persistAndBroadcast(task);
       try {
-        for (let i = 0; i < 12; i += 1) {
+        let hitLoopCap = true;
+        for (let i = 0; i < maxStageTransitions; i += 1) {
           if (
             stopRequested.has(taskId) ||
             task.status === "completed" ||
             task.status === "failed"
           ) {
+            hitLoopCap = false;
+            break;
+          }
+          if (enforceTaskTokenBudget(task, maxTaskTokens)) {
+            persistAndBroadcast(task);
+            hitLoopCap = false;
             break;
           }
           if (task.status === "waiting_gate") {
-            if (autonomyMode !== "risk_tiered") {
-              break;
-            }
-            const candidatePaths =
-              (task.changedFiles?.length ?? 0) > 0
-                ? (task.changedFiles ?? [])
-                : (task.targetPaths ?? []);
-            const tier = classifyChangeRisk(candidatePaths, maxAutoFiles);
-            task.riskTier = tier;
             const metrics = computeMetrics();
-            if (!canAutoApproveGate(tier, metrics.circuitBreakerOpen)) {
+            if (
+              !shouldAutoApproveWaitingGate({
+                autonomyMode,
+                circuitBreakerOpen: metrics.circuitBreakerOpen,
+                maxAutoFiles,
+                task,
+              })
+            ) {
               persistAndBroadcast(task);
+              hitLoopCap = false;
               break;
             }
             const rtGate = await ensureRuntime(task);
@@ -366,9 +344,29 @@ export const createFactoryOrchestrator = (options: {
           const rt = await ensureRuntime(task);
           const res = await rt.step();
           await syncRuntimeState(task, rt);
-          if (res.idle) {
+          if ((task.status as LiveFactoryTask["status"]) === "failed") {
+            const lastFault = task.stageRuns.at(-1)?.faultKind;
+            task.failureKind =
+              lastFault === "harness" ? "infra_transient" : "task_failed";
+            persistAndBroadcast(task);
+            hitLoopCap = false;
             break;
           }
+          if (res.idle) {
+            hitLoopCap = false;
+            break;
+          }
+        }
+        if (hitLoopCap && task.status === "running") {
+          task.status = "waiting_gate";
+          task.gate = {
+            decision: "pending",
+            feedback: `Stage transition limit (${maxStageTransitions}) reached without completion; operator review required.`,
+            gateName: "loop_limit_reached",
+            requiredSha: task.headSha,
+            stage: task.stage,
+          };
+          persistAndBroadcast(task);
         }
         if (task.status === "completed") {
           await verifyTaskTraceInternal(taskId);
@@ -385,7 +383,7 @@ export const createFactoryOrchestrator = (options: {
         }
       } finally {
         task.autoRunning = false;
-        releaseWorkerSlot(taskId);
+        workerPool.release(taskId);
         persistAndBroadcast(task);
       }
       return task;
@@ -432,7 +430,7 @@ export const createFactoryOrchestrator = (options: {
         sourceKind: "studio",
         stage: "triage",
         taskId: id,
-        worker: "triage",
+        worker: input.initialWorker ?? "triage",
       });
       await syncRuntimeState(task, rt);
 
@@ -550,8 +548,11 @@ export const createFactoryOrchestrator = (options: {
       }
       stopRequested.delete(taskId);
       if (task.status === "failed") {
+        const rt = await ensureRuntime(task);
+        await rt.resetTaskForRetry(taskId);
         task.status = "running";
-        persistAndBroadcast(task);
+        task.failureKind = undefined;
+        await syncRuntimeState(task, rt);
       }
       return await runTaskUntilPauseInternal(taskId);
     },

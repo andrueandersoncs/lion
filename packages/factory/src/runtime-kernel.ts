@@ -12,6 +12,9 @@
  * - [prove] isCircuitBreakerOpen opens on any revert, threshold failures, or non-positive threshold (proved: true, proof/valid?: true)
  * - [prove] canAutoApproveGate and canAutoMergeBranch are fail-closed on high-risk tiers, open circuit breakers, failing scorers, and missing verification gates (proved: true, proof/valid?: true)
  * - [prove] classifyChangeRisk is fail-closed on empty diffs, oversized diffs, and protected paths while allowing small safe diffs (proved: true, proof/valid?: true)
+ * - [prove] canDispatchWithBudget and isTokenBudgetWarning enforce fail-closed token caps and 75% pacing threshold (proved: true, proof/valid?: true)
+ * - [prove] selectAcpPermissionOptionForRole never allows on readOnly roles and delegates on write roles (proved: true, proof/valid?: true)
+ * - [prove] parseFailClosedReviewVerdict, isTreeShaVerificationFresh, and computePassPowK are strictly fail-closed (proved: true, proof/valid?: true)
  */
 
 export interface AcpPermissionOption {
@@ -110,10 +113,10 @@ export const resolveNextStage = (currentStage: string, defaultNextStage: string,
   return currentStage;
 };
 
-/** Fail-closed check returning true for empty paths or protected blast-radius surfaces (core/factory specs, policies, factory config, metrics, workflows, root manifests). */
+/** Fail-closed check returning true for empty paths or protected blast-radius surfaces (core/factory specs, core/factory non-test source, docs-model, policies, factory config, metrics, workflows, root manifests). */
 export const isProtectedPath = (filePath: string): boolean => {
   const p = (filePath).trim();
-  return ((p).length === 0) || (p).startsWith("specs/core/") || (p).startsWith("specs/factory/") || (p).startsWith("policy/") || (p).startsWith("factory/") || (p).startsWith("packages/metrics/") || (p).startsWith(".github/") || (p === "package.json") || (p === "bun.lock") || (p === "turbo.json") || (p === "tsconfig.json");
+  return ((p).length === 0) || (p).startsWith("specs/core/") || (p).startsWith("specs/factory/") || ((p).startsWith("packages/core/src/") && !((p).startsWith("packages/core/src/tests/"))) || ((p).startsWith("packages/factory/src/") && !((p).startsWith("packages/factory/src/tests/"))) || (p).startsWith("docs-model/") || (p).startsWith("policy/") || (p).startsWith("factory/") || (p).startsWith("packages/metrics/") || (p).startsWith(".github/") || (p === "package.json") || (p === "bun.lock") || (p === "turbo.json") || (p === "tsconfig.json");
 };
 
 /** Scans changedPaths from index idx and returns true iff any entry is a protected path. */
@@ -146,3 +149,47 @@ export const canAutoApproveGate = (riskTier: RiskTier, circuitBreakerOpen: boole
 /** Fail-closed 5-key local merge guard: requires passing review, verified trace, passing verify:ci, passing OFS scorers, closed circuit breaker, and either explicit human approval or low-risk tier. */
 export const canAutoMergeBranch = (riskTier: RiskTier, explicitHumanApproval: boolean, reviewPassed: boolean, traceVerified: boolean, verifyCiPassed: boolean, scoresPassed: boolean, circuitBreakerOpen: boolean): boolean =>
   (reviewPassed === true) && (traceVerified === true) && (verifyCiPassed === true) && (scoresPassed === true) && (circuitBreakerOpen === false) && ((explicitHumanApproval === true) || (riskTier === "low"));
+
+/** Fail-closed dispatch guard combining gate/retry/head-SHA checks with optional per-task token budget enforcement (maxTaskTokens <= 0 disables hard cap for shadow calibration). */
+export const canDispatchWithBudget = (gateRequired: boolean, gateApproved: boolean, retriesUsed: number, maxRetries: number, headShaMatches: boolean, tokensUsed: number, maxTaskTokens: number): boolean =>
+  canDispatchStage(gateRequired, gateApproved, retriesUsed, maxRetries, headShaMatches) && ((maxTaskTokens <= 0) || ((tokensUsed >= 0) && (tokensUsed < maxTaskTokens)));
+
+/** Returns true iff a positive token budget is configured and tokensUsed has reached or exceeded 75% (soft self-pacing threshold). */
+export const isTokenBudgetWarning = (tokensUsed: number, maxTaskTokens: number): boolean =>
+  (maxTaskTokens > 0) && (tokensUsed >= 0) && ((tokensUsed * 4) >= (maxTaskTokens * 3));
+
+/** Role-scoped ACP permission selector: read-only roles (triage, reviewer) fail closed to reject_once > reject_always > null; write-capable roles delegate to selectAcpPermissionOption. */
+export const selectAcpPermissionOptionForRole = (options: readonly AcpPermissionOption[], readOnly: boolean): string | null => {
+  if (readOnly === true) {
+    const rejectOnce = firstOptionIdAt(options, "reject_once", 0);
+    const rejectAlways = firstOptionIdAt(options, "reject_always", 0);
+    if (typeof (rejectOnce) === "string") {
+      return rejectOnce;
+    }
+    if (typeof (rejectAlways) === "string") {
+      return rejectAlways;
+    }
+    return null;
+  }
+  return selectAcpPermissionOption(options);
+};
+
+/** Fail-closed clean-context review verdict parser: returns approved iff stageOk is true, VERDICT: APPROVED appears, and VERDICT: CHANGES_REQUESTED does not appear; otherwise changes_requested. */
+export const parseFailClosedReviewVerdict = (stageOk: boolean, output: string): ReviewVerdict => {
+  const upper = (output).toUpperCase();
+  if ((stageOk === true) && (upper).includes("VERDICT: APPROVED") && !((upper).includes("VERDICT: CHANGES_REQUESTED"))) {
+    return "approved";
+  }
+  return "changes_requested";
+};
+
+/** Fail-closed freshness check: returns true iff verifiedTreeSha is non-empty and matches currentTreeSha after trimming. */
+export const isTreeShaVerificationFresh = (verifiedTreeSha: string, currentTreeSha: string): boolean => {
+  const v = (verifiedTreeSha).trim();
+  const c = (currentTreeSha).trim();
+  return ((v).length > 0) && (v === c);
+};
+
+/** Returns true iff rolloutCount > 0 and every rollout passed (passCount === rolloutCount). */
+export const computePassPowK = (passCount: number, rolloutCount: number): boolean =>
+  (rolloutCount > 0) && (passCount === rolloutCount);

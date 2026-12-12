@@ -6,10 +6,11 @@
  *   bun run packages/factory/src/cli.ts intent-verify <intent-db.json>
  */
 
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { runFactoryBenchmarkSuite } from "./bench-runner.ts";
-import { createMockHarness } from "./harness.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import { diffFactoryTrees, verifyFactoryTree } from "./ofs-verifier.ts";
 import { runLocalHealthScout } from "./scout.ts";
@@ -80,16 +81,41 @@ export const runFactoryCli = async (
     return report.healthy ? 0 : 1;
   }
   if (cmd === "bench") {
-    const suiteSlug = arg1 ?? "lion-factory-bench";
     const factoryDir = resolve("factory");
-    const dryRun = argv.includes("--dry-run");
     const intentDbPath = join(factoryDir, "intent", "intent-db.json");
+    const defaultHoldoutDir = join(homedir(), ".lion-holdout-bench");
+    const useHoldout = existsSync(
+      join(defaultHoldoutDir, "default", "suite.yaml")
+    );
     const report = await runFactoryBenchmarkSuite({
+      earlyStopOnFail: true,
       factoryDir,
-      ...(dryRun ? { harness: createMockHarness() } : {}),
+      ...(useHoldout ? { holdoutDir: defaultHoldoutDir } : {}),
       ...(existsSync(intentDbPath) ? { intentDbPath } : {}),
       repoRoot: dirname(factoryDir),
-      suiteSlug,
+      rollouts: 3,
+      suiteSlug: useHoldout ? "default" : "lion-factory-bench",
+      verifyTask: (cwd) => {
+        const res = spawnSync(
+          "bun",
+          ["run", "extract", "--changed", "--check"],
+          { cwd, encoding: "utf8" }
+        );
+        if (res.status !== 0) {
+          return Promise.resolve({
+            ok: false,
+            output: res.stderr || res.stdout,
+          });
+        }
+        const pol = spawnSync("bun", ["run", "policy"], {
+          cwd,
+          encoding: "utf8",
+        });
+        return Promise.resolve({
+          ok: pol.status === 0,
+          output: pol.stderr || pol.stdout,
+        });
+      },
     });
     console.log(JSON.stringify(report, null, 2));
     return report.summaryByConfig.every((s) => s.passRate > 0) ? 0 : 1;
@@ -123,7 +149,7 @@ export const runFactoryCli = async (
     return 0;
   }
   console.error(
-    "Usage: factory-cli <start [dir] [--port <n>] [--manual] | validate <dir> | diff <base-dir> <candidate-dir> | intent-verify <intent-db.json> | scout [dir] | bench [suite] [--dry-run]>"
+    "Usage: factory-cli <start [dir] [--port <n>] [--manual] | validate <dir> | diff <base-dir> <candidate-dir> | intent-verify <intent-db.json> | scout [dir] | bench>"
   );
   return 2;
 };

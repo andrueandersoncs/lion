@@ -13,6 +13,8 @@ import { parseFrontmatterMarkdown } from "./yaml-frontmatter.ts";
 
 export interface StagePromptContext {
   readonly baseSha: string;
+  readonly budgetWarning?: string;
+  readonly diffStat?: string;
   readonly factoryDir: string;
   readonly gateFeedback?: string;
   readonly gitDiff: string;
@@ -80,6 +82,10 @@ const loadEffectiveSkillsText = (
     .join("\n\n");
 };
 
+const MAX_MANDATORY_INTENTS_IN_PROMPT = 32;
+const MAX_REVIEW_DIFF_CHARS = 16_000;
+const PRIOR_OUTPUT_TAIL_CHARS = 2000;
+
 const loadMandatoryIntentsText = async (
   intentDbPath: string | undefined
 ): Promise<string> => {
@@ -104,10 +110,15 @@ const loadMandatoryIntentsText = async (
   const mandatory = rows.filter(
     (r) => r.pol === "must" || r.pol === "must_not"
   );
-  return mandatory
-    .slice(0, 12)
-    .map((r) => `- [${r.pol.toUpperCase()} | ${r.scope}] ${r.stmt}`)
-    .join("\n");
+  const lines = mandatory
+    .slice(0, MAX_MANDATORY_INTENTS_IN_PROMPT)
+    .map((r) => `- [${r.pol.toUpperCase()} | ${r.scope}] ${r.stmt}`);
+  if (mandatory.length > MAX_MANDATORY_INTENTS_IN_PROMPT) {
+    lines.push(
+      `- [WARNING] ${mandatory.length - MAX_MANDATORY_INTENTS_IN_PROMPT} additional mandatory intents exist in factory/intent/intent-db.json; consolidate or supersede obsolete intents.`
+    );
+  }
+  return lines.join("\n");
 };
 
 /** Builds the real OFS-grounded prompt for a worker stage, enforcing clean-context isolation on review. */
@@ -150,14 +161,31 @@ export const assembleStagePrompt = async (
   if (ctx.gateFeedback !== undefined && ctx.gateFeedback.trim().length > 0) {
     sections.push(`## Human Gate Feedback\n${ctx.gateFeedback.trim()}`);
   }
+  if (ctx.budgetWarning !== undefined && ctx.budgetWarning.trim().length > 0) {
+    sections.push(`## Compute Budget Warning\n${ctx.budgetWarning.trim()}`);
+  }
 
   // Clean-context adversarial review: strip author spec/implement rationale, supply ONLY git diff + goal.
   if (ctx.stage === "review") {
+    const trimmedDiff = ctx.gitDiff.trim();
+    const diffWasTruncated = trimmedDiff.length > MAX_REVIEW_DIFF_CHARS;
+    const diffSnippet =
+      trimmedDiff.length > 0
+        ? `${trimmedDiff.slice(0, MAX_REVIEW_DIFF_CHARS)}${
+            diffWasTruncated
+              ? `\n\n[TRUNCATED: ${trimmedDiff.length - MAX_REVIEW_DIFF_CHARS} additional chars omitted — run \`git diff ${ctx.baseSha}..HEAD\` to inspect remaining changes]`
+              : ""
+          }`
+        : "(No uncommitted or committed diff yet — audit current branch state and state VERDICT: APPROVED or VERDICT: CHANGES_REQUESTED.)";
+    const statBlock =
+      ctx.diffStat !== undefined && ctx.diffStat.trim().length > 0
+        ? `### Changed Files Manifest (\`git diff --stat\`)\n${ctx.diffStat.trim()}\n\n`
+        : "";
     sections.push(
-      `## Clean-Context Review Diff (${ctx.baseSha.slice(0, 10)}..HEAD)\n${ctx.gitDiff.trim().length > 0 ? ctx.gitDiff.slice(0, 8000) : "(No uncommitted or committed diff yet — audit current branch state and state VERDICT: APPROVED or VERDICT: CHANGES_REQUESTED.)"}`
+      `## Clean-Context Review Diff (${ctx.baseSha.slice(0, 10)}..HEAD)\n${statBlock}${diffSnippet}`
     );
     sections.push(
-      "End your review with an explicit line: `VERDICT: APPROVED` or `VERDICT: CHANGES_REQUESTED`."
+      "End your review with an explicit line: `VERDICT: APPROVED` or `VERDICT: CHANGES_REQUESTED`. Every `CHANGES_REQUESTED` blocker must cite a concrete falsification witness (file:line, failing command, or surviving mutant)."
     );
   } else {
     if (ctx.stage === "implement") {
@@ -168,10 +196,13 @@ export const assembleStagePrompt = async (
     if (ctx.priorOutputs.length > 0) {
       const prior = ctx.priorOutputs
         .slice(-3)
-        .map(
-          (p) =>
-            `### Prior Stage: ${p.stage} (${p.worker})\n${p.output.slice(0, 2000)}`
-        )
+        .map((p) => {
+          const tail =
+            p.output.length > PRIOR_OUTPUT_TAIL_CHARS
+              ? `[...earlier output omitted...]\n${p.output.slice(-PRIOR_OUTPUT_TAIL_CHARS)}`
+              : p.output;
+          return `### Prior Stage: ${p.stage} (${p.worker})\n${tail}`;
+        })
         .join("\n\n");
       sections.push(`## Prior Stage Outputs\n${prior}`);
     }
