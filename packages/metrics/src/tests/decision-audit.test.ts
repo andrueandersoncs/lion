@@ -6,8 +6,18 @@
  * - Cross-worktree telemetry aggregation (code-fix-after-blocker, model-override, reviewDue).
  */
 
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Schema } from "effect";
+import { LogicDatabase, readJson, run, stdlib } from "@lionlang/core/effect";
+import { Arbitrary, Effect, Schema } from "effect";
 import {
   type AuditTelemetryEntry,
   aggregateTelemetryStats,
@@ -19,8 +29,13 @@ import {
 import {
   type AuditFinding,
   type DecisionRecord,
+  indexLionDatabaseFacts,
+  MIN_DECISION_OPTIONS,
   validateDecisionRecords,
+  verifyResearchRefInIndex,
 } from "../decision-schema.ts";
+import { collectDecisionProtocolAtoms } from "../policy/decision-protocol.ts";
+import { REPOSITORY } from "../sources.ts";
 
 const identArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{2,14}$/))
@@ -33,17 +48,79 @@ const smallIntArb = Arbitrary.schema(
 const sampleDecision = (
   overrides: Partial<DecisionRecord> = {}
 ): DecisionRecord => ({
-  alternatives_rejected: ["Use naive regex parsing"],
   anchors: [{ file: "packages/core/src/foo.ts", snippet: "export const foo" }],
-  chosen: "Use deterministic parser",
+  chosen: "Use deterministic recursive-descent parser",
+  chosen_option: "deterministic-parser",
+  expected_results: {
+    negative_indicators: [
+      "0 corrupted URLs inside JSON strings",
+      "0 crashes on unbalanced quotes",
+    ],
+    positive_indicators: [
+      "100% pass rate on escaped-string round-trip property tests",
+      "< 2ms parse time",
+    ],
+  },
+  goal: "Parse structured Lion input deterministically without string-quoting bugs",
   id: "DEC-TEST-1",
   implicit_choice: "How to parse input",
+  mechanical_verification: {
+    method: "Property-based parser round-trip tests and negative fuzzing.",
+    negative_checks: [
+      "Feed comment-like URLs inside quoted strings and verify they are preserved intact",
+    ],
+    positive_checks: [
+      "Run escaped-string round-trip tests verifying lossless parse output",
+    ],
+  },
+  mitigations: [
+    {
+      techniques: [
+        "Add property-based round-trip tests covering escaped strings",
+      ],
+      tradeoff: "Slightly more code than a one-line regex",
+    },
+    {
+      techniques: [
+        "Benchmark parser on 10KB JSON documents to keep latency under 2ms",
+      ],
+      tradeoff: "Character-by-character scan allocates token slices",
+    },
+  ],
+  options: [
+    {
+      id: "deterministic-parser",
+      summary: "Use deterministic recursive-descent parser",
+      tradeoffs: [
+        "Slightly more code than a one-line regex",
+        "Character-by-character scan allocates token slices",
+      ],
+    },
+    {
+      id: "naive-regex",
+      summary: "Use naive regex parsing over raw source text",
+      tradeoffs: ["Corrupts comment-like tokens inside string literals"],
+    },
+    {
+      id: "external-dep",
+      summary: "Pull in an external parser library dependency",
+      tradeoffs: ["Increases bundle size and third-party maintenance surface"],
+    },
+  ],
   origin: "human_prompt",
   provenance: "User requested exact deterministic parsing",
+  research_context:
+    "Codebase analysis and property fuzzing showed regex stripping corrupts URLs inside JSON strings; a small scanner preserves exact syntax with zero dependencies.",
+  research_refs: [
+    {
+      database: ".lion/research/model.json",
+      id: "rf_adr_contextual_tradeoffs",
+      relation: "finding",
+    },
+  ],
   reversibility: "trivial",
   status: "active",
   title: "Deterministic parsing",
-  tradeoffs_and_limitations: ["Slightly more code than a regex"],
   ...overrides,
 });
 
@@ -129,6 +206,377 @@ describe("Agent Decision Documentation Protocol", () => {
       const issues = validateDecisionRecords([incidental]);
       expect(issues.some((i) => i.message.includes("incidental"))).toBe(true);
     }
+  );
+
+  it.prop(
+    "validateDecisionRecords enforces all 8 GRPO decision fields (>=3 distinct options, per-option tradeoffs, positive + negative verification and expected results, research context, mitigations)",
+    [identArb],
+    ([idSuffix]) => {
+      const base = sampleDecision({ id: `DEC-GRPO-${idSuffix}` });
+      expect(validateDecisionRecords([base])).toEqual([]);
+
+      // Qualitative/structural indicators without digits are valid when numbers are not applicable
+      const qualitativeValid = sampleDecision({
+        expected_results: {
+          negative_indicators: [
+            "No silent corruption of quoted string literals",
+          ],
+          positive_indicators: [
+            "Escaped string literals round-trip losslessly",
+          ],
+        },
+        id: `DEC-QUAL-${idSuffix}`,
+      });
+      expect(validateDecisionRecords([qualitativeValid])).toEqual([]);
+
+      // Fewer than 3 GRPO options rejected
+      const tooFew = sampleDecision({
+        id: `DEC-FEW-${idSuffix}`,
+        options: base.options.slice(0, MIN_DECISION_OPTIONS - 1),
+      });
+      expect(
+        validateDecisionRecords([tooFew]).some((i) =>
+          i.message.includes(`at least ${MIN_DECISION_OPTIONS}`)
+        )
+      ).toBe(true);
+
+      // Duplicate option summaries or ids rejected
+      const dupOpt = sampleDecision({
+        id: `DEC-DUP-${idSuffix}`,
+        options: [
+          base.options[0] as (typeof base.options)[number],
+          {
+            ...(base.options[0] as (typeof base.options)[number]),
+            id: "dup-summary",
+          },
+          base.options[2] as (typeof base.options)[number],
+        ],
+      });
+      expect(
+        validateDecisionRecords([dupOpt]).some((i) =>
+          i.message.includes("duplicates another option")
+        )
+      ).toBe(true);
+
+      // Missing tradeoff on any option rejected
+      const missingTradeoff = sampleDecision({
+        id: `DEC-TRD-${idSuffix}`,
+        options: [
+          base.options[0] as (typeof base.options)[number],
+          {
+            ...(base.options[1] as (typeof base.options)[number]),
+            tradeoffs: ["N/A"],
+          },
+          base.options[2] as (typeof base.options)[number],
+        ],
+      });
+      expect(
+        validateDecisionRecords([missingTradeoff]).some((i) =>
+          i.message.includes("tradeoffs")
+        )
+      ).toBe(true);
+
+      // chosen_option must match a declared option id
+      const badChosen = sampleDecision({
+        chosen_option: "nonexistent-option",
+        id: `DEC-CHOSEN-${idSuffix}`,
+      });
+      expect(
+        validateDecisionRecords([badChosen]).some((i) =>
+          i.message.includes("chosen_option")
+        )
+      ).toBe(true);
+
+      // Missing negative or positive checks / indicators rejected
+      const missingIndicators = sampleDecision({
+        expected_results: {
+          negative_indicators: [],
+          positive_indicators: ["N/A"],
+        },
+        id: `DEC-IND-${idSuffix}`,
+        mechanical_verification: {
+          method: "TBD",
+          negative_checks: [],
+          positive_checks: [],
+        },
+      });
+      const indIssues = validateDecisionRecords([missingIndicators]);
+      expect(
+        indIssues.some((i) =>
+          i.message.includes("mechanical_verification.method")
+        )
+      ).toBe(true);
+      expect(
+        indIssues.some((i) =>
+          i.message.includes("mechanical_verification.positive_checks")
+        )
+      ).toBe(true);
+      expect(
+        indIssues.some((i) =>
+          i.message.includes("mechanical_verification.negative_checks")
+        )
+      ).toBe(true);
+      expect(
+        indIssues.some((i) =>
+          i.message.includes("expected_results.positive_indicators")
+        )
+      ).toBe(true);
+      expect(
+        indIssues.some((i) =>
+          i.message.includes("expected_results.negative_indicators")
+        )
+      ).toBe(true);
+
+      // Missing goal, research_context, research_refs, or mitigations rejected
+      const hollowFraming = sampleDecision({
+        goal: "TBD",
+        id: `DEC-FRAME-${idSuffix}`,
+        mitigations: [],
+        research_context: "short",
+        research_refs: [],
+      });
+      const frameIssues = validateDecisionRecords([hollowFraming]);
+      expect(frameIssues.some((i) => i.message.includes("goal"))).toBe(true);
+      expect(
+        frameIssues.some((i) => i.message.includes("research_context"))
+      ).toBe(true);
+      expect(frameIssues.some((i) => i.message.includes("research_refs"))).toBe(
+        true
+      );
+      expect(frameIssues.some((i) => i.message.includes("mitigations"))).toBe(
+        true
+      );
+
+      // Path-traversing or non-JSON research_refs rejected
+      const badRef = sampleDecision({
+        id: `DEC-BADREF-${idSuffix}`,
+        research_refs: [
+          {
+            database: "../outside.json",
+            id: "rf_1",
+            relation: "finding",
+          },
+          {
+            database: "docs/notes.md",
+            id: "rf_2",
+            relation: "finding",
+          },
+        ],
+      });
+      const badRefIssues = validateDecisionRecords([badRef]);
+      expect(
+        badRefIssues.some((i) => i.message.includes("research_refs[0]"))
+      ).toBe(true);
+      expect(
+        badRefIssues.some((i) => i.message.includes("research_refs[1]"))
+      ).toBe(true);
+
+      // Every listed tradeoff on chosen_option MUST have >= 1 mitigation technique
+      const missingOneMit = sampleDecision({
+        id: `DEC-MIT-MISS-${idSuffix}`,
+        mitigations: base.mitigations.slice(0, 1),
+      });
+      expect(
+        validateDecisionRecords([missingOneMit]).some((i) =>
+          i.message.includes("missing mitigation technique")
+        )
+      ).toBe(true);
+
+      // Orphaned mitigation tradeoff not listed on chosen_option rejected
+      const orphanMit = sampleDecision({
+        id: `DEC-MIT-ORPHAN-${idSuffix}`,
+        mitigations: [
+          ...base.mitigations,
+          {
+            techniques: ["Unrelated guard"],
+            tradeoff: "Unlisted phantom tradeoff",
+          },
+        ],
+      });
+      expect(
+        validateDecisionRecords([orphanMit]).some((i) =>
+          i.message.includes("does not match any listed tradeoff")
+        )
+      ).toBe(true);
+
+      // Duplicate mitigation for same tradeoff rejected
+      const dupMit = sampleDecision({
+        id: `DEC-MIT-DUP-${idSuffix}`,
+        mitigations: [
+          base.mitigations[0] as (typeof base.mitigations)[number],
+          base.mitigations[0] as (typeof base.mitigations)[number],
+        ],
+      });
+      expect(
+        validateDecisionRecords([dupMit]).some((i) =>
+          i.message.includes("duplicate mitigation entry")
+        )
+      ).toBe(true);
+
+      // Placeholder mitigation techniques rejected
+      const hollowMit = sampleDecision({
+        id: `DEC-MIT-HOLLOW-${idSuffix}`,
+        mitigations: [
+          {
+            techniques: ["TBD"],
+            tradeoff: "Slightly more code than a one-line regex",
+          },
+          base.mitigations[1] as (typeof base.mitigations)[number],
+        ],
+      });
+      expect(
+        validateDecisionRecords([hollowMit]).some((i) =>
+          i.message.includes("mitigations[0].techniques")
+        )
+      ).toBe(true);
+    }
+  );
+
+  it.prop(
+    "indexLionDatabaseFacts and collectDecisionProtocolAtoms verify research_refs against real Lion databases and reject ungrounded citations",
+    [identArb, identArb],
+    ([relName, findingId]) => {
+      const dbAst = [
+        "begin",
+        ["relation", relName, ["id", "summary"]],
+        ["fact", [relName, ["quote", findingId], "verified empirical finding"]],
+      ];
+      const idx = indexLionDatabaseFacts(dbAst);
+      expect(idx).not.toBeNull();
+      expect(
+        verifyResearchRefInIndex(
+          {
+            database: ".lion/research/model.json",
+            id: findingId,
+            relation: relName,
+          },
+          idx as NonNullable<typeof idx>
+        )
+      ).toBeNull();
+      expect(
+        verifyResearchRefInIndex(
+          {
+            database: ".lion/research/model.json",
+            id: `missing_${findingId}`,
+            relation: relName,
+          },
+          idx as NonNullable<typeof idx>
+        )
+      ).toContain("not found");
+      expect(
+        verifyResearchRefInIndex(
+          {
+            database: ".lion/research/model.json",
+            id: findingId,
+            relation: `undeclared_${relName}`,
+          },
+          idx as NonNullable<typeof idx>
+        )
+      ).toContain("not declared");
+      expect(indexLionDatabaseFacts({ not: "a lion database" })).toBeNull();
+    }
+  );
+
+  it.prop(
+    "collectDecisionProtocolAtoms flags missing Lion DBs and ungrounded finding IDs while .lion/research/model.json executes cleanly in Lion",
+    [identArb],
+    ([suffix]) => {
+      // 1. Live Lion execution of the repository research DB + invariant check
+      const db = new LogicDatabase();
+      const researchAst = Effect.runSync(
+        readJson(
+          readFileSync(join(REPOSITORY, ".lion/research/model.json"), "utf8")
+        )
+      );
+      Effect.runSync(run(researchAst, stdlib, { database: db }));
+      const ungrounded = Effect.runSync(
+        run(["query", ["ungrounded_finding", "?id"]], stdlib, { database: db })
+      ) as unknown[];
+      expect(ungrounded).toEqual([]);
+
+      // 2. Policy collector catches missing database & missing finding id on an isolated temp repo
+      const realId = `rf_real_${suffix}`;
+      const ghostId = `rf_ghost_${suffix}`;
+      const tmp = mkdtempSync(join(tmpdir(), "lion-dec-research-"));
+      try {
+        mkdirSync(join(tmp, ".lion", "decisions"), { recursive: true });
+        mkdirSync(join(tmp, ".lion", "research"), { recursive: true });
+        mkdirSync(join(tmp, "packages", "core", "src"), { recursive: true });
+        writeFileSync(
+          join(tmp, "packages", "core", "src", "foo.ts"),
+          "export const foo = 1;\n"
+        );
+        writeFileSync(
+          join(tmp, ".lion", "research", "model.json"),
+          JSON.stringify([
+            "begin",
+            ["relation", "finding", ["id", "summary"]],
+            ["fact", ["finding", realId, "grounded finding"]],
+          ])
+        );
+        const okDecision = sampleDecision({
+          id: `DEC-OK-${suffix}`,
+          research_refs: [
+            {
+              database: ".lion/research/model.json",
+              id: realId,
+              relation: "finding",
+            },
+          ],
+        });
+        const missingFinding = sampleDecision({
+          id: `DEC-BAD-FINDING-${suffix}`,
+          research_refs: [
+            {
+              database: ".lion/research/model.json",
+              id: ghostId,
+              relation: "finding",
+            },
+          ],
+        });
+        const missingDb = sampleDecision({
+          id: `DEC-BAD-DB-${suffix}`,
+          research_refs: [
+            {
+              database: `.lion/research/missing_${suffix}.json`,
+              id: realId,
+              relation: "finding",
+            },
+          ],
+        });
+        writeFileSync(
+          join(tmp, ".lion", "decisions", "test.json"),
+          JSON.stringify({
+            area: "test",
+            decisions: [okDecision, missingFinding, missingDb],
+          })
+        );
+        const atoms = collectDecisionProtocolAtoms(tmp) as readonly unknown[][];
+        const researchProblems = atoms.filter(
+          (a) => a[0] === "decision_research_problem"
+        );
+        expect(researchProblems).toHaveLength(2);
+        expect(
+          researchProblems.some(
+            (a) =>
+              JSON.stringify(a[1]) ===
+                JSON.stringify(["quote", `DEC-BAD-FINDING-${suffix}`]) &&
+              JSON.stringify(a[3]).includes(ghostId)
+          )
+        ).toBe(true);
+        expect(
+          researchProblems.some(
+            (a) =>
+              JSON.stringify(a[1]) ===
+                JSON.stringify(["quote", `DEC-BAD-DB-${suffix}`]) &&
+              JSON.stringify(a[3]).includes("does not exist")
+          )
+        ).toBe(true);
+      } finally {
+        rmSync(tmp, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 3 } }
   );
 
   it.prop(

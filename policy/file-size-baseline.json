@@ -9,7 +9,7 @@
     "packages/contracts/src/contract-ingest.ts": 935,
     "packages/core/src/analysis/analyze.ts": 1022,
     "packages/core/src/analysis/lint.ts": 1405,
-    "packages/core/src/evaluation/incomplete.ts": 1430,
+    "packages/core/src/evaluation/incomplete.ts": 1380,
     "packages/core/src/evaluation/special-forms/lambda.ts": 1157,
     "packages/core/src/evaluation/special-forms/logic.ts": 1166,
     "packages/core/src/logic/aggregates.ts": 700,

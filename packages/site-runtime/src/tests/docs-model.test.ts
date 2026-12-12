@@ -1299,18 +1299,15 @@ const LION_PROGRAM_HEADS = new Set([
   "define",
 ]);
 
-const containsReplHoleForm = (node: unknown): boolean => {
+const containsCanonicalHoleForm = (node: unknown): boolean => {
   if (Array.isArray(node)) {
-    if (node[0] === "hole") {
+    if (node[0] === "func/hole") {
       return true;
     }
-    return node.some(containsReplHoleForm);
+    return node.some(containsCanonicalHoleForm);
   }
   if (typeof node === "object" && node !== null) {
-    if ("$hole" in node) {
-      return true;
-    }
-    return Object.values(node).some(containsReplHoleForm);
+    return Object.values(node).some(containsCanonicalHoleForm);
   }
   return false;
 };
@@ -1423,7 +1420,7 @@ describe("blog code snippets verification", () => {
                 Array.isArray(parsed) &&
                 typeof parsed[0] === "string" &&
                 LION_PROGRAM_HEADS.has(parsed[0]) &&
-                !containsReplHoleForm(parsed)
+                !containsCanonicalHoleForm(parsed)
               ) {
                 yield* run(parsed, stdlib);
                 jsonProgramsEvaluated += 1;

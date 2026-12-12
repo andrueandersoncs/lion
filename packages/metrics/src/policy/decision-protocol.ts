@@ -6,13 +6,128 @@
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, resolve } from "node:path";
 import {
   type DecisionLedgerFile,
   type DecisionRecord,
+  indexLionDatabaseFacts,
+  type LionDatabaseResearchIndex,
   validateDecisionRecords,
+  verifyResearchRefInIndex,
 } from "../decision-schema.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
+
+type CachedResearchDb =
+  | { readonly index: LionDatabaseResearchIndex; readonly ok: true }
+  | { readonly error: string; readonly ok: false };
+
+const loadResearchDbIndex = (
+  repoRoot: string,
+  dbRelPath: string,
+  cache: Map<string, CachedResearchDb>
+): CachedResearchDb => {
+  const existing = cache.get(dbRelPath);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const abs = resolve(repoRoot, dbRelPath);
+  const relCheck = relative(resolve(repoRoot), abs);
+  let loaded: CachedResearchDb;
+  if (relCheck.startsWith("..") || relCheck.length === 0) {
+    loaded = {
+      error: "research database path must stay inside the repository",
+      ok: false,
+    };
+  } else if (existsSync(abs)) {
+    try {
+      const parsed = JSON.parse(readFileSync(abs, "utf8")) as unknown;
+      const index = indexLionDatabaseFacts(parsed);
+      loaded =
+        index === null
+          ? {
+              error:
+                'referenced file is not a valid Lion database (expected ["begin", ...] with relations/facts)',
+              ok: false,
+            }
+          : { index, ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      loaded = { error: `JSON parse error: ${msg}`, ok: false };
+    }
+  } else {
+    loaded = {
+      error: "referenced Lion research database does not exist",
+      ok: false,
+    };
+  }
+  cache.set(dbRelPath, loaded);
+  return loaded;
+};
+
+const isPopulatedResearchRef = (
+  ref:
+    | {
+        readonly database?: unknown;
+        readonly id?: unknown;
+        readonly relation?: unknown;
+      }
+    | null
+    | undefined
+): ref is {
+  readonly database: string;
+  readonly id: string;
+  readonly relation: string;
+} =>
+  typeof ref?.database === "string" &&
+  ref.database.trim().length > 0 &&
+  typeof ref?.relation === "string" &&
+  ref.relation.trim().length > 0 &&
+  typeof ref?.id === "string" &&
+  ref.id.trim().length > 0;
+
+const verifyDecisionResearchRefs = (
+  repoRoot: string,
+  allRecords: readonly DecisionRecord[],
+  atoms: unknown[]
+): void => {
+  const dbCache = new Map<string, CachedResearchDb>();
+  for (const record of allRecords) {
+    if (record.status !== "active" || !Array.isArray(record.research_refs)) {
+      continue;
+    }
+    for (const ref of record.research_refs) {
+      if (!isPopulatedResearchRef(ref)) {
+        continue;
+      }
+      const db = loadResearchDbIndex(repoRoot, ref.database.trim(), dbCache);
+      if (!db.ok) {
+        atoms.push([
+          "decision_research_problem",
+          ["quote", record.id],
+          ["quote", ref.database],
+          ["quote", db.error],
+        ]);
+        continue;
+      }
+      const err = verifyResearchRefInIndex(
+        {
+          database: ref.database.trim(),
+          id: ref.id.trim(),
+          relation: ref.relation.trim(),
+        },
+        db.index
+      );
+      if (err !== null) {
+        atoms.push([
+          "decision_research_problem",
+          ["quote", record.id],
+          ["quote", ref.database],
+          ["quote", err],
+        ]);
+      }
+    }
+  }
+};
 
 /** Collects Datalog atoms for `.lion/decisions/*.json` schema and anchor checks. */
 export const collectDecisionProtocolAtoms = (
@@ -62,10 +177,18 @@ export const collectDecisionProtocolAtoms = (
 
   const fileContentCache = new Map<string, string | null>();
   for (const record of allRecords) {
-    if (record.status !== "active") {
+    if (record.status !== "active" || !Array.isArray(record.anchors)) {
       continue;
     }
     for (const anchor of record.anchors) {
+      if (
+        typeof anchor?.file !== "string" ||
+        anchor.file.trim().length === 0 ||
+        typeof anchor?.snippet !== "string" ||
+        anchor.snippet.trim().length === 0
+      ) {
+        continue;
+      }
       let content = fileContentCache.get(anchor.file);
       if (content === undefined) {
         const abs = join(repoRoot, anchor.file);
@@ -92,6 +215,8 @@ export const collectDecisionProtocolAtoms = (
       }
     }
   }
+
+  verifyDecisionResearchRefs(repoRoot, allRecords, atoms);
 
   return atoms;
 };

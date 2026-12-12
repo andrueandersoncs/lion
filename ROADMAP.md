@@ -11,11 +11,11 @@ Focused priorities for making Lion simpler, sharper, and effortless to adopt out
 ## 2. Language & Proof Capabilities
 - [x] **`why` as the primary UI**: Every evaluated answer and absent query in `@lionlang/repl` and `@lionlang/ui` opens its live derivation/refutation tree.
 - [x] **Adversarial proof universes & specification mining**: Independently built scope universes and candidate invariant mining.
-- [ ] **Progressive formalization & typed-hole live evaluation**: Deepen `incomplete` typed-hole (`func/hole`) workflows inside `@lionlang/repl`.
+- [x] **Progressive formalization & typed-hole live evaluation**: Deepen `incomplete` typed-hole (`func/hole`) workflows inside `@lionlang/repl` (contextual & live-scope fill candidates, validated custom Lion JSON fill input, fill-all-empty action, automatic re-evaluation on fill, live completion status badges, and 4 `verifyUiTree`-verified presets).
 
 ## 3. External Validation (Active Focus)
 - [ ] **External Open Factory Spec (`warpdotdev/open-factory-spec`) software factory**: Build and ship a standalone external factory using *only* the published `@lionlang/core` + `@lionlang/cli` packages, letting real production friction drive `v0.29.0`.
-- [ ] **Honest public benchmarks**: Compare Lion head-to-head against OPA/Rego, JSONLogic, and SQLite on latency, exact-rational accuracy, `why` audit trails, `assuming` dry-runs, and static proofs.
+- [x] **Honest public benchmarks**: Compare Lion head-to-head against OPA/Rego, JSONLogic, and SQLite on latency, exact-rational accuracy, `why` audit trails, `assuming` dry-runs, and static proofs (`docs-model/blog/lion-vs-opa-jsonlogic-sqlite-benchmarks.json`).
 
 ## 4. Agent Decision Documentation Protocol
 - [x] **Phase 1 — Offline calibration (`bun run decisions:bench` + `decisions:replay`)**: Validated `gemini-4-hydrogen-low` clean-context auditor on 12 adversarial fixtures (12/12 passed, 100% omission & laundering recall, 0% clean FP, 100% grounding) and 15 historical commits (100% grounding, 0 chore/refactor noise, caught undocumented `l.pull` parameter swap in `76583b35a`).

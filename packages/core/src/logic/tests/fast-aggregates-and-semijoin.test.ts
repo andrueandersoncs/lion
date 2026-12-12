@@ -520,6 +520,164 @@ describe("Fast scalar/row keys, synchronous plain aggregates, existential semi-j
         expect(rangeObserved.stats.clauses.length).toBe(3);
         expect(rangeObserved.stats.clauses[1]?.rowsOut).toBe(raCount * 2);
 
+        // Cross-atom 2-atom range predicate (?v >= ?lo where ?lo is bound by atom 0)
+        // must also yield to matchRows -> SortedColumnIndex.lookupRange (3 steps, exact rows, tight slot budget!)
+        const crossDb = createDatabase();
+        const threshold = (rbCount - 1) * 10;
+        await evalLion(
+          [
+            "begin",
+            ["relation", "lim", ["k", "lo"]],
+            ["relation", "val", ["k", "v"]],
+            ["fact", ["lim", "k0", threshold]],
+            [
+              "fact",
+              ...Array.from({ length: rbCount }, (_, i) => [
+                "val",
+                "k0",
+                (i + 1) * 10,
+              ]),
+            ],
+          ],
+          { database: crossDb }
+        );
+        const crossGoal = [
+          "and",
+          ["lim", "?k", "?lo"],
+          ["val", "?k", "?v"],
+          ["number/greaterThanOrEqualTo", "?v", "?lo"],
+        ];
+        const crossRows = (await evalLion(["query", crossGoal], {
+          database: crossDb,
+          limits: { maxSlots: 20 },
+        })) as readonly Record<string, unknown>[];
+        expect(crossRows).toEqual([
+          { k: "k0", lo: threshold, v: threshold },
+          { k: "k0", lo: threshold, v: threshold + 10 },
+        ]);
+        const crossObserved = (await evalLion(
+          ["query", crossGoal, { stats: true }],
+          { database: crossDb }
+        )) as unknown as {
+          readonly stats: {
+            readonly clauses: readonly { readonly rowsOut: number }[];
+          };
+        };
+        expect(crossObserved.stats.clauses.length).toBe(3);
+        expect(crossObserved.stats.clauses[1]?.rowsOut).toBe(2);
+
+        // Flipped cross-atom bound, monotone arithmetic wrapper (1 * ?v >= ?lo + 0, binary 0 - ?v <= 0 - ?lo),
+        // and string cross-atom bound must also preserve range lookup; whereas non-invertible divisor
+        // (?lo / ?v >= 1) and all-bound second atom must still merge into joinBlock!
+        const flippedArithGoal = [
+          "and",
+          ["lim", "?k", "?lo"],
+          ["val", "?k", "?v"],
+          [
+            "number/lessThanOrEqualTo",
+            ["number/add", "?lo", 0],
+            ["number/multiply", 1, "?v"],
+          ],
+        ];
+        const flippedObs = (await evalLion(
+          ["query", flippedArithGoal, { stats: true }],
+          { database: crossDb }
+        )) as unknown as {
+          readonly rows: readonly Record<string, unknown>[];
+          readonly stats: { readonly clauses: readonly unknown[] };
+        };
+        expect(flippedObs.rows.length).toBe(2);
+        expect(flippedObs.stats.clauses.length).toBe(3);
+
+        const subNegGoal = [
+          "and",
+          ["lim", "?k", "?lo"],
+          ["val", "?k", "?v"],
+          [
+            "number/lessThanOrEqualTo",
+            ["number/subtract", 0, "?v"],
+            ["number/subtract", 0, "?lo"],
+          ],
+        ];
+        const subNegObs = (await evalLion(
+          ["query", subNegGoal, { stats: true }],
+          { database: crossDb }
+        )) as unknown as {
+          readonly rows: readonly Record<string, unknown>[];
+          readonly stats: { readonly clauses: readonly unknown[] };
+        };
+        expect(subNegObs.rows.length).toBe(2);
+        expect(subNegObs.stats.clauses.length).toBe(3);
+
+        const divLeftTargetGoal = [
+          "and",
+          ["lim", "?k", "?lo"],
+          ["val", "?k", "?v"],
+          ["number/greaterThanOrEqualTo", ["number/divide", "?v", 1], "?lo"],
+        ];
+        const divLeftObs = (await evalLion(
+          ["query", divLeftTargetGoal, { stats: true }],
+          { database: crossDb }
+        )) as unknown as {
+          readonly rows: readonly Record<string, unknown>[];
+          readonly stats: { readonly clauses: readonly unknown[] };
+        };
+        expect(divLeftObs.rows.length).toBe(2);
+        expect(divLeftObs.stats.clauses.length).toBe(3);
+
+        const divRightOnlyGoal = [
+          "and",
+          ["lim", "?k", "?lo"],
+          ["val", "?k", "?v"],
+          ["number/lessThanOrEqualTo", ["number/divide", "?lo", "?v"], 1],
+        ];
+        const divRightObs = (await evalLion(
+          ["query", divRightOnlyGoal, { stats: true }],
+          { database: crossDb }
+        )) as unknown as {
+          readonly stats: { readonly clauses: readonly unknown[] };
+        };
+        // Non-invertible target in denominator cannot use lookupRange -> stays in joinBlock (2 steps)
+        expect(divRightObs.stats.clauses.length).toBe(2);
+
+        const strRangeDb = createDatabase();
+        await evalLion(
+          [
+            "begin",
+            ["relation", "slim", ["k", "lo"]],
+            ["relation", "sval", ["k", "s"]],
+            ["fact", ["slim", "k0", "m"]],
+            [
+              "fact",
+              ["sval", "k0", "a"],
+              ["sval", "k0", "n"],
+              ["sval", "k0", "z"],
+            ],
+          ],
+          { database: strRangeDb }
+        );
+        const strCrossObs = (await evalLion(
+          [
+            "query",
+            [
+              "and",
+              ["slim", "?k", "?lo"],
+              ["sval", "?k", "?s"],
+              ["string/greaterThan", "?s", "?lo"],
+            ],
+            { stats: true },
+          ],
+          { database: strRangeDb }
+        )) as unknown as {
+          readonly rows: readonly Record<string, unknown>[];
+          readonly stats: { readonly clauses: readonly unknown[] };
+        };
+        expect(strCrossObs.rows).toEqual([
+          { k: "k0", lo: "m", s: "n" },
+          { k: "k0", lo: "m", s: "z" },
+        ]);
+        expect(strCrossObs.stats.clauses.length).toBe(3);
+
         // 2-atom join WITHOUT range predicates executes via joinBlock (1 combined step)
         const twoAtomPlainObs = (await evalLion(
           [

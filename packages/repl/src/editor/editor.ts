@@ -31,10 +31,17 @@ import {
 } from "./semantic-graph-element";
 import { shouldAllowPreviewRun } from "./typed-hole-kernel";
 import {
-  fillHoleAtPointer,
+  handleHolePanelAction,
   TYPED_HOLE_DEMO_PRESETS,
 } from "./typed-hole-preview";
 import type { IndexedSemanticNode } from "./types";
+import {
+  type ReplActionPayload as ActionPayload,
+  createEl,
+  isAbortError,
+  isActionPayload,
+  LION_MARK_SVG,
+} from "./ui-helpers";
 import { createEditorController, MissingJevApiKeyError } from "./use-editor";
 import {
   createLiveServerController,
@@ -42,54 +49,9 @@ import {
   ONTOLOGY_DEMO_SOURCE,
 } from "./use-live-server";
 
-interface ActionPayload {
-  readonly action?: string;
-  readonly field?: string;
-  readonly mode?: string;
-  readonly pointer?: string;
-  readonly presetId?: string;
-  readonly searchId?: string;
-  readonly source?: string;
-  readonly step?: number;
-  readonly suggestionId?: string;
-  readonly type: string;
-  readonly viewId?: string;
-}
-
 export interface MountedReplApp {
   readonly dispose: () => void;
 }
-
-const LION_MARK_SVG =
-  '<svg aria-label="Lion" class="lion-mark" role="img" viewBox="0 0 36 36">\n  <path d="M5 5h20l6 6v20H11l-6-6V5Z" fill="currentColor" opacity=".16"/>\n  <path d="M5 5h20v6h6M5 5v20l6 6M11 31V11h20" fill="none" stroke="currentColor" stroke-width="2"/>\n  <path d="m15 15 7 3-7 3v-6Z" fill="currentColor"/>\n</svg>';
-
-const isAbortError = (error: unknown): boolean =>
-  error instanceof DOMException && error.name === "AbortError";
-
-const createEl = <K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  attrs?: Readonly<Record<string, string>>
-): HTMLElementTagNameMap[K] => {
-  const el = document.createElement(tag);
-  if (className) {
-    el.className = className;
-  }
-  if (attrs) {
-    for (const __item0 of Object.entries(attrs)) {
-      const k = __item0[0];
-      const v = __item0[1];
-      el.setAttribute(k, v);
-    }
-  }
-  return el;
-};
-
-const isActionPayload = (value: unknown): value is ActionPayload =>
-  typeof value === "object" &&
-  value !== null &&
-  "type" in value &&
-  typeof (value as { type?: unknown }).type === "string";
 
 export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   registerSemanticGraphElement();
@@ -104,6 +66,9 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       ? null
       : window.matchMedia("(max-width: 899px)");
   let evalExpanded = true;
+  let disposed = false;
+  let holeFillDrafts: Record<string, string> = {};
+  let pendingHoleRerunRev: number | null = null;
   let moldableViewId: string | undefined;
   let proofTraceStep = 0;
   let searchQuery = "";
@@ -143,6 +108,9 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   let prevPaletteOpen = false;
   let prevMutationOpen = false;
   const showToast = (message: string, tone: ReplToastState["tone"] = "ok") => {
+    if (disposed) {
+      return;
+    }
     if (toastTimer !== null) {
       window.clearTimeout(toastTimer);
     }
@@ -787,23 +755,6 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       moldableViewId = action.viewId;
       return render();
     },
-    "hole-jump": (action) => {
-      const ptr = action.pointer ?? "";
-      const target = editor.projection.nodes.find((n) => n.pointer === ptr);
-      if (target) {
-        editor.setSelectedId(target.id);
-        showToast(`Selected hole at ${ptr || "/"}`, "ok");
-      }
-    },
-    "hole-fill": (action) => {
-      const ptr = action.pointer ?? "";
-      const lit = action.source ?? "null";
-      const updated = fillHoleAtPointer(editor.snapshot.sourceText, ptr, lit);
-      if (updated) {
-        editor.replaceSource(updated);
-        showToast(`Filled hole at ${ptr || "/"} with ${lit}`, "ok");
-      }
-    },
     "proof-trace-step": (action) => {
       proofTraceStep = action.step ?? 0;
       return render();
@@ -812,8 +763,27 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       return editor.restartWorker();
     },
   };
+  const holeCtx = {
+    getDrafts: () => holeFillDrafts,
+    getHoleReport: () => editor.evaluation.holeReport,
+    getNodes: () => editor.projection.nodes,
+    getSourceText: () => editor.snapshot.sourceText,
+    replaceAndRerun: (source: string) => {
+      editor.replaceSource(source);
+      pendingHoleRerunRev = editor.snapshot.revision;
+    },
+    selectNode: (id: string) => editor.setSelectedId(id),
+    setDrafts: (next: Record<string, string>) => {
+      holeFillDrafts = next;
+      render();
+    },
+    showToast,
+  };
   const handleUiAction = (action: unknown, value?: unknown) => {
     if (!isActionPayload(action)) {
+      return;
+    }
+    if (handleHolePanelAction(holeCtx, action, value)) {
       return;
     }
     if (action.type === "dynamic-doc-close") {
@@ -926,6 +896,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     desc.textContent = preset.description;
     item.append(lbl, desc);
     item.addEventListener("click", () => {
+      holeFillDrafts = {};
       editor.replaceSource(preset.source);
       if (preset.id.startsWith("holes-")) {
         editor.setHolePreview(true);
@@ -965,7 +936,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const holesLabel = createEl("label", "repl-live-toggle", {
     for: "typed-hole-preview",
     title:
-      "Opt-in typed hole membranes isolating incomplete or failing expressions (0 core LOC)",
+      "Core typed hole membranes isolating incomplete or failing expressions",
   });
   const holesSpan = createEl("span");
   holesSpan.textContent = "Holes";
@@ -1217,7 +1188,13 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       addBadge("Invalid Lion", "repl-badge-destructive");
     }
     if (ed.holePreview) {
-      addBadge("Hole Preview · Opt-in", "repl-badge-secondary");
+      const activeHoles = ed.evaluation.holeReport?.holes.length ?? 0;
+      addBadge(
+        activeHoles > 0
+          ? `Holes · ${activeHoles} active (${ed.evaluation.holeReport?.completionPct ?? 0}%)`
+          : "Typed Holes · Live",
+        "repl-badge-secondary"
+      );
     }
     if (ed.graphStale) {
       addBadge(
@@ -1342,7 +1319,12 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     section.append(header);
     if (evalExpanded) {
       renderUi(
-        buildEvaluationBodyUi(ed, proofTraceStep, moldableViewId),
+        buildEvaluationBodyUi(
+          ed,
+          proofTraceStep,
+          moldableViewId,
+          holeFillDrafts
+        ),
         evalBodyHost,
         { onAction: handleUiAction, theme: "light" }
       );
@@ -1392,7 +1374,18 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     }
   };
   const render = () => {
+    if (disposed) {
+      return;
+    }
     const ed = editor.getState();
+    if (
+      pendingHoleRerunRev !== null &&
+      ed.projection.revision === pendingHoleRerunRev &&
+      ed.evaluation.status !== "running"
+    ) {
+      pendingHoleRerunRev = null;
+      runCurrentRevision().catch(handleError);
+    }
     const ls = liveServer.getState();
     renderStatusBadges();
     undoBtn.disabled = !ed.snapshot.canUndo;
@@ -1490,10 +1483,15 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const unsubEditor = editor.subscribe(render);
   const unsubServer = liveServer.subscribe(render);
   const unsubDis = localDis.subscribe(render);
-  localDis.refresh().catch(handleError);
+  localDis.refresh().catch((err) => {
+    if (!disposed) {
+      handleError(err);
+    }
+  });
   render();
   return {
     dispose: () => {
+      disposed = true;
       if (toastTimer !== null) {
         window.clearTimeout(toastTimer);
       }

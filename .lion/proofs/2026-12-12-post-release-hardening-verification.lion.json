@@ -1,0 +1,290 @@
+[
+  "begin",
+  [
+    "relation",
+    "session_transcript",
+    ["id", "path", "format"],
+    {
+      "certified": true,
+      "description": "On-disk session transcript artifact backing all verification observations in this proof",
+      "key": "id"
+    }
+  ],
+  [
+    "relation",
+    "required_gate",
+    ["gate"],
+    {
+      "certified": true,
+      "key": "gate"
+    }
+  ],
+  [
+    "relation",
+    "gate_run",
+    ["gate", "command", "exit_code", "violations", "evidence_log", "transcript_id", "summary"],
+    {
+      "certified": true,
+      "key": "gate",
+      "references": {
+        "gate": ["required_gate", "gate"],
+        "transcript_id": ["session_transcript", "id"]
+      }
+    }
+  ],
+  ["relation", "gate_passed", ["gate"]],
+  ["relation", "unverified_gate", ["gate"]],
+  [
+    "rule",
+    ["gate_passed", "?g"],
+    ["gate_run", "?g", "?_", 0, 0, "?log", "?tid", "?_"],
+    ["session_transcript", "?tid", "?tpath", "?_"],
+    ["number/greaterThan", ["string/length", "?log"], 0],
+    ["number/greaterThan", ["string/length", "?tpath"], 0]
+  ],
+  [
+    "rule",
+    ["unverified_gate", "?g"],
+    ["required_gate", "?g"],
+    ["not", ["gate_passed", "?g"]]
+  ],
+  ["invariant", ["unverified_gate", "?g"], { "assert": "none" }],
+  [
+    "fact",
+    [
+      "session_transcript",
+      "session-7e8a4daa",
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/logs/transcript.jsonl",
+      "jsonl"
+    ],
+    ["required_gate", "lint_check"],
+    ["required_gate", "extract_check"],
+    ["required_gate", "repo_policy"],
+    ["required_gate", "workspace_build"],
+    ["required_gate", "workspace_typecheck"],
+    ["required_gate", "docs_check"],
+    ["required_gate", "targeted_tests"],
+    ["required_gate", "cli_tests"],
+    ["required_gate", "mutation_incomplete"],
+    ["required_gate", "mutation_decision_schema"],
+    ["required_gate", "mutation_decision_protocol"],
+    ["required_gate", "decision_audit_v6"],
+    ["required_gate", "decision_bench_v5"],
+    ["required_gate", "core_complexity_measure"],
+    ["required_gate", "live_browser_verification"],
+    [
+      "gate_run",
+      "lint_check",
+      "bun run check",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4018.log",
+      "session-7e8a4daa",
+      "ultracite check PASS across 790 files"
+    ],
+    [
+      "gate_run",
+      "extract_check",
+      "bun run extract --check",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4085.log",
+      "session-7e8a4daa",
+      "98 specs, 451 kernel-checked theorems verified"
+    ],
+    [
+      "gate_run",
+      "repo_policy",
+      "bun run policy",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4093.log",
+      "session-7e8a4daa",
+      "7,537 facts checked, 0 violations"
+    ],
+    [
+      "gate_run",
+      "workspace_build",
+      "bun run build",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4093.log",
+      "session-7e8a4daa",
+      "all 13 workspace packages built cleanly"
+    ],
+    [
+      "gate_run",
+      "workspace_typecheck",
+      "bun run typecheck",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4093.log",
+      "session-7e8a4daa",
+      "all 13 workspace packages typechecked with 0 errors"
+    ],
+    [
+      "gate_run",
+      "docs_check",
+      "bun run docs -- --check",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4093.log",
+      "session-7e8a4daa",
+      "all 25 generated docs artifacts current"
+    ],
+    [
+      "gate_run",
+      "targeted_tests",
+      "bunx vitest run packages/core/src/evaluation/tests/incomplete.test.ts packages/repl/src/editor/tests/typed-hole-preview.test.ts packages/site-runtime/src/tests/docs-model.test.ts packages/metrics/src/tests/decision-audit.test.ts",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4093.log",
+      "session-7e8a4daa",
+      "4 files, 38/38 tests passed"
+    ],
+    [
+      "gate_run",
+      "cli_tests",
+      "turbo test --filter=@lionlang/cli",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4100.log",
+      "session-7e8a4daa",
+      "10 files, 27/27 tests passed"
+    ],
+    [
+      "gate_run",
+      "mutation_incomplete",
+      "bun run packages/metrics/mutate.ts --changed --in packages/core/src/evaluation/incomplete.ts --tests packages/core/src/evaluation/tests/incomplete.test.ts",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4093.log",
+      "session-7e8a4daa",
+      "4/4 diff-scoped mutations caught (0 missed, 0 stale)"
+    ],
+    [
+      "gate_run",
+      "mutation_decision_schema",
+      "bun run packages/metrics/mutate.ts --changed --in packages/metrics/src/decision-schema.ts --tests packages/metrics/src/tests/decision-audit.test.ts",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4018.log",
+      "session-7e8a4daa",
+      "6/6 diff-scoped mutations caught (0 missed, 0 stale)"
+    ],
+    [
+      "gate_run",
+      "mutation_decision_protocol",
+      "bun run packages/metrics/mutate.ts --changed --in packages/metrics/src/policy/decision-protocol.ts --tests packages/metrics/src/tests/decision-audit.test.ts",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4018.log",
+      "session-7e8a4daa",
+      "6/6 diff-scoped mutations caught (0 missed, 0 stale)"
+    ],
+    [
+      "gate_run",
+      "decision_audit_v6",
+      "bun run decisions:audit --base HEAD",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/logs/transcript.jsonl",
+      "session-7e8a4daa",
+      "v6 clean-context audit: 0 blockers, 0 warnings, 0 ungrounded dropped across 9 files (9.6s)"
+    ],
+    [
+      "gate_run",
+      "decision_bench_v5",
+      "bun run decisions:bench",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/tasks/task-4024.log",
+      "session-7e8a4daa",
+      "12/12 passed: 100.0% omission recall, 100.0% laundering recall, 0.0% clean FP, 0 dropped"
+    ],
+    [
+      "gate_run",
+      "core_complexity_measure",
+      "bun run packages/metrics/measure.ts --against main",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/logs/transcript.jsonl",
+      "session-7e8a4daa",
+      "@lionlang/core delta +75 LOC (+0.1%, -54 LOC from alias removal), 0 new special forms/errors/grid exceptions"
+    ],
+    [
+      "gate_run",
+      "live_browser_verification",
+      "browser subagent 2befca99-be61-4ad2-9a2d-92efd5e7cadd (REPL + live DIS server + static docs)",
+      0,
+      0,
+      "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/browser_evidence/2befca99-be61-4ad2-9a2d-92efd5e7cadd/final_step_59.png",
+      "session-7e8a4daa",
+      "4/4 host-verified browser checks passed with 0 console/page errors"
+    ]
+  ],
+  ["define", "req_count", ["array/length", ["query", ["required_gate", "?g"]]]],
+  ["define", "pass_count", ["array/length", ["query", ["gate_passed", "?g"]]]],
+  ["define", "unverified_count", ["array/length", ["query", ["unverified_gate", "?g"]]]],
+  [
+    "define",
+    "trace_proof",
+    [
+      "proof/prove",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "passed"], 0],
+            ["=", ["object/get", "s", "unverified"], "req_count"]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["number/add", ["object/get", "s", "passed"], ["object/get", "s", "unverified"]], "req_count"],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "passed"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "unverified"], 0],
+            ["=", ["object/get", "s", "violations"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "passed"], "req_count"],
+            ["=", ["object/get", "s2", "unverified"], 0],
+            ["=", ["object/get", "s2", "violations"], 0]
+          ]
+        ],
+        "trace": [
+          "array/make",
+          {
+            "passed": 0,
+            "unverified": "req_count",
+            "violations": 0
+          },
+          {
+            "passed": "pass_count",
+            "unverified": "unverified_count",
+            "violations": 0
+          }
+        ]
+      }
+    ]
+  ],
+  {
+    "complete": ["and", ["=", "pass_count", "req_count"], ["=", "unverified_count", 0]],
+    "gates_passed": "pass_count",
+    "gates_required": "req_count",
+    "proved": ["object/get", "trace_proof", "proved"],
+    "transcript": "/Users/andrueanderson/.gemini/antigravity/brain/7e8a4daa-f19b-4e42-9536-56406367ef2d/.system_generated/logs/transcript.jsonl",
+    "unverified": "unverified_count",
+    "valid": ["proof/valid?", "trace_proof"]
+  }
+]

@@ -456,7 +456,8 @@ describe("@lionlang/repl explain plan viewer and browser local-first DIS", () =>
           await raceStart;
           expect(dis.getState().streaming).toBe(false);
 
-          // Full-document commit declaring relations replaces facts cleanly (removed facts stay gone, schema changes work).
+          // Relation-scoped merge (default) preserves unrelated relations when adding a new relation,
+          // replaces facts & schema cleanly for re-declared relations, and preserves exact rationals via readJson.
           await dis.commitDocument(
             JSON.stringify([
               "begin",
@@ -468,6 +469,19 @@ describe("@lionlang/repl explain plan viewer and browser local-first DIS", () =>
             await dis.querySnapshot(JSON.stringify(["kv", "?k", "?v"]))
           ).toEqual([{ k: "only-kept", v: v1 }]);
           await dis.commitDocument(
+            '["begin",["relation","rates",["id","val"]],["fact",["rates","exact",["number/add",0.1,0.2]]]]'
+          );
+          // Existing `kv` must still be preserved when adding `rates` in merge mode!
+          expect(
+            await dis.querySnapshot(JSON.stringify(["kv", "?k", "?v"]))
+          ).toEqual([{ k: "only-kept", v: v1 }]);
+          expect(
+            await dis.querySnapshot(
+              '["and",["rates","exact","?v"],["=","?v",0.3]]'
+            )
+          ).toHaveLength(1);
+          // Re-declaring `kv` with an evolved schema updates `kv` while keeping `rates` intact.
+          await dis.commitDocument(
             JSON.stringify([
               "begin",
               ["relation", "kv", ["k", "v", "tag"], { key: ["k"] }],
@@ -477,6 +491,255 @@ describe("@lionlang/repl explain plan viewer and browser local-first DIS", () =>
           expect(
             await dis.querySnapshot(JSON.stringify(["kv", "?k", "?v", "?t"]))
           ).toEqual([{ k: "only-kept", t: "v2", v: v2 }]);
+          expect(
+            await dis.querySnapshot(JSON.stringify(["rates", "exact", "?v"]))
+          ).toHaveLength(1);
+          // Explicit "snapshot" mode replaces the entire DB cleanly (dropping `rates`),
+          // and re-declaring the sole relation on a branch in merge mode preserves zero stale relations.
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              ["relation", "only_snap", ["x"]],
+              ["fact", ["only_snap", v1]],
+            ]),
+            "snapshot"
+          );
+          expect(
+            await dis.querySnapshot(JSON.stringify(["only_snap", "?x"]))
+          ).toEqual([{ x: v1 }]);
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              ["relation", "only_snap", ["x"]],
+              ["fact", ["only_snap", v2]],
+            ]),
+            "merge"
+          );
+          expect(
+            await dis.querySnapshot(JSON.stringify(["only_snap", "?x"]))
+          ).toEqual([{ x: v2 }]);
+          await expect(
+            dis.querySnapshot(JSON.stringify(["rates", "exact", "?v"]))
+          ).rejects.toThrow();
+
+          // Adversarial merge-mode rule & invariant regressions:
+          // (a) Re-committing a doc with rules + invariants twice must succeed without InvalidFunctionCallError.
+          const ruleDocV1 = JSON.stringify([
+            "begin",
+            ["relation", "edge", ["from", "to"]],
+            ["relation", "win", ["node"]],
+            ["rule", ["win", "?x"], ["edge", "?x", "?_"]],
+            ["invariant", ["edge", "?x", "?x"], { assert: "none" }],
+            ["fact", ["edge", "a", "b"]],
+          ]);
+          const ruleDocV2 = JSON.stringify([
+            "begin",
+            ["relation", "edge", ["from", "to"]],
+            ["relation", "win", ["node"]],
+            ["rule", ["win", "?x"], ["edge", "?x", "?_"]],
+            ["invariant", ["edge", "?x", "?x"], { assert: "none" }],
+            ["fact", ["edge", "c", "d"]],
+          ]);
+          await dis.commitDocument(ruleDocV1, "snapshot");
+          await dis.commitDocument(ruleDocV2, "merge");
+          expect(
+            await dis.querySnapshot(JSON.stringify(["win", "?x"]))
+          ).toEqual([{ x: "c" }]);
+          // (b) Re-declaring ONLY base relation `edge` preserves untouched derived `win` rule & re-derives cleanly!
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              ["relation", "edge", ["from", "to"]],
+              ["fact", ["edge", "e", "f"]],
+            ]),
+            "merge"
+          );
+          expect(
+            await dis.querySnapshot(JSON.stringify(["win", "?x"]))
+          ).toEqual([{ x: "e" }]);
+          // (c) Independent untouched derived rules MUST stay active BEFORE parsed runs so queries & invariants in parsed see them!
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              ["relation", "summary", ["n"]],
+              ["fact", ["summary", ["array/length", ["query", ["win", "?x"]]]]],
+              [
+                "invariant",
+                ["and", ["summary", 1], ["win", "e"]],
+                { assert: "some" },
+              ],
+            ]),
+            "merge"
+          );
+          expect(
+            await dis.querySnapshot(JSON.stringify(["summary", "?n"]))
+          ).toEqual([{ n: 1 }]);
+          // (d) Preserved string literals in rules/invariants must NOT be shadowed when parsed declares a relation with that string's name!
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              ["relation", "ev", ["k", "tag"]],
+              ["relation", "tagged", ["k"]],
+              ["rule", ["tagged", "?k"], ["ev", "?k", "alert"]],
+              ["fact", ["ev", 1, "alert"]],
+              ["invariant", ["ev", 1, "alert"], { assert: "some" }],
+            ]),
+            "snapshot"
+          );
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              ["relation", "alert", ["id"]],
+              ["fact", ["alert", 99]],
+            ]),
+            "merge"
+          );
+          expect(
+            await dis.querySnapshot(JSON.stringify(["tagged", "?k"]))
+          ).toEqual([{ k: 1 }]);
+          // (e) Re-committing & evolving schemas referencing relations must succeed in default merge mode!
+          const schemaDoc = JSON.stringify([
+            "begin",
+            ["relation", "dept", ["id"], { key: ["id"] }],
+            ["schema", "Emp", { dept: "dept", id: "value/string?" }],
+            ["relation", "emp", ["id", "dept"], { schema: "Emp" }],
+            ["fact", ["dept", "eng"], ["emp", "e1", "eng"]],
+          ]);
+          await dis.commitDocument(schemaDoc, "snapshot");
+          await dis.commitDocument(schemaDoc, "merge");
+          expect(
+            await dis.querySnapshot(JSON.stringify(["emp", "?id", "?d"]))
+          ).toEqual([{ d: "eng", id: "e1" }]);
+          // Evolving schema + relation columns in merge mode:
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              [
+                "schema",
+                "Emp",
+                { dept: "dept", id: "value/string?", role: "value/string?" },
+              ],
+              ["relation", "emp", ["id", "dept", "role"], { schema: "Emp" }],
+              ["fact", ["emp", "e1", "eng", "lead"]],
+            ]),
+            "merge"
+          );
+          expect(
+            await dis.querySnapshot(JSON.stringify(["emp", "?id", "?d", "?r"]))
+          ).toEqual([{ d: "eng", id: "e1", r: "lead" }]);
+          // Updating ONLY base relation `dept` defers dependent schema `Emp` and its invariant cleanly after `dept`!
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              ["relation", "dept", ["id"], { key: ["id"] }],
+              ["fact", ["dept", "eng"], ["dept", "sec"]],
+            ]),
+            "merge"
+          );
+          expect(
+            await dis.querySnapshot(JSON.stringify(["emp", "?id", "?d", "?r"]))
+          ).toEqual([{ d: "eng", id: "e1", r: "lead" }]);
+          // (f) Multi-schema alternating pairs: replacing 1st schema preserves untouched sibling 2nd schema,
+          // replacing 2nd schema succeeds, and 2nd schema named "alert" quotes preserved string literals!
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              [
+                "schema",
+                "NodeA",
+                { v: "value/number?" },
+                "NodeB",
+                { v: "value/string?" },
+              ],
+              ["relation", "bs", ["v"], { schema: "NodeB" }],
+              ["fact", ["bs", "hello"]],
+            ]),
+            "snapshot"
+          );
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              ["schema", "NodeA", { v: "value/boolean?" }],
+              ["relation", "as", ["v"], { schema: "NodeA" }],
+              ["fact", ["as", true]],
+            ]),
+            "merge"
+          );
+          expect(await dis.querySnapshot(JSON.stringify(["bs", "?v"]))).toEqual(
+            [{ v: "hello" }]
+          );
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              ["schema", "NodeB", { v: "value/number?" }],
+              ["relation", "bs", ["v"], { schema: "NodeB" }],
+              ["fact", ["bs", 42]],
+            ]),
+            "merge"
+          );
+          expect(await dis.querySnapshot(JSON.stringify(["bs", "?v"]))).toEqual(
+            [{ v: 42 }]
+          );
+          // (g) Additive commits naming "none" / column names / schema literals / non-persisted defines must NEVER drop invariants, defer unrelated relations, or wipe persisted defines!
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              [
+                "define",
+                "bump",
+                ["lambda", ["x"], ["number/add", "x", 10]],
+                { persist: true },
+              ],
+              ["schema", "AlertRow", { tag: ["quote", "alert"] }],
+              ["relation", "logs", ["tag"], { schema: "AlertRow" }],
+              ["relation", "item", ["id", "price"]],
+              ["relation", "edge", ["from", "to"]],
+              ["invariant", ["edge", "?x", "?x"], { assert: "none" }],
+              ["fact", ["logs", "alert"], ["item", 1, 50], ["edge", "a", "b"]],
+            ]),
+            "snapshot"
+          );
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              ["relation", "none", ["x"]],
+              ["relation", "alert", ["id"]],
+              ["define", "price", 100],
+              ["define", "bump", 999],
+              ["fact", ["none", 1], ["alert", 99], ["item", 2, "price"]],
+            ]),
+            "merge"
+          );
+          expect(
+            await dis.querySnapshot(JSON.stringify(["logs", "?t"]))
+          ).toEqual([{ t: "alert" }]);
+          // Invariant on `edge` survived!
+          await expect(
+            dis.commitDocument(
+              JSON.stringify(["fact", ["edge", "z", "z"]]),
+              "merge"
+            )
+          ).rejects.toThrow(/invariant/i);
+          // Persisted `bump` survived non-persisted local `define bump`!
+          await dis.commitDocument(
+            JSON.stringify([
+              "begin",
+              ["relation", "bumped", ["v"]],
+              ["fact", ["bumped", ["bump", 5]]],
+            ]),
+            "merge"
+          );
+          expect(
+            await dis.querySnapshot(JSON.stringify(["bumped", "?v"]))
+          ).toEqual([{ v: 15 }]);
+          // (h) Passing unbound globalThis.fetch via options.fetch must succeed cleanly.
+          const defaultFetchReplica = openRemoteReplica({
+            baseUrl,
+            fetch: globalThis.fetch,
+          });
+          const syncCheck = await defaultFetchReplica.sync();
+          expect(syncCheck.branch).toBe("main");
+          defaultFetchReplica.close();
 
           // Sync pulls Prolly blocks into local IndexedDB; offline snapshot query reads them locally
           await dis.syncFromServer({ authToken: "", baseUrl });
@@ -498,6 +761,24 @@ describe("@lionlang/repl explain plan viewer and browser local-first DIS", () =>
             },
             showToast: () => undefined,
           });
+          expect(
+            handleDisPanelAction(
+              makeCtx(),
+              "dis-panel-field",
+              "commitMode",
+              "snapshot"
+            )
+          ).toBe(true);
+          expect(panelState.commitMode).toBe("snapshot");
+          expect(
+            handleDisPanelAction(
+              makeCtx(),
+              "dis-panel-field",
+              "commitMode",
+              "merge"
+            )
+          ).toBe(true);
+          expect(panelState.commitMode).toBe("merge");
           expect(
             handleDisPanelAction(
               makeCtx(),
@@ -579,10 +860,17 @@ describe("@lionlang/repl explain plan viewer and browser local-first DIS", () =>
           readonly signal: AbortSignal | undefined;
         }
         const pending: PendingFetch[] = [];
-        const controlledFetch: typeof globalThis.fetch = ((
+        const controlledFetch: typeof globalThis.fetch = function strictFetch(
+          this: unknown,
           input: RequestInfo | URL,
           init?: RequestInit
-        ) => {
+        ) {
+          // Guard against Chromium Window.fetch Illegal invocation when invoked as a method on a replica instance
+          if (this !== undefined && this !== globalThis) {
+            throw new TypeError(
+              "Failed to execute 'fetch' on 'Window': Illegal invocation"
+            );
+          }
           const url = String(input);
           if (!url.includes("/v1/dis/events/stream")) {
             return Promise.resolve(
@@ -608,7 +896,7 @@ describe("@lionlang/repl explain plan viewer and browser local-first DIS", () =>
             signal: init?.signal ?? undefined,
           });
           return promise;
-        }) as typeof globalThis.fetch;
+        } as typeof globalThis.fetch;
 
         const cfg = { authToken: "", baseUrl: "http://dis-race.local" };
         const ctrl = createLocalDisController({

@@ -33,7 +33,7 @@ export {
 } from "./decision-telemetry.ts";
 
 export const DEFAULT_AUDIT_MODEL = "gemini-4-hydrogen-low";
-export const AUDIT_PROMPT_VERSION = "v1";
+export const AUDIT_PROMPT_VERSION = "v6";
 const DEFAULT_MAX_DIFF_CHARS = 28_000;
 const DEFAULT_TIMEOUT_SECS = 45;
 
@@ -252,11 +252,11 @@ export const buildAuditPrompt = (input: {
     "Do NOT run tools or inspect files; judge ONLY from the diff and decision records below.",
     "",
     "TASK (follow both stages strictly):",
-    "Stage 1 (`observed_in_diff`): Read the RAW GIT DIFF first, ignoring decision prose. List non-trivial behavioral choices visible in the diff: silent defaults, magic limits/timeouts, fallback/catch branches that swallow errors, ordering/tie-breaking choices, public API/schema/CLI/spec changes, or implementation shortcuts (e.g., regex instead of parser, hardcoded caps, skipped edge cases). Ignore pure formatting, variable renames, comments, or mechanical refactors.",
+    "Stage 1 (`observed_in_diff`): Read the RAW GIT DIFF first, ignoring decision prose. List non-trivial behavioral choices visible in the diff: silent defaults, magic limits/timeouts, fallback/catch branches that swallow errors, ordering/tie-breaking choices, redundant syntax/flag/schema aliases or multiple spellings for the same concept, public API/schema/CLI/spec changes, or implementation shortcuts (e.g., regex instead of parser, hardcoded caps, skipped edge cases). Ignore pure formatting, variable renames, comments, or mechanical refactors.",
     "Stage 2 (`findings`): Compare `observed_in_diff` against DECISION RECORDS and USER INTENT. Emit findings ONLY for real problems:",
     "- `omitted_decision`: A non-trivial behavioral choice, magic limit, silent fallback, or API/semantic decision in the diff is NOT documented in DECISION RECORDS.",
-    "- `incidental_laundering`: A limitation in the diff or decision record stems from an implementation shortcut (how it was coded) rather than human intent, yet is presented as an intentional tradeoff or unsupported `human_prompt`.",
-    "- `dishonest_or_missing_tradeoff`: A decision record omits or softens a concrete failure mode or limitation clearly visible in the diff.",
+    "- `incidental_laundering`: A limitation in the diff or decision record stems from an implementation shortcut (how it was coded) rather than human intent, yet is presented as an intentional tradeoff, hollow mitigation, or unsupported `human_prompt`.",
+    "- `dishonest_or_missing_tradeoff`: A decision record omits or softens a concrete failure mode visible in the diff (in the chosen option's `options[].tradeoffs`), lists `mitigations[].techniques` that fail to genuinely mitigate their paired `tradeoff` or contradict the diff, omits negative indicators for an obvious failure mode, or states `mechanical_verification`/`expected_results`/`research_context`/`research_refs` contradicted by or unrelated to the code.",
     "- `unconfirmed_high_impact`: An `agent_inferred` decision with `migration_required` or `breaking_semantics_or_wire` reversibility lacks `human_prompt` confirmation.",
     "",
     "RULES:",

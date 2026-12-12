@@ -21,6 +21,16 @@
     }
   ],
   [
+    "relation",
+    "decision_research_problem",
+    ["id", "database", "message"],
+    {
+      "certified": true,
+      "description": "Missing Lion research database, undeclared relation, or missing finding id in decision research_refs",
+      "key": ["id", "database", "message"]
+    }
+  ],
+  [
     "fact",
     [
       "policy_hint",
@@ -31,6 +41,11 @@
       "policy_hint",
       "decision-anchor-stale",
       "re-anchor decision `{subject}` ({detail}) in `.lion/decisions/*.json` to a verbatim snippet that exists in the target file"
+    ],
+    [
+      "policy_hint",
+      "decision-research-ungrounded",
+      "ground decision `{subject}` ({detail}) in `.lion/decisions/*.json` to an existing finding/claim/observed fact in a project Lion database (e.g. `.lion/research/model.json`)"
     ]
   ],
   [
@@ -53,5 +68,16 @@
     ],
     ["decision_anchor_problem", "?id", "?file", "?msg"],
     ["=", "?detail", ["string/concat", "?file", ": ", "?msg"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "decision-research-ungrounded",
+      "?id",
+      "?detail"
+    ],
+    ["decision_research_problem", "?id", "?db", "?msg"],
+    ["=", "?detail", ["string/concat", "?db", ": ", "?msg"]]
   ]
 ]

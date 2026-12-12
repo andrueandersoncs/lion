@@ -49,6 +49,7 @@ import { AdaptivePlanCache } from "@/logic/planner";
 import { relationNotDeclaredMsg } from "@/logic/query-options";
 import {
   extractRangeBounds,
+  hasTwoAtomRangeBound,
   type RangeBounds,
   SortedColumnIndex,
 } from "@/logic/range-index";
@@ -2508,12 +2509,7 @@ const joinBlock = (
   if (
     atoms.length < 2 ||
     !hasSharedVariable(atoms) ||
-    (atoms.length === 2 &&
-      atoms.some(
-        (entry, offset) =>
-          extractRangeBounds(entry.atom, body, at + offset, sampleVars) !==
-          undefined
-      ))
+    (atoms.length === 2 && hasTwoAtomRangeBound(atoms, body, at, sampleVars))
   ) {
     return undefined;
   }

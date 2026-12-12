@@ -46,6 +46,10 @@ docs/
 !.lion/conventions.md
 !.lion/decisions/
 !.lion/decisions/**
+!.lion/research/
+!.lion/research/**
+!.lion/proofs/
+!.lion/proofs/**
 !.lion/evidence.json
 !.lion/model.json
 !.lion/datahike-integration/

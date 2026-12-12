@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
+import { suggestHoleFillCandidates } from "@lionlang/ui/hole-inspect";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { extractMoldableInspection } from "../moldable-inspector";
@@ -14,15 +15,17 @@ import {
   type HoleExpectedType,
   type HoleKind,
   inferExpectedTypeForOperator,
-  isHoleMarkerText,
   normalizeExpectedType,
   type PreviewParseStatus,
   shouldAllowPreviewRun,
 } from "../typed-hole-kernel";
 import {
+  applyCustomHoleFill,
   buildTypedHolePreviewUi,
   evaluateWithTypedHolePreview,
+  fillAllEmptyHoles,
   fillHoleAtPointer,
+  handleHolePanelAction,
   isTypedHoleValue,
   lowerAstWithTypedHoles,
   TYPED_HOLE_DEMO_PRESETS,
@@ -156,9 +159,6 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
 
       const tone = classifyHoleTone(kind);
       expect(["ok", "warn", "error", "accent", "muted"]).toContain(tone);
-      expect(isHoleMarkerText("?")).toBe(true);
-      expect(isHoleMarkerText("??")).toBe(true);
-      expect(isHoleMarkerText("?x")).toBe(false);
       expect(inferExpectedTypeForOperator("number/add")).toBe("number");
       expect(inferExpectedTypeForOperator("string/concat")).toBe("string");
       expect(inferExpectedTypeForOperator("and")).toBe("boolean");
@@ -207,7 +207,7 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
           ["define", "x", x],
           ["define", "y", y],
           ["define", "good_sum", ["number/add", "x", "y"]],
-          ["define", "missing", ["hole", "missing", expectedType]],
+          ["define", "missing", ["func/hole", "missing", expectedType]],
           ["define", "dep", ["number/add", "good_sum", "missing"]],
           ["define", "bad_div", ["number/divide", "x", 0]],
           {
@@ -291,20 +291,175 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
           expect(moldable).not.toBeNull();
           expect(moldable?.primaryKind).toBe("metric_bars");
         }
+        if (preset.id === "holes-progressive-policy") {
+          expect(report.holes.every((h) => h.kind !== "runtime_error")).toBe(
+            true
+          );
+          expect(report.liveBindings.total_spend).toBe("121500");
+          const capHole = report.holes.find((h) => h.label === "spend_cap");
+          expect(capHole).toBeDefined();
+          if (capHole) {
+            const cands = suggestHoleFillCandidates(capHole);
+            expect(cands.some((c) => c.label.includes("headroom"))).toBe(false);
+            const filled = applyCustomHoleFill(
+              preset.source,
+              capHole.pointer,
+              "150000"
+            );
+            expect(filled.ok).toBe(true);
+            if (filled.ok) {
+              const afterFill = yield* Effect.promise(() =>
+                evaluateWithTypedHolePreview(JSON.parse(filled.source), stdlib)
+              );
+              expect(afterFill.holes).toEqual([]);
+              expect(afterFill.completionPct).toBe(100);
+              expect(afterFill.partialResult).toEqual({
+                headroom: 28_500,
+                spend_cap: 150_000,
+                total_spend: 121_500,
+              });
+            }
+          }
+        }
 
-        const standaloneTree = buildTypedHolePreviewUi(report);
+        const standaloneTree = buildTypedHolePreviewUi(report, {
+          [report.holes[0]?.pointer ?? ""]: "42",
+        });
         const standaloneCheck = yield* verifyUiTree(standaloneTree, {
           viewId: `typed-hole-standalone-${preset.id}`,
         });
         expect(standaloneCheck.violations).toEqual([]);
         expect(standaloneCheck.hardPassed).toBe(true);
 
-        const evalTree = buildEvaluationBodyUi(makeEditorSnapshot(report), 0);
+        const evalTree = buildEvaluationBodyUi(
+          makeEditorSnapshot(report),
+          0,
+          undefined,
+          { [report.holes[0]?.pointer ?? ""]: "42" }
+        );
         const evalCheck = yield* verifyUiTree(evalTree, {
           viewId: `typed-hole-eval-body-${preset.id}`,
         });
         expect(evalCheck.violations).toEqual([]);
         expect(evalCheck.hardPassed).toBe(true);
+
+        // Progressive formalization candidates, custom fill validation, and fill-all workflow
+        const firstEmpty = report.holes.find((h) => h.kind === "empty");
+        if (firstEmpty) {
+          const cands = suggestHoleFillCandidates(firstEmpty);
+          expect(cands.length).toBeGreaterThanOrEqual(1);
+          const boolCands = suggestHoleFillCandidates({
+            ...firstEmpty,
+            expectedType: "boolean",
+          });
+          expect(boolCands.map((c) => c.source)).toContain("false");
+          expect(boolCands.map((c) => c.source)).toContain("true");
+          expect(
+            applyCustomHoleFill(preset.source, firstEmpty.pointer, "").ok
+          ).toBe(false);
+          expect(
+            applyCustomHoleFill(preset.source, firstEmpty.pointer, "{bad").ok
+          ).toBe(false);
+          expect(applyCustomHoleFill(preset.source, "/999/999", "1").ok).toBe(
+            false
+          );
+          const minifiedSource = JSON.stringify(JSON.parse(preset.source));
+          expect(applyCustomHoleFill(minifiedSource, "/999/999", "1").ok).toBe(
+            false
+          );
+          expect(
+            fillAllEmptyHoles(minifiedSource, {
+              ...report,
+              holes: [{ ...firstEmpty, pointer: "/999/999" }],
+            }).filledCount
+          ).toBe(0);
+          // Missing object-key pointers must be rejected BEFORE patching (never silently inserted!)
+          expect(applyCustomHoleFill('{"a": 1}', "/nonexistent", "42").ok).toBe(
+            false
+          );
+          expect(
+            fillAllEmptyHoles('{"a": 1}', {
+              ...report,
+              holes: [{ ...firstEmpty, pointer: "/staleKey" }],
+            }).filledCount
+          ).toBe(0);
+          // Exact >15-digit integer and high-precision decimal fills must NOT be falsely rejected by IEEE-754 rounding
+          expect(
+            applyCustomHoleFill(
+              '["number/divide", 1, ["number/subtract", 9007199254740992, 9007199254740992]]',
+              "",
+              '["number/divide", 1, ["number/subtract", 9007199254740993, 9007199254740992]]'
+            ).ok
+          ).toBe(true);
+          expect(
+            applyCustomHoleFill(
+              '["number/divide", 1, ["number/subtract", 1.0, 1]]',
+              "",
+              '["number/divide", 1, ["number/subtract", 1.00000000000000001, 1]]'
+            ).ok
+          ).toBe(true);
+          const badRoot = applyCustomHoleFill("{bad", "", "1");
+          expect(badRoot.ok).toBe(false);
+          if (!badRoot.ok) {
+            expect(badRoot.error).toContain('"/"');
+          }
+          const customOk = applyCustomHoleFill(
+            preset.source,
+            firstEmpty.pointer,
+            "50000"
+          );
+          expect(customOk.ok).toBe(true);
+
+          const filledAll = fillAllEmptyHoles(preset.source, report);
+          expect(filledAll.filledCount).toBeGreaterThanOrEqual(1);
+
+          let drafts: Record<string, string> = {};
+          let replaced: string | null = null;
+          let selected: string | null = null;
+          const ctx = {
+            getDrafts: () => drafts,
+            getHoleReport: () => report,
+            getNodes: () =>
+              proj.nodes.map((n) => ({ id: n.id, pointer: n.pointer })),
+            getSourceText: () => preset.source,
+            replaceAndRerun: (s: string) => {
+              replaced = s;
+            },
+            selectNode: (id: string) => {
+              selected = id;
+            },
+            setDrafts: (next: Record<string, string>) => {
+              drafts = next;
+            },
+            showToast: () => undefined,
+          };
+          expect(
+            handleHolePanelAction(ctx, {
+              pointer: firstEmpty.pointer,
+              type: "hole-jump",
+            })
+          ).toBe(true);
+          expect(selected).not.toBeNull();
+          expect(
+            handleHolePanelAction(
+              ctx,
+              { pointer: firstEmpty.pointer, type: "hole-fill-draft" },
+              "50000"
+            )
+          ).toBe(true);
+          expect(drafts[firstEmpty.pointer]).toBe("50000");
+          expect(
+            handleHolePanelAction(ctx, {
+              pointer: firstEmpty.pointer,
+              type: "hole-fill-custom",
+            })
+          ).toBe(true);
+          expect(replaced).not.toBeNull();
+          expect(drafts[firstEmpty.pointer]).toBeUndefined();
+          expect(handleHolePanelAction(ctx, { type: "hole-fill-all" })).toBe(
+            true
+          );
+        }
       }),
     { arbitrary: { runs: 12 } }
   );
@@ -373,7 +528,7 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
         const incompleteProg = [
           "begin",
           ["define", "x", a],
-          ["number/add", "x", "??"],
+          ["number/add", "x", ["func/hole", "rhs", "number"]],
         ];
         const completeProg = [
           "begin",

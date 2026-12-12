@@ -243,7 +243,13 @@ export class S3ObjectStore implements ObjectStore {
     this.region = options.region;
     this.secretAccessKey = options.secretAccessKey;
     this.sessionToken = options.sessionToken;
-    this.fetchImpl = options.fetch ?? globalThis.fetch;
+    const customFetch = options.fetch;
+    this.fetchImpl = (
+      customFetch === undefined || customFetch === globalThis.fetch
+        ? (...args: Parameters<typeof globalThis.fetch>) =>
+            globalThis.fetch(...args)
+        : (...args: Parameters<typeof globalThis.fetch>) => customFetch(...args)
+    ) as typeof globalThis.fetch;
     this.nowFn = options.now ?? (() => new Date());
     this.forcePathStyle =
       options.forcePathStyle ?? options.endpoint !== undefined;

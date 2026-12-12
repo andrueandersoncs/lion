@@ -21,16 +21,95 @@
         }
       ],
       "implicit_choice": "How to enforce that AI agents enumerate implicit decisions, list honest tradeoffs, and avoid incidental implementation limitations in a one-person, no-PR, no-CI workflow.",
-      "chosen": "Two-track local enforcement: deterministic Datalog schema/anchor/trigger policy plus a clean-context headless agy auditor defaulting to gemini-4-hydrogen-low with diff-first structured JSON output and deterministic grounding.",
-      "alternatives_rejected": [
-        "Prose instructions in AGENTS.md alone (fails by omission and post-hoc rationalization).",
-        "PR review gates or human CLI approval commands (unused in a one-person, no-PR workflow).",
-        "Self-certification checkbox by the authoring agent (easily gamed by incidental-detail laundering)."
+      "goal": "Prevent AI coding agents from smuggling undocumented behavioral defaults, magic limits, or incidental implementation shortcuts into Lion without honest tradeoffs or human alignment.",
+      "mechanical_verification": {
+        "method": "12-case adversarial calibration benchmark (`bun run decisions:bench`) plus cross-worktree live telemetry (`bun run decisions:stats`) tracking recall, grounding rate, code-fix-after-blocker rate, and false-positive overrides.",
+        "positive_checks": [
+          "Run `bun run decisions:bench` across omitted-decision and incidental-laundering cases to measure recall",
+          "Run `bun run decisions:stats` to measure live verbatim grounding rate and code-fix-after-blocker rate"
+        ],
+        "negative_checks": [
+          "Run `bun run decisions:bench` clean-negative cases (`CLEAN-01..04`) to ensure benign refactors and well-documented choices do not trigger false blockers",
+          "Track live `modelOverrideRate` and ungrounded `droppedCount` to detect noisy or hallucinated blockers"
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "Omission recall >= 85% and incidental-laundering recall >= 85% on the 12-case calibration suite",
+          "Deterministic verbatim grounding rate >= 95% (measured 100.0% across first 14 runs) and code-fix-after-blocker rate 25%-50%",
+          "Cold audit latency within 4-15s (measured median 9.5s)"
+        ],
+        "negative_indicators": [
+          "Clean-negative false-positive rate <= 15% on calibration bench and live model-override false-positive rate < 15%",
+          "0 ungrounded findings surviving into blocking verdicts"
+        ]
+      },
+      "options": [
+        {
+          "id": "two-track-datalog-plus-agy",
+          "summary": "Two-track local enforcement: deterministic Datalog schema/anchor policy (`bun run policy`) plus clean-context headless `agy` auditor (`gemini-4-hydrogen-low`) with diff-first JSON output and deterministic verbatim grounding.",
+          "tradeoffs": [
+            "Adds 4-15s latency on cold non-trivial diffs and requires online `agy` CLI access for uncached audits.",
+            "Smaller audit models (`gemini-4-hydrogen-low`) can occasionally emit false-positive blockers on subtle refactors.",
+            "Without an external PR approval gate, long-term efficacy relies on calibrated auditor recall plus terse chat receipts."
+          ]
+        },
+        {
+          "id": "prose-guidelines-only",
+          "summary": "Rely solely on prose instructions in AGENTS.md and guidelines/decisions.md asking the authoring agent to document tradeoffs.",
+          "tradeoffs": [
+            "Fails silently by omission whenever context compacts or the authoring agent rushes.",
+            "Authoring agents systematically rationalize implementation shortcuts as intentional tradeoffs when self-reviewing.",
+            "Provides zero deterministic verification or cross-session telemetry."
+          ]
+        },
+        {
+          "id": "pr-gate-or-self-cert-checkbox",
+          "summary": "Require PR review templates, a human CLI approval command, or an authoring-agent self-certification checkbox before committing.",
+          "tradeoffs": [
+            "PR gates and CLI approval tokens create dead ceremony in a one-person, no-PR, direct-to-main workflow.",
+            "Authoring-agent self-certification checkboxes are trivially gamed by incidental-detail laundering because the same context evaluates its own shortcuts.",
+            "Breaks fast local iteration loops without improving independent recall."
+          ]
+        }
       ],
-      "tradeoffs_and_limitations": [
-        "Adds ~4-15s latency on cold non-trivial diffs and requires online agy access for uncached audits.",
-        "Small models (gemini-4-hydrogen-low) can emit false-positive blockers; mitigated via verbatim diff grounding and LION_AUDIT_MODEL escalation.",
-        "Without a human approval gate outside chat, efficacy depends on calibrated auditor recall plus terse chat receipts."
+      "chosen_option": "two-track-datalog-plus-agy",
+      "chosen": "Two-track local enforcement: deterministic Datalog schema/anchor policy plus a clean-context headless agy auditor defaulting to gemini-4-hydrogen-low with diff-first structured JSON output and deterministic grounding.",
+      "research_context": "Clean-context adversarial review avoids the shared-context confirmation bias observed when an authoring agent reviews its own diff. Splitting Track 1 (deterministic Datalog schema/anchor invariants at ~0ms) from Track 2 (diff-first two-stage `observed_in_diff` -> `findings` with strict verbatim excerpt grounding) eliminated hallucinated findings in Lion's Phase 2 trial (`rf_two_track_audit_efficacy`, `clm_phase2_grounding`: 100.0% grounding rate, 0.0% model-override FP, 100.0% code-fix-after-blocker across 14 runs / 10 unique diffs) while fitting a one-person local workflow.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_two_track_audit_efficacy",
+          "relation": "finding"
+        },
+        {
+          "database": ".lion/research/model.json",
+          "id": "clm_phase2_grounding",
+          "relation": "claim"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Adds 4-15s latency on cold non-trivial diffs and requires online `agy` CLI access for uncached audits.",
+          "techniques": [
+            "Cache verdicts by SHA-256 content hash `(diffHash, decisionsHash, intent, model, promptVersion)` in `git-common-dir` to eliminate repeat cold latency.",
+            "Keep Track 1 (`bun run policy`) 100% offline and deterministic (< 200ms) so structural, anchor, and research-ref checks never block on network access."
+          ]
+        },
+        {
+          "tradeoff": "Smaller audit models (`gemini-4-hydrogen-low`) can occasionally emit false-positive blockers on subtle refactors.",
+          "techniques": [
+            "Filter all LLM audit findings through deterministic verbatim diff grounding (`groundAuditFindings`) so ungrounded hallucinations are dropped before blocking.",
+            "Support `LION_AUDIT_MODEL` escalation to a stronger model on suspected false positives, automatically tracked as `modelOverrideRate` in telemetry."
+          ]
+        },
+        {
+          "tradeoff": "Without an external PR approval gate, long-term efficacy relies on calibrated auditor recall plus terse chat receipts.",
+          "techniques": [
+            "Trigger an automatic Phase 3 Keep/Tune/Prune review once `uniqueDiffs >= 20` using live telemetry (`codeFixAfterBlockerRate` and `modelOverrideRate`).",
+            "Re-run the 12-case calibration suite (`bun run decisions:bench`) whenever prompt or schema rules change."
+          ]
+        }
       ],
       "origin": "human_prompt",
       "provenance": "User directed: lean into clean-context sub-agents using agy + gemini-4-hydrogen-low, no PRs, no human approval commands, no CI-skip fallback.",
@@ -48,17 +127,205 @@
         }
       ],
       "implicit_choice": "Where to persist decision-audit telemetry logs and content-hash caches across parallel git worktrees and separate chat sessions.",
-      "chosen": "Write append-only JSONL telemetry and cache files inside $(git rev-parse --git-common-dir) so all worktrees share one continuous history without polluting git status.",
-      "alternatives_rejected": [
-        "Storing telemetry in worktree-local .lion/.cache/ (loses history whenever a new worktree is created).",
-        "Committing telemetry JSONL to git (creates noisy merge conflicts across parallel branches)."
+      "goal": "Accumulate one continuous decision-audit telemetry history and shared verdict cache across all parallel git worktrees without dirtying git status or causing merge conflicts.",
+      "mechanical_verification": {
+        "method": "Run `bun run decisions:audit` and `bun run decisions:stats` across linked git worktrees and inspect `git status` and cache hit rates.",
+        "positive_checks": [
+          "Verify `resolveGitCommonDir` points linked worktrees to the same shared `.git` directory and `decisions:stats` aggregates entries from all branches",
+          "Verify repeat runs on unchanged diffs hit the shared content-hash cache"
+        ],
+        "negative_checks": [
+          "Verify `git status --short` shows 0 untracked or modified telemetry/cache files in any worktree",
+          "Verify `computeAuditCacheKey` invalidates cache hits whenever diff, decisions, model, or prompt version changes"
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "100% of linked worktrees share one continuous telemetry log and verdict cache",
+          "Steady-state audit cache hit rate reaches 65%-85% on repeated verification runs"
+        ],
+        "negative_indicators": [
+          "0 untracked or merge-conflicting telemetry/cache files in `git status` across branches",
+          "0 stale cache hits across differing diffs, decisions, models, or prompt versions"
+        ]
+      },
+      "options": [
+        {
+          "id": "git-common-dir",
+          "summary": "Write append-only JSONL telemetry (`lion-decision-audit.jsonl`) and content-hash cache (`lion-decision-audit-cache.json`) inside `$(git rev-parse --path-format=absolute --git-common-dir)`.",
+          "tradeoffs": [
+            "Telemetry is local to the machine's git repository clone and not synced to remotes.",
+            "Depends on `git rev-parse --git-common-dir` succeeding; falls back to `<repoRoot>/.git` outside a git worktree."
+          ]
+        },
+        {
+          "id": "worktree-local-cache",
+          "summary": "Store telemetry and cache in each worktree's local `.lion/.cache/` directory.",
+          "tradeoffs": [
+            "Fragments telemetry across parallel worktrees so the 20-diff Phase 3 threshold resets or splits on every new worktree.",
+            "Loses warm cache hits whenever work switches between worktrees or a temporary worktree is pruned."
+          ]
+        },
+        {
+          "id": "git-tracked-jsonl",
+          "summary": "Commit append-only audit telemetry JSONL directly into the git repository.",
+          "tradeoffs": [
+            "Guarantees merge conflicts on every parallel branch appending lines to the same JSONL file.",
+            "Pollutes commit diffs and triggers unnecessary audit/CI churn on unrelated tasks."
+          ]
+        }
       ],
-      "tradeoffs_and_limitations": [
-        "Telemetry is local to the machine's git repository clone and not synced to remotes.",
-        "Requires git rev-parse --git-common-dir to resolve; falls back to repo .git dir only when not in a worktree."
+      "chosen_option": "git-common-dir",
+      "chosen": "Write append-only JSONL telemetry and cache files inside $(git rev-parse --git-common-dir) so all worktrees share one continuous history without polluting git status.",
+      "research_context": "Per `git-worktree(1)` and `git-rev-parse(1)` (`rf_git_common_dir_shared`), linked worktrees have distinct per-worktree `$GIT_DIR` paths under `.git/worktrees/<name>` but share a single `--git-common-dir` root. Placing append-only telemetry and content-addressed audit caches in `git-common-dir` gives cross-worktree durability and zero git-index noise.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_git_common_dir_shared",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Telemetry is local to the machine's git repository clone and not synced to remotes.",
+          "techniques": [
+            "Expose `bun run decisions:stats --json` so cross-worktree metrics can be exported into `.lion/research/model.json` or commit summaries on demand."
+          ]
+        },
+        {
+          "tradeoff": "Depends on `git rev-parse --git-common-dir` succeeding; falls back to `<repoRoot>/.git` outside a git worktree.",
+          "techniques": [
+            "Fall back cleanly to `join(repoRoot, '.git')` when `git rev-parse --git-common-dir` fails, and key cache entries by SHA-256 of `(diff, decisions, intent, model, promptVersion)` to prevent cross-context collisions."
+          ]
+        }
       ],
       "origin": "human_prompt",
       "provenance": "User asked how to track efficacy beyond a single chat session; repo uses multiple git worktrees.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-PROTOCOL-003",
+      "status": "active",
+      "title": "Enforce 8-part GRPO decision record schema with positive/negative verification, Lion research DB refs, per-tradeoff mitigations, and v5 auditor",
+      "anchors": [
+        {
+          "file": "packages/metrics/src/decision-schema.ts",
+          "snippet": "export const MIN_DECISION_OPTIONS = 3;"
+        },
+        {
+          "file": "packages/metrics/src/decision-research.ts",
+          "snippet": "export const indexLionDatabaseFacts = ("
+        },
+        {
+          "file": "packages/metrics/src/decision-validators.ts",
+          "snippet": "export const validateDecisionMitigations = ("
+        },
+        {
+          "file": "packages/metrics/src/decision-audit.ts",
+          "snippet": "export const AUDIT_PROMPT_VERSION = \"v6\";"
+        },
+        {
+          "file": "packages/metrics/src/policy/decision-protocol.ts",
+          "snippet": "export const collectDecisionProtocolAtoms = ("
+        }
+      ],
+      "implicit_choice": "How to structure and enforce the user's 8-element GRPO decision format (goal, mechanical verification & expected results with positive AND negative indicators, >=3 options with per-option tradeoffs, chosen option, deep-research context backed by project Lion research DB references, and >=1 mitigation technique per listed tradeoff of the chosen option) across TypeScript types, Datalog policy, and the agy auditor.",
+      "goal": "Ensure every recorded decision in Lion makes its objective, positive + negative mechanical verification checks and expected results (preferring numerical measurements where applicable), >=3 GRPO options with per-option tradeoffs, verifiable project Lion database research findings, and 1-to-1 per-tradeoff mitigation techniques explicit and machine-checked.",
+      "mechanical_verification": {
+        "method": "Deterministic `bun run policy` schema + anchor + Lion research DB grounding + per-tradeoff mitigation coverage checks, property-based tests in `decision-audit.test.ts`, diff-scoped mutation testing on `decision-schema.ts`, `decision-validators.ts`, and `policy/decision-protocol.ts`, live execution of `.lion/research/model.json`, 12-case `bun run decisions:bench` calibration, and live `bun run decisions:audit --base HEAD`.",
+        "positive_checks": [
+          "Run `bun run policy` and `decision-audit.test.ts` to verify well-formed 8-part GRPO records with real `.lion/research/model.json` / `.lion/datahike-integration/model.json` refs and 1-to-1 per-tradeoff mitigations pass cleanly",
+          "Execute `.lion/research/model.json` in `@lionlang/core` confirming all findings pass the database's `ungrounded_finding` invariant",
+          "Run diff-scoped mutation suites (`mutate.ts --changed`) and 12-case `decisions:bench` on prompt v5"
+        ],
+        "negative_checks": [
+          "Run property tests feeding <3 options, duplicate options, placeholder tradeoffs, mismatched `chosen_option`, missing positive/negative checks or indicators, ungrounded `research_refs`, omitted mitigation for any chosen tradeoff, orphaned mitigation tradeoff, duplicate mitigation tradeoff, and placeholder techniques to confirm deterministic rejection without crashes",
+          "Run `CLEAN-01..04` benchmark cases and live `decisions:audit --base HEAD` to confirm prompt v5 does not create false-positive blockers"
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "100% of `.lion/decisions/*.json` records pass `bun run policy` with `>= 3` distinct options (`MIN_DECISION_OPTIONS = 3`), positive + negative checks/indicators, verified Lion DB `research_refs`, and 100% 1-to-1 mitigation coverage of every chosen tradeoff",
+          "`.lion/research/model.json` executes cleanly in `@lionlang/core` with `0` `ungrounded_finding` rows",
+          "100% diff-scoped mutation kill rate on `decision-schema.ts`, `decision-validators.ts`, and `policy/decision-protocol.ts`"
+        ],
+        "negative_indicators": [
+          "0 schema/policy crashes on malformed partial JSON, 0 ungrounded `research_refs` allowed past `bun run policy`, and 0 unmitigated chosen-option tradeoffs allowed",
+          "<= 15% clean-negative false-positive rate on `decisions:bench` (target 0.0%) and 0 blockers on `decisions:audit --base HEAD`"
+        ]
+      },
+      "options": [
+        {
+          "id": "lion-db-grounded-grpo-schema",
+          "summary": "Enforce the unified 8-part GRPO schema (`goal`, `mechanical_verification`, `expected_results`, `options[]` >= 3 with `tradeoffs[]`, `chosen_option` + `chosen`, `research_context` + `research_refs[]`, and structured `mitigations: { tradeoff, techniques }[]` with 1-to-1 coverage of every chosen tradeoff), with deterministic `bun run policy` Lion DB verification (`decision_research_problem`) and prompt `v5`.",
+          "tradeoffs": [
+            "Requires recording research findings in a project Lion database (e.g. `.lion/research/model.json` or `.lion/datahike-integration/model.json`) before citing them in active decisions.",
+            "AST-level indexing checks declared relations and asserted ground facts (`claim`, `finding`, `observed`, `comparison`, `source`) rather than evaluating arbitrary derived Datalog rules on every `bun run policy` run.",
+            "Exact trimmed string matching between `mitigations[].tradeoff` and `chosenOption.tradeoffs` increases authoring precision requirements (~45-65 lines per decision)."
+          ]
+        },
+        {
+          "id": "flat-mitigation-count-and-prose-refs",
+          "summary": "Check only `mitigations.length >= chosenOption.tradeoffs.length` on flat strings and accept unverified prose/URL strings for research.",
+          "tradeoffs": [
+            "Allows gaming by listing multiple mitigations for tradeoff #1 while leaving tradeoff #2 or #3 completely unmitigated.",
+            "External URLs rot and cannot be verified offline, leaving research trapped outside Lion's queryable logic databases."
+          ]
+        },
+        {
+          "id": "full-datalog-eval-every-policy-run",
+          "summary": "Materialize full Datalog fixpoints via `run()` on every referenced Lion database during every `bun run policy` invocation and embed mitigations inside every rejected option too.",
+          "tradeoffs": [
+            "Adds seconds of redundant fixpoint evaluation latency to `bun run policy` whenever multi-megabyte `research/model.json` databases are referenced.",
+            "Forcing mitigations for rejected options inflates ledger size without improving chosen-option accountability."
+          ]
+        }
+      ],
+      "chosen_option": "lion-db-grounded-grpo-schema",
+      "chosen": "Enforce the unified 8-part GRPO schema with structured `mechanical_verification` + `expected_results` (positive & negative indicators), `options[]` >= 3, required `research_refs` verified against real project Lion databases (`decision-research-ungrounded`), and 1-to-1 `mitigations: { tradeoff, techniques }[]` coverage of every chosen tradeoff in `validateDecisionMitigations`, backed by `.lion/research/model.json` and `AUDIT_PROMPT_VERSION = \"v5\"`.",
+      "research_context": "Group Relative Policy Optimization (`rf_grpo_comparative_eval`, `clm_grpo_group_relative`) removes single-option anchoring by comparing >=3 options against a shared objective, ADR practice (`rf_adr_contextual_tradeoffs`) anchors decisions to durable project context, and Lion's Phase 2 telemetry (`rf_two_track_audit_efficacy`) proves Track 1 deterministic grounding (~0ms) paired with Track 2 clean-context auditing eliminates hallucinations. Pairing each chosen tradeoff 1-to-1 with >=1 concrete mitigation technique eliminates unaddressed tradeoff blind spots mechanically.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_grpo_comparative_eval",
+          "relation": "finding"
+        },
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_adr_contextual_tradeoffs",
+          "relation": "finding"
+        },
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_two_track_audit_efficacy",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Requires recording research findings in a project Lion database (e.g. `.lion/research/model.json` or `.lion/datahike-integration/model.json`) before citing them in active decisions.",
+          "techniques": [
+            "Stood up the shared executable repository research database `.lion/research/model.json` (whitelisted in `.gitignore`) with its own `ungrounded_finding` Datalog invariant so new findings can be appended cleanly in one step.",
+            "Support referencing any repository Lion database (including topic models like `.lion/datahike-integration/model.json`) so existing research never needs to be duplicated."
+          ]
+        },
+        {
+          "tradeoff": "AST-level indexing checks declared relations and asserted ground facts (`claim`, `finding`, `observed`, `comparison`, `source`) rather than evaluating arbitrary derived Datalog rules on every `bun run policy` run.",
+          "techniques": [
+            "Execute `.lion/research/model.json` live in `@lionlang/core` inside `decision-audit.test.ts` to verify its Datalog rules and `ungrounded_finding` invariant hold end-to-end.",
+            "Cache parsed `LionDatabaseResearchIndex` per database path and validate repo-confined paths so Track 1 stays fast and safe."
+          ]
+        },
+        {
+          "tradeoff": "Exact trimmed string matching between `mitigations[].tradeoff` and `chosenOption.tradeoffs` increases authoring precision requirements (~45-65 lines per decision).",
+          "techniques": [
+            "Emit exact diagnostic messages naming the missing or mismatched tradeoff string in `validateDecisionMitigations` so any typo is surfaced immediately by `bun run policy`.",
+            "Document the exact `{ tradeoff, techniques }` schema in `docs-model/repo/guidelines.json` (rebuilt into `guidelines/decisions.md`) and migrate all existing ledgers and benchmark fixtures atomically."
+          ]
+        }
+      ],
+      "origin": "human_prompt",
+      "provenance": "User directed the 8-part GRPO format, refined verification/results to emphasize positive AND negative indicators, required verifiable references to research findings in project Lion databases, and directed: 'there should be AT LEAST ONE mitigation technique listed for EACH TRADEOFF listed'.",
       "reversibility": "trivial"
     }
   ]

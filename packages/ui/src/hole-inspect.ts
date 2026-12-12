@@ -7,10 +7,54 @@ import {
 import type { UiChild, UiNode, UiProps } from "./types";
 
 export interface HoleInspectorUiOptions {
+  readonly fillDrafts?: Readonly<Record<string, string>>;
   readonly idPrefix?: string;
   readonly modeLabel?: string;
   readonly showFillActions?: boolean;
 }
+
+export interface HoleFillCandidate {
+  readonly label: string;
+  readonly source: string;
+}
+
+/** Computes contextual fill candidates for a typed hole: default literal, type-specific alternative, and live in-scope bindings. */
+export const suggestHoleFillCandidates = (
+  hole: TypedHoleClosure
+): readonly HoleFillCandidate[] => {
+  const seen = new Set<string>();
+  const out: HoleFillCandidate[] = [];
+  const push = (label: string, source: string) => {
+    if (!seen.has(source)) {
+      seen.add(source);
+      out.push({ label, source });
+    }
+  };
+  const defLit = defaultLiteralForType(hole.expectedType);
+  push(`Fill ${defLit}`, defLit);
+  if (hole.expectedType === "boolean" && defLit === "false") {
+    push("Fill true", "true");
+  } else if (hole.expectedType === "number" && defLit === "0") {
+    push("Fill 10", "10");
+  }
+  let addedScope = 0;
+  for (const [name, preview] of Object.entries(hole.scopeBindings)) {
+    if (addedScope >= 2) {
+      break;
+    }
+    if (
+      name === hole.label ||
+      preview.startsWith("?") ||
+      preview.startsWith("<hole") ||
+      preview.includes("__lion_hole__")
+    ) {
+      continue;
+    }
+    push(`Use ${name}`, JSON.stringify(name));
+    addedScope += 1;
+  }
+  return out;
+};
 
 const node = (
   kind: UiNode["$ui"],
@@ -30,11 +74,13 @@ const buildHoleCardUi = (
   hole: TypedHoleClosure,
   index: number,
   prefix: string,
-  showActions: boolean
+  showActions: boolean,
+  draftValue: string
 ): UiNode => {
   const tone = classifyHoleTone(hole.kind);
   const ptrLabel = hole.pointer.length > 0 ? hole.pointer : "/";
   const fillLit = defaultLiteralForType(hole.expectedType);
+  const candidates = suggestHoleFillCandidates(hole);
   const scopeEntries = Object.entries(hole.scopeBindings);
   const scopeKv =
     scopeEntries.length > 0
@@ -49,6 +95,7 @@ const buildHoleCardUi = (
           title: "Live scope at hole",
         })
       : null;
+  const canFill = hole.kind !== "propagated";
   const actionsRow = showActions
     ? node(
         "row",
@@ -59,14 +106,43 @@ const buildHoleCardUi = (
           label: "Select node",
           variant: "ghost",
         }),
-        node("button", {
-          action: { pointer: hole.pointer, source: fillLit, type: "hole-fill" },
-          id: `${prefix}-fill-${index}`,
-          label: `Fill with ${fillLit}`,
-          variant: "secondary",
-        })
+        ...(canFill
+          ? candidates.map((cand, cIdx) =>
+              node("button", {
+                action: {
+                  pointer: hole.pointer,
+                  source: cand.source,
+                  type: "hole-fill",
+                },
+                id: `${prefix}-fill-${index}-${cIdx}`,
+                label: cand.label,
+                variant: cIdx === 0 ? "secondary" : "ghost",
+              })
+            )
+          : [])
       )
     : null;
+  const customFillRow =
+    showActions && canFill
+      ? node(
+          "row",
+          { gap: "sm", id: `${prefix}-custom-${index}` },
+          node("input", {
+            id: `${prefix}-custom-input-${index}`,
+            label: "Custom expression (Lion JSON)",
+            onChange: { pointer: hole.pointer, type: "hole-fill-draft" },
+            placeholder: fillLit,
+            value: draftValue,
+          }),
+          node("button", {
+            action: { pointer: hole.pointer, type: "hole-fill-custom" },
+            disabled: draftValue.trim() === "",
+            id: `${prefix}-custom-apply-${index}`,
+            label: "Apply fill",
+            variant: "secondary",
+          })
+        )
+      : null;
   const schemaLabel =
     hole.expectedSchema && hole.expectedSchema !== hole.expectedType
       ? `${hole.expectedType} (${hole.expectedSchema})`
@@ -97,7 +173,8 @@ const buildHoleCardUi = (
       hole.reason
     ),
     scopeKv,
-    actionsRow
+    actionsRow,
+    customFillRow
   );
 };
 
@@ -116,9 +193,11 @@ export const buildTypedHoleInspectorUi = (
   const prefix = options.idPrefix ?? "typed-hole";
   const showActions = options.showFillActions ?? true;
   const modeLabel = options.modeLabel ?? "Core Typed Holes · Live";
+  const fillDrafts = options.fillDrafts ?? {};
   const holeCount = report.holes.length;
+  const emptyHoles = report.holes.filter((h) => h.kind === "empty");
   const cards = report.holes.map((h, i) =>
-    buildHoleCardUi(h, i, prefix, showActions)
+    buildHoleCardUi(h, i, prefix, showActions, fillDrafts[h.pointer] ?? "")
   );
   const bindingEntries = Object.entries(report.liveBindings);
   const bindingsNode =
@@ -161,7 +240,18 @@ export const buildTypedHoleInspectorUi = (
         "badge",
         { id: `${prefix}-core-badge`, tone: "accent" },
         "@lionlang/core"
-      )
+      ),
+      showActions && emptyHoles.length > 0
+        ? node("button", {
+            action: { type: "hole-fill-all" },
+            id: `${prefix}-fill-all`,
+            label:
+              emptyHoles.length === 1
+                ? "Fill hole with default"
+                : `Fill all ${emptyHoles.length} empty holes`,
+            variant: "secondary",
+          })
+        : null
     ),
     node(
       "grid",

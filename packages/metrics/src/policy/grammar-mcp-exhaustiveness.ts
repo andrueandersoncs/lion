@@ -1,5 +1,5 @@
 /**
- * Modular policy extension enforcing single-source core JSON Schema grammar exhaustiveness (zero dangling $defs refs, full SPECIAL_FORM_NAMES and FORM_OPTIONS coverage, calm-kernel lint purity derivation) and MCP tool/handler argument exhaustiveness across packages/cli.
+ * Modular policy extension enforcing single-source core JSON Schema grammar exhaustiveness (zero dangling $defs refs, full SPECIAL_FORM_NAMES and FORM_OPTIONS coverage, calm-kernel lint purity derivation) and MCP tool/handler argument exhaustiveness across packages/cli and packages/server.
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -406,52 +406,25 @@ const auditDualRegistryParity = (
   }
 };
 
-/** Audits MCP tool definitions against packages/cli/src/mcp.ts dispatch cases and handler arg accesses, plus dual-registry parity while mcp-tools.json exists. */
-export const auditMcpExhaustivenessAtoms = (
-  repoRoot: string
-): readonly unknown[] => {
-  const mcpPath = join(repoRoot, "packages/cli/src/mcp.ts");
-  if (!existsSync(mcpPath)) {
-    return [];
-  }
-  const atoms = [] as unknown[];
-  const jsonPath = join(repoRoot, "packages/cli/src/mcp-tools.json");
-  const protoPath = join(repoRoot, "packages/cli/src/mcp-protocol.ts");
-  const citationPath = join(repoRoot, "packages/cli/src/citation-ingest.ts");
-  const hasJson = existsSync(jsonPath);
-  const hasProto = existsSync(protoPath);
-  const jsonSchemas = hasJson
-    ? parseMcpToolsJsonSchemas(readFileSync(jsonPath, "utf8"))
-    : new Map<string, ReadonlySet<string>>();
-  const protoSchemas = hasProto
-    ? extractInlineMcpToolSchemas(
-        "packages/cli/src/mcp-protocol.ts",
-        readFileSync(protoPath, "utf8")
-      )
-    : new Map<string, ReadonlySet<string>>();
-  const activeSchemas = new Map<string, ReadonlySet<string>>();
-  for (const entry of (hasJson ? jsonSchemas : protoSchemas).entries()) {
-    activeSchemas.set(entry[0], entry[1]);
-  }
-  if (existsSync(citationPath)) {
-    for (const entry of extractInlineMcpToolSchemas(
-      "packages/cli/src/citation-ingest.ts",
-      readFileSync(citationPath, "utf8")
-    ).entries()) {
-      activeSchemas.set(entry[0], entry[1]);
-    }
-  }
+const auditHandlerArgsAgainstSchemas = (
+  surface: "cli" | "server",
+  handlerRelPath: string,
+  handlerAbsPath: string,
+  activeSchemas: ReadonlyMap<string, ReadonlySet<string>>,
+  atoms: unknown[]
+): void => {
   const handlerReqs = extractMcpHandlerArgRequirements(
-    "packages/cli/src/mcp.ts",
-    readFileSync(mcpPath, "utf8")
+    handlerRelPath,
+    readFileSync(handlerAbsPath, "utf8")
   );
   for (const entry of handlerReqs.entries()) {
     const toolName = entry[0];
+    const qualifiedTool = `${surface}:${toolName}`;
     const readArgs = entry[1];
     const declaredProps = activeSchemas.get(toolName);
     atoms.push([
       "mcp_handler_tool_declared",
-      ["quote", toolName],
+      ["quote", qualifiedTool],
       declaredProps !== undefined,
     ]);
     if (declaredProps === undefined) {
@@ -461,14 +434,70 @@ export const auditMcpExhaustivenessAtoms = (
       if (isUndeclaredHandlerArg(true, declaredProps.has(arg))) {
         atoms.push([
           "mcp_handler_undeclared_arg",
-          ["quote", toolName],
+          ["quote", qualifiedTool],
           ["quote", arg],
         ]);
       }
     }
   }
-  if (hasJson && hasProto) {
+};
+
+/** Audits MCP tool definitions against packages/cli/src/mcp.ts and packages/server/src/session.ts dispatch cases and handler arg accesses, plus dual-registry parity while mcp-tools.json exists. */
+export const auditMcpExhaustivenessAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
+  const atoms = [] as unknown[];
+  const mcpPath = join(repoRoot, "packages/cli/src/mcp.ts");
+  if (existsSync(mcpPath)) {
+    const jsonPath = join(repoRoot, "packages/cli/src/mcp-tools.json");
+    const protoPath = join(repoRoot, "packages/cli/src/mcp-protocol.ts");
+    const citationPath = join(repoRoot, "packages/cli/src/citation-ingest.ts");
+    const hasJson = existsSync(jsonPath);
+    const hasProto = existsSync(protoPath);
+    const jsonSchemas = hasJson
+      ? parseMcpToolsJsonSchemas(readFileSync(jsonPath, "utf8"))
+      : new Map<string, ReadonlySet<string>>();
+    const protoSchemas = hasProto
+      ? extractInlineMcpToolSchemas(
+          "packages/cli/src/mcp-protocol.ts",
+          readFileSync(protoPath, "utf8")
+        )
+      : new Map<string, ReadonlySet<string>>();
+    const activeSchemas = new Map<string, ReadonlySet<string>>();
+    for (const entry of (hasJson ? jsonSchemas : protoSchemas).entries()) {
+      activeSchemas.set(entry[0], entry[1]);
+    }
+    if (existsSync(citationPath)) {
+      for (const entry of extractInlineMcpToolSchemas(
+        "packages/cli/src/citation-ingest.ts",
+        readFileSync(citationPath, "utf8")
+      ).entries()) {
+        activeSchemas.set(entry[0], entry[1]);
+      }
+    }
+    auditHandlerArgsAgainstSchemas(
+      "cli",
+      "packages/cli/src/mcp.ts",
+      mcpPath,
+      activeSchemas,
+      atoms
+    );
     auditDualRegistryParity(jsonSchemas, protoSchemas, atoms);
+  }
+  const serverSessionPath = join(repoRoot, "packages/server/src/session.ts");
+  const serverProtoPath = join(repoRoot, "packages/server/src/mcp-protocol.ts");
+  if (existsSync(serverSessionPath) && existsSync(serverProtoPath)) {
+    const serverSchemas = extractInlineMcpToolSchemas(
+      "packages/server/src/mcp-protocol.ts",
+      readFileSync(serverProtoPath, "utf8")
+    );
+    auditHandlerArgsAgainstSchemas(
+      "server",
+      "packages/server/src/session.ts",
+      serverSessionPath,
+      serverSchemas,
+      atoms
+    );
   }
   return atoms;
 };

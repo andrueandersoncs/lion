@@ -2,6 +2,8 @@
  * Property-based tests for the `grammar-mcp-exhaustiveness` modular policy
  * invariant and verified kernel `grammar-mcp-exhaustiveness-kernel.ts`.
  */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -169,7 +171,15 @@ describe("grammar-mcp-exhaustiveness modular policy invariant", () => {
         const coreAtoms = auditCoreGrammarAtoms(REPOSITORY);
         const mcpAtoms = auditMcpExhaustivenessAtoms(REPOSITORY);
         expect(coreAtoms.length).toBeGreaterThan(0);
-        expect(mcpAtoms.length).toBeGreaterThanOrEqual(5);
+        // Audits BOTH packages/cli (5+ tools) and packages/server (5 tools)
+        expect(mcpAtoms.length).toBeGreaterThanOrEqual(10);
+        const declaredServerTools = mcpAtoms.filter(
+          (a) =>
+            Array.isArray(a) &&
+            a[0] === "mcp_handler_tool_declared" &&
+            a[2] === true
+        );
+        expect(declaredServerTools.length).toBeGreaterThanOrEqual(10);
 
         const liveAtoms = collectGrammarMcpExhaustivenessAtoms(REPOSITORY);
         const liveReport = yield* evaluateRepoPolicy(
@@ -183,6 +193,80 @@ describe("grammar-mcp-exhaustiveness modular policy invariant", () => {
         expect(grammarMcpExhaustivenessExtension.name).toBe(
           "grammar-mcp-exhaustiveness"
         );
+
+        // Partial package layouts (missing mcp-tools.json or missing server mcp-protocol.ts) must never crash
+        const partialRoot = mkdtempSync(join(tmpdir(), "lion-mcp-audit-"));
+        try {
+          mkdirSync(join(partialRoot, "packages/cli/src"), { recursive: true });
+          mkdirSync(join(partialRoot, "packages/server/src"), {
+            recursive: true,
+          });
+          writeFileSync(
+            join(partialRoot, "packages/cli/src/mcp.ts"),
+            'const dispatch = (n: string, args: Record<string, unknown>) => { switch (n) { case "lion_eval": return args.program; } };\n'
+          );
+          writeFileSync(
+            join(partialRoot, "packages/cli/src/mcp-protocol.ts"),
+            'export const TOOL_DEFINITIONS = [{ name: "lion_eval", inputSchema: { type: "object", properties: { program: {} } } }];\n'
+          );
+          writeFileSync(
+            join(partialRoot, "packages/server/src/session.ts"),
+            'const dispatch = (n: string, args: Record<string, unknown>) => { switch (n) { case "lion_eval": return args.program; } };\n'
+          );
+          const partialAtoms = auditMcpExhaustivenessAtoms(partialRoot);
+          expect(partialAtoms).toContainEqual([
+            "mcp_handler_tool_declared",
+            ["quote", "cli:lion_eval"],
+            true,
+          ]);
+
+          // Adversarial non-masking check: CLI undeclared lion_eval MUST NOT be masked by Server declaring lion_eval (and vice versa!)
+          writeFileSync(
+            join(partialRoot, "packages/cli/src/mcp-protocol.ts"),
+            "export const TOOL_DEFINITIONS = [];\n"
+          );
+          writeFileSync(
+            join(partialRoot, "packages/server/src/mcp-protocol.ts"),
+            'export const TOOL_DEFINITIONS = [{ name: "lion_eval", inputSchema: { type: "object", properties: { program: {} } } }];\n'
+          );
+          const cliMaskedReport = yield* evaluateRepoPolicy(
+            lion,
+            policyProgram,
+            emptyFacts({
+              extraAtoms: auditMcpExhaustivenessAtoms(partialRoot),
+            })
+          );
+          const cliHit = cliMaskedReport.violations.find(
+            (v) => v.kind === "mcp-undeclared-handler-tool"
+          );
+          expect(cliHit).toBeDefined();
+          expect(cliHit?.subject).toBe("cli:lion_eval");
+          expect(cliHit?.proofValid).toBe(true);
+
+          writeFileSync(
+            join(partialRoot, "packages/cli/src/mcp-protocol.ts"),
+            'export const TOOL_DEFINITIONS = [{ name: "lion_eval", inputSchema: { type: "object", properties: { program: {} } } }];\n'
+          );
+          writeFileSync(
+            join(partialRoot, "packages/server/src/mcp-protocol.ts"),
+            "export const TOOL_DEFINITIONS = [];\n"
+          );
+          const srvMaskedReport = yield* evaluateRepoPolicy(
+            lion,
+            policyProgram,
+            emptyFacts({
+              extraAtoms: auditMcpExhaustivenessAtoms(partialRoot),
+            })
+          );
+          const srvHit = srvMaskedReport.violations.find(
+            (v) => v.kind === "mcp-undeclared-handler-tool"
+          );
+          expect(srvHit).toBeDefined();
+          expect(srvHit?.subject).toBe("server:lion_eval");
+          expect(srvHit?.proofValid).toBe(true);
+        } finally {
+          rmSync(partialRoot, { force: true, recursive: true });
+        }
       }),
     { arbitrary: { runs: 2 } }
   );

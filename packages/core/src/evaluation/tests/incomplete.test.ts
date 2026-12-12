@@ -11,6 +11,7 @@ import {
 import {
   fillHoleAtPointer,
   hasActiveHoles,
+  isExplicitHoleExpr,
   isTypedHoleValue,
   runIncomplete,
 } from "@/evaluation/incomplete";
@@ -57,6 +58,46 @@ describe("@lionlang/core typed-hole live incomplete evaluation", () => {
           onSuccess: () => "ok",
         });
         expect(strictAttempt).toBe("failed");
+      })
+  );
+
+  it.effect.prop(
+    "recognizes strictly canonical func/hole and never hijacks ordinary ?, ??, hole, or $hole data",
+    { hName: holeName, qVal: smallInt },
+    ({ hName, qVal }) =>
+      Effect.gen(function* () {
+        expect(isExplicitHoleExpr(["func/hole", hName, "number"])).toBe(true);
+        for (const nonCanonical of [
+          "?",
+          "??",
+          ["?", hName],
+          ["??", hName],
+          ["hole", hName, "number"],
+          { $hole: hName, $type: "number" },
+        ]) {
+          expect(isExplicitHoleExpr(nonCanonical)).toBe(false);
+          expect(extractHoles(nonCanonical)).toEqual([]);
+        }
+        // Ordinary strings like "?" and "??" and plain objects like { $hole: ... } evaluate identically in strict run() and runIncomplete()
+        const urlProg = [
+          "begin",
+          [
+            "define",
+            "url",
+            ["string/concat", "https://lion.dev", "?", `id=${qVal}`],
+          ],
+          ["define", "tag", "??"],
+          ["define", "rec", { $hole: hName, $type: "number" }],
+          { rec: "rec", tag: "tag", url: "url" },
+        ];
+        const strictOut = yield* run(urlProg, stdlib);
+        const incReport = yield* runIncomplete(urlProg, stdlib);
+        expect(incReport.complete).toBe(true);
+        expect(incReport.holes).toEqual([]);
+        expect(incReport.partialResult).toEqual(strictOut);
+        expect((incReport.partialResult as Record<string, unknown>).url).toBe(
+          `https://lion.dev?id=${qVal}`
+        );
       })
   );
 

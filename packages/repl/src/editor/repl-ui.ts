@@ -175,7 +175,8 @@ const buildSpecializedEvalResult = (
 export const buildEvaluationBodyUi = (
   editor: EditorStateSnapshot,
   proofTraceStep = 0,
-  moldableViewId: string | undefined = undefined
+  moldableViewId: string | undefined = undefined,
+  holeFillDrafts?: Readonly<Record<string, string>>
 ): UiNode => {
   const { evaluation } = editor;
   const targetText = evaluation.target
@@ -235,7 +236,7 @@ export const buildEvaluationBodyUi = (
         )
       : null,
     evaluation.holeReport
-      ? buildTypedHolePreviewUi(evaluation.holeReport)
+      ? buildTypedHolePreviewUi(evaluation.holeReport, holeFillDrafts)
       : null,
     buildSpecializedEvalResult(
       evaluation.result,

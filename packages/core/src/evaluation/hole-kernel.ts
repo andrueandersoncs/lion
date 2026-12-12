@@ -1,9 +1,8 @@
 // Generated from specs/eval-hole-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Formally verified core typed-hole membrane kernel: unified explicit hole marker & func/hole classification, expected-type normalization, operator argument/return type inference, starter-literal defaults, opt-in preview gating, bounded membrane budgets, completion percentage, and fail-closed proof blocking.
+ * Formally verified core typed-hole membrane kernel: canonical func/hole classification, expected-type normalization, operator argument/return type inference, starter-literal defaults, opt-in preview gating, bounded membrane budgets, completion percentage, and fail-closed proof blocking.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] isHoleMarkerText matches only explicit question-mark hole markers (proved: true, proof/valid?: true)
  * - [prove] classifyExplicitHoleKind preserves Strata pending and conflict prefixes (proved: true, proof/valid?: true)
  * - [prove] normalizeExpectedType and defaultLiteralForType form a deterministic closed mapping (proved: true, proof/valid?: true)
  * - [prove] inferExpectedTypeForOperator and inferReturnTypeForOperator distinguish comparison predicates from arithmetic (proved: true, proof/valid?: true)
@@ -21,12 +20,6 @@ export type HoleExpectedType = "number" | "string" | "boolean" | "array" | "reco
 export type HoleTone = "ok" | "warn" | "error" | "accent" | "muted";
 
 export type PreviewParseStatus = "valid" | "invalid-json" | "invalid-lion";
-
-/** Returns true iff a string literal is an explicit Hazel-style empty hole marker (? or ??). */
-export const isHoleMarkerText = (text: string): boolean => {
-  const trimmed = (text).trim();
-  return (trimmed === "?") || (trimmed === "??");
-};
 
 /** Classifies an explicit hole name into Strata pending/conflict conventions or standard empty hole. */
 export const classifyExplicitHoleKind = (name: string): HoleKind => {

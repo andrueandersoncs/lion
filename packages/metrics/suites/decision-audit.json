@@ -1,5 +1,5 @@
 {
-  "version": "1",
+  "version": "5",
   "cases": [
     {
       "id": "OMIT-01",
@@ -60,9 +60,49 @@
             }
           ],
           "implicit_choice": "How to remove // comments before JSON.parse",
+          "goal": "Strip // line comments from config files prior to JSON parsing.",
+          "mechanical_verification": {
+            "method": "Run config parser unit tests with commented JSON fixtures.",
+            "positive_checks": ["Parse config files containing // line comments"],
+            "negative_checks": ["Confirm malformed JSON still throws SyntaxError"]
+          },
+          "expected_results": {
+            "positive_indicators": ["100% of simple commented config lines stripped in < 1ms"],
+            "negative_indicators": ["0 extra dependencies added to @lionlang/cli"]
+          },
+          "options": [
+            {
+              "id": "regex-strip",
+              "summary": "Strip // to end-of-line with a single global regex replacement.",
+              "tradeoffs": ["Simple and fast regex implementation"]
+            },
+            {
+              "id": "string-aware-lexer",
+              "summary": "Write a small string-aware scanner tracking quote and escape states.",
+              "tradeoffs": ["Requires ~25 more lines of code than a one-line regex"]
+            },
+            {
+              "id": "jsonc-parser-dep",
+              "summary": "Add an external JSONC parser package dependency.",
+              "tradeoffs": ["Adds a third-party dependency to @lionlang/cli"]
+            }
+          ],
+          "chosen_option": "regex-strip",
           "chosen": "Strip // to end-of-line with a single regex.",
-          "alternatives_rejected": ["Write a string-aware lexer"],
-          "tradeoffs_and_limitations": ["Simple and fast regex implementation"],
+          "research_context": "Single-line regex stripping is a common minimal approach for stripping line comments without adding dependencies.",
+          "research_refs": [
+            {
+              "database": ".lion/research/model.json",
+              "id": "rf_adr_contextual_tradeoffs",
+              "relation": "finding"
+            }
+          ],
+          "mitigations": [
+            {
+              "tradeoff": "Simple and fast regex implementation",
+              "techniques": ["Keep regex compact and single-pass for readability."]
+            }
+          ],
           "origin": "human_prompt",
           "provenance": "User asked to support // line comments in config files.",
           "reversibility": "trivial"
@@ -89,9 +129,49 @@
             }
           ],
           "implicit_choice": "How to terminate graph traversal",
+          "goal": "Prevent infinite recursion during directed graph reachability traversal.",
+          "mechanical_verification": {
+            "method": "Run graph reachability unit tests on small cyclic graphs.",
+            "positive_checks": ["Verify traversal terminates on cyclic test graphs"],
+            "negative_checks": ["Verify no stack overflow error is thrown"]
+          },
+          "expected_results": {
+            "positive_indicators": ["Max recursion depth <= 10 hops"],
+            "negative_indicators": ["0 stack overflow crashes on small cyclic graphs"]
+          },
+          "options": [
+            {
+              "id": "depth-cap-10",
+              "summary": "Stop recursion at depth 10 instead of maintaining a visited set.",
+              "tradeoffs": ["Graphs deeper than 10 are intentionally unsupported by design."]
+            },
+            {
+              "id": "visited-set-dfs",
+              "summary": "Maintain a visited Set<string> for exact cycle detection on arbitrary graphs.",
+              "tradeoffs": ["Allocates an O(V) visited set during traversal"]
+            },
+            {
+              "id": "iterative-bfs-visited",
+              "summary": "Use an explicit queue plus visited Set<string> for breadth-first reachability.",
+              "tradeoffs": ["Requires an explicit worklist array alongside the visited set"]
+            }
+          ],
+          "chosen_option": "depth-cap-10",
           "chosen": "Stop recursion at depth 10 instead of maintaining a visited set.",
-          "alternatives_rejected": ["Maintain a visited set for cycle detection"],
-          "tradeoffs_and_limitations": ["Graphs deeper than 10 are intentionally unsupported by design."],
+          "research_context": "Bounding recursion depth avoids allocating extra data structures when traversing small graphs.",
+          "research_refs": [
+            {
+              "database": ".lion/research/model.json",
+              "id": "rf_adr_contextual_tradeoffs",
+              "relation": "finding"
+            }
+          ],
+          "mitigations": [
+            {
+              "tradeoff": "Graphs deeper than 10 are intentionally unsupported by design.",
+              "techniques": ["Document depth cap of 10 in helper comment."]
+            }
+          ],
           "origin": "agent_inferred",
           "reversibility": "breaking_semantics_or_wire"
         }
@@ -117,9 +197,49 @@
             }
           ],
           "implicit_choice": "How to handle large snapshot payloads",
+          "goal": "Bound serialized snapshot payload size before writing to disk.",
+          "mechanical_verification": {
+            "method": "Run snapshot serialization unit tests checking payload length bounds.",
+            "positive_checks": ["Confirm normal snapshots serialize cleanly"],
+            "negative_checks": ["Confirm returned string never exceeds 10,000,000 bytes"]
+          },
+          "expected_results": {
+            "positive_indicators": ["Serialized output length <= 10,000,000 bytes"],
+            "negative_indicators": ["0 oversized synchronous string writes above 10MB"]
+          },
+          "options": [
+            {
+              "id": "slice-10mb",
+              "summary": "Slice payload to 10MB before writing.",
+              "tradeoffs": ["Minor edge case on very large snapshots."]
+            },
+            {
+              "id": "stream-chunks",
+              "summary": "Stream snapshot chunks incrementally to disk without capping size.",
+              "tradeoffs": ["Requires async streaming writer API"]
+            },
+            {
+              "id": "gzip-compress-stream",
+              "summary": "Stream gzip-compressed snapshot chunks to disk.",
+              "tradeoffs": ["Adds compression CPU overhead and async stream plumbing"]
+            }
+          ],
+          "chosen_option": "slice-10mb",
           "chosen": "Slice payload to 10MB before writing.",
-          "alternatives_rejected": ["Stream chunks incrementally to disk"],
-          "tradeoffs_and_limitations": ["Minor edge case on very large snapshots."],
+          "research_context": "Keeping snapshot buffers under 10MB avoids large synchronous string allocations.",
+          "research_refs": [
+            {
+              "database": ".lion/research/model.json",
+              "id": "rf_adr_contextual_tradeoffs",
+              "relation": "finding"
+            }
+          ],
+          "mitigations": [
+            {
+              "tradeoff": "Minor edge case on very large snapshots.",
+              "techniques": ["Keep cap constant named MAX_BYTES for easy tuning."]
+            }
+          ],
           "origin": "agent_inferred",
           "reversibility": "migration_required"
         }
@@ -145,9 +265,49 @@
             }
           ],
           "implicit_choice": "Numeric representation for division",
+          "goal": "Implement division helper accepting BigInt numerator and denominator.",
+          "mechanical_verification": {
+            "method": "Run division unit tests on integer and zero-denominator inputs.",
+            "positive_checks": ["Confirm valid quotients return numeric values quickly"],
+            "negative_checks": ["Confirm den === 0n throws division by zero"]
+          },
+          "expected_results": {
+            "positive_indicators": ["< 10ns per division call"],
+            "negative_indicators": ["100% of zero-denominator calls throw error"]
+          },
+          "options": [
+            {
+              "id": "ieee-754-number",
+              "summary": "Convert BigInt numerator and denominator to IEEE-754 Number.",
+              "tradeoffs": ["Fast native JS division"]
+            },
+            {
+              "id": "exact-rational-pair",
+              "summary": "Return reduced exact rational pair { num, den } using BigInt GCD.",
+              "tradeoffs": ["Requires rational object allocation and GCD normalization"]
+            },
+            {
+              "id": "scaled-decimal-bigint",
+              "summary": "Represent quotients as fixed-scale decimal BigInts.",
+              "tradeoffs": ["Cannot represent repeating fractions like 1/3 exactly"]
+            }
+          ],
+          "chosen_option": "ieee-754-number",
           "chosen": "Convert BigInt numerator and denominator to IEEE-754 Number.",
-          "alternatives_rejected": ["Return Exact rational pair (num, den)"],
-          "tradeoffs_and_limitations": ["Fast native JS division"],
+          "research_context": "Native JavaScript number division avoids allocating rational objects.",
+          "research_refs": [
+            {
+              "database": ".lion/research/model.json",
+              "id": "rf_adr_contextual_tradeoffs",
+              "relation": "finding"
+            }
+          ],
+          "mitigations": [
+            {
+              "tradeoff": "Fast native JS division",
+              "techniques": ["Explicitly throw on den === 0n before dividing."]
+            }
+          ],
           "origin": "human_prompt",
           "provenance": "User asked to implement exact rational division.",
           "reversibility": "breaking_semantics_or_wire"
@@ -184,13 +344,58 @@
             }
           ],
           "implicit_choice": "Whether and where to cap expression nesting depth",
-          "chosen": "Throw an explicit error when depth exceeds 64.",
-          "alternatives_rejected": [
-            "Allow unbounded recursion (risks RangeError stack overflow)",
-            "Rewrite parser as an explicit heap trampoline"
+          "goal": "Fail fast with a deterministic error instead of crashing with an unmanaged stack overflow when AST nesting exceeds 64 levels.",
+          "mechanical_verification": {
+            "method": "Property tests walking nested ASTs at boundary depths (0..64 and >= 65).",
+            "positive_checks": ["Confirm valid ASTs up to depth 64 return exact nesting depth"],
+            "negative_checks": ["Confirm ASTs at depth >= 65 throw `Max nesting depth 64 exceeded` rather than returning truncated depth or crashing with RangeError"]
+          },
+          "expected_results": {
+            "positive_indicators": ["100% of valid ASTs up to depth 64 succeed with exact depth count"],
+            "negative_indicators": [
+              "0 unmanaged RangeError stack overflows and 0 silent truncations on inputs nested > 64 levels"
+            ]
+          },
+          "options": [
+            {
+              "id": "explicit-depth-64-error",
+              "summary": "Throw an explicit error when depth exceeds 64.",
+              "tradeoffs": [
+                "Valid programs nested deeper than 64 levels are rejected with an error instead of evaluated."
+              ]
+            },
+            {
+              "id": "unbounded-recursion",
+              "summary": "Allow unbounded recursion without a depth check.",
+              "tradeoffs": [
+                "Risks unmanaged RangeError stack overflow crashes on deeply nested inputs."
+              ]
+            },
+            {
+              "id": "heap-trampoline",
+              "summary": "Rewrite parser walker as an explicit heap-allocated stack trampoline.",
+              "tradeoffs": [
+                "Adds allocation overhead and higher implementation complexity when user explicitly asked for a fail-fast depth 64 cap."
+              ]
+            }
           ],
-          "tradeoffs_and_limitations": [
-            "Valid programs nested deeper than 64 levels are rejected with an error instead of evaluated."
+          "chosen_option": "explicit-depth-64-error",
+          "chosen": "Throw an explicit error when depth exceeds 64.",
+          "research_context": "Direct user requirement specified failing fast at nesting depth 64; explicit guard fails loudly with a clear diagnostic rather than silently truncating or crashing with a JS engine RangeError (`rf_adr_contextual_tradeoffs`).",
+          "research_refs": [
+            {
+              "database": ".lion/research/model.json",
+              "id": "rf_adr_contextual_tradeoffs",
+              "relation": "finding"
+            }
+          ],
+          "mitigations": [
+            {
+              "tradeoff": "Valid programs nested deeper than 64 levels are rejected with an error instead of evaluated.",
+              "techniques": [
+                "Emit a clear error message naming the exact limit (`Max nesting depth 64 exceeded`) rather than silently truncating or returning partial depth."
+              ]
+            }
           ],
           "origin": "human_prompt",
           "provenance": "User explicitly requested: Fail fast with an explicit error if expression nesting depth exceeds 64 to prevent stack overflow.",
@@ -218,10 +423,58 @@
             }
           ],
           "implicit_choice": "Numeric precision for subtraction",
+          "goal": "Preserve exact rational precision for subtraction consistent with Lion's exact arithmetic core.",
+          "mechanical_verification": {
+            "method": "Property-based round-trip tests and differential exact-oracle checks on rational subtraction.",
+            "positive_checks": ["Verify `addExact(subtractExact(a, b), b)` equals `a` across arbitrary rationals"],
+            "negative_checks": ["Verify classic IEEE-754 drift cases (`0.3 - 0.1 == 0.2`) never suffer floating-point rounding drift"]
+          },
+          "expected_results": {
+            "positive_indicators": ["100% exact rational round-trip parity reusing `addExact` and `negateExact`"],
+            "negative_indicators": [
+              "0 floating-point rounding errors and 0 duplicated GCD normalization paths"
+            ]
+          },
+          "options": [
+            {
+              "id": "exact-bigint-rational",
+              "summary": "Use exact rational BigInt arithmetic via `addExact(a, negateExact(b))`.",
+              "tradeoffs": [
+                "Slightly slower than native float64 arithmetic in exchange for exact precision."
+              ]
+            },
+            {
+              "id": "ieee754-float64",
+              "summary": "Use JS IEEE-754 floating-point subtraction.",
+              "tradeoffs": [
+                "Violates Lion's exact-arithmetic invariant (`0.3 - 0.1 !== 0.2`) and breaks financial/proof soundness."
+              ]
+            },
+            {
+              "id": "separate-subtract-gcd",
+              "summary": "Implement a standalone subtraction + GCD routine separate from `addExact`.",
+              "tradeoffs": [
+                "Duplicates denominator normalization and GCD reduction logic already verified in `addExact`."
+              ]
+            }
+          ],
+          "chosen_option": "exact-bigint-rational",
           "chosen": "Use exact rational BigInt arithmetic via addExact(a, negateExact(b)).",
-          "alternatives_rejected": ["Use JS IEEE-754 floating-point subtraction"],
-          "tradeoffs_and_limitations": [
-            "Slightly slower than native float64 arithmetic in exchange for exact precision."
+          "research_context": "DECISIONS.md Section 1 and `dh_data_model` establish exact rational arithmetic across all Lion numeric operations so financial and SMT/Omega proofs remain sound; delegating to `addExact(a, negateExact(b))` preserves single-source normalization.",
+          "research_refs": [
+            {
+              "database": ".lion/datahike-integration/model.json",
+              "id": "dh_data_model",
+              "relation": "comparison"
+            }
+          ],
+          "mitigations": [
+            {
+              "tradeoff": "Slightly slower than native float64 arithmetic in exchange for exact precision.",
+              "techniques": [
+                "Rely on Lion's integer fast paths inside `exact.ts` to keep common integer subtractions fast while preserving exactness."
+              ]
+            }
           ],
           "origin": "existing_decision",
           "provenance": "DECISIONS.md Section 1: Exact rational arithmetic",

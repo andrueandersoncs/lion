@@ -78,7 +78,13 @@ export class RemoteDistributedReplica {
   constructor(options: RemoteReplicaOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
     this.branch = options.branch ?? "main";
-    this.fetchImpl = options.fetch ?? globalThis.fetch;
+    const customFetch = options.fetch;
+    this.fetchImpl = (
+      customFetch === undefined || customFetch === globalThis.fetch
+        ? (...args: Parameters<typeof globalThis.fetch>) =>
+            globalThis.fetch(...args)
+        : (...args: Parameters<typeof globalThis.fetch>) => customFetch(...args)
+    ) as typeof globalThis.fetch;
     this.environment = options.environment ?? safeStdlib;
     this.headers = {
       "content-type": "application/json",

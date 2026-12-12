@@ -4,6 +4,7 @@
 
 import type { UiNode } from "@lionlang/ui/types";
 import type {
+  LocalDisCommitMode,
   LocalDisController,
   LocalDisStateSnapshot,
 } from "./dis-local-store";
@@ -11,12 +12,14 @@ import { ui } from "./ui-helpers";
 import type { LiveServerConfig } from "./use-live-server";
 
 export interface DisPanelUiState {
+  readonly commitMode: LocalDisCommitMode;
   readonly diffTargetBranch: string;
   readonly newBranchName: string;
   readonly queryText: string;
 }
 
 export const createDisPanelUiState = (): DisPanelUiState => ({
+  commitMode: "merge",
   diffTargetBranch: "main",
   newBranchName: "",
   queryText: JSON.stringify(["win", "?x"]),
@@ -80,6 +83,16 @@ export const buildDisTabUi = (
     ui(
       "row",
       { gap: "sm", id: "dis-primary-actions" },
+      ui("select", {
+        id: "dis-commit-mode-select",
+        label: "Commit mode",
+        onChange: { field: "commitMode", type: "dis-panel-field" },
+        options: [
+          { label: "Merge (keep other relations)", value: "merge" },
+          { label: "Snapshot (replace whole DB)", value: "snapshot" },
+        ],
+        value: uiState.commitMode,
+      }),
       ui("button", {
         action: { type: "dis-commit-doc" },
         disabled: dis.busy,
@@ -283,6 +296,12 @@ const applyDisField = (
   value: unknown
 ): DisPanelUiState => {
   const text = String(value ?? "");
+  if (field === "commitMode") {
+    return {
+      ...panel,
+      commitMode: text === "snapshot" ? "snapshot" : "merge",
+    };
+  }
   if (field === "newBranchName") {
     return { ...panel, newBranchName: text };
   }
@@ -312,9 +331,12 @@ export const handleDisPanelAction = (
     },
     "dis-commit-doc": () => {
       ctx.dis
-        .commitDocument(ctx.getSourceText())
+        .commitDocument(ctx.getSourceText(), panel.commitMode)
         .then((c) =>
-          ctx.showToast(`Committed locally (${c.commitId.slice(0, 10)})`, "ok")
+          ctx.showToast(
+            `Committed locally (${panel.commitMode}, ${c.commitId.slice(0, 10)})`,
+            "ok"
+          )
         )
         .catch(ctx.handleError);
     },

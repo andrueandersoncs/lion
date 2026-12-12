@@ -2,7 +2,7 @@
   "module": "eval-hole-kernel",
   "target": "packages/core/src/evaluation/hole-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Formally verified core typed-hole membrane kernel: unified explicit hole marker & func/hole classification, expected-type normalization, operator argument/return type inference, starter-literal defaults, opt-in preview gating, bounded membrane budgets, completion percentage, and fail-closed proof blocking.",
+  "description": "Formally verified core typed-hole membrane kernel: canonical func/hole classification, expected-type normalization, operator argument/return type inference, starter-literal defaults, opt-in preview gating, bounded membrane budgets, completion percentage, and fail-closed proof blocking.",
   "types": {
     "HoleKind": "\"empty\" | \"pending\" | \"conflict\" | \"non_empty_error\" | \"runtime_error\" | \"propagated\"",
     "HoleExpectedType": "\"number\" | \"string\" | \"boolean\" | \"array\" | \"record\" | \"unknown\"",
@@ -10,47 +10,6 @@
     "PreviewParseStatus": "\"valid\" | \"invalid-json\" | \"invalid-lion\""
   },
   "functions": [
-    {
-      "name": "isHoleMarkerText",
-      "doc": "Returns true iff a string literal is an explicit Hazel-style empty hole marker (? or ??).",
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "begin",
-        [
-          "define",
-          "trimmed",
-          [
-            "string/trim",
-            "text"
-          ]
-        ],
-        [
-          "or",
-          [
-            "=",
-            "trimmed",
-            [
-              "quote",
-              "?"
-            ]
-          ],
-          [
-            "=",
-            "trimmed",
-            [
-              "quote",
-              "??"
-            ]
-          ]
-        ]
-      ]
-    },
     {
       "name": "classifyExplicitHoleKind",
       "doc": "Classifies an explicit hole name into Strata pending/conflict conventions or standard empty hole.",
@@ -762,67 +721,6 @@
     }
   ],
   "theorems": [
-    {
-      "name": "isHoleMarkerText matches only explicit question-mark hole markers",
-      "goal": [
-        "and",
-        [
-          "=",
-          [
-            "isHoleMarkerText",
-            [
-              "quote",
-              "?"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isHoleMarkerText",
-            [
-              "quote",
-              "??"
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isHoleMarkerText",
-            [
-              "quote",
-              " ? "
-            ]
-          ],
-          true
-        ],
-        [
-          "=",
-          [
-            "isHoleMarkerText",
-            [
-              "quote",
-              "?x"
-            ]
-          ],
-          false
-        ],
-        [
-          "=",
-          [
-            "isHoleMarkerText",
-            [
-              "quote",
-              "hello"
-            ]
-          ],
-          false
-        ]
-      ]
-    },
     {
       "name": "classifyExplicitHoleKind preserves Strata pending and conflict prefixes",
       "goal": [

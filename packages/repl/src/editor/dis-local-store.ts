@@ -6,7 +6,7 @@
  * - Live SSE server sync via `RemoteDistributedReplica` (`@lionlang/server/client`) over `/v1/dis/events/stream`
  */
 
-import { run, stringifyWire } from "@lionlang/core/evaluation";
+import { readJson, run, stringifyWire } from "@lionlang/core/evaluation";
 import {
   CachedBlockStore,
   type CommitAuditReport,
@@ -20,6 +20,7 @@ import {
   ObjectStoreBlockStore,
   openDistributedStore,
   type SyncCommitEvent,
+  saveDatabase,
   TieredBlockStore,
 } from "@lionlang/core/logic";
 import { safeStdlib } from "@lionlang/core/modules";
@@ -34,10 +35,12 @@ import {
 } from "@lionlang/store/browser";
 import { Effect } from "effect";
 import {
-  formatErrorMessage,
-  type LiveServerConfig,
-  parseLionJson,
-} from "./use-live-server";
+  collectParsedDeclarations,
+  partitionPreservedSnapshot,
+} from "./ui-helpers";
+import { formatErrorMessage, type LiveServerConfig } from "./use-live-server";
+
+export type LocalDisCommitMode = "merge" | "snapshot";
 
 export interface LocalDisCommitSummary {
   readonly commitId: string;
@@ -82,7 +85,10 @@ export interface LocalDisControllerOptions {
 }
 
 export interface LocalDisController {
-  readonly commitDocument: (sourceText: string) => Promise<CommitRecord>;
+  readonly commitDocument: (
+    sourceText: string,
+    mode?: LocalDisCommitMode
+  ) => Promise<CommitRecord>;
   readonly createBranch: (name: string) => Promise<void>;
   readonly diffAgainstBranch: (
     otherBranch: string
@@ -106,18 +112,8 @@ export interface LocalDisController {
 const MAX_STREAM_EVENTS = 40;
 const MAX_HISTORY_COMMITS = 20;
 
-const programDeclaresRelations = (expr: unknown): boolean => {
-  if (!Array.isArray(expr) || expr.length === 0) {
-    return false;
-  }
-  if (expr[0] === "relation") {
-    return true;
-  }
-  if (expr[0] === "begin") {
-    return expr.slice(1).some(programDeclaresRelations);
-  }
-  return false;
-};
+const parseWireLionJson = (text: string): Promise<unknown> =>
+  Effect.runPromise(readJson(text));
 
 const resolveBrowserObjectStore = (
   options?: LocalDisControllerOptions
@@ -320,17 +316,70 @@ export const createLocalDisController = (
     return replica;
   };
 
-  const commitDocument = (sourceText: string): Promise<CommitRecord> =>
+  const commitDocument = (
+    sourceText: string,
+    mode: LocalDisCommitMode = "merge"
+  ): Promise<CommitRecord> =>
     runBusy(async () => {
-      const parsed = parseLionJson(sourceText);
+      const parsed = await parseWireLionJson(sourceText);
       const headId = await Effect.runPromise(
         dis.branchHead(state.activeBranch)
       );
-      const db =
-        headId === undefined || programDeclaresRelations(parsed)
-          ? new LogicDatabase()
-          : await Effect.runPromise(dis.branchAsDb(state.activeBranch));
+      let db: LogicDatabase;
+      let afterForms: readonly unknown[] = [];
+      if (headId === undefined || mode === "snapshot") {
+        db = new LogicDatabase();
+      } else {
+        const declared = collectParsedDeclarations(parsed);
+        const existingDb = await Effect.runPromise(
+          dis.branchAsDb(state.activeBranch)
+        );
+        const overlapRelations = new Set(
+          [...declared.relations].filter((n) => existingDb.relations.has(n))
+        );
+        const overlapSchemas = new Set(
+          [...declared.schemas].filter((n) => existingDb.schemas.has(n))
+        );
+        const overlapDefines = new Set(
+          [...declared.defines].filter((n) => existingDb.definitions.has(n))
+        );
+        const overlap = {
+          allNames: new Set([
+            ...overlapRelations,
+            ...overlapSchemas,
+            ...overlapDefines,
+          ]),
+          defines: overlapDefines,
+          relations: overlapRelations,
+          schemas: overlapSchemas,
+        };
+        if (overlap.allNames.size === 0) {
+          db = existingDb;
+        } else {
+          db = new LogicDatabase();
+          const snapProgram = await Effect.runPromise(
+            saveDatabase(existingDb, {
+              isBound: (name) =>
+                name in safeStdlib || declared.allNames.has(name),
+            })
+          );
+          const partitioned = partitionPreservedSnapshot(snapProgram, overlap);
+          afterForms = partitioned.after;
+          if (partitioned.before.length > 0) {
+            await Effect.runPromise(
+              run(["begin", ...partitioned.before], safeStdlib, {
+                database: db,
+              })
+            );
+          }
+        }
+      }
       await Effect.runPromise(run(parsed, safeStdlib, { database: db }));
+      if (afterForms.length > 0) {
+        await Effect.runPromise(
+          run(["begin", ...afterForms], safeStdlib, { database: db })
+        );
+      }
       const commit = await Effect.runPromise(
         dis.commit(db, { branch: state.activeBranch })
       );
@@ -407,7 +456,7 @@ export const createLocalDisController = (
   ): Promise<readonly Record<string, unknown>[]> => {
     patch({ queryError: null });
     try {
-      const goal = parseLionJson(queryText);
+      const goal = await parseWireLionJson(queryText);
       const targetId =
         commitId ??
         state.selectedCommitId ??

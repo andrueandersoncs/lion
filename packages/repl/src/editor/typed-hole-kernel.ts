@@ -13,7 +13,6 @@ export {
   type HoleTone,
   inferExpectedTypeForOperator,
   inferReturnTypeForOperator,
-  isHoleMarkerText,
   normalizeExpectedType,
   type PreviewParseStatus,
   shouldAllowPreviewRun,

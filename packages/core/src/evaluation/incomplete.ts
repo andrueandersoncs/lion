@@ -13,7 +13,6 @@ import {
   type HoleKind,
   inferExpectedTypeForOperator,
   inferReturnTypeForOperator,
-  isHoleMarkerText,
   normalizeExpectedType,
   shouldBlockProofWithHoles,
 } from "@/evaluation/hole-kernel";
@@ -172,35 +171,18 @@ export const describeExtractedHole = (
       : meta.kind === "conflict"
         ? "conflict"
         : "hole";
-  const schema = Array.isArray(node)
-    ? (node[2] ?? null)
-    : isPlainObject(node)
-      ? (node.$type ?? null)
-      : null;
-  const rawMeta = Array.isArray(node) ? (node[3] ?? null) : null;
+  const schema = node[2] ?? null;
+  const rawMeta = node[3] ?? null;
   return { kind, meta: rawMeta, name: meta.label, pointer, schema };
 };
 
-export const isExplicitHoleExpr = (expr: unknown): boolean => {
-  if (typeof expr === "string") {
-    return isHoleMarkerText(expr);
-  }
-  if (Array.isArray(expr) && expr.length > 0) {
-    const head = expr[0];
-    return (
-      head === "func/hole" || head === "hole" || head === "?" || head === "??"
-    );
-  }
-  if (isPlainObject(expr) && typeof expr.$hole === "string") {
-    return true;
-  }
-  return false;
-};
+export const isExplicitHoleExpr = (expr: unknown): expr is readonly unknown[] =>
+  Array.isArray(expr) && expr.length > 0 && expr[0] === "func/hole";
 
 const holeReason = (tag: string, detail: string): string =>
   [tag, detail].join(": ");
 
-const extractArrayHoleMeta = (
+const extractExplicitHoleMeta = (
   expr: readonly unknown[],
   fallbackType: HoleExpectedType
 ): ExplicitHoleMeta => {
@@ -225,38 +207,6 @@ const extractArrayHoleMeta = (
     kind: classifyExplicitHoleKind(label),
     label,
     ...(rawMeta === undefined ? {} : { meta: rawMeta }),
-    reason: holeReason("empty", expectedType),
-  };
-};
-
-const extractExplicitHoleMeta = (
-  expr: unknown,
-  fallbackType: HoleExpectedType
-): ExplicitHoleMeta => {
-  if (typeof expr === "string") {
-    return {
-      expectedType: fallbackType,
-      kind: "empty",
-      label: "hole",
-      reason: holeReason("empty", fallbackType),
-    };
-  }
-  if (Array.isArray(expr)) {
-    return extractArrayHoleMeta(expr, fallbackType);
-  }
-  const rec = expr as Readonly<Record<string, unknown>>;
-  const rawLabel = String(rec.$hole || "hole").trim();
-  const label = rawLabel.length > 0 ? rawLabel : "hole";
-  const schemaText = typeof rec.$type === "string" ? rec.$type : undefined;
-  const expectedType =
-    typeof rec.$type === "string"
-      ? normalizeExpectedType(rec.$type)
-      : fallbackType;
-  return {
-    ...(schemaText === undefined ? {} : { expectedSchema: schemaText }),
-    expectedType,
-    kind: classifyExplicitHoleKind(label),
-    label,
     reason: holeReason("empty", expectedType),
   };
 };

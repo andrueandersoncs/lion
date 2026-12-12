@@ -5,6 +5,32 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  type DecisionResearchRef,
+  validateResearchRefs,
+} from "./decision-research.ts";
+import {
+  type DecisionMitigation,
+  type ExpectedResults,
+  hasConcreteEntries,
+  isMeaningfulText,
+  type MechanicalVerification,
+  validateDecisionMitigations,
+  validateExpectedResults,
+  validateMechanicalVerification,
+} from "./decision-validators.ts";
+
+export {
+  type DecisionResearchRef,
+  indexLionDatabaseFacts,
+  type LionDatabaseResearchIndex,
+  verifyResearchRefInIndex,
+} from "./decision-research.ts";
+export type {
+  DecisionMitigation,
+  ExpectedResults,
+  MechanicalVerification,
+} from "./decision-validators.ts";
 
 export type DecisionOrigin =
   | "existing_decision"
@@ -24,19 +50,31 @@ export interface DecisionAnchor {
   readonly snippet: string;
 }
 
+export interface DecisionOption {
+  readonly id: string;
+  readonly summary: string;
+  readonly tradeoffs: readonly string[];
+}
+
 export interface DecisionRecord {
-  readonly alternatives_rejected: readonly string[];
   readonly anchors: readonly DecisionAnchor[];
   readonly chosen: string;
+  readonly chosen_option: string;
+  readonly expected_results: ExpectedResults;
+  readonly goal: string;
   readonly id: string;
   readonly implicit_choice: string;
   readonly kill_criteria?: string;
+  readonly mechanical_verification: MechanicalVerification;
+  readonly mitigations: readonly DecisionMitigation[];
+  readonly options: readonly DecisionOption[];
   readonly origin: DecisionOrigin;
   readonly provenance?: string;
+  readonly research_context: string;
+  readonly research_refs: readonly DecisionResearchRef[];
   readonly reversibility: DecisionReversibility;
   readonly status: DecisionStatus;
   readonly title: string;
-  readonly tradeoffs_and_limitations: readonly string[];
 }
 
 export interface DecisionLedgerFile {
@@ -156,6 +194,8 @@ export interface DecisionValidationIssue {
   readonly message: string;
 }
 
+export const MIN_DECISION_OPTIONS = 3;
+
 const VALID_ORIGINS = new Set<string>([
   "existing_decision",
   "human_prompt",
@@ -169,7 +209,191 @@ const VALID_REVERSIBILITY = new Set<string>([
   "breaking_semantics_or_wire",
 ]);
 
+const VALID_STATUSES = new Set<string>(["active", "superseded", "rejected"]);
+
 const PLACEHOLDER_RE = /^\s*(none|n\/a|todo|tbd|-)\s*$/i;
+
+const isValidAnchor = (anchor: DecisionAnchor | undefined): boolean =>
+  typeof anchor?.file === "string" &&
+  anchor.file.trim().length > 0 &&
+  typeof anchor?.snippet === "string" &&
+  anchor.snippet.trim().length > 0;
+
+const validateDecisionMetadata = (
+  recordId: string,
+  record: DecisionRecord,
+  issues: DecisionValidationIssue[]
+): void => {
+  if (!VALID_STATUSES.has(record.status)) {
+    issues.push({
+      id: recordId,
+      message: `invalid status "${String(record.status)}"`,
+    });
+  }
+  if (!VALID_ORIGINS.has(record.origin)) {
+    issues.push({
+      id: recordId,
+      message: `invalid origin "${String(record.origin)}"`,
+    });
+  }
+  if (!VALID_REVERSIBILITY.has(record.reversibility)) {
+    issues.push({
+      id: recordId,
+      message: `invalid reversibility "${String(record.reversibility)}"`,
+    });
+  }
+  if (record.origin === "incidental") {
+    issues.push({
+      id: recordId,
+      message:
+        'origin "incidental" is a hard blocker: fix the implementation shortcut or get explicit human acceptance',
+    });
+  }
+  if (
+    record.origin === "human_prompt" &&
+    !isMeaningfulText(record.provenance, 8)
+  ) {
+    issues.push({
+      id: recordId,
+      message: 'origin "human_prompt" requires a non-empty provenance quote',
+    });
+  }
+  if (
+    !Array.isArray(record.anchors) ||
+    record.anchors.length === 0 ||
+    !record.anchors.every((anchor) => isValidAnchor(anchor))
+  ) {
+    issues.push({
+      id: recordId,
+      message: "anchors must reference at least one non-empty file/snippet",
+    });
+  }
+};
+
+const validateDecisionFraming = (
+  recordId: string,
+  record: DecisionRecord,
+  issues: DecisionValidationIssue[]
+): void => {
+  if (!isMeaningfulText(record.goal, 8)) {
+    issues.push({
+      id: recordId,
+      message: "goal must state a concrete objective",
+    });
+  }
+  validateMechanicalVerification(
+    recordId,
+    record.mechanical_verification,
+    issues
+  );
+  validateExpectedResults(recordId, record.expected_results, issues);
+  if (!isMeaningfulText(record.research_context, 20)) {
+    issues.push({
+      id: recordId,
+      message:
+        "research_context must document deep-research evidence for why the chosen option won",
+    });
+  }
+  validateResearchRefs(recordId, record.research_refs, issues);
+};
+
+const validateSingleOption = (
+  recordId: string,
+  option: DecisionOption,
+  index: number,
+  seenOptionIds: Set<string>,
+  seenSummaries: Set<string>,
+  issues: DecisionValidationIssue[]
+): void => {
+  const optId = typeof option?.id === "string" ? option.id.trim() : "";
+  if (optId.length === 0 || PLACEHOLDER_RE.test(optId)) {
+    issues.push({
+      id: recordId,
+      message: `options[${index}].id must be a non-empty identifier`,
+    });
+  } else if (seenOptionIds.has(optId)) {
+    issues.push({
+      id: recordId,
+      message: `duplicate option id "${optId}"`,
+    });
+  } else {
+    seenOptionIds.add(optId);
+  }
+  if (isMeaningfulText(option?.summary, 8)) {
+    const normalizedSummary = option.summary.trim().toLowerCase();
+    if (seenSummaries.has(normalizedSummary)) {
+      issues.push({
+        id: recordId,
+        message: `options[${index}].summary duplicates another option`,
+      });
+    } else {
+      seenSummaries.add(normalizedSummary);
+    }
+  } else {
+    issues.push({
+      id: recordId,
+      message: `options[${index}].summary must describe a real option`,
+    });
+  }
+  if (!hasConcreteEntries(option?.tradeoffs)) {
+    issues.push({
+      id: recordId,
+      message: `options[${index}].tradeoffs must list at least one concrete tradeoff`,
+    });
+  }
+};
+
+const validateDecisionOptions = (
+  recordId: string,
+  record: DecisionRecord,
+  issues: DecisionValidationIssue[]
+): DecisionOption | undefined => {
+  if (!isMeaningfulText(record.chosen, 8)) {
+    issues.push({
+      id: recordId,
+      message: "chosen must describe the selected option",
+    });
+  }
+  if (
+    !Array.isArray(record.options) ||
+    record.options.length < MIN_DECISION_OPTIONS
+  ) {
+    issues.push({
+      id: recordId,
+      message: `options must compare at least ${MIN_DECISION_OPTIONS} distinct GRPO options`,
+    });
+    return undefined;
+  }
+  const seenOptionIds = new Set<string>();
+  const seenSummaries = new Set<string>();
+  const optionsById = new Map<string, DecisionOption>();
+  for (let i = 0; i < record.options.length; i += 1) {
+    const opt = record.options[i];
+    if (opt !== undefined) {
+      validateSingleOption(
+        recordId,
+        opt,
+        i,
+        seenOptionIds,
+        seenSummaries,
+        issues
+      );
+      if (typeof opt.id === "string" && opt.id.trim().length > 0) {
+        optionsById.set(opt.id.trim(), opt);
+      }
+    }
+  }
+  const chosenId =
+    typeof record.chosen_option === "string" ? record.chosen_option.trim() : "";
+  if (chosenId.length === 0 || !seenOptionIds.has(chosenId)) {
+    issues.push({
+      id: recordId,
+      message: `chosen_option "${chosenId}" must match one of the declared option ids`,
+    });
+    return undefined;
+  }
+  return optionsById.get(chosenId);
+};
 
 /** Validates structural invariants on a list of decision records. */
 export const validateDecisionRecords = (
@@ -178,63 +402,26 @@ export const validateDecisionRecords = (
   const issues: DecisionValidationIssue[] = [];
   const seenIds = new Set<string>();
   for (const record of records) {
-    if (seenIds.has(record.id)) {
-      issues.push({ id: record.id, message: "duplicate decision id" });
+    const recordId =
+      typeof record?.id === "string" && record.id.trim().length > 0
+        ? record.id.trim()
+        : "<missing-id>";
+    if (recordId === "<missing-id>") {
+      issues.push({ id: recordId, message: "decision id must be non-empty" });
+    } else if (seenIds.has(recordId)) {
+      issues.push({ id: recordId, message: "duplicate decision id" });
+    } else {
+      seenIds.add(recordId);
     }
-    seenIds.add(record.id);
-    if (!VALID_ORIGINS.has(record.origin)) {
-      issues.push({
-        id: record.id,
-        message: `invalid origin "${record.origin}"`,
-      });
-    }
-    if (!VALID_REVERSIBILITY.has(record.reversibility)) {
-      issues.push({
-        id: record.id,
-        message: `invalid reversibility "${record.reversibility}"`,
-      });
-    }
-    if (record.origin === "incidental") {
-      issues.push({
-        id: record.id,
-        message:
-          'origin "incidental" is a hard blocker: fix the implementation shortcut or get explicit human acceptance',
-      });
-    }
-    if (
-      record.origin === "human_prompt" &&
-      (record.provenance === undefined || record.provenance.trim().length < 8)
-    ) {
-      issues.push({
-        id: record.id,
-        message: 'origin "human_prompt" requires a non-empty provenance quote',
-      });
-    }
-    if (
-      record.alternatives_rejected.length === 0 ||
-      record.alternatives_rejected.every((a) => PLACEHOLDER_RE.test(a))
-    ) {
-      issues.push({
-        id: record.id,
-        message: "alternatives_rejected must contain at least one real option",
-      });
-    }
-    if (
-      record.tradeoffs_and_limitations.length === 0 ||
-      record.tradeoffs_and_limitations.every((t) => PLACEHOLDER_RE.test(t))
-    ) {
-      issues.push({
-        id: record.id,
-        message:
-          "tradeoffs_and_limitations must list at least one concrete limitation or tradeoff",
-      });
-    }
-    if (record.anchors.length === 0) {
-      issues.push({
-        id: record.id,
-        message: "anchors must reference at least one file/snippet",
-      });
-    }
+    validateDecisionMetadata(recordId, record, issues);
+    validateDecisionFraming(recordId, record, issues);
+    const chosenOption = validateDecisionOptions(recordId, record, issues);
+    validateDecisionMitigations(
+      recordId,
+      record.mitigations,
+      chosenOption,
+      issues
+    );
   }
   return issues;
 };

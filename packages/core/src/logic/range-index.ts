@@ -436,3 +436,142 @@ export const extractRangeBounds = (
   }
   return pickBestRangeBounds(boundsByVar);
 };
+
+const isMonotoneArithOp = (op: string | undefined): boolean =>
+  op === "number/add" ||
+  op === "number/subtract" ||
+  op === "number/multiply" ||
+  op === "number/divide";
+
+const isSymbolicBoundExpr = (
+  expr: unknown,
+  boundVars: ReadonlySet<string>,
+  isNumOp: boolean,
+  depth = 0
+): boolean => {
+  if (expr instanceof LogicVariable) {
+    return boundVars.has(expr.name);
+  }
+  if (expr instanceof DeferredCall) {
+    if (!isNumOp || depth >= MAX_MONOTONE_DEPTH || expr.args.length !== 2) {
+      return false;
+    }
+    return (
+      isMonotoneArithOp(nameOf(expr.fn)) &&
+      isSymbolicBoundExpr(expr.args[0], boundVars, true, depth + 1) &&
+      isSymbolicBoundExpr(expr.args[1], boundVars, true, depth + 1)
+    );
+  }
+  return isNumOp ? isNumber(expr) : typeof expr === "string";
+};
+
+const isSymbolicInvertibleTarget = (
+  expr: unknown,
+  targetVars: ReadonlySet<string>,
+  boundVars: ReadonlySet<string>,
+  isNumOp: boolean,
+  depth = 0
+): boolean => {
+  if (expr instanceof LogicVariable) {
+    return targetVars.has(expr.name);
+  }
+  if (
+    !(expr instanceof DeferredCall && isNumOp && depth < MAX_MONOTONE_DEPTH)
+  ) {
+    return false;
+  }
+  const op = nameOf(expr.fn);
+  if (expr.args.length !== 2 || !isMonotoneArithOp(op)) {
+    return false;
+  }
+  const leftTarget =
+    isSymbolicInvertibleTarget(
+      expr.args[0],
+      targetVars,
+      boundVars,
+      true,
+      depth + 1
+    ) && isSymbolicBoundExpr(expr.args[1], boundVars, true, depth + 1);
+  if (leftTarget) {
+    return true;
+  }
+  return (
+    op !== "number/divide" &&
+    isSymbolicBoundExpr(expr.args[0], boundVars, true, depth + 1) &&
+    isSymbolicInvertibleTarget(
+      expr.args[1],
+      targetVars,
+      boundVars,
+      true,
+      depth + 1
+    )
+  );
+};
+
+const hasCrossAtomComparisonBound = (
+  lit: Literal,
+  targetVars: ReadonlySet<string>,
+  boundVars: ReadonlySet<string>
+): boolean => {
+  if (!(lit instanceof DeferredCall) || lit.args.length !== 2) {
+    return false;
+  }
+  const op = nameOf(lit.fn);
+  if (op === undefined || !(isLowerBoundOp(op) || isUpperBoundOp(op))) {
+    return false;
+  }
+  const isNumOp = op.startsWith("number/");
+  return (
+    (isSymbolicInvertibleTarget(lit.args[0], targetVars, boundVars, isNumOp) &&
+      isSymbolicBoundExpr(lit.args[1], boundVars, isNumOp)) ||
+    (isSymbolicInvertibleTarget(lit.args[1], targetVars, boundVars, isNumOp) &&
+      isSymbolicBoundExpr(lit.args[0], boundVars, isNumOp))
+  );
+};
+
+/** True when a 2-atom block has a direct range bound on either atom OR a cross-atom comparison bound on atom 1 referencing variables bound by atom 0, so `matchRows` can execute via `SortedColumnIndex.lookupRange`. */
+export const hasTwoAtomRangeBound = (
+  atoms: readonly { readonly atom: Atom }[],
+  body: readonly Literal[],
+  at: number,
+  sampleVars: ReadonlyMap<string, unknown>
+): boolean => {
+  const first = atoms[0]?.atom;
+  const second = atoms[1]?.atom;
+  if (first === undefined || second === undefined) {
+    return false;
+  }
+  if (
+    extractRangeBounds(first, body, at, sampleVars) !== undefined ||
+    extractRangeBounds(second, body, at + 1, sampleVars) !== undefined
+  ) {
+    return true;
+  }
+  const boundAfterFirst = new Set<string>(sampleVars.keys());
+  for (const arg of first.args) {
+    if (arg instanceof LogicVariable) {
+      boundAfterFirst.add(arg.name);
+    }
+  }
+  const targetVars = new Set<string>();
+  for (const arg of second.args) {
+    if (arg instanceof LogicVariable && !boundAfterFirst.has(arg.name)) {
+      targetVars.add(arg.name);
+    }
+  }
+  if (targetVars.size === 0) {
+    return false;
+  }
+  for (let j = at + 2; j < body.length; j += 1) {
+    if (
+      hasCrossAtomComparisonBound(
+        body[j] as Literal,
+        targetVars,
+        boundAfterFirst
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+};

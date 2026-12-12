@@ -256,7 +256,7 @@ const progressFlag = Flag.Boolean("progress").pipe(
 
 const incompleteFlag = Flag.Boolean("incomplete").pipe(
   Flag.withDescription(
-    'Evaluate incomplete programs with core typed-hole live membranes (func/hole, ?, ??, ["hole", ...])'
+    'Evaluate incomplete programs with core typed-hole live membranes (["func/hole", name, schema?, meta?])'
   ),
   Flag.withDefault(false)
 );

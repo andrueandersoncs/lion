@@ -30,7 +30,13 @@ export class HttpObjectStore implements ObjectStore {
 
   constructor(options: HttpObjectStoreOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
-    this.fetchImpl = options.fetch ?? globalThis.fetch;
+    const customFetch = options.fetch;
+    this.fetchImpl = (
+      customFetch === undefined || customFetch === globalThis.fetch
+        ? (...args: Parameters<typeof globalThis.fetch>) =>
+            globalThis.fetch(...args)
+        : (...args: Parameters<typeof globalThis.fetch>) => customFetch(...args)
+    ) as typeof globalThis.fetch;
     this.headers = options.headers ?? {};
     this.listUrlFn =
       options.listUrl ??
