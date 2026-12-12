@@ -1,5 +1,7 @@
 [
   "begin",
+  ["relation","local_count",["id","tasks"]],
+  ["relation","part_count",["part","id","tasks"]],
   ["relation","repair_observation",["task","key","landing","at","status"]],
   ["relation","reminder",["key","id","action"]],
   ["relation","unknown_id",["task","n","id"]],
@@ -81,7 +83,9 @@
   ["rule",["incomplete_dependency","?t","?id"],["required_practice","?t","?id","?_"],["dependency","?id","?before"],["unresolved","?t","?before"]],
   ["rule",["matched_report","?t","?h"],["controller_checked","?t","?h"],["comparison","?t","?_","?_","?a","?a"],["not",["unresolved","?t","?_"]]],
   ["rule",["recurring","?id","?count"],["concern_count","?id","?count"],["number/greaterThan","?count",1]],
-  ["rule",["concern_count","?id",["aggregate/countUnique","?t"]],["unresolved","?t","?id"]],
+  ["rule",["local_count","?id",["aggregate/countUnique","?t"]],["unresolved","?t","?id"]],
+  ["rule",["part_count",0,"?id","?n"],["local_count","?id","?n"]],
+  ["rule",["concern_count","?id",["aggregate/sum","?n"]],["part_count","?p","?id","?n"]],
   ["rule",["governed_by","?t","?intent"],["task_context","?t","?d"],["context_intent","?d","?intent"]],
   ["rule",["concern","?t","?id","malformed"],["method_run","?t","?id","?_","?n"],["invalid_response","?t","?n"]],
   ["rule",["failure_seen","?t"],["repair_observation","?t","?_","?_","?_","regressed"]],

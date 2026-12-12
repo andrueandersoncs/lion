@@ -163,7 +163,7 @@
       "implicit_choice": "Rebuild a local Lion snapshot and record its report with the six-hour observation. Feed ready checks for a recurring detector into its existing scheduled repair.",
       "goal": "Preserve findings across sessions and feed confirmed regressions into the next eligible repair without authorizing action from agent text.",
       "mechanical_verification": {
-        "method": "Run bunx vitest run packages/factory/src/tests/engineering.test.ts packages/factory/src/tests/improvement.test.ts and the factory-engineering mutation group.",
+        "method": "Run bunx vitest run packages/factory/src/tests/engineering.test.ts packages/factory/src/tests/improvement.test.ts and the factory-engineering mutation group. Exercise the large registry and duplicate IDs with bunx vitest run packages/factory/src/tests/factory-exec.test.ts.",
         "positive_checks": [
           "The same detector on a descendant adds a reminder. A different corpus or absent sample earns no improvement credit."
         ],
@@ -204,7 +204,7 @@
       ],
       "chosen_option": "integrated",
       "chosen": "Rebuild a local Lion snapshot and record its report with the six-hour observation. Feed ready checks for a recurring detector into its existing scheduled repair.",
-      "research_context": "Invalidation affects a claim's use, not the history of its observation. Replaying durable attempts keeps evidence separate from derived state and avoids a competing event log.",
+      "research_context": "Invalidation affects a claim's use, not the history of its observation. Replaying durable attempts keeps evidence separate from derived state and avoids a competing event log. On a synthetic 500-task recovery backlog, full replay hit the existing slot bound. Raising the bound weakens isolation and truncation forgets old observations. Partitioning preserves each task history at the cost of extra passes after overflow.",
       "research_refs": [
         {
           "database": ".lion/research/scale/model.json",
@@ -216,7 +216,8 @@
         {
           "tradeoff": "Rebuilding uses time and space proportional to the recorded history and joins. Between observations the snapshot can be stale.",
           "techniques": [
-            "Use local access restrictions, quote all data, keep missing observations unknown, rerun the scout before use and keep the existing verified one-worker allocation."
+            "Use local access restrictions, quote all data, keep missing observations unknown, rerun the scout before use and keep the existing verified one-worker allocation.",
+            "At the 500,000-slot bound split independent tasks, keep retries together and sum distinct local counts in Lion. Reject duplicate task identities before splitting. Propagate an oversized single task and other errors. A 500-task regression test checks 23 exact totals, cross-partition reminders and 36,500 dependency edges."
           ]
         }
       ],

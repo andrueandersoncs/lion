@@ -317,6 +317,110 @@ export const engineeringPrompt = (
   ].join("\n");
 };
 
+export interface EngineeringCount {
+  id: string;
+  tasks: number;
+}
+const totals = {
+  recurring: ["query", ["recurring", "?id", "?tasks"]],
+  counts: ["query", ["concern_count", "?id", "?tasks"]],
+};
+const evaluateReport = (program: unknown[]) => {
+  return evalLionSync(
+    [
+      ...program,
+      {
+        concerns: ["query", ["concern", "?task", "?id", "?reason"]],
+        ready: ["query", ["follow_up", "?task", "?id", "?stage", "?_", "?_"]],
+        blocked: ["query", ["blocked_by", "?task", "?id", "?earlier"]],
+        ...totals,
+        comparisons: [
+          "query",
+          ["comparison", "?task", "?metric", "?baseline", "?target", "?actual"],
+        ],
+        reminders: ["query", ["reminder", "?key", "?id", "?action"]],
+        matchedReports: ["query", ["matched_report", "?task", "?head"]],
+      },
+    ],
+    { limits: DEFAULT_FACTORY_LIMITS }
+  ) as {
+    ready: { task: string; id: string; stage: string }[];
+    blocked: { task: string; id: string; earlier: string }[];
+    recurring: EngineeringCount[];
+    counts: EngineeringCount[];
+    comparisons: {
+      task: string;
+      metric: string;
+      baseline: number;
+      target: number;
+      actual: number;
+    }[];
+    matchedReports: { task: string; head: string }[];
+    concerns: { task: string; id: string; reason: string }[];
+    reminders: { key: string; id: string; action: string }[];
+  };
+};
+type Report = ReturnType<typeof evaluateReport>;
+
+// All joins except recurrence are local to a task. Keep the complete history of a task together.
+// Only a slot overflow admits subdivision. A single oversized task still fails the observation.
+const slotOverflow = Schema.is(
+  Schema.Struct({
+    _tag: Schema.Literal("ResourceLimitError"),
+    limit: Schema.Literal("slots"),
+  })
+);
+const summarize = (
+  program: unknown[],
+  tasks: readonly LiveFactoryTask[],
+  digest: string,
+  intents: string[],
+  sample?: Observation
+): Report => {
+  try {
+    return evaluateReport(program);
+  } catch (error) {
+    if (tasks.length < 2 || !slotOverflow(error)) {
+      throw error;
+    }
+  }
+  const mid = Math.floor(tasks.length / 2);
+  const halves = [tasks.slice(0, mid), tasks.slice(mid)].map((group) => {
+    const ids = new Set(group.map((t) => t.id));
+    const scoped = sample && {
+      sha: sample.sha,
+      outcomes: sample.outcomes.filter((o) => ids.has(o.task)),
+    };
+    return summarize(
+      engineeringProgram(group, digest, intents, scoped),
+      group,
+      digest,
+      intents,
+      scoped
+    );
+  });
+  const counts = halves.flatMap((r, i) =>
+    r.counts.map((c) => quoteFactTuple(["part_count", i + 1, c.id, c.tasks]))
+  );
+  const combined = evalLionSync([...policy, ["fact", ...counts], totals], {
+    limits: DEFAULT_FACTORY_LIMITS,
+  }) as Pick<Report, "recurring" | "counts">;
+  const reminders = new Map(
+    halves.flatMap((r) =>
+      r.reminders.map((row) => [JSON.stringify(row), row] as const)
+    )
+  );
+  return {
+    ...combined,
+    reminders: [...reminders.values()],
+    concerns: halves.flatMap((r) => r.concerns),
+    ready: halves.flatMap((r) => r.ready),
+    blocked: halves.flatMap((r) => r.blocked),
+    comparisons: halves.flatMap((r) => r.comparisons),
+    matchedReports: halves.flatMap((r) => r.matchedReports),
+  };
+};
+
 /** Rebuild from the durable runs on each observation. A snapshot describes only its recorded revision. */
 export const recordEngineering = async (
   directory: string,
@@ -337,44 +441,20 @@ export const recordEngineering = async (
   if (digest !== intentDigest(path)) {
     throw new Error("Intent changed during engineering observation");
   }
-  const program = engineeringProgram(
+  const distinct = new Set(tasks.map((t) => t.id));
+  if (distinct.size !== tasks.length) {
+    throw new Error("Duplicate task in engineering registry");
+  }
+  const intents = ids.map((row) => String(row.id));
+  const sample = observation ?? lastObservation(directory);
+  const program = engineeringProgram(tasks, digest, intents, sample);
+  const { counts: _counts, ...report } = summarize(
+    program,
     tasks,
     digest,
-    ids.map((row) => String(row.id)),
-    observation ?? lastObservation(directory)
+    intents,
+    sample
   );
-  const report = evalLionSync(
-    [
-      ...program,
-      {
-        concerns: ["query", ["concern", "?task", "?id", "?reason"]],
-        ready: ["query", ["follow_up", "?task", "?id", "?stage", "?_", "?_"]],
-        blocked: ["query", ["blocked_by", "?task", "?id", "?earlier"]],
-        recurring: ["query", ["recurring", "?id", "?tasks"]],
-        comparisons: [
-          "query",
-          ["comparison", "?task", "?metric", "?baseline", "?target", "?actual"],
-        ],
-        reminders: ["query", ["reminder", "?key", "?id", "?action"]],
-        matchedReports: ["query", ["matched_report", "?task", "?head"]],
-      },
-    ],
-    { limits: DEFAULT_FACTORY_LIMITS }
-  ) as {
-    ready: { task: string; id: string; stage: string }[];
-    blocked: { task: string; id: string; earlier: string }[];
-    recurring: { id: string; tasks: number }[];
-    comparisons: {
-      task: string;
-      metric: string;
-      baseline: number;
-      target: number;
-      actual: number;
-    }[];
-    matchedReports: { task: string; head: string }[];
-    concerns: { task: string; id: string; reason: string }[];
-    reminders: { key: string; id: string; action: string }[];
-  };
   mkdirSync(directory, { recursive: true });
   const file = join(directory, "engineering.json");
   const tmp = `${file}.${randomUUID()}`;
