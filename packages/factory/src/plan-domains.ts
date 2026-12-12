@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isDeepStrictEqual } from "node:util";
 import { createSession, extractHoles } from "@lionlang/core";
 import { makeTrue, verifyChange } from "./make-true.ts";
 import {
   digest,
   type MakeTrueProblem,
+  plainCopy,
   requireCondition,
   strict,
 } from "./plan-world.ts";
@@ -25,12 +25,9 @@ export interface LionImports {
 }
 // The universe is the induced graph of declared Lion core components. Cost counts the
 // distinct file dependencies which would need rerouting. Edits never add a public API.
-export const lionImportProblem = (input: LionImports): MakeTrueProblem => {
+export const lionImportProblem = (source: LionImports): MakeTrueProblem => {
+  const input = plainCopy(source);
   strict(input, ["edges", "components", "removable", "retain", "budget"]);
-  requireCondition(
-    isDeepStrictEqual(input, JSON.parse(JSON.stringify(input))),
-    "Expected JSON data"
-  );
   const { edges, components, removable, retain, budget } = input;
   for (const list of [edges, removable, retain]) {
     requireCondition(Array.isArray(list), "Expected dependency pairs");
@@ -118,7 +115,8 @@ export interface HoleProblem {
 }
 // One explicit typed hole in a trusted Lion function. Evaluate each literal substitution
 // in a fresh session. A finite example contract proves only these input/output pairs.
-export const planHole = (input: HoleProblem) => {
+export const planHole = (source: HoleProblem) => {
+  const input = plainCopy(source);
   strict(input, ["expression", "candidates", "cases", "budget"]);
   const { expression, candidates, cases, budget } = input;
   requireCondition(
@@ -152,14 +150,13 @@ export const planHole = (input: HoleProblem) => {
   const scalar = (v: unknown) =>
     typeof v === "string" || typeof v === "boolean" || Number.isSafeInteger(v);
   requireCondition(
-    isDeepStrictEqual(input, JSON.parse(JSON.stringify(input))) &&
-      cases.every(
-        (c) =>
-          Array.isArray(c.args) &&
-          c.args.length === expression[1].length &&
-          c.args.every(scalar) &&
-          scalar(c.expected)
-      ),
+    cases.every(
+      (c) =>
+        Array.isArray(c.args) &&
+        c.args.length === expression[1].length &&
+        c.args.every(scalar) &&
+        scalar(c.expected)
+    ),
     "Invalid example contract"
   );
   const choices = candidates.map(({ value, cost }, i) => {

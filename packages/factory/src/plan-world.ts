@@ -1,6 +1,7 @@
 /** Trusted Lion rule programs, isolated from the caller. Only ground data can enter the edit list. */
 
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { createSession, type LionSession } from "@lionlang/core";
 
 export type Atom = readonly [string, ...(boolean | string | number)[]];
@@ -30,6 +31,11 @@ export const requireCondition: (
   if (!condition) {
     throw new Error(message);
   }
+};
+export const plainCopy = <T>(input: T): T => {
+  const value = JSON.parse(JSON.stringify(input)) as T;
+  requireCondition(isDeepStrictEqual(input, value), "Expected JSON data");
+  return value;
 };
 export const strict = (x: object, keys: string[]) =>
   requireCondition(

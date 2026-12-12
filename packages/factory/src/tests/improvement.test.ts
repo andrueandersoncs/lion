@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { evalLion } from "@lionlang/core";
+import { evalLion, evalLionSync } from "@lionlang/core";
 import { Effect, Schema } from "effect";
 import { freezeAcceptance } from "../acceptance.ts";
 import { computeFactoryHealthMetrics } from "../factory-metrics.ts";
@@ -23,6 +23,110 @@ import { makeHermeticAcpCommand } from "./hermetic.ts";
 
 const flags = { a: Schema.Boolean, b: Schema.Boolean };
 describe("Factory observation and evaluation", () => {
+  it.prop(
+    "checks safety, bounded traces, fair completion, refinement and an injected approval bypass",
+    flags,
+    ({ a }) => {
+      const model = JSON.parse(
+        readFileSync(
+          join(import.meta.dirname, "../lion/plan-model.json"),
+          "utf8"
+        )
+      );
+      const definitions = new Map<string, unknown[]>(
+        model.slice(1, -1).map((row: unknown[]) => [row[1], row[2]])
+      );
+      const obligation = (name: string) => definitions.get(name)?.[1];
+      expect(obligation("safety")).toMatchObject({
+        init: "start",
+        next: "transition",
+        invariant: "safe",
+      });
+      expect(obligation("bounded")).toMatchObject({
+        init: "start",
+        next: "transition",
+        property: "safe",
+      });
+      for (const name of ["unchecked", "unapproved"]) {
+        expect(obligation(name)).toMatchObject({
+          init: "start",
+          property: "safe",
+          next: [
+            "lambda",
+            ["s", "n"],
+            ["or", ["transition", "s", "n"], expect.any(Array)],
+          ],
+        });
+      }
+      const result = evalLionSync(model);
+      expect(result).toMatchObject({
+        invariant: true,
+        bounded: true,
+        boundedValid: true,
+        fairProgress: true,
+        refines: true,
+        liveValid: true,
+        refinementValid: true,
+        safetyValid: true,
+        unchecked: {
+          proved: false,
+          depth: 2,
+          trace: [
+            { phase: 0, verified: 0, approved: 0 },
+            { phase: 1, verified: 0, approved: 0 },
+            { phase: 3, verified: 0, approved: 1 },
+          ],
+        },
+        unapproved: {
+          proved: false,
+          depth: 3,
+          trace: [
+            { phase: 0, verified: 0, approved: 0 },
+            { phase: 1, verified: 0, approved: 0 },
+            { phase: 2, verified: 1, approved: 0 },
+            { phase: 4, verified: 1, approved: 0 },
+          ],
+        },
+        terminal: [false, false, false, false, true, true],
+        initial: [true, false, false, false, false, false],
+        successful: [0, 1, 2, 3, 4],
+        projection: [0, 0, 0, 0, 1, 0],
+        premature: null,
+        stale: null,
+      });
+      const from = a ? 2 : 1;
+      const transition = definitions.get("transition");
+      if (!transition) {
+        throw new Error("Missing transition");
+      }
+      // Add a replay from a state that has no approval, even when already verified.
+      const bypass = [
+        "and",
+        ["=", ["object/get", "s", "phase"], from],
+        ["=", ["object/get", "n", "phase"], 4],
+        ["=", ["object/get", "n", "approved"], 0],
+      ];
+      const corrupted = [
+        "begin",
+        [
+          "define",
+          "transition",
+          ["lambda", ["s", "n"], ["or", transition[2], bypass]],
+        ],
+        ...model.slice(2, 6),
+        {
+          inductive: ["object/get", "safety", "proved"],
+          bounded: ["object/get", "bounded", "proved"],
+        },
+      ];
+      expect(evalLionSync(corrupted)).toEqual({
+        inductive: false,
+        bounded: false,
+      });
+    },
+    { arbitrary: { runs: 2 } }
+  );
+
   it.effect.prop(
     "a seeded regression drives a single proposal, rejection, repair, verified landing and later recheck",
     { regress: Schema.Boolean },

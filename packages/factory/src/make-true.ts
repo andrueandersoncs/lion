@@ -10,6 +10,7 @@ import {
   type MakeTrueProblem,
   type Measurement,
   measurePath,
+  plainCopy,
   replay,
   requireCondition,
   validateProblem,
@@ -177,11 +178,6 @@ const present = (
   return JSON.parse(
     JSON.stringify({ ...result, digest: digest(result) })
   ) as ChangeProposal;
-};
-const plainCopy = <T>(input: T): T => {
-  const value = JSON.parse(JSON.stringify(input)) as T;
-  requireCondition(isDeepStrictEqual(input, value), "Expected JSON data");
-  return value;
 };
 export const makeTrue = (input: MakeTrueProblem): ChangeProposal => {
   const p = plainCopy(input);
