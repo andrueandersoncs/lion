@@ -108,9 +108,8 @@ export const createFactoryOrchestrator = (options: {
     tasks.set(t.id, t);
   }
 
-  const persistTasks = (): void => {
+  const persistTasks = (): void =>
     persistTasksToFile(tasksFile, tasks.values());
-  };
 
   const persistAndBroadcast = (task: LiveFactoryTask): void => {
     task.updatedAt = new Date().toISOString();
@@ -189,6 +188,7 @@ export const createFactoryOrchestrator = (options: {
         ...(options.intentDbPath === undefined
           ? {}
           : { intentDbPath: options.intentDbPath }),
+        maxAutoFiles,
         maxTaskTokens,
         onUpdate: persistAndBroadcast,
         repoRoot,

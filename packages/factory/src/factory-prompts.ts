@@ -8,6 +8,8 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { engineeringPrompt } from "./engineering.ts";
+import type { LiveFactoryTask } from "./factory-types.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import { parseFrontmatterMarkdown } from "./yaml-frontmatter.ts";
 
@@ -27,6 +29,7 @@ export interface StagePromptContext {
     readonly worker: string;
   }[];
   readonly stage: string;
+  readonly task?: LiveFactoryTask;
   readonly taskId: string;
   readonly title: string;
   readonly worker: string;
@@ -102,6 +105,7 @@ const loadMandatoryIntentsText = async (
     "?stmt",
     "?conf",
   ])) as readonly {
+    readonly id: string;
     readonly pol: string;
     readonly scope: string;
     readonly stmt: string;
@@ -112,7 +116,7 @@ const loadMandatoryIntentsText = async (
   );
   const lines = mandatory
     .slice(0, MAX_MANDATORY_INTENTS_IN_PROMPT)
-    .map((r) => `- [${r.pol.toUpperCase()} | ${r.scope}] ${r.stmt}`);
+    .map((r) => `- [${r.pol.toUpperCase()} | ${r.scope}] ${r.id} ${r.stmt}`);
   if (mandatory.length > MAX_MANDATORY_INTENTS_IN_PROMPT) {
     lines.push(
       `- [WARNING] ${mandatory.length - MAX_MANDATORY_INTENTS_IN_PROMPT} additional mandatory intents exist in factory/intent/intent-db.json; consolidate or supersede obsolete intents.`
@@ -131,6 +135,7 @@ export const assembleStagePrompt = async (
   const stageBody = readBodyIfExists(
     join(ctx.factoryDir, "stages", `${ctx.stage}.md`)
   );
+  const evidence = engineeringPrompt(ctx.stage, ctx.task, ctx.intentDbPath);
   const skillsText = loadEffectiveSkillsText(ctx.factoryDir, ctx.worker);
   const intentsText = await loadMandatoryIntentsText(ctx.intentDbPath);
 
@@ -149,6 +154,9 @@ export const assembleStagePrompt = async (
   }
   if (stageBody.length > 0) {
     sections.push(`## Stage Contract (stages/${ctx.stage}.md)\n${stageBody}`);
+  }
+  if (evidence) {
+    sections.push(evidence);
   }
   if (skillsText.length > 0) {
     sections.push(`## Resolved OFS §4 Skills\n${skillsText}`);

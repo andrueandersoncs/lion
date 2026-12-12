@@ -1,0 +1,18 @@
+[
+  "begin",
+  ["relation","expected_practice",["id"]],
+  ["relation","accounting_gap",["id"]],
+  ["fact",["task_snapshot","deep","a","b","r","high",true],["attempt","deep",0,"review","b","r",false],["attempt","deep",1,"verify","b","r",false],["expected_practice","purpose"],["expected_practice","assumptions"],["expected_practice","diagnosis"],["expected_practice","forecast"],["expected_practice","alternatives"],["expected_practice","competitor"],["expected_practice","existence"],["expected_practice","limitations"],["expected_practice","contracts"],["expected_practice","composition"],["expected_practice","structure"],["expected_practice","property"],["expected_practice","prevention"],["expected_practice","consistency"],["expected_practice","integration"],["expected_practice","intent-fit"],["expected_practice","adversarial"],["expected_practice","trade-off"],["expected_practice","completeness"],["expected_practice","proof-integrity"],["expected_practice","outcome"],["expected_practice","provenance"],["expected_practice","learning"]],
+  ["rule",["accounting_gap","?i"],["expected_practice","?i"],["not",["required_practice","deep","?i","?_"]]],
+  ["rule",["accounting_gap","?i"],["required_practice","deep","?i","?_"],["not",["expected_practice","?i"]]],
+  ["rule",["accounting_gap","?i"],["dependency","?i","?i"]],
+  ["rule",["accounting_gap","?i"],["dependency","?_","?i"],["not",["expected_practice","?i"]]],
+  ["rule",["accounting_gap","?i"],["dependency","?i","?_"],["not",["expected_practice","?i"]]],
+  ["rule",["accounting_gap","?i"],["unresolved","deep","?i"],["not",["follow_up","deep","?i","?_","?_","?_"]],["not",["blocked_by","deep","?i","?_"]]],
+  ["define","coverage",["proof/prove",["not",["accounting_gap","?i"]]]],
+  ["define","control",["why",["failure_seen","deep"]]],
+  ["fact",["task_snapshot","ordered","start","end","context","low",true],["attempt","ordered",0,"triage","start","context",true],["attempt","ordered",1,"spec","start","context",true],["attempt","ordered",2,"implement","end","context",true],["attempt","ordered",3,"review","end","context",true],["attempt","ordered",4,"verify","end","context",true],["trace_summary","ordered","end","digest"]],
+  ["define","pathEvidence",["why",["controller_checked","ordered","end"]]],
+  ["define","denied",["proof/prove",["not",["controller_checked","deep","b"]]]],
+  {"complete":["object/get","coverage","proved"],"valid":["proof/valid?","coverage"],"vacuous":["object/get","coverage","vacuous",false],"witness":["proof/valid?","control"],"gaps":["find","?i",["accounting_gap","?i"]],"blocked":["find","?i",["blocked_by","deep","?i","purpose"]],"ready":["find","?i",["follow_up","deep","?i","?_","?_","?_"]],"omission":["assuming",["retract",["attempt","deep",0,"review","b","r",false]],["retract",["attempt","deep",1,"verify","b","r",false]],["fact",["attempt","deep",1,"verify","b","r",true]],["find","?i",["accounting_gap","?i"]]],"witnessPath":["proof/valid?","pathEvidence"],"denied":["and",["object/get","denied","proved"],["proof/valid?","denied"],["not",["object/get","denied","vacuous",false]]],"without":["assuming",["retract",["trace_summary","ordered","end","digest"]],["find","?t",["controller_checked","?t","?_"]]]}
+]

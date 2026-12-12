@@ -1,0 +1,83 @@
+[
+ "begin",
+ [
+  "relation",
+  "engineering_transfer",
+  [
+   "topic",
+   "source",
+   "decision",
+   "limit"
+  ]
+ ],
+ [
+  "relation",
+  "engineering_basis",
+  [
+   "topic",
+   "decision",
+   "limit"
+  ]
+ ],
+ [
+  "rule",
+  [
+   "engineering_basis",
+   "?topic",
+   "?decision",
+   "?limit"
+  ],
+  [
+   "engineering_transfer",
+   "?topic",
+   "?p",
+   "?decision",
+   "?limit"
+  ],
+  [
+   "basis_for",
+   "?topic",
+   "?p"
+  ],
+  [
+   "source",
+   "?p",
+   "?_",
+   "?_",
+   "?_",
+   "primary",
+   "?_"
+  ]
+ ],
+ [
+  "fact",
+  [
+   "engineering_transfer",
+   "reviewing incidents",
+   "engineering-sre",
+   "Link a technical fault to the failed prevention step and an owned regression check.",
+   "A reviewed explanation can still be wrong. Reproduce the failure."
+  ],
+  [
+   "engineering_transfer",
+   "expiry",
+   "engineering-prov",
+   "Keep superseded observations and recheck their input revision.",
+   "A revision cannot detect changes in unrecorded motivations."
+  ],
+  [
+   "engineering_transfer",
+   "grading outcomes",
+   "engineering-eval",
+   "Separate attributed observations from controller acceptance and later regressions.",
+   "Fixed tests cover only their own outcomes. Keep held cases outside the checkout."
+  ],
+  [
+   "engineering_transfer",
+   "prompt tuning",
+   "engineering-dspy",
+   "Compare a prompt with its ablation under the same task, model and grader.",
+   "Optimizing a proxy can reward longer reports. Track cost and withheld behavior separately."
+  ]
+ ]
+]

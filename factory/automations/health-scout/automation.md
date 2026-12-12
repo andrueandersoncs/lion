@@ -12,3 +12,8 @@ Observe the current Lion commit, Factory proofs, intent evidence and public
 capability cases. Record the measurements and later outcomes of landed
 repairs. Use Lion to choose an eligible finding, explain why it is next, and
 propose one falsifiable repair within the available worker capacity.
+
+Rebuild the engineering database from persisted attempts. Keep missing,
+contradicted and stale reports open. Carry ready prevention checks from
+regressed repairs into the next proposal for that finding. Keep agent
+reports separate from controller outcomes and human authorization.

@@ -16,7 +16,9 @@ import {
   loadBenchmarkSuite,
   runFactoryBenchmarkSuite,
 } from "./bench-runner.ts";
-import { runGitSync } from "./factory-exec.ts";
+import { recordEngineering } from "./engineering.ts";
+import { observeTaskRevision, runGitSync } from "./factory-exec.ts";
+import { loadPersistedTasks } from "./factory-metrics.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import { diffFactoryTrees, verifyFactoryTree } from "./ofs-verifier.ts";
 import { runLocalHealthScout } from "./scout.ts";
@@ -114,7 +116,14 @@ export const runFactoryCli = async (
       factoryDir,
       ...(existsSync(intentDbPath) ? { intentDbPath } : {}),
     });
-    console.log(JSON.stringify(report, null, 2));
+    const directory = join(dirname(factoryDir), ".lion/factory");
+    const tasks = loadPersistedTasks(join(directory, "tasks.json"));
+    const engineering = await recordEngineering(
+      directory,
+      tasks.map(observeTaskRevision),
+      intentDbPath
+    );
+    console.log(JSON.stringify({ ...report, engineering }, null, 2));
     return report.healthy ? 0 : 1;
   }
   if (cmd === "bench") {

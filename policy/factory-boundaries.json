@@ -9,6 +9,7 @@
   "acceptance":"Snapshot held cases, clone candidates and inspect process results.",
   "acp-client":"Stream ACP JSON-RPC over child process pipes.",
   "cli":"Parse process arguments and start the local server.",
+  "engineering":"Parse attributed stage outputs, bind controller context and persist the Lion engineering database.",
   "factory-exec":"Manage worktrees, signing keys, prompt dispatch and verification.",
   "harness":"Launch workers with an explicit environment and execution mode.",
   "index":"Public package exports.",

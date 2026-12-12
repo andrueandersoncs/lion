@@ -1,11 +1,13 @@
 import type { AcpServerCommand } from "../index.ts";
 export const makeHermeticAcpCommand = (
-  commitSlug?: string
+  commitSlug?: string,
+  reports?: Readonly<Record<string, string>>
 ): AcpServerCommand => {
   const script = `
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 const commitSlug = ${JSON.stringify(commitSlug ?? "")};
+const reports = ${JSON.stringify(reports ?? {})};
 let buf = "";
 let cwd = process.cwd();
 let model = "";
@@ -34,6 +36,13 @@ process.stdin.on("data", (d) => {
         spawnSync("git", ["add", commitSlug + ".txt"], { cwd });
         spawnSync("git", ["commit", "-q", "-m", "feat: " + commitSlug], { cwd });
         send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-test-0001", update: { sessionUpdate: "tool_call_update", name: "run_command", status: "completed", args: { CommandLine: "git commit" } } } });
+      }
+      for(const [stage,report] of Object.entries(reports)){
+        if(text.startsWith("# Lion Software Factory — Stage: "+stage+" (")){
+          for(const part of [report.slice(0,5),report.slice(5)+"\\n"]){
+            send({jsonrpc:"2.0",method:"session/update",params:{sessionId:"acp-test-0001",update:{sessionUpdate:"agent_message_chunk", content:{type:"text",text:part}}}});
+          }
+        }
       }
       const reply = text.includes("Stage: review")
         ? "Clean-context ACP review complete (model=" + model + ").\\nVERDICT: APPROVED"

@@ -45,6 +45,8 @@ const protectedInputs = [
   "factory/intent",
 ];
 const controllerInputs = [
+  "packages/factory/src/engineering.ts",
+  "packages/factory/src/lion/engineering.json",
   "packages/factory/src/scorers.ts",
   "packages/factory/src/verified-merge.ts",
   "packages/factory/src/factory-metrics.ts",

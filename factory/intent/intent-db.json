@@ -124,5 +124,9 @@
     ["factory_rule_satisfies","antigravity-acp-only","intent_1f35754be1f2",["quote","Single-transport ACP JSON-RPC 2.0 client (acp-client.ts) + runtime-kernel isAcpSuccessStopReason + plain model declarations in factory/."]],
     ["factory_rule_satisfies","operational-console-only","intent_f6f16926f612",["quote","3-tab operational @lionlang/ui console (Runs, Guardrails, Factory) with live ACP telemetry, editable guardrails, and config hot-reload."]],
     ["factory_rule_satisfies","solo-local-first-automation","intent_4c8a9e2b1d70",["quote","Local scheduled automations (health-scout, intent-sync, weekly-proof-health), WAL-rehydrated daemon, and verified local worktree merges without GitHub Issues/Actions/PRs."]],
-    ["factory_rule_satisfies","cli-config-surface-metric","intent_minimize_cli_config_surface",["quote","specs/metrics/cli-surface-kernel.lion.json + packages/metrics/surface.ts + scoreboard.ts track CLI flags, env knobs, and config files."]]]]
-
+    ["factory_rule_satisfies","cli-config-surface-metric","intent_minimize_cli_config_surface",["quote","specs/metrics/cli-surface-kernel.lion.json + packages/metrics/surface.ts + scoreboard.ts track CLI flags, env knobs, and config files."]],
+    ["agent_session","codex:d30ec176-9cfe-41a0-ab63-faf6dcf7be01","codex","2026-12-12T21:55:58Z","lion","codex/engineering-method","codex:d30ec176-9cfe-41a0-ab63-faf6dcf7be01"],
+    ["intent_record","intent_0f17d1912066","codex:d30ec176-9cfe-41a0-ab63-faf6dcf7be01","engineering-method","factory","must",["quote","The methodology itself must be subject to every principle it advocates."],"user_explicit",9000,"2026-12-12T22:05:00Z",false],
+    ["intent_evidence","intent_0f17d1912066","codex:d30ec176-9cfe-41a0-ab63-faf6dcf7be01","pasted-text-1.txt#ultimate-objective",["quote","The methodology itself must be subject to every principle it advocates."]],
+    ["intent_applies_to","intent_0f17d1912066","packages/factory/src/lion/engineering.json"],
+    ["factory_rule_satisfies","engineering-evidence","intent_0f17d1912066",["quote","Engineering practices drive stage prompts, attributable evidence, forecast checks and dependency-aware scout follow-up."]]]]

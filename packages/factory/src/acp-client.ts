@@ -38,6 +38,7 @@ export interface AcpStageRunParams {
   readonly modeId?: string;
   readonly modelId?: string;
   readonly onHandle?: (handle: AcpActiveSessionHandle) => void;
+  readonly onMessage?: (text: string) => void;
   readonly onText?: (chunk: string) => void;
   readonly onUsage?: (totalTokens: number) => void;
   readonly prompt: string;
@@ -275,6 +276,9 @@ export const runAcpStage = (
         if (summary.totalTokens !== undefined) {
           totalTokens = summary.totalTokens;
           params.onUsage?.(summary.totalTokens);
+        }
+        if (update.sessionUpdate === "agent_message_chunk") {
+          params.onMessage?.(summary.text);
         }
         append(summary.text);
       }

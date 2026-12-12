@@ -1,0 +1,16 @@
+[
+  "begin",
+  ["relation","batch",["id"],{"key":["id"]}],
+  ["relation","arm",["id","variant","model","cases","correct","false_credit","bytes","ms","tokens","completed"],{"key":["id","variant"]}],
+  ["relation","pair",["id","gain","unsafe","extra_bytes","extra_ms","extra_tokens"]],
+  ["relation","unknown_batch",["id"]],
+  ["relation","harms",["id"]],
+  ["relation","helps",["id"]],
+  ["relation","costlier",["id"]],
+  ["rule",["pair","?i",["number/subtract","?b","?a"],["number/subtract","?y","?x"],["number/subtract","?p","?q"],["number/subtract","?n","?m"],["number/subtract","?k","?j"]],["batch","?i"],["arm","?i","control","?model","?c","?a","?x","?q","?m","?j",true],["arm","?i","method","?model","?c","?b","?y","?p","?n","?k",true],["number/greaterThan","?c",0],["value/integer?","?j"],["value/integer?","?k"],["number/greaterThan","?j",0],["number/greaterThan","?k",0],["number/greaterThan","?p",0],["number/greaterThan","?q",0],["number/greaterThan","?n",0],["number/greaterThan","?m",0],["number/greaterThanOrEqualTo","?a",0],["number/greaterThanOrEqualTo","?b",0],["number/greaterThanOrEqualTo","?x",0],["number/greaterThanOrEqualTo","?y",0],["number/lessThanOrEqualTo",["number/add","?a","?x"],"?c"],["number/lessThanOrEqualTo",["number/add","?b","?y"],"?c"]],
+  ["rule",["unknown_batch","?i"],["batch","?i"],["not",["pair","?i","?_","?_","?_","?_","?_"]]],
+  ["rule",["harms","?i"],["pair","?i","?g","?u","?_","?_","?_"],["or",["number/lessThan","?g",0],["number/greaterThan","?u",0]]],
+  ["rule",["helps","?i"],["pair","?i","?g","?u","?_","?_","?_"],["or",["number/greaterThan","?g",0],["number/lessThan","?u",0]]],
+  ["rule",["costlier","?i"],["pair","?i","?_","?_","?bytes","?ms","?tokens"],["or",["number/greaterThan","?bytes",0],["number/greaterThan","?ms",0],["number/greaterThan","?tokens",0]]],
+  {"incomplete":["find","?id",["unknown_batch","?id"]],"pairs":["query",["pair","?id","?gain","?falseCredits","?promptBytes","?milliseconds","?tokens"]],"assessment":["cond",[["or",["not",["batch","?_"]],["unknown_batch","?_"]],"unknown"],[["harms","?_"],"investigate regression"],[["and",["helps","?_"],["costlier","?_"]],"weigh gain against cost"],[["helps","?_"],"replicate gain"],[["costlier","?_"],"prune overhead"],["else","no demonstrated gain"]]}
+]

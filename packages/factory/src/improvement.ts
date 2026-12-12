@@ -5,7 +5,8 @@ import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { evalLion } from "@lionlang/core";
-import { runGitSync } from "./factory-exec.ts";
+import { recordEngineering } from "./engineering.ts";
+import { observeTaskRevision, runGitSync } from "./factory-exec.ts";
 import type { FactoryOrchestrator, LiveFactoryTask } from "./factory-types.ts";
 import { buildWorkerEnv } from "./harness.ts";
 import { checkDispatch, planDispatch } from "./plan-dispatch.ts";
@@ -165,6 +166,7 @@ const observeCorpus = (root: string, sha: string) => {
         "packages/metrics/capability.ts",
         "packages/metrics/src/capability.ts",
         "packages/factory/src/scout.ts",
+        "packages/factory/src/engineering.ts",
         "packages/factory/src/ofs-verifier.ts",
         "packages/factory/src/intent-db.ts",
         "packages/factory/src/evidence.ts",
@@ -367,6 +369,12 @@ export const runImprovement = async (options: {
       new Set(findings.keys()),
       sample.corpus
     );
+    const engineering = await recordEngineering(
+      dirname(log),
+      tasks.map(observeTaskRevision),
+      options.intentDbPath ?? join(factoryDir, "intent/intent-db.json"),
+      { sha, outcomes }
+    );
     const health = orchestrator.getMetrics();
     const ordered = [...findings.keys()].sort();
     const requiresReview = ordered.filter(
@@ -423,6 +431,7 @@ export const runImprovement = async (options: {
       checkedAt: at,
       status: "observed",
       findings: [...findings.values()],
+      engineering,
       healthy: !ordered.length,
       requiresReview,
       selected,
@@ -435,6 +444,7 @@ export const runImprovement = async (options: {
     record({
       status: "observed",
       attempts,
+      engineering,
       requiresReview,
       at,
       sha,
@@ -469,6 +479,10 @@ export const runImprovement = async (options: {
         findingKey: finding.findingKey,
         goal:
           finding.goal +
+          engineering.reminders
+            .filter((r) => r.key === finding.findingKey)
+            .map((r) => `\nRevisit ${r.id}. ${r.action}`)
+            .join("") +
           "\nHypothesis: " +
           hypothesis +
           "\nVerified dispatch plan " +

@@ -1,0 +1,36 @@
+{
+ "title": "How to evaluate an engineering change",
+ "summary": "What can a Factory run establish?",
+ "views": [
+  {
+   "name": "Evidence",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Design implications",
+     "query": [
+      "query",
+      [
+       "engineering_basis",
+       "?topic",
+       "?decision",
+       "?limit"
+      ]
+     ]
+    },
+    {
+     "type": "trust",
+     "note": "One primary excerpt per method. Each application to Lion is an inference. No source establishes a gain on Lion."
+    }
+   ]
+  },
+  {
+   "name": "Sources",
+   "blocks": [
+    {
+     "type": "sources"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,302 @@
+{
+  "area": "engineering",
+  "phase": "implemented",
+  "decisions": [
+    {
+      "id": "DEC-ENGINEERING-001",
+      "status": "active",
+      "title": "Select work by stage, risk and prior failure",
+      "anchors": [
+        {
+          "file": "packages/factory/src/engineering.ts",
+          "snippet": "task.riskTier ?? \"high\""
+        }
+      ],
+      "implicit_choice": "Select practices with Lion from the Factory tier and unsuccessful attempts. Unknown scope includes the high-risk checks. Each stage owns its requests. Recurrence starts with two distinct tasks.",
+      "goal": "Make the ten audits available on consequential work and reserve recovery checks for observed failures.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/engineering.test.ts packages/factory/src/tests/improvement.test.ts and the factory-engineering mutation group.",
+        "positive_checks": [
+          "23 practices for a high-risk recovery and 11 for a low-risk clean path. Removing failure exposes exactly two gaps."
+        ],
+        "negative_checks": [
+          "Any practice without a stage, target or negative control and any author finding in review."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "23 practices for a high-risk recovery and 11 for a low-risk clean path. Removing failure exposes exactly two gaps."
+        ],
+        "negative_indicators": [
+          "Any practice without a stage, target or negative control and any author finding in review."
+        ]
+      },
+      "options": [
+        {
+          "id": "direct",
+          "summary": "Present every check at every stage.",
+          "tradeoffs": [
+            "Duplicates work and hands the reviewer the author's conclusions."
+          ]
+        },
+        {
+          "id": "manual",
+          "summary": "Rely on a free-form stage checklist.",
+          "tradeoffs": [
+            "Cannot replay coverage when a practice changes."
+          ]
+        },
+        {
+          "id": "integrated",
+          "summary": "Select practices with Lion from the Factory tier and unsuccessful attempts. Unknown scope includes the high-risk checks. Each stage owns its requests. Recurrence starts with two distinct tasks.",
+          "tradeoffs": [
+            "An unknown scope can inflate the prompt. Reporting can compete with solving the problem."
+          ]
+        }
+      ],
+      "chosen_option": "integrated",
+      "chosen": "Select practices with Lion from the Factory tier and unsuccessful attempts. Unknown scope includes the high-risk checks. Each stage owns its requests. Recurrence starts with two distinct tasks.",
+      "research_context": "A review needs actions that can be checked later. The existing six-stage pipeline already assigns roles and the risk kernel already supplies a tier. Explicit prerequisites make order queryable without another scheduler.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-sre"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "An unknown scope can inflate the prompt. Reporting can compete with solving the problem.",
+          "techniques": [
+            "Inspect prompt bytes and cost per verified change, isolate review and apply only the checks owned by the current stage."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "Derived from the requested executable methodology and the existing local Factory. The operator did not prescribe this implementation.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-ENGINEERING-002",
+      "status": "active",
+      "title": "Keep reports attributable and independent of authorization",
+      "anchors": [
+        {
+          "file": "packages/factory/src/lion/engineering.json",
+          "snippet": "[\"relation\",\"matched_report\",[\"task\",\"head\"]]"
+        }
+      ],
+      "implicit_choice": "Use strict EVIDENCE lines. Keep claims and controller facts distinct. Compare exact safe integers in the same named unit, forecast before the first implementation, and require ordered approval and acceptance plus a verified trace for matched reports.",
+      "goal": "Reconnect evidence to the controlling inputs and keep post-hoc predictions and self-grading out of a successful comparison.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/engineering.test.ts packages/factory/src/tests/improvement.test.ts and the factory-engineering mutation group.",
+        "positive_checks": [
+          "A complete current fixture matches once. A changed revision, rejection, conflict or late forecast matches zero times."
+        ],
+        "negative_checks": [
+          "Missing, malformed or contradictory evidence counts as a measured gain."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "A complete current fixture matches once. A changed revision, rejection, conflict or late forecast matches zero times."
+        ],
+        "negative_indicators": [
+          "Missing, malformed or contradictory evidence counts as a measured gain."
+        ]
+      },
+      "options": [
+        {
+          "id": "direct",
+          "summary": "Add a mandatory scorer on worker reports.",
+          "tradeoffs": [
+            "A convincing self-report could become a landing credential and a formatting mistake could reject an independently verified fix."
+          ]
+        },
+        {
+          "id": "manual",
+          "summary": "Persist a plain stage summary only.",
+          "tradeoffs": [
+            "Cannot tell whether an old result survived a feedback or input revision."
+          ]
+        },
+        {
+          "id": "integrated",
+          "summary": "Use strict EVIDENCE lines. Keep claims and controller facts distinct. Compare exact safe integers in the same named unit, forecast before the first implementation, and require ordered approval and acceptance plus a verified trace for matched reports.",
+          "tradeoffs": [
+            "Exact targets can reopen a better result. Changes to any intent can require new evidence. A report may still be inaccurate."
+          ]
+        }
+      ],
+      "chosen_option": "integrated",
+      "chosen": "Use strict EVIDENCE lines. Keep claims and controller facts distinct. Compare exact safe integers in the same named unit, forecast before the first implementation, and require ordered approval and acceptance plus a verified trace for matched reports.",
+      "research_context": "A controller can observe acceptance and a later regression directly. A free-form user metric has a different trust level. Storing both enables independent audit without treating a transcript as an oracle.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-eval"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Exact targets can reopen a better result. Changes to any intent can require new evidence. A report may still be inaccurate.",
+          "techniques": [
+            "Show baseline, target and actual. Use stable counts, invalidate on goal, feedback and intent changes, and keep existing independent gates authoritative."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "Derived from the requested executable methodology and the existing local Factory. The operator did not prescribe this implementation.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-ENGINEERING-003",
+      "status": "active",
+      "title": "Use the existing health scout for follow-up",
+      "anchors": [
+        {
+          "file": "packages/factory/src/improvement.ts",
+          "snippet": "engineering.reminders"
+        }
+      ],
+      "implicit_choice": "Rebuild a local Lion snapshot and record its report with the six-hour observation. Feed ready checks for a recurring detector into its existing scheduled repair.",
+      "goal": "Preserve findings across sessions and feed confirmed regressions into the next eligible repair without authorizing action from agent text.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/engineering.test.ts packages/factory/src/tests/improvement.test.ts and the factory-engineering mutation group.",
+        "positive_checks": [
+          "The same detector on a descendant adds a reminder. A different corpus or absent sample earns no improvement credit."
+        ],
+        "negative_checks": [
+          "The queue skips prerequisites or changes admission based on a worker claim."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "The same detector on a descendant adds a reminder. A different corpus or absent sample earns no improvement credit."
+        ],
+        "negative_indicators": [
+          "The queue skips prerequisites or changes admission based on a worker claim."
+        ]
+      },
+      "options": [
+        {
+          "id": "direct",
+          "summary": "Dispatch a new repair on every unresolved report.",
+          "tradeoffs": [
+            "Untrusted output can produce loops and fabricated work."
+          ]
+        },
+        {
+          "id": "manual",
+          "summary": "Recompute gaps by hand on demand.",
+          "tradeoffs": [
+            "No automatic follow-through for a later recurrence."
+          ]
+        },
+        {
+          "id": "integrated",
+          "summary": "Rebuild a local Lion snapshot and record its report with the six-hour observation. Feed ready checks for a recurring detector into its existing scheduled repair.",
+          "tradeoffs": [
+            "Rebuilding uses time and space proportional to the recorded history and joins. Between observations the snapshot can be stale."
+          ]
+        }
+      ],
+      "chosen_option": "integrated",
+      "chosen": "Rebuild a local Lion snapshot and record its report with the six-hour observation. Feed ready checks for a recurring detector into its existing scheduled repair.",
+      "research_context": "Invalidation affects a claim's use, not the history of its observation. Replaying durable attempts keeps evidence separate from derived state and avoids a competing event log.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-prov"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Rebuilding uses time and space proportional to the recorded history and joins. Between observations the snapshot can be stale.",
+          "techniques": [
+            "Use local access restrictions, quote all data, keep missing observations unknown, rerun the scout before use and keep the existing verified one-worker allocation."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "Derived from the requested executable methodology and the existing local Factory. The operator did not prescribe this implementation.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-ENGINEERING-004",
+      "status": "active",
+      "title": "Compare a prompt with its ablation",
+      "anchors": [
+        {
+          "file": "packages/factory/src/lion/engineering-experiment.json",
+          "snippet": "\"weigh gain against cost\""
+        }
+      ],
+      "implicit_choice": "Counterbalance a fixed model and task with and without the prompt block. Reject incomplete comparisons. Treat any accuracy or false-credit regression as a reason to investigate before retention.",
+      "goal": "Detect a prompt that merely increases work or false credit.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/engineering.test.ts packages/factory/src/tests/improvement.test.ts and the factory-engineering mutation group.",
+        "positive_checks": [
+          "Missing arm or usage yields unknown. Equal quality with more work recommends pruning overhead."
+        ],
+        "negative_checks": [
+          "Claims of improvement based on missing controls or unlike tasks."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "Missing arm or usage yields unknown. Equal quality with more work recommends pruning overhead."
+        ],
+        "negative_indicators": [
+          "Claims of improvement based on missing controls or unlike tasks."
+        ]
+      },
+      "options": [
+        {
+          "id": "direct",
+          "summary": "Rank by self-rated confidence.",
+          "tradeoffs": [
+            "Confidence can increase on wrong answers."
+          ]
+        },
+        {
+          "id": "manual",
+          "summary": "Choose the highest mean success rate across runs.",
+          "tradeoffs": [
+            "Can hide an unsafe batch or a missing arm."
+          ]
+        },
+        {
+          "id": "integrated",
+          "summary": "Counterbalance a fixed model and task with and without the prompt block. Reject incomplete comparisons. Treat any accuracy or false-credit regression as a reason to investigate before retention.",
+          "tradeoffs": [
+            "Noise or an easy case set can obscure value. Additional prompt bytes always incur cost."
+          ]
+        }
+      ],
+      "chosen_option": "integrated",
+      "chosen": "Counterbalance a fixed model and task with and without the prompt block. Reject incomplete comparisons. Treat any accuracy or false-credit regression as a reason to investigate before retention.",
+      "research_context": "Metric-guided prompt tuning motivates holding the workload fixed. The evaluation distinguishes quality and cost so a proxy gain cannot silently offset a false success.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-dspy"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Noise or an easy case set can obscure value. Additional prompt bytes always incur cost.",
+          "techniques": [
+            "Track bytes, time and usage separately. Withhold labels, report ties, and replicate on representative work before promoting any treatment."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "Derived from the requested executable methodology and the existing local Factory. The operator did not prescribe this implementation.",
+      "reversibility": "trivial"
+    }
+  ]
+}

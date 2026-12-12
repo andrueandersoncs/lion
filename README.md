@@ -89,6 +89,10 @@ bun add --dev @lionlang/cli
 | `lion dis` | Manage Distributed Index Space branches, commits, diffs, CALM merges, deep audits, and GC |
 | `lion explain` | Print static DP cost-based EXPLAIN plans for Lion queries without executing them |
 
+## Engineering evidence
+
+From a built checkout run `bun run packages/factory/src/cli.ts scout factory`. The local Factory rebuilds a queryable Lion snapshot from recorded attempts. Follow `concern` to find missing evidence, `follow_up` for the next unblocked check and `comparison` for a reported forecast and outcome. See the software factory guide for the scope of those reports and the independent acceptance checks.
+
 ## Make this true
 
 After the workspace build, run `bun packages/examples/make-true.ts` or open **Make this true** in Factory Studio. Allow Bo to deploy without ever granting publishing access. Lion searches ordered edits, checks the cheapest safe sequence, and reports unfinished search separately. Try **Make this true** beside a why explanation or call `plan/make-true` with a quoted request. Inspect the full change list and check the proposal with `plan/verify?` before approving sandbox replay. The examples include enabling all 128 hosts, typed holes, profit with protected contracts and surviving any single node failure. For eligible rule programs, two decision diagrams certify cost and tie order without enumerating every sequence. Run `bun .lion/proofs/scale/bench.ts` for real Lion imports, a damaged Factory copy and generated workloads. Results include full evidence sizes and checking time. Add `requirements` over observed facts to continue past failed concrete checks. The examples also synthesize an executable Lion function and verify a refrigerated delivery under a capacity constraint.

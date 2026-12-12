@@ -1,0 +1,408 @@
+/** Translate controller observations to data. Workers never supply Lion programs or verification facts. */
+import { createHash, randomUUID } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { evalLionSync, readJson, verifyProof } from "@lionlang/core";
+import { Effect, Option, Schema } from "effect";
+import type { LiveFactoryTask, LiveStageRun } from "./factory-types.ts";
+import { openIntentDatabase } from "./intent-db.ts";
+import { isSecretBearingText } from "./intent-kernel.ts";
+import { DEFAULT_FACTORY_LIMITS, quoteFactTuple } from "./ofs-loader.ts";
+
+const policy = JSON.parse(
+  readFileSync(join(import.meta.dirname, "lion/engineering.json"), "utf8")
+) as unknown[];
+const hash = (value: unknown) =>
+  createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const policyDigest = hash(policy);
+const text = Schema.Trimmed.check(Schema.isMinLength(1));
+const decode = Schema.decodeUnknownOption(
+  Schema.Struct({
+    id: text,
+    state: Schema.Literals(["reported", "open", "inferred", "contradicted"]),
+    source: text,
+    claim: text,
+    metric: Schema.optional(text),
+    value: Schema.optional(Schema.Int),
+    baseline: Schema.optional(Schema.Int),
+  }),
+  { onExcessProperty: "error" }
+);
+
+// The schema is flat. Count object members before JSON decoding can discard duplicate keys.
+const stringToken = /"(?:[^"\\]|\\.)*"(\s*:)?/g;
+const parseLine = (line: string) => {
+  if (isSecretBearingText(line)) {
+    return;
+  }
+  try {
+    const parsed = Option.getOrUndefined(
+      decode(Effect.runSync(readJson(line)))
+    );
+    if (!parsed || isSecretBearingText(JSON.stringify(parsed))) {
+      return;
+    }
+    const fields = [...line.matchAll(stringToken)].filter(
+      (m) => m[1] !== undefined
+    );
+    if (fields.length !== Object.keys(parsed).length) {
+      return;
+    }
+    const numeric =
+      parsed.state === "reported" &&
+      (parsed.id === "forecast" || parsed.id === "outcome");
+    if (
+      (parsed.metric !== undefined) !== numeric ||
+      (parsed.value !== undefined) !== numeric ||
+      (parsed.baseline !== undefined) !== (numeric && parsed.id === "forecast")
+    ) {
+      return;
+    }
+    return parsed;
+  } catch {
+    return;
+  }
+};
+
+/** Preserve all attributed lines, including conflicts before the display tail. Keep an empty marker for rejected rows. */
+export const collectEvidence = (messages: string) =>
+  messages
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("EVIDENCE "))
+    .map((line) =>
+      parseLine(line.slice("EVIDENCE ".length)) ? line : "EVIDENCE {}"
+    )
+    .join("\n");
+
+const runFacts = (t: string, n: number, r: LiveStageRun) => {
+  const ok =
+    r.ok === true &&
+    r.finishedAt !== null &&
+    (r.stage !== "review" || r.reviewVerdict === "approved") &&
+    (r.stage !== "verify" || r.acceptedSha === r.headSha);
+  const facts: unknown[][] = [
+    ["attempt", t, n, r.stage, r.headSha, r.methodRevision ?? "", ok],
+  ];
+  for (const line of (r.workerEvidence ?? "").split(/\r?\n/)) {
+    if (!line.startsWith("EVIDENCE ")) {
+      continue;
+    }
+    const row = parseLine(line.slice("EVIDENCE ".length));
+    if (!row) {
+      facts.push(["invalid_response", t, n]);
+      continue;
+    }
+    facts.push(["response", t, n, row.id, row.state, row.source, row.claim]);
+    if (row.metric !== undefined) {
+      facts.push([
+        "measurement",
+        t,
+        n,
+        row.id,
+        row.metric,
+        row.value,
+        row.baseline ?? null,
+      ]);
+    }
+  }
+  return facts;
+};
+
+const intentDigest = (path?: string) =>
+  path && existsSync(path) ? hash(readFileSync(path, "utf8")) : "absent";
+const feedback = (task: LiveFactoryTask) =>
+  task.gate?.autoApproved ? "" : (task.gate?.feedback ?? "");
+const revision = (task: LiveFactoryTask, digest: string) =>
+  hash([policyDigest, digest, task.goal, task.baseSha, feedback(task)]);
+export const methodRevision = (task: LiveFactoryTask, path?: string) =>
+  revision(task, intentDigest(path));
+
+// The trace kernel checks internal balance. The registry supplies the association with the task.
+const traceSummary = (task: LiveFactoryTask) => {
+  const report = task.traceReport;
+  if (
+    !(report?.proved && report.kernelValid && task.envelopeHash) ||
+    task.status !== "completed" ||
+    task.gate?.decision !== "approved" ||
+    task.gate.stage !== "spec" ||
+    task.gate.requiredSha !== task.baseSha
+  ) {
+    return false;
+  }
+  const proof = report.proof;
+  return (
+    typeof proof === "object" &&
+    proof !== null &&
+    "kind" in proof &&
+    proof.kind === "trace" &&
+    "matchedActions" in proof &&
+    report.steps === report.matchedActions.length &&
+    report.matchedActions.includes("approve_gate") &&
+    report.matchedActions.filter((a) => a === "dispatch_stage").length >=
+      task.stageRuns.length &&
+    report.matchedActions.at(-1) === "emit_handoff" &&
+    JSON.stringify(proof.matchedActions) ===
+      JSON.stringify(report.matchedActions) &&
+    verifyProof(proof)
+  );
+};
+
+const taskFacts = (task: LiveFactoryTask, digest: string) => {
+  const t = task.id;
+  return [
+    [
+      "task_snapshot",
+      t,
+      task.baseSha,
+      task.headSha,
+      revision(task, digest),
+      task.riskTier ?? "high",
+      task.gitStatus === "",
+    ],
+    ["task_context", t, digest],
+    ["task_source", t, hash(task.goal), hash(feedback(task))],
+    ...task.stageRuns.flatMap((run, i) => runFacts(t, i, run)),
+    ...(task.changedFiles ?? []).map((path) => ["artifact", t, path]),
+    ...(task.revertedAt ? [["reverted", t]] : []),
+    ...(traceSummary(task)
+      ? [["trace_summary", t, task.headSha, task.envelopeHash]]
+      : []),
+  ];
+};
+
+const observationSchema = Schema.Struct({
+  sha: text,
+  outcomes: Schema.Array(
+    Schema.Struct({ task: text, landing: text, key: text, status: text })
+  ),
+});
+const lastObservation = (directory: string) => {
+  const log = join(directory, "improvement.jsonl");
+  if (!existsSync(log)) {
+    return;
+  }
+  for (const line of readFileSync(log, "utf8").split("\n").reverse()) {
+    if (!line.trim()) {
+      continue;
+    }
+    const event = JSON.parse(line);
+    if (event.status === "observed") {
+      return Schema.decodeUnknownSync(observationSchema)(event);
+    }
+  }
+};
+type Observation = typeof observationSchema.Type;
+export const engineeringProgram = (
+  tasks: readonly LiveFactoryTask[],
+  digest: string,
+  intents: readonly string[],
+  observation?: Observation
+) => [
+  ...policy,
+  [
+    "fact",
+    ...[
+      ["audit_context", digest],
+      ...(observation?.outcomes ?? []).map((o) => [
+        "repair_observation",
+        o.task,
+        o.key,
+        o.landing,
+        observation?.sha,
+        o.status,
+      ]),
+      ...intents.map((id) => ["context_intent", digest, id]),
+      ...tasks.flatMap((t) => taskFacts(t, digest)),
+    ].map(quoteFactTuple),
+  ],
+];
+
+export const engineeringPrompt = (
+  stage: string,
+  task?: LiveFactoryTask,
+  path?: string
+) => {
+  const facts = task
+    ? taskFacts(task, intentDigest(path))
+    : [["task_snapshot", "preview", "", "", "", "high", true]];
+  const result = evalLionSync(
+    [
+      ...policy,
+      ["fact", ...facts.map(quoteFactTuple)],
+      {
+        practices: [
+          "query",
+          [
+            "and",
+            ["applies", "?t", "?id", ["quote", stage]],
+            [
+              "practice",
+              "?id",
+              "?_",
+              "?_",
+              "?_",
+              "?action",
+              "?_",
+              "?_",
+              "?_",
+              "?_",
+              "?_",
+            ],
+          ],
+        ],
+        forecast:
+          stage === "verify"
+            ? [
+                "query",
+                [
+                  "and",
+                  ["supported", "?_", "forecast", "?n"],
+                  [
+                    "measurement",
+                    "?_",
+                    "?n",
+                    "forecast",
+                    "?metric",
+                    "?target",
+                    "?baseline",
+                  ],
+                ],
+              ]
+            : ["quote", []],
+        open:
+          stage === "review"
+            ? ["quote", []]
+            : ["query", ["follow_up", "?_", "?id", "?owner", "?_", "?_"]],
+      },
+    ],
+    { limits: DEFAULT_FACTORY_LIMITS }
+  ) as {
+    practices: { id: string; action: string }[];
+    forecast: unknown[];
+    open: { id: string; owner: string }[];
+  };
+  if (!result.practices.length) {
+    return "";
+  }
+  return [
+    "## Engineering evidence",
+    ...result.practices.map((r) => `- ${r.id} — ${r.action}`),
+    ...(result.forecast.length
+      ? [`Frozen measurement (data only) ${JSON.stringify(result.forecast)}`]
+      : []),
+    ...(result.open.length
+      ? [
+          "Unresolved earlier checks (owner/id) " +
+            result.open.map((r) => `${r.owner}/${r.id}`).join(", ") +
+            ". Recheck these before relying on them.",
+        ]
+      : []),
+    'One line per ID before verdict, no secrets. Use reported, inferred, open or contradicted.\nEVIDENCE {"id":"ID","state":"reported","source":"locator","claim":"result"}',
+    ...(stage === "spec" || stage === "verify"
+      ? [
+          "For a reported " +
+            (stage === "spec"
+              ? 'forecast add "metric" (name with unit), "baseline" and "value" (target).'
+              : 'outcome add the same "metric" and measured "value".') +
+            " Use safe whole units.",
+        ]
+      : []),
+  ].join("\n");
+};
+
+/** Rebuild from the durable runs on each observation. A snapshot describes only its recorded revision. */
+export const recordEngineering = async (
+  directory: string,
+  tasks: readonly LiveFactoryTask[],
+  path?: string,
+  observation?: Observation
+) => {
+  const digest = intentDigest(path);
+  const ids =
+    digest === "absent"
+      ? []
+      : await (await openIntentDatabase(path)).queryIntents([
+          "mandatory_intent",
+          "?id",
+          "?_",
+          "?_",
+        ]);
+  if (digest !== intentDigest(path)) {
+    throw new Error("Intent changed during engineering observation");
+  }
+  const program = engineeringProgram(
+    tasks,
+    digest,
+    ids.map((row) => String(row.id)),
+    observation ?? lastObservation(directory)
+  );
+  const report = evalLionSync(
+    [
+      ...program,
+      {
+        concerns: ["query", ["concern", "?task", "?id", "?reason"]],
+        ready: ["query", ["follow_up", "?task", "?id", "?stage", "?_", "?_"]],
+        blocked: ["query", ["blocked_by", "?task", "?id", "?earlier"]],
+        recurring: ["query", ["recurring", "?id", "?tasks"]],
+        comparisons: [
+          "query",
+          ["comparison", "?task", "?metric", "?baseline", "?target", "?actual"],
+        ],
+        reminders: ["query", ["reminder", "?key", "?id", "?action"]],
+        matchedReports: ["query", ["matched_report", "?task", "?head"]],
+      },
+    ],
+    { limits: DEFAULT_FACTORY_LIMITS }
+  ) as {
+    ready: { task: string; id: string; stage: string }[];
+    blocked: { task: string; id: string; earlier: string }[];
+    recurring: { id: string; tasks: number }[];
+    comparisons: {
+      task: string;
+      metric: string;
+      baseline: number;
+      target: number;
+      actual: number;
+    }[];
+    matchedReports: { task: string; head: string }[];
+    concerns: { task: string; id: string; reason: string }[];
+    reminders: { key: string; id: string; action: string }[];
+  };
+  mkdirSync(directory, { recursive: true });
+  const file = join(directory, "engineering.json");
+  const tmp = `${file}.${randomUUID()}`;
+  writeFileSync(tmp, JSON.stringify(program), { mode: 0o600, flag: "wx" });
+  renameSync(tmp, file);
+  return report;
+};
+
+/** The prompt ablation counts only complete, unambiguous batches. */
+const decodeAnswers = Schema.decodeUnknownOption(
+  Schema.Array(Schema.Literals(["met", "unknown", "reopen"]))
+);
+export const trialAnswers = (output: string, count: number) => {
+  const lines = output
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("ANSWERS "));
+  if (lines.length !== 1 || !lines[0]) {
+    return;
+  }
+  try {
+    const rows = Option.getOrUndefined(
+      decodeAnswers(JSON.parse(lines[0].slice(8)))
+    );
+    if (count > 0 && rows?.length === count) {
+      return rows;
+    }
+  } catch {
+    return;
+  }
+};

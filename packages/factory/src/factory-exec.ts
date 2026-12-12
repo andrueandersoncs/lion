@@ -19,6 +19,7 @@ import {
   type AcpServerCommand,
   runAcpStage,
 } from "./acp-client.ts";
+import { collectEvidence, methodRevision } from "./engineering.ts";
 import { assembleStagePrompt } from "./factory-prompts.ts";
 import type { LiveFactoryTask, LiveStageRun } from "./factory-types.ts";
 import {
@@ -36,6 +37,7 @@ import {
 } from "./intent-kernel.ts";
 import { loadFactoryDatabase } from "./ofs-loader.ts";
 import {
+  classifyChangeRisk,
   executionModeForStage,
   isTokenBudgetWarning,
   parseFailClosedReviewVerdict,
@@ -67,6 +69,27 @@ export const runGitSync = (
     stderr: res.stderr ?? "",
     stdout: res.stdout ?? "",
   };
+};
+
+/** An archived landing is evidence at its recorded SHA. Check unmerged work against disk without mutating the controller task. */
+export const observeTaskRevision = (task: LiveFactoryTask): LiveFactoryTask => {
+  if (task.mergedSha === task.headSha && task.mergedAt) {
+    return task;
+  }
+  const cwd = task.worktreePath;
+  if (cwd) {
+    const status = runGitSync(cwd, ["status", "--porcelain"]);
+    const head = runGitSync(cwd, ["rev-parse", "HEAD"]);
+    if (
+      status.ok &&
+      !status.stdout &&
+      head.ok &&
+      head.stdout.trim() === task.headSha
+    ) {
+      return task;
+    }
+  }
+  return { ...task, gitStatus: "Unconfirmed worktree revision" };
 };
 
 /** Refreshes live HEAD SHA, git status, and git diff from the task's isolated worktree. */
@@ -196,6 +219,7 @@ export const createTaskStreamingHarness = (params: {
   readonly activeSessions: Map<string, AcpActiveSessionHandle>;
   readonly factoryDir: string;
   readonly intentDbPath?: string;
+  readonly maxAutoFiles?: number;
   readonly maxTaskTokens?: number;
   readonly onUpdate: (task: LiveFactoryTask) => void;
   readonly repoRoot: string;
@@ -223,7 +247,17 @@ export const createTaskStreamingHarness = (params: {
       const budgetWarning = isTokenBudgetWarning(tokensUsedSoFar, maxTaskTokens)
         ? `This task has used ${tokensUsedSoFar} of ${maxTaskTokens} budgeted tokens (>=75%). Prioritize essential verification and wrap up cleanly.`
         : undefined;
+      if (params.maxAutoFiles !== undefined) {
+        task.riskTier = classifyChangeRisk(
+          task.changedFiles?.length
+            ? task.changedFiles
+            : (task.targetPaths ?? []),
+          params.maxAutoFiles
+        );
+      }
+      const revision = methodRevision(task, intentDbPath);
       const promptCtx = {
+        task,
         baseSha: task.baseSha,
         ...(budgetWarning === undefined ? {} : { budgetWarning }),
         ...(task.gitDiffStat === undefined
@@ -246,7 +280,11 @@ export const createTaskStreamingHarness = (params: {
         worker: req.worker,
       };
       const assembledPrompt = await assembleStagePrompt(promptCtx);
+      if (revision !== methodRevision(task, intentDbPath)) {
+        throw new Error("Intent changed during prompt assembly");
+      }
       const runEntry: LiveStageRun = {
+        methodRevision: revision,
         promptBytes: Buffer.byteLength(assembledPrompt),
         executionMode,
         exitCode: null,
@@ -302,6 +340,7 @@ export const createTaskStreamingHarness = (params: {
       const mcpServers = req.mcpServers ?? loadFactoryMcpServers(factoryDir);
 
       let logBuf = "";
+      const messages: string[] = [];
       const acpRes = await runAcpStage({
         ...(acpCommand === undefined ? {} : { acpCommand }),
         addDirs,
@@ -312,6 +351,7 @@ export const createTaskStreamingHarness = (params: {
         onHandle: (handle) => {
           activeSessions.set(task.id, handle);
         },
+        onMessage: (text) => messages.push(text),
         onText: (chunk) => {
           logBuf = (logBuf + chunk).slice(-MAX_LOG_CHARS);
           runEntry.output = logBuf;
@@ -364,6 +404,7 @@ export const createTaskStreamingHarness = (params: {
           acpRes.stopReason === "timeout");
       const finished: LiveStageRun = {
         ...runEntry,
+        workerEvidence: collectEvidence(messages.join("")),
         durationMs: Date.now() - Date.parse(runEntry.startedAt),
         ...(accepted?.ok ? { acceptedSha: task.headSha } : {}),
         exitCode: acpRes.exitCode,

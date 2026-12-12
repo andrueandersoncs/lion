@@ -72,6 +72,7 @@ export interface LiveStageRun {
   readonly faultKind?: "harness" | "model";
   readonly finishedAt: string | null;
   readonly headSha: string;
+  readonly methodRevision?: string;
   readonly modelId?: string;
   readonly ok: boolean | null;
   output: string;
@@ -85,6 +86,7 @@ export interface LiveStageRun {
   totalTokens?: number;
   readonly treeSha?: string;
   readonly worker: string;
+  workerEvidence?: string;
 }
 
 export interface LiveGateState {

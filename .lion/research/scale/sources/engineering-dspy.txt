@@ -1,0 +1,1 @@
+We design a compiler that will optimize any DSPy pipeline to maximize a given metric.

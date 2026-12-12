@@ -21,6 +21,14 @@ import { createFactoryOrchestrator, createFactoryScheduler } from "../index.ts";
 import { findingPriority, verifiedLanding } from "../runtime-kernel.ts";
 import { makeHermeticAcpCommand } from "./hermetic.ts";
 
+const evidence = (ids: string) =>
+  ids
+    .split(" ")
+    .map(
+      (id) =>
+        `EVIDENCE ${JSON.stringify({ id, source: "installed example", state: "reported", claim: `tested ${id}`, ...(id === "forecast" ? { metric: "errors", baseline: 1, value: 0 } : {}), ...(id === "outcome" ? { metric: "errors", value: 0 } : {}) })}`
+    )
+    .join("\n");
 const flags = { a: Schema.Boolean, b: Schema.Boolean };
 describe("Factory observation and evaluation", () => {
   it.prop(
@@ -175,7 +183,17 @@ describe("Factory observation and evaluation", () => {
             factoryDir,
             autonomyMode: "manual",
             intentDbPath: join(factoryDir, "intent/intent-db.json"),
-            acpCommand: makeHermeticAcpCommand("solution"),
+            acpCommand: makeHermeticAcpCommand("solution", {
+              triage: evidence("purpose assumptions diagnosis"),
+              spec: evidence(
+                "forecast contracts alternatives competitor existence limitations"
+              ),
+              implement: evidence("composition property structure prevention"),
+              review: evidence(
+                "integration intent-fit adversarial completeness consistency trade-off proof-integrity"
+              ),
+              verify: evidence("outcome provenance learning"),
+            }),
             verifyCandidate: (cwd) => ({
               ok:
                 ++checks > 1 &&
@@ -232,6 +250,14 @@ describe("Factory observation and evaluation", () => {
             expect((await observe(100)).healthy).toBe(true);
             expect(last().outcomes[0].status).toBe("pending");
             expect(last().health.recoveredTasks).toBe(1);
+            expect(
+              last().engineering.matchedReports,
+              JSON.stringify({
+                report: last().engineering,
+                gate: completed.gate,
+                actions: completed.traceReport?.matchedActions,
+              })
+            ).toEqual([{ task: task.id, head: completed.headSha }]);
             if (regress) {
               git("rm", "solution.txt");
             }
@@ -242,6 +268,16 @@ describe("Factory observation and evaluation", () => {
             );
             expect(last().delta.capabilities).toBe(regress ? -1 : 0);
             expect(orchestrator.listTasks()).toHaveLength(1);
+            expect(
+              last().engineering.reminders.map((r: { id: string }) => r.id)
+            ).toEqual(regress ? ["prevention"] : []);
+            if (!regress) {
+              git("rm", "solution.txt");
+              git("commit", "-qm", "induce regression");
+            }
+            await scheduler.observe(new Date(+start + 220), false, true);
+            const next = orchestrator.listTasks().find((t) => t.id !== task.id);
+            expect(next?.goal).toContain("Revisit prevention.");
             writeFileSync(
               join(repoRoot, "packages/metrics/corpus/tasks/demo.json"),
               '{"revised":true}'

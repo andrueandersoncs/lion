@@ -1,0 +1,70 @@
+{
+ "sources": [
+  {
+   "id": "engineering-sre",
+   "url": "https://sre.google/sre-book/postmortem-culture/",
+   "title": "Postmortem Culture",
+   "publisher": "Google",
+   "kind": "primary",
+   "published": null
+  },
+  {
+   "id": "engineering-prov",
+   "url": "https://www.w3.org/TR/prov-dm/",
+   "title": "PROV-DM",
+   "publisher": "W3C",
+   "kind": "primary",
+   "published": null
+  },
+  {
+   "id": "engineering-eval",
+   "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents",
+   "title": "Demystifying evals for AI agents",
+   "publisher": "Anthropic",
+   "kind": "primary",
+   "published": null
+  },
+  {
+   "id": "engineering-dspy",
+   "url": "https://arxiv.org/abs/2310.03714",
+   "title": "DSPy",
+   "publisher": "Khattab et al.",
+   "kind": "primary",
+   "published": null
+  }
+ ],
+ "claims": [
+  {
+   "id": "c-engineering-sre",
+   "source": "engineering-sre",
+   "quote": "An unreviewed postmortem might as well never have existed.",
+   "says": {
+    "topic": "reviewing incidents"
+   }
+  },
+  {
+   "id": "c-engineering-prov",
+   "source": "engineering-prov",
+   "quote": "Invalidation is the start of the destruction, cessation, or expiry of an existing entity by an activity.",
+   "says": {
+    "topic": "expiry"
+   }
+  },
+  {
+   "id": "c-engineering-eval",
+   "source": "engineering-eval",
+   "quote": "The outcome is the final state in the environment at the end of the trial.",
+   "says": {
+    "topic": "grading outcomes"
+   }
+  },
+  {
+   "id": "c-engineering-dspy",
+   "source": "engineering-dspy",
+   "quote": "We design a compiler that will optimize any DSPy pipeline to maximize a given metric.",
+   "says": {
+    "topic": "prompt tuning"
+   }
+  }
+ ]
+}
