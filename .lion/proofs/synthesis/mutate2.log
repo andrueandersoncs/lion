@@ -1,0 +1,23 @@
+CAUGHT  [diff L9] packages/core/src/logic/invariant-rejection.ts: flip === to !==
+CAUGHT  [diff L22] packages/core/src/logic/planning-view.ts: flip === to !==
+CAUGHT  [diff L6] packages/core/src/logic/invariant-rejection.ts: flip && to ||
+CAUGHT  [diff L17] packages/core/src/logic/planning-view.ts: flip || to &&
+CAUGHT  [diff L31] packages/core/src/modules/planning/consequences.ts: flip true to false
+CAUGHT  [diff L15] packages/core/src/modules/planning/consequences.ts: flip false to true
+CAUGHT  [diff L37] packages/core/src/modules/planning/consequences.ts: flip <= to <
+CAUGHT  [diff L25] packages/core/src/modules/planning/consequences.ts: flip true to false
+CAUGHT  [diff L59] packages/core/src/modules/planning/consequences.ts: flip === to !==
+CAUGHT  [diff L20] packages/core/src/modules/planning/coverage.ts: flip false to true
+CAUGHT  [diff L34] packages/core/src/modules/planning/coverage.ts: flip && to ||
+CAUGHT  [diff L59] packages/core/src/modules/planning/consequences.ts: flip && to ||
+CAUGHT  [diff L33] packages/core/src/modules/planning/coverage.ts: flip true to false
+CAUGHT  [diff L33] packages/core/src/modules/planning/coverage.ts: flip && to ||
+CAUGHT  [diff L34] packages/core/src/modules/planning/coverage.ts: flip === to !==
+CAUGHT  [diff L33] packages/core/src/modules/planning/coverage.ts: flip === to !==
+CAUGHT  [diff L62] packages/core/src/modules/planning/make-true.ts: flip === to !==
+CAUGHT  [diff L62] packages/core/src/modules/planning/make-true.ts: flip === to !==
+CAUGHT  [diff L62] packages/core/src/modules/planning/make-true.ts: flip || to &&
+CAUGHT  [diff L62] packages/core/src/modules/planning/make-true.ts: flip || to &&
+
+20 of 20 mutations caught (0 missed, 0 stale).
+[exit status 0]
