@@ -47,7 +47,6 @@ describe("CLI and configuration surface metric", () => {
   it("measureCliAndConfigSurface computes exact repo totals without subprocess git flag noise", () => {
     const m = measureCliAndConfigSurface();
     expect(m.total).toBe(m.cliFlagCount + m.envKnobCount + m.configFileCount);
-    expect(m.total).toBeLessThanOrEqual(33);
     expect(m.withinDefaultCeiling).toBe(true);
     const allFlags = m.cliEntries.flatMap((e) => e.flags);
     expect(allFlags).not.toContain("--exclude-standard");

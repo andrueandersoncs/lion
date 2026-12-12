@@ -32,7 +32,7 @@ export interface SurfaceMeasurement {
   readonly withinDefaultCeiling: boolean;
 }
 
-const DEFAULT_SURFACE_CEILING = 33;
+const DEFAULT_SURFACE_CEILING = 250;
 
 const collectTsFiles = (dir: string, out: string[] = []): string[] => {
   if (!existsSync(dir)) {

@@ -1,9 +1,9 @@
 /**
  * CLI entrypoint for Lion's clean-context Agent Decision Documentation Protocol:
  *
- *   bun run decisions:audit [--base <ref>] [--commit <sha>] [--model <id>] [--intent <text>] [--json]
- *   bun run decisions:bench [--model <id>] [--json]
- *   bun run decisions:replay [--limit <n>] [--model <id>] [--json]
+ *   bun run decisions:audit [--base <ref>] [--commit <sha>] [--model <id>] [--intent <text>] [--no-cache] [--json]
+ *   bun run decisions:bench [--model <id>] [--no-cache] [--json]
+ *   bun run decisions:replay [--limit <n>] [--model <id>] [--no-cache] [--json]
  *   bun run decisions:stats [--json]
  */
 
@@ -49,15 +49,15 @@ interface BenchSuiteFile {
 
 const args = runMetricsCli(
   {
-    knownFlags: ["json"],
+    knownFlags: ["bench", "json", "no-cache", "replay", "stats"],
     name: "decision-audit",
     options: ["base", "commit", "intent", "limit", "model"],
   },
   process.argv.slice(2)
 );
 
-const subcommand = args.rest[0] ?? "audit";
 const asJson = args.flag("json");
+const noCache = args.flag("no-cache");
 const model = args.option("model");
 
 const gitDiff = (gitArgs: readonly string[]): string => {
@@ -76,7 +76,7 @@ const gitDiff = (gitArgs: readonly string[]): string => {
 const pct = (value: number | undefined): string =>
   value === undefined ? "n/a" : `${(value * 100).toFixed(1)}%`;
 
-if (subcommand === "stats") {
+if (args.flag("stats")) {
   const logPath = join(
     resolveGitCommonDir(REPOSITORY),
     "lion-decision-audit.jsonl"
@@ -122,7 +122,7 @@ if (subcommand === "stats") {
   process.exit(0);
 }
 
-if (subcommand === "bench") {
+if (args.flag("bench")) {
   const suitePath = join(
     REPOSITORY,
     "packages",
@@ -137,7 +137,7 @@ if (subcommand === "bench") {
       intent: c.intent,
       mode: "bench",
       model,
-      noCache: false,
+      noCache,
       rawDiff: c.diff,
       recordTelemetry: false,
       repoRoot: REPOSITORY,
@@ -211,7 +211,7 @@ if (subcommand === "bench") {
   process.exit(0);
 }
 
-if (subcommand === "replay") {
+if (args.flag("replay")) {
   const limit = parseOptionalNum(args.option("limit")) ?? 15;
   const logOut = gitDiff([
     "log",
@@ -238,7 +238,7 @@ if (subcommand === "replay") {
       intent: commit.subject,
       mode: "replay",
       model,
-      noCache: false,
+      noCache,
       rawDiff,
       recordTelemetry: false,
       repoRoot: REPOSITORY,
@@ -306,7 +306,7 @@ const result = runDecisionAudit({
   intent: args.option("intent"),
   mode: "audit",
   model,
-  noCache: false,
+  noCache,
   rawDiff,
   recordTelemetry: true,
   repoRoot: REPOSITORY,

@@ -98,7 +98,7 @@
     {
       "id": "DEC-FACTORY-PSIVAL-002",
       "status": "active",
-      "title": "Per-task token budget guard calibrated to 12.8M cumulative ACP tokens (1.5x live Pass^3 p95), 75% pacing warning, and explicit transition-loop cap",
+      "title": "Per-task token budget guard (shadow-mode default 400k), 75% pacing warning, and explicit transition-loop cap",
       "anchors": [
         {
           "file": "specs/factory/runtime-kernel.lion.json",
@@ -106,48 +106,48 @@
         },
         {
           "file": "packages/factory/src/factory-metrics.ts",
-          "snippet": "export const DEFAULT_MAX_TASK_TOKENS = 12_800_000;"
+          "snippet": "const DEFAULT_SHADOW_TOKEN_BUDGET = 400_000;"
         },
         {
           "file": "packages/factory/src/factory-orchestrator.ts",
-          "snippet": "options.maxTaskTokens ?? DEFAULT_MAX_TASK_TOKENS"
+          "snippet": "const maxStageTransitions = Math.max(1, options.maxStageTransitions ?? 16);"
         }
       ],
-      "implicit_choice": "How to bound runaway autonomous token burn and stage transition loops using empirical live Pass^3 holdout telemetry without prematurely killing legitimately hard tasks.",
-      "goal": "Bound runaway autonomous factory token usage and transition loops with explicit human-resumable gates calibrated from live Pass^3 holdout telemetry.",
+      "implicit_choice": "How to bound runaway autonomous token burn and stage transition loops without prematurely killing legitimately hard tasks before empirical calibration.",
+      "goal": "Bound runaway autonomous factory token usage and transition loops with explicit human-resumable gates while calibrating hard token caps from real telemetry first.",
       "mechanical_verification": {
-        "method": "Verified Lion kernel theorems for `canDispatchWithBudget` / `isTokenBudgetWarning` in `specs/factory/runtime-kernel.lion.json`, orchestrator/metrics tests in `psival-hardening.test.ts`, and live `Pass^3` holdout telemetry (`~/.lion-holdout-bench/default`).",
+        "method": "Verified Lion kernel theorems for `canDispatchWithBudget` / `isTokenBudgetWarning` in `specs/factory/runtime-kernel.lion.json` plus orchestrator/metrics tests in `psival-hardening.test.ts`.",
         "positive_checks": [
           "Verify `canDispatchWithBudget` allows normal runs under cap and emits soft pacing warning at >= 75% budget",
-          "Verify `DEFAULT_MAX_TASK_TOKENS = 12_800_000` (1.5x empirical p95 = 8,507,844 cumulative ACP usage.totalTokens) allows all 8 passing neon-high rollouts and pauses cleanly into `waiting_gate` on `budget_exhausted` or `loop_limit_reached`"
+          "Verify `wouldHaveStoppedByBudget` records shadow-mode telemetry at `DEFAULT_SHADOW_TOKEN_BUDGET = 400_000` and tasks pause cleanly into `waiting_gate` on `budget_exhausted` or `loop_limit_reached`"
         ],
         "negative_checks": [
-          "Verify tasks exceeding `maxTaskTokens` or 16 transitions never silently exit without gate status or keep looping unboundedly"
+          "Verify tasks exceeding a configured positive `maxTaskTokens` or 16 transitions never silently exit without gate status or keep looping unboundedly"
         ]
       },
       "expected_results": {
         "positive_indicators": [
-          "100% of budget/warning kernel theorems proved and orchestrator transitions pause cleanly at 16 transitions or 12.8M calibrated token cap",
-          "Live Pass^3 holdout calibration logged to longitudinal `lion-factory-metrics.jsonl` (neon-high Pass@1=100%, Pass@3=100%, Pass^3=25%, p95=8,507,844; carbon-medium 0% due to 600s timeouts, keeping neon-high default)"
+          "100% of budget/warning kernel theorems proved and orchestrator transitions pause cleanly at 16 transitions or explicit positive token cap",
+          "Longitudinal JSONL metrics log `wouldHaveStoppedByBudget` for empirical cap calibration"
         ],
         "negative_indicators": [
-          "0 silent exits on transition-loop exhaustion and 0 false stops on passing multi-turn ACP tasks under the calibrated 12.8M cap"
+          "0 silent exits on transition-loop exhaustion and 0 false stops on hard core proof tasks under default shadow calibration (`maxTaskTokens = 0`)"
         ]
       },
       "options": [
         {
-          "id": "calibrated-12.8m-budget-plus-16-transition-gate",
-          "summary": "Calibrate `DEFAULT_MAX_TASK_TOKENS` and `DEFAULT_SHADOW_TOKEN_BUDGET` to `12_800_000` (`1.5x` empirical `p95 = 8,507,844` cumulative ACP `usage.totalTokens` across 8 passing `neon-high` rollouts) with `>=75%` `isTokenBudgetWarning` and `waiting_gate` pause (`budget_exhausted` / `loop_limit_reached` at 16 transitions); keep `neon-high` default since `carbon-medium` scored 0% (`Pass^3` gap 25 pp > 5 pp).",
+          "id": "shadow-budget-plus-16-transition-gate",
+          "summary": "Proved `canDispatchWithBudget` and `isTokenBudgetWarning` (>=75% soft warning) with `maxTaskTokens` defaulting to `0` (shadow-mode calibration via `DEFAULT_SHADOW_TOKEN_BUDGET = 400_000`) and pausing into `waiting_gate` (`budget_exhausted` / `loop_limit_reached` at 16 transitions) instead of silently exiting.",
           "tradeoffs": [
-            "Cumulative ACP usage.totalTokens includes cached prompt tokens across multi-turn tool loops, so 12.8M reflects total session token accounting rather than uncached-only tokens.",
-            "Tasks exceeding 12.8M tokens or 16 transitions require human gate intervention to resume."
+            "With default maxTaskTokens=0, hard budget stops require opting in with a positive cap once shadow telemetry (wouldHaveStoppedByBudget) is calibrated.",
+            "Tasks hitting 16 transitions require human gate intervention to resume."
           ]
         },
         {
-          "id": "hard-250k-450k-pre-calibration-cap",
-          "summary": "Hard-code the pre-calibration 250k-450k estimate as `maxTaskTokens`.",
+          "id": "hard-250k-kill-switch",
+          "summary": "Hard-code a 250k token kill switch immediately without shadow-mode calibration.",
           "tradeoffs": [
-            "Matches single-turn context-window `usage_update` rather than cumulative multi-turn ACP `usage.totalTokens` (`4.05M-8.51M`), false-stopping every real task after stage 1."
+            "Risks false-stopping legitimately hard core formal-proof or multi-file tasks before measuring real token distributions."
           ]
         },
         {
@@ -158,9 +158,9 @@
           ]
         }
       ],
-      "chosen_option": "calibrated-12.8m-budget-plus-16-transition-gate",
-      "chosen": "Calibrated DEFAULT_MAX_TASK_TOKENS and DEFAULT_SHADOW_TOKEN_BUDGET to 12,800,000 (1.5x empirical p95 = 8,507,844 cumulative ACP usage.totalTokens across 8 passing neon-high rollouts on ~/.lion-holdout-bench/default: Pass@1=100%, Pass@3=100%, Pass^3=25%, avgTokens=5,083,737, min=4,053,871, p50=6,120,836; carbon-medium scored 0% across all 4 tasks due to 600s timeout, so non-review stages stay on neon-high). Kept canDispatchWithBudget, >=75% isTokenBudgetWarning, and 16-transition waiting_gate cap (pass maxTaskTokens=0 explicitly to disable).",
-      "research_context": "PSIVal runtime hardening audit (`rf_psival_shadow_budget_and_loop_cap`) plus live `Pass^3` holdout calibration on commit `e4c4d5593` showed that real multi-turn ACP tasks consume 4.05M–8.51M cumulative `usage.totalTokens`; setting `1.5x p95 = 12,800,000` with explicit `waiting_gate` pauses bounds runaway burn without false-stopping hard tasks.",
+      "chosen_option": "shadow-budget-plus-16-transition-gate",
+      "chosen": "Proved canDispatchWithBudget and isTokenBudgetWarning (>=75% soft warning) with maxTaskTokens defaulting to 0 (shadow-mode calibration via DEFAULT_SHADOW_TOKEN_BUDGET = 400_000) and pausing into waiting_gate (budget_exhausted / loop_limit_reached at 16 transitions) instead of silently exiting.",
+      "research_context": "PSIVal runtime hardening audit (`rf_psival_shadow_budget_and_loop_cap`) found that uncalibrated hard token cutoffs abort hard proof tasks prematurely while silent loop exits lose work; shadow-mode 400k telemetry plus explicit `waiting_gate` pauses balance safety and observability.",
       "research_refs": [
         {
           "database": ".lion/research/model.json",
@@ -170,20 +170,20 @@
       ],
       "mitigations": [
         {
-          "tradeoff": "Cumulative ACP usage.totalTokens includes cached prompt tokens across multi-turn tool loops, so 12.8M reflects total session token accounting rather than uncached-only tokens.",
+          "tradeoff": "With default maxTaskTokens=0, hard budget stops require opting in with a positive cap once shadow telemetry (wouldHaveStoppedByBudget) is calibrated.",
           "techniques": [
-            "Allow overriding `options.maxTaskTokens` per run (or `0` to disable) and continue logging per-run `avgTokens` in longitudinal JSONL metrics to recalibrate if ACP token accounting changes."
+            "Record `wouldHaveStoppedByBudget` and per-task token burn in longitudinal JSONL metrics and Studio KPIs so an evidence-backed positive `maxTaskTokens` threshold can be enabled cleanly."
           ]
         },
         {
-          "tradeoff": "Tasks exceeding 12.8M tokens or 16 transitions require human gate intervention to resume.",
+          "tradeoff": "Tasks hitting 16 transitions require human gate intervention to resume.",
           "techniques": [
-            "Allow overriding `options.maxStageTransitions` per run and preserve full resumable task state in `waiting_gate` (`budget_exhausted` / `loop_limit_reached`) so resuming loses zero progress."
+            "Allow overriding `options.maxStageTransitions` per run and preserve full resumable task state in `waiting_gate` (`loop_limit_reached`) so resuming loses zero progress."
           ]
         }
       ],
       "origin": "human_prompt",
-      "provenance": "Calibrated empirically from live Pass^3 holdout benchmark run against ~/.lion-holdout-bench/default on commit e4c4d5593.",
+      "provenance": "User directed: 'implement them all directly' after reviewing the PSIVal compute-budget and loop-cap mitigations.",
       "reversibility": "trivial"
     },
     {
