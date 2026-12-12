@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, expect, it } from "@effect/vitest";
+import { evalLion } from "@lionlang/core";
 import { Arbitrary, Effect, Schema } from "effect";
-import { serveInspector } from "../inspector.ts";
+import { inspectorProgram, serveInspector } from "../inspector.ts";
 import {
   isSafeStaticCandidate,
   replMimeType,
@@ -21,6 +22,43 @@ const slashCountArb = Arbitrary.schema(
 );
 
 describe("inspector-kernel trailing-separator safety", () => {
+  it.effect.prop(
+    "the direct-edge counterfactual preserves exactly the alternative paths to handoff",
+    { direct: Schema.Boolean, indirect: Schema.Boolean },
+    ({ direct, indirect }) =>
+      Effect.promise(async () => {
+        const stage = (name: string, nextStages: string[]) => ({
+          stage: name,
+          nextStages,
+          worker: "worker",
+          transitions: [],
+          requiresGate: false,
+          gateName: "",
+          promptFile: "",
+        });
+        const workflow = await evalLion(
+          inspectorProgram(
+            [
+              stage(
+                "verify",
+                direct ? ["implement", "handoff"] : ["implement"]
+              ),
+              stage("implement", indirect ? ["handoff"] : []),
+            ],
+            []
+          )
+        );
+        expect(workflow).toMatchObject({
+          handoffReachableFromVerify: direct || indirect,
+          reachableWithoutDirectHandoff: indirect
+            ? ["handoff", "implement"]
+            : ["implement"],
+          failedAttempts: [],
+        });
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
   it.prop(
     "stripTrailingSep is idempotent and preserves bare root separator across POSIX and Windows separators",
     {
@@ -70,7 +108,7 @@ describe("inspector-kernel trailing-separator safety", () => {
   );
 
   it.effect.prop(
-    "serveBuiltRepl enforces Host pinning (421), Sec-Fetch-Site/Origin (403), 256 KB proxy body cap (413), and bounded timeouts",
+    "serveInspector enforces Host pinning (421), Sec-Fetch-Site/Origin (403), 256 KB proxy body cap (413), and bounded timeouts",
     {
       slug: segArb,
     },

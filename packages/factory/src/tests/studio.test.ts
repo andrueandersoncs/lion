@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { computeFactoryHealthMetrics } from "../factory-metrics.ts";
 import {
   type AcpServerCommand,
   buildSanitizedGitEnv,
@@ -24,6 +25,7 @@ import {
   startFactoryStudioServer,
   verifyFactoryUiTree,
 } from "../index.ts";
+import { evaluateApplicableScorers } from "../scorers.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const REPO_FACTORY_DIR = resolve(REPO_ROOT, "factory");
@@ -474,7 +476,62 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
             expect(checks).toBe(3);
             expect(orch.getMetrics().outcomes.verifiedUnreverted).toBe(1);
             expect(orch.getMetrics().outcomes.verificationRejections).toBe(1);
-            expect(merged.mergedSha).not.toBeNull();
+            expect(merged.mergedSha).toBe(merged.headSha);
+            const outcomes = (change: Partial<typeof merged>) =>
+              computeFactoryHealthMetrics({
+                tasks: [{ ...merged, ...change }],
+                maxConcurrentWorkers: 1,
+                runningWorkers: 0,
+                failureThreshold: 3,
+              }).outcomes;
+            for (const change of [
+              { mergedSha: merged.baseSha },
+              { revertedAt: new Date().toISOString() },
+              {
+                stageRuns: merged.stageRuns.filter(
+                  (r) => r.stage !== "verify" || !r.ok
+                ),
+              },
+            ]) {
+              expect(outcomes(change)).toMatchObject({
+                verifiedUnreverted: 0,
+                tokensPerVerifiedChange: null,
+              });
+            }
+            expect(
+              outcomes({
+                stageRuns: merged.stageRuns.map((r) => ({
+                  ...r,
+                  totalTokens: -1,
+                })),
+              })
+            ).toMatchObject({
+              verifiedUnreverted: 1,
+              tokensPerVerifiedChange: null,
+            });
+            const review = merged.stageRuns.findLast(
+              (r) => r.stage === "review"
+            );
+            if (!review) {
+              throw new Error("Missing review");
+            }
+            for (const verdict of ["approved", "changes_requested"] as const) {
+              const scores = await evaluateApplicableScorers({
+                factoryDir: REPO_FACTORY_DIR,
+                isTaskComplete: false,
+                stage: "verify",
+                task: {
+                  ...merged,
+                  stageRuns: [
+                    ...merged.stageRuns,
+                    { ...review, reviewVerdict: verdict },
+                  ],
+                },
+              });
+              expect(scores.map((s) => s.passed)).toEqual([
+                verdict === "approved",
+              ]);
+            }
             expect(merged.worktreePath).toBeNull();
             expect(readFileSync(join(tempRoot, `${slug}.txt`), "utf8")).toBe(
               `delivered ${slug}\n`

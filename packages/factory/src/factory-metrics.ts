@@ -116,7 +116,11 @@ export const computeFactoryHealthMetrics = (params: {
       if (r.faultKind === "harness") {
         harnessFaultRuns += 1;
       }
-      if (typeof r.durationMs === "number" && r.durationMs >= 0) {
+      if (
+        typeof r.durationMs === "number" &&
+        Number.isFinite(r.durationMs) &&
+        r.durationMs >= 0
+      ) {
         stageDurations.push(r.durationMs);
       }
       const rt = r.totalTokens ?? 0;
@@ -168,16 +172,22 @@ export const computeFactoryHealthMetrics = (params: {
     consecutiveReverts,
     failureThreshold
   );
-  const verifiedUnreverted = tasks.filter(
-    (t) =>
+  const verifiedUnreverted = tasks.filter((t) => {
+    const last = t.stageRuns.findLast((r) => r.stage === "verify");
+    return (
       t.mergedAt &&
+      t.mergedSha === t.headSha &&
+      t.mergedSha !== t.baseSha &&
       !t.revertedAt &&
-      t.stageRuns.some(
-        (r) => r.stage === "verify" && r.ok && r.acceptedSha === t.headSha
-      )
-  ).length;
+      last?.ok === true &&
+      last.headSha === t.mergedSha &&
+      last.acceptedSha === t.mergedSha
+    );
+  }).length;
   const runs = tasks.flatMap((t) => t.stageRuns);
-  const missingUsage = runs.filter((r) => r.totalTokens === undefined).length;
+  const missingUsage = runs.filter(
+    (r) => !Number.isSafeInteger(r.totalTokens) || (r.totalTokens ?? -1) < 0
+  ).length;
   const outcomes = {
     verifiedUnreverted,
     missingUsage,
@@ -198,7 +208,10 @@ export const computeFactoryHealthMetrics = (params: {
         ? null
         : stageDurations.reduce((a, b) => a + b, 0) / verifiedUnreverted,
     promptBytesPerVerifiedChange:
-      !verifiedUnreverted || runs.some((r) => r.promptBytes === undefined)
+      !verifiedUnreverted ||
+      runs.some(
+        (r) => !Number.isSafeInteger(r.promptBytes) || (r.promptBytes ?? -1) < 0
+      )
         ? null
         : runs.reduce((a, r) => a + (r.promptBytes ?? 0), 0) /
           verifiedUnreverted,

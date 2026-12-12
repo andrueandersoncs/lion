@@ -215,17 +215,13 @@ const evaluateBuiltinScorer = async (
         score: 0,
       };
     }
-    const reviewOk = ctx.task.stageRuns.some((r) => {
-      if (r.stage !== "review" || r.reviewVerdict !== "approved") {
-        return false;
-      }
-      return ctx.task.treeSha !== undefined &&
-        ctx.task.treeSha.length > 0 &&
-        r.treeSha !== undefined &&
-        r.treeSha.length > 0
-        ? isTreeShaVerificationFresh(r.treeSha, ctx.task.treeSha)
-        : r.headSha === ctx.task.headSha;
-    });
+    const review = ctx.task.stageRuns.findLast((r) => r.stage === "review");
+    const reviewOk =
+      review?.ok === true &&
+      review.reviewVerdict === "approved" &&
+      (ctx.task.treeSha && review.treeSha
+        ? isTreeShaVerificationFresh(review.treeSha, ctx.task.treeSha)
+        : review.headSha === ctx.task.headSha);
     if (
       ctx.stage === "verify" &&
       (!reviewOk || stageRun?.acceptedSha !== ctx.task.headSha)

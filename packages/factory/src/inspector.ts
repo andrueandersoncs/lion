@@ -186,8 +186,12 @@ export const inspectorProgram = (
     ],
     {
       transitions: ["query", ["transition", "?from", "?to"]],
-      verifiedHandoff: ["object/get", "handoffProof", "proved"],
-      withoutVerification: [
+      handoffReachableFromVerify: [
+        "and",
+        ["object/get", "handoffProof", "proved"],
+        ["proof/valid?", ["object/get", "handoffProof", "proof"]],
+      ],
+      reachableWithoutDirectHandoff: [
         "assuming",
         ["retract", ["transition", "verify", "handoff"]],
         ["find", "?s", ["reachable", "verify", "?s"]],

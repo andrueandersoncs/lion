@@ -44,7 +44,9 @@ try{
     if(route==='/inspect/workflow.json'){
       const {evalLion}=await import('@lionlang/core')
       const workflow=await evalLion(JSON.parse(body))
-      assert(workflow.verifiedHandoff && workflow.transitions.length>0)
+      assert(workflow.handoffReachableFromVerify && workflow.transitions.length>0)
+      assert(workflow.reachableWithoutDirectHandoff.includes('implement'))
+      assert(!workflow.reachableWithoutDirectHandoff.includes('handoff'))
     }
     if(route==='/inspect/'){
       const script=body.match(/src="([^"]+\.js)"/)?.[1]

@@ -20,18 +20,16 @@ const safeSlug = Arbitrary.schema(
   Schema.Literals(["alpha", "beta", "gamma", "delta", "omega"])
 );
 
-const faultModeArb = Arbitrary.schema(
-  Schema.Literals([
-    "bad-schema-version",
-    "missing-foreman",
-    "unreachable-end",
-    "bypassed-gate-dominator",
-    "restricted-secret-leak",
-    "credential-webhook-header",
-    "stage-automation-override",
-    "bad-benchmark-sha",
-  ])
-);
+const faultCodes = {
+  "bad-schema-version": "invalid-schema-version",
+  "missing-foreman": "missing-foreman",
+  "unreachable-end": "end-unreachable-from-start",
+  "bypassed-gate-dominator": "x-lion-gate-not-dominating",
+  "restricted-secret-leak": "x-lion-restricted-secret-leak",
+  "credential-webhook-header": "webhook-credential-delivery-header",
+  "stage-automation-override": "stage-automation-has-overrides",
+  "bad-benchmark-sha": "benchmark-invalid-commit-sha",
+} as const;
 
 const writeTreeFile = (root: string, rel: string, content: string): void => {
   const full = join(root, rel);
@@ -281,98 +279,100 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
 
   it.effect.prop(
     "every OFS v0.1 cross-file and x-lion fault is caught by verifyFactoryTree and surfaced as gainedViolation in diffFactoryTrees",
-    { fault: faultModeArb },
-    ({ fault }) =>
+    { factoryName: safeSlug },
+    ({ factoryName }) =>
       Effect.promise(async () => {
-        const baseDir = mkdtempSync(join(tmpdir(), "lion-ofs-base-"));
-        const candDir = mkdtempSync(join(tmpdir(), "lion-ofs-cand-"));
-        try {
-          writeValidBaseFactory(baseDir, "base-factory");
-          writeValidBaseFactory(candDir, "base-factory");
+        for (const [fault, code] of Object.entries(faultCodes)) {
+          const baseDir = mkdtempSync(join(tmpdir(), "lion-ofs-base-"));
+          const candDir = mkdtempSync(join(tmpdir(), "lion-ofs-cand-"));
+          try {
+            writeValidBaseFactory(baseDir, factoryName);
+            writeValidBaseFactory(candDir, factoryName);
 
-          switch (fault) {
-            case "bad-schema-version":
-              writeTreeFile(
-                candDir,
-                "factory.yaml",
-                `schemaVersion: "9.9"\nname: base-factory\nrepositories:\n  - owner: acme\n    name: svc\nworkerDefaults:\n  model: claude-sonnet-4-6\n`
-              );
-              break;
-            case "missing-foreman":
-              writeTreeFile(
-                candDir,
-                "workers/foreman/worker.md",
-                "---\nworkerRole: custom\n---\nNot foreman.\n"
-              );
-              break;
-            case "unreachable-end":
-              writeTreeFile(
-                candDir,
-                "factory.yaml",
-                `schemaVersion: "0.1"\nname: base-factory\nrepositories:\n  - owner: acme\n    name: svc\nworkerDefaults:\n  model: claude-sonnet-4-6\n  runner: linux-std\nblueprint:\n  worker: foreman\n  start:\n    to: spec\n  stages:\n    spec:\n      worker: foreman\n      prompt: Loop forever.\n      to: spec\n`
-              );
-              break;
-            case "bypassed-gate-dominator":
-              writeTreeFile(
-                candDir,
-                "factory.yaml",
-                `schemaVersion: "0.1"\nname: base-factory\ncodeForges:\n  - github\nrepositories:\n  - owner: acme\n    name: svc\nworkerDefaults:\n  model: claude-sonnet-4-6\n  runner: linux-std\nblueprint:\n  worker: foreman\n  start:\n    to: triage\n  stages:\n    triage:\n      worker: foreman\n      prompt: Route.\n      to:\n        - stage: spec\n          when: complex\n        - stage: implement\n          when: bypass\n    spec:\n      worker: foreman\n      prompt: Spec.\n      to: implement\n    implement:\n      worker: coder\n      prompt: Code.\n      to: end\nx-lion:\n  requiredGateDominators:\n    - targetStage: implement\n      guardStage: spec\n`
-              );
-              break;
-            case "restricted-secret-leak":
-              writeTreeFile(
-                candDir,
-                "workers/coder/worker.md",
-                "---\nworkerRole: implement\nsecrets:\n  - PROD_KEY\n---\nLeaked prod key.\n"
-              );
-              break;
-            case "credential-webhook-header":
-              writeTreeFile(
-                candDir,
-                "webhooks/events.yaml",
-                "authMode: token\nsecretName: CI_TOKEN\ndeliveryIdHeader: Authorization\n"
-              );
-              break;
-            case "stage-automation-override":
-              writeTreeFile(
-                candDir,
-                "automations/bad/automation.md",
-                "---\nstage: review\nmodel: claude-opus-4-6\ntriggers:\n  - provider: github\n    event: pull_request_opened\n---\nInvalid override.\n"
-              );
-              break;
-            case "bad-benchmark-sha":
-              writeTreeFile(
-                candDir,
-                "benchmarks/core/tasks/t1.yaml",
-                "title: Task 1\nprompt: Fix bug\nsuccessCriteria: Tests pass\nstartingRepoRefs:\n  - github.com:acme/svc@not-a-valid-40-char-sha\n"
-              );
-              break;
-            default:
-              throw new Error(`Unexpected fault ${String(fault)}`);
+            switch (fault) {
+              case "bad-schema-version":
+                writeTreeFile(
+                  candDir,
+                  "factory.yaml",
+                  `schemaVersion: "9.9"\nname: ${factoryName}\nrepositories:\n  - owner: acme\n    name: svc\nworkerDefaults:\n  model: claude-sonnet-4-6\n`
+                );
+                break;
+              case "missing-foreman":
+                writeTreeFile(
+                  candDir,
+                  "workers/foreman/worker.md",
+                  "---\nworkerRole: custom\n---\nNot foreman.\n"
+                );
+                break;
+              case "unreachable-end":
+                writeTreeFile(
+                  candDir,
+                  "factory.yaml",
+                  `schemaVersion: "0.1"\nname: ${factoryName}\nrepositories:\n  - owner: acme\n    name: svc\nworkerDefaults:\n  model: claude-sonnet-4-6\n  runner: linux-std\nblueprint:\n  worker: foreman\n  start:\n    to: spec\n  stages:\n    spec:\n      worker: foreman\n      prompt: Loop forever.\n      to: spec\n`
+                );
+                break;
+              case "bypassed-gate-dominator":
+                writeTreeFile(
+                  candDir,
+                  "factory.yaml",
+                  `schemaVersion: "0.1"\nname: ${factoryName}\ncodeForges:\n  - github\nrepositories:\n  - owner: acme\n    name: svc\nworkerDefaults:\n  model: claude-sonnet-4-6\n  runner: linux-std\nblueprint:\n  worker: foreman\n  start:\n    to: triage\n  stages:\n    triage:\n      worker: foreman\n      prompt: Route.\n      to:\n        - stage: spec\n          when: complex\n        - stage: implement\n          when: bypass\n    spec:\n      worker: foreman\n      prompt: Spec.\n      to: implement\n    implement:\n      worker: coder\n      prompt: Code.\n      to: end\nx-lion:\n  requiredGateDominators:\n    - targetStage: implement\n      guardStage: spec\n`
+                );
+                break;
+              case "restricted-secret-leak":
+                writeTreeFile(
+                  candDir,
+                  "workers/coder/worker.md",
+                  "---\nworkerRole: implement\nsecrets:\n  - PROD_KEY\n---\nLeaked prod key.\n"
+                );
+                break;
+              case "credential-webhook-header":
+                writeTreeFile(
+                  candDir,
+                  "webhooks/events.yaml",
+                  "authMode: token\nsecretName: CI_TOKEN\ndeliveryIdHeader: Authorization\n"
+                );
+                break;
+              case "stage-automation-override":
+                writeTreeFile(
+                  candDir,
+                  "automations/bad/automation.md",
+                  "---\nstage: review\nmodel: claude-opus-4-6\ntriggers:\n  - provider: github\n    event: pull_request_opened\n---\nInvalid override.\n"
+                );
+                break;
+              case "bad-benchmark-sha":
+                writeTreeFile(
+                  candDir,
+                  "benchmarks/core/tasks/t1.yaml",
+                  "title: Task 1\nprompt: Fix bug\nsuccessCriteria: Tests pass\nstartingRepoRefs:\n  - github.com:acme/svc@not-a-valid-40-char-sha\n"
+                );
+                break;
+              default:
+                throw new Error(`Unexpected fault ${String(fault)}`);
+            }
+
+            const candReport = await verifyFactoryTree(candDir);
+            expect(candReport.ok).toBe(false);
+            expect(candReport.violations.map((v) => v.code)).toContain(code);
+
+            const diff = await diffFactoryTrees(baseDir, candDir);
+            expect(diff.gainedViolations.map((v) => v.code)).toContain(code);
+            if (fault === "restricted-secret-leak") {
+              expect(
+                diff.secretPermissionChanges.some(
+                  (c) =>
+                    c.worker === "coder" &&
+                    c.secret === "PROD_KEY" &&
+                    c.weight === 1
+                )
+              ).toBe(true);
+            }
+          } finally {
+            rmSync(baseDir, { force: true, recursive: true });
+            rmSync(candDir, { force: true, recursive: true });
           }
-
-          const candReport = await verifyFactoryTree(candDir);
-          expect(candReport.ok).toBe(false);
-          expect(candReport.violations.length).toBeGreaterThan(0);
-
-          const diff = await diffFactoryTrees(baseDir, candDir);
-          expect(diff.gainedViolations.length).toBeGreaterThan(0);
-          if (fault === "restricted-secret-leak") {
-            expect(
-              diff.secretPermissionChanges.some(
-                (c) =>
-                  c.worker === "coder" &&
-                  c.secret === "PROD_KEY" &&
-                  c.weight === 1
-              )
-            ).toBe(true);
-          }
-        } finally {
-          rmSync(baseDir, { force: true, recursive: true });
-          rmSync(candDir, { force: true, recursive: true });
         }
       }),
-    { arbitrary: { runs: 16 } }
+    { arbitrary: { runs: 2 } }
   );
 
   it.effect.prop(
