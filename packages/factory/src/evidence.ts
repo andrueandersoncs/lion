@@ -1,4 +1,6 @@
 /** Coverage is checked against the independent producer contract, including explicit non-applicability. */
+import { validObligation } from "./runtime-kernel.ts";
+
 interface Obligation {
   readonly applicable?: boolean;
   readonly name: string;
@@ -50,11 +52,13 @@ export const completeEvidence = (
       facts?.some((f) => Array.isArray(f) && f[0] === relation) === true;
     if (
       !row ||
-      row.vacuous !== false ||
+      typeof row.vacuous !== "boolean" ||
+      typeof row.proved !== "boolean" ||
+      typeof row.valid !== "boolean" ||
       (facts && row.applicable !== applicable)
     ) {
       return false;
     }
-    return row.proved === applicable && row.valid === applicable;
+    return validObligation(applicable, row.proved, row.valid, row.vacuous);
   });
 };

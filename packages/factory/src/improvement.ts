@@ -1,12 +1,19 @@
 /** The host supplies observations. Lion owns eligibility, dependencies, order and resource feasibility. */
+
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { evalLion } from "@lionlang/core";
 import { runGitSync } from "./factory-exec.ts";
 import type { FactoryOrchestrator, LiveFactoryTask } from "./factory-types.ts";
 import { buildWorkerEnv } from "./harness.ts";
-import { findingPriority, verifiedLanding } from "./runtime-kernel.ts";
+import {
+  activeRepair,
+  findingPriority,
+  repairOutcome,
+  verifiedLanding,
+} from "./runtime-kernel.ts";
 import type { FactoryScheduler } from "./scheduler.ts";
 import { runLocalHealthScout } from "./scout.ts";
 
@@ -142,7 +149,25 @@ const observeCorpus = (root: string, sha: string) => {
         : 0)
     );
   }, 0);
-  const corpus = git(root, "rev-parse", `${sha}:packages/metrics/corpus/tasks`);
+  const corpus = createHash("sha256")
+    .update(
+      git(
+        root,
+        "ls-tree",
+        "-r",
+        sha,
+        "--",
+        "packages/metrics/corpus",
+        "packages/metrics/capability.ts",
+        "packages/metrics/src/capability.ts",
+        "packages/factory/src/scout.ts",
+        "packages/factory/src/ofs-verifier.ts",
+        "packages/factory/src/intent-db.ts",
+        "packages/factory/src/evidence.ts",
+        "packages/factory/src/lion"
+      )
+    )
+    .digest("hex");
   const ids = git(
     root,
     "ls-tree",
@@ -237,7 +262,8 @@ export const followUp = (
   root: string,
   sha: string,
   tasks: readonly LiveFactoryTask[],
-  keys: ReadonlySet<string>
+  keys: ReadonlySet<string>,
+  detectorDigest?: string
 ) =>
   tasks.flatMap((t) => {
     if (!(t.findingKey && t.mergedSha && approved(t))) {
@@ -253,15 +279,13 @@ export const followUp = (
     const depth = retained
       ? Number(git(root, "rev-list", "--count", `${landing}..${sha}`))
       : null;
-    const status = t.revertedAt
-      ? "reverted"
-      : retained
-        ? depth === 0
-          ? "pending"
-          : keys.has(t.findingKey)
-            ? "regressed"
-            : "survived"
-        : "unreachable";
+    const status = repairOutcome(
+      Boolean(t.revertedAt),
+      retained,
+      depth !== null && depth > 0,
+      t.detectorDigest === detectorDigest,
+      keys.has(t.findingKey)
+    );
     return [
       {
         task: t.id,
@@ -282,6 +306,7 @@ export const runImprovement = async (options: {
   readonly orchestrator: FactoryOrchestrator;
   readonly scheduler: FactoryScheduler;
   readonly autoStart: boolean;
+  readonly enqueue?: boolean;
   readonly cooling: (key: string) => boolean;
 }) => {
   const { factoryDir, log, orchestrator, now } = options;
@@ -293,14 +318,18 @@ export const runImprovement = async (options: {
   try {
     const before = git(root, "rev-parse", "HEAD");
     const clean = () =>
-      !git(root, "status", "--porcelain", "--untracked-files=no") &&
+      !git(root, "status", "--porcelain") &&
       git(root, "rev-parse", "HEAD") === before;
     if (!clean()) {
-      return record({
-        at,
+      const report = {
+        checkedAt: at,
         status: "unavailable",
         reason: "working tree has edits",
-      });
+        healthy: false,
+        enqueuedTaskIds: [] as string[],
+      };
+      record({ at, ...report });
+      return report;
     }
     const { sha, sample, findings } = await observeFindings(
       factoryDir,
@@ -327,9 +356,18 @@ export const runImprovement = async (options: {
         }
       : null;
     const tasks = orchestrator.listTasks();
-    const outcomes = followUp(root, sha, tasks, new Set(findings.keys()));
+    const outcomes = followUp(
+      root,
+      sha,
+      tasks,
+      new Set(findings.keys()),
+      sample.corpus
+    );
     const health = orchestrator.getMetrics();
     const ordered = [...findings.keys()].sort();
+    const requiresReview = ordered.filter(
+      (key) => findings.get(key)?.source === "intent"
+    );
     const rows = ordered.map((key) => {
       const regressed = outcomes.some(
         (o) => o.key === key && o.status === "regressed"
@@ -337,9 +375,12 @@ export const runImprovement = async (options: {
       const active = tasks.some(
         (t) =>
           t.findingKey === key &&
-          (t.status === "running" ||
-            t.status === "waiting_gate" ||
-            (t.status === "completed" && !t.mergedAt))
+          activeRepair(
+            t.status === "running",
+            t.status === "waiting_gate",
+            t.status === "completed",
+            Boolean(t.mergedAt)
+          )
       );
       const deps = key.startsWith("intent:")
         ? ordered.filter((k) => k.startsWith("ofs:"))
@@ -351,7 +392,7 @@ export const runImprovement = async (options: {
           regressed,
           findings.get(key)?.severity === "high"
         ),
-        blocked: active || options.cooling(key),
+        blocked: active || requiresReview.includes(key) || options.cooling(key),
       };
     });
     const recommendation = await chooseFinding(
@@ -361,8 +402,36 @@ export const runImprovement = async (options: {
     );
     const selected = recommendation ? ordered[recommendation.id] : undefined;
     const finding = selected ? findings.get(selected) : undefined;
+    const attempts = tasks
+      .filter((t) => t.findingKey)
+      .map((t) => ({
+        task: t.id,
+        key: t.findingKey,
+        status: t.status,
+        intervened: t.intervened === true,
+        attempts: t.stageRuns.length,
+        landing: t.mergedSha,
+        verification: t.stageRuns
+          .filter((r) => r.stage === "verify")
+          .map((r) => ({ head: r.headSha, accepted: r.acceptedSha, ok: r.ok })),
+      }));
+    const report = {
+      checkedAt: at,
+      status: "observed",
+      findings: [...findings.values()],
+      healthy: !ordered.length,
+      requiresReview,
+      selected,
+      enqueuedTaskIds: [] as string[],
+      skippedCircuitBreaker: health.circuitBreakerOpen,
+      deduplicatedCount: rows.filter(
+        (r) => r.blocked && !requiresReview.includes(r.findingKey)
+      ).length,
+    };
     record({
       status: "observed",
+      attempts,
+      requiresReview,
       at,
       sha,
       rows,
@@ -373,8 +442,12 @@ export const runImprovement = async (options: {
       recommendation,
       selected,
     });
-    if (!(finding && recommendation && clean())) {
-      return;
+    if (
+      options.enqueue === false ||
+      health.circuitBreakerOpen ||
+      !(finding && recommendation && clean())
+    ) {
+      return report;
     }
     const hypothesis =
       "At " +
@@ -388,6 +461,7 @@ export const runImprovement = async (options: {
       finding.findingKey,
       {
         autoStart: options.autoStart,
+        detectorDigest: sample.corpus,
         findingKey: finding.findingKey,
         goal:
           finding.goal +
@@ -408,6 +482,10 @@ export const runImprovement = async (options: {
       hypothesis,
       task: result.task?.id,
     });
+    if (result.task) {
+      report.enqueuedTaskIds.push(result.task.id);
+    }
+    return report;
   } catch (error) {
     record({ at, status: "unavailable", reason: String(error).slice(0, 500) });
     throw error;

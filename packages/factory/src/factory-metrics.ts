@@ -394,6 +394,9 @@ export const buildInitialFactoryTask = (params: {
     mergedSha: null,
     proposedActs: [],
     revision: 0,
+    ...(params.input.detectorDigest
+      ? { detectorDigest: params.input.detectorDigest }
+      : {}),
     ...(params.input.findingKey ? { findingKey: params.input.findingKey } : {}),
     ...(params.input.sourceAutomation === undefined
       ? {}

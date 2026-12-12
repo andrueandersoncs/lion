@@ -105,6 +105,7 @@ export interface LiveFactoryTask {
   readonly branch: string | null;
   changedFiles?: readonly string[];
   readonly createdAt: string;
+  readonly detectorDigest?: string;
   envelopeHash: string | null;
   failureKind?: "infra_transient" | "task_failed" | undefined;
   readonly findingKey?: string;
@@ -143,6 +144,7 @@ export interface LiveFactoryTask {
 
 export interface CreateFactoryTaskInput {
   readonly autoStart?: boolean;
+  readonly detectorDigest?: string;
   readonly findingKey?: string;
   readonly goal: string;
   readonly initialWorker?: string;

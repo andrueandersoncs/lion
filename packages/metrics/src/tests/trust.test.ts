@@ -1,3 +1,5 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -9,10 +11,83 @@ import {
 import type { LionModuleSpec } from "../extract-ts-barrel.ts";
 import { load } from "../lion.ts";
 import { mutationResult } from "../mutation-runner.ts";
+import {
+  listNonTestPackageTs,
+  walkWholeRepoInventory,
+} from "../quality-inventory.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 
 const bit = Arbitrary.schema(Schema.Boolean);
 describe("independent falsification", () => {
+  it.prop(
+    "inventory ignores nested worktrees and empty build leftovers while still detecting orphaned sources",
+    { file: bit },
+    ({ file }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-inventory-"));
+      try {
+        for (const d of [
+          "packages/real",
+          "packages/former/dist",
+          "packages/orphan",
+          "peer/nested",
+        ]) {
+          mkdirSync(join(root, d), { recursive: true });
+        }
+        const marker = join(root, "peer/nested/.git");
+        if (file) {
+          writeFileSync(marker, "gitdir: peer");
+        } else {
+          mkdirSync(marker);
+        }
+        for (const f of [
+          "packages/real/package.json",
+          "packages/former/dist/artifact.ts",
+          "packages/orphan/source.ts",
+          "peer/nested/source.ts",
+        ]) {
+          writeFileSync(join(root, f), "{}");
+        }
+        const inventory = walkWholeRepoInventory(root);
+        expect(inventory.packages).toEqual(["real"]);
+        expect(inventory.files.map((f) => f.path)).not.toContain(
+          "peer/nested/source.ts"
+        );
+        expect(listNonTestPackageTs(root)).toContain(
+          "packages/orphan/source.ts"
+        );
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }
+  );
+  it.prop(
+    "an infrastructure failure cannot kill a mutant",
+    { timeout: bit },
+    ({ timeout }) => {
+      expect(() =>
+        mutationResult(1, {
+          numFailedTests: 1,
+          numPassedTests: 0,
+          numTotalTests: 1,
+          success: false,
+          testResults: [
+            {
+              assertionResults: [
+                {
+                  status: "failed",
+                  failureMessages: [
+                    timeout
+                      ? "Test timed out after 30000ms"
+                      : "Worker exited unexpectedly",
+                  ],
+                },
+              ],
+            },
+          ],
+        })
+      ).toThrow(/incomplete/);
+    }
+  );
   it.effect.prop(
     "each exported predicate needs a refutable proof even with a well-specified sibling",
     { left: bit, right: bit },

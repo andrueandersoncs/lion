@@ -23,7 +23,6 @@ import {
   type LiveFactoryTask,
 } from "./factory-orchestrator.ts";
 import { createFactoryScheduler, type FactoryScheduler } from "./scheduler.ts";
-import { runLocalHealthScout } from "./scout.ts";
 import {
   renderLiveShellPageHtml,
   resolveLionUiAssetPath,
@@ -212,7 +211,12 @@ export const startFactoryStudioServer = async (options: {
   const triggerAutomation = async (
     name: string,
     autoStart = true
-  ): Promise<LiveFactoryTask> => {
+  ): Promise<LiveFactoryTask | undefined> => {
+    if (name === "health-scout") {
+      const [id] = (await scheduler.observe(new Date(), autoStart))
+        .enqueuedTaskIds;
+      return id ? orchestrator.getTask(id) : undefined;
+    }
     const auto = cachedConfig.automations.find((a) => a.name === name);
     if (auto === undefined) {
       throw new Error(`Unknown automation "${name}"`);
@@ -354,13 +358,11 @@ export const startFactoryStudioServer = async (options: {
       }
       if (req.method === "POST" && url.pathname === "/api/factory/scout") {
         const body = parseJsonBody(await readRawBody(req));
-        const report = await runLocalHealthScout({
-          autoStart: body.autoStart !== false,
-          enqueue: body.enqueue !== false,
-          factoryDir,
-          ...(intentDbPath === undefined ? {} : { intentDbPath }),
-          scheduler,
-        });
+        const report = await scheduler.observe(
+          new Date(),
+          body.autoStart !== false,
+          body.enqueue !== false
+        );
         sendJson(res, 200, { report });
         return;
       }
@@ -448,7 +450,7 @@ export const startFactoryStudioServer = async (options: {
         const name = decodeURIComponent(autoMatch[1]);
         const body = parseJsonBody(await readRawBody(req));
         const task = await triggerAutomation(name, body.autoStart !== false);
-        sendJson(res, 201, { task });
+        sendJson(res, task ? 201 : 200, { task: task ?? null });
         return;
       }
       const taskItemMatch = url.pathname.match(TASK_ITEM_RE);

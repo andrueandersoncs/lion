@@ -1,6 +1,7 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -187,6 +188,70 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
       })
   );
 
+  it.effect.prop(
+    "an existing pin ignores a broken fallback bundle and a clean empty commit earns zero credit",
+    { dirty: Schema.Boolean },
+    ({ dirty }) =>
+      Effect.promise(async () => {
+        const tempRepo = initTempRepo();
+        const git = (cwd: string, ...args: string[]) =>
+          execFileSync("git", args, {
+            cwd,
+            env: buildSanitizedGitEnv(),
+            encoding: "utf8",
+            stdio: "pipe",
+          }).trim();
+        try {
+          const fixtures = join(tempRepo, "factory");
+          cpSync(FACTORY_DIR, fixtures, { recursive: true });
+          const suite = join(fixtures, "benchmarks/lion-factory-bench");
+          const pin = git(tempRepo, "rev-parse", "HEAD");
+          mkdirSync(join(suite, "controls"), { recursive: true });
+          writeFileSync(
+            join(suite, "controls", `${pin}.bundle`),
+            "invalid bundle"
+          );
+          for (const name of readdirSync(join(suite, "tasks"))) {
+            const path = join(suite, "tasks", name);
+            writeFileSync(
+              path,
+              readFileSync(path, "utf8").replace(/@[0-9a-f]{40}/, `@${pin}`)
+            );
+          }
+          const report = await runFactoryBenchmarkSuite({
+            factoryDir: fixtures,
+            repoRoot: tempRepo,
+            suiteSlug: "lion-factory-bench",
+            verifyTask: async () => ({ ok: true }),
+            harness: createMockHarness((req) => {
+              if (!req.repoRoot) {
+                throw new Error("Missing worktree");
+              }
+              git(
+                req.repoRoot,
+                "commit",
+                "--allow-empty",
+                "-qm",
+                "no solution"
+              );
+              if (dirty && req.modelId === "gemini-4-neon-high") {
+                writeFileSync(join(req.repoRoot, "attempt"), "uncommitted");
+              }
+              return { ok: true, output: "success" };
+            }),
+          });
+          expect(report.results.map((r) => r.verifiedByWorld)).toEqual([
+            false,
+            false,
+            false,
+            false,
+          ]);
+        } finally {
+          rmSync(tempRepo, { recursive: true, force: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
   it.effect(
     "runs lion-factory-bench across model configs in isolated worktrees and ranks configurations",
     () =>

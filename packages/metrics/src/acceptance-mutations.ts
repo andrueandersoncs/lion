@@ -6,7 +6,7 @@ export const ACCEPTANCE_MUTATIONS: readonly Mutation[] = [
     name: "factory-acceptance accepts an unproved obligation",
     file: "packages/factory/src/evidence.ts",
     package: "factory",
-    find: "return row.proved === applicable && row.valid === applicable;",
+    find: "return validObligation(applicable, row.proved, row.valid, row.vacuous);",
     replace: "return true;",
     tests: ["src/tests/evidence.test.ts"],
   },

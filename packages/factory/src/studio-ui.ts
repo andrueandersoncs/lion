@@ -150,7 +150,9 @@ export const dispatchFactoryUiAction = async (params: {
   readonly orchestrator: FactoryOrchestrator;
   readonly reloadConfig: () => Promise<FactoryConfigSnapshot>;
   readonly reloadGuardrails?: () => Promise<FactoryConfigSnapshot>;
-  readonly triggerAutomation: (name: string) => Promise<LiveFactoryTask>;
+  readonly triggerAutomation: (
+    name: string
+  ) => Promise<LiveFactoryTask | undefined>;
   readonly ui: FactoryUiSessionState;
   readonly value: unknown;
 }): Promise<void> => {
@@ -497,6 +499,15 @@ export const dispatchFactoryUiAction = async (params: {
       const name = String(act.name ?? "");
       if (name.length > 0) {
         const created = await triggerAutomation(name);
+        if (!created) {
+          ui.toast = {
+            message:
+              "No eligible repair was queued. Review the latest scout observation for details.",
+            title: "Health scout",
+            tone: "ok",
+          };
+          return;
+        }
         ui.selectedTaskId = created.id;
         ui.selectedRunIdx = -1;
         ui.activeTab = "runs";

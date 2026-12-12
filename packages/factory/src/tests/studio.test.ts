@@ -13,7 +13,6 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { computeFactoryHealthMetrics } from "../factory-metrics.ts";
 import {
-  type AcpServerCommand,
   buildSanitizedGitEnv,
   createFactoryOrchestrator,
   createInitialUiState,
@@ -26,6 +25,7 @@ import {
   verifyFactoryUiTree,
 } from "../index.ts";
 import { evaluateApplicableScorers } from "../scorers.ts";
+import { makeHermeticAcpCommand } from "./hermetic.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const REPO_FACTORY_DIR = resolve(REPO_ROOT, "factory");
@@ -38,55 +38,6 @@ const uiTabArb = Arbitrary.schema(
 const deliveryIdArb = Arbitrary.schema(
   Schema.Literals(["deliv-alpha-1", "deliv-beta-2", "deliv-gamma-3"])
 );
-
-const makeHermeticAcpCommand = (commitSlug?: string): AcpServerCommand => {
-  const script = `
-import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
-const commitSlug = ${JSON.stringify(commitSlug ?? "")};
-let buf = "";
-let cwd = process.cwd();
-let model = "";
-const send = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
-process.stdin.on("data", (d) => {
-  buf += d.toString("utf8");
-  const lines = buf.split("\\n");
-  buf = lines.pop() ?? "";
-  for (const line of lines) {
-    if (!line.trim()) continue;
-    const msg = JSON.parse(line);
-    if (msg.method === "initialize") {
-      send({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1, agentInfo: { name: "Antigravity ACP Test Server", version: "1.5.29" } } });
-    } else if (msg.method === "session/new") {
-      cwd = msg.params.cwd;
-      send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "acp-test-0001", models: { currentModelId: "gemini-4-neon-high" } } });
-    } else if (msg.method === "session/set_model") {
-      model = msg.params.modelId;
-      send({ jsonrpc: "2.0", id: msg.id, result: {} });
-    } else if (msg.method === "session/set_mode") {
-      send({ jsonrpc: "2.0", id: msg.id, result: {} });
-    } else if (msg.method === "session/prompt") {
-      const text = msg.params?.prompt?.[0]?.text ?? "";
-      if (commitSlug && text.includes("Stage: implement")) {
-        writeFileSync(cwd + "/" + commitSlug + ".txt", "delivered " + commitSlug + "\\n", "utf8");
-        spawnSync("git", ["add", commitSlug + ".txt"], { cwd });
-        spawnSync("git", ["commit", "-q", "-m", "feat: " + commitSlug], { cwd });
-        send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-test-0001", update: { sessionUpdate: "tool_call_update", name: "run_command", status: "completed", args: { CommandLine: "git commit" } } } });
-      }
-      const reply = text.includes("Stage: review")
-        ? "Clean-context ACP review complete (model=" + model + ").\\nVERDICT: APPROVED"
-        : "ACP stage completed (model=" + model + ").";
-      send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-test-0001", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply } } } });
-      send({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn", usage: { totalTokens: 1450 } } });
-    } else if (msg.method === "session/close") {
-      send({ jsonrpc: "2.0", id: msg.id, result: {} });
-      process.exit(0);
-    }
-  }
-});
-`;
-  return { args: ["-e", script], command: "bun" };
-};
 
 const initTempRepo = (dir: string): void => {
   const env = buildSanitizedGitEnv();
@@ -453,6 +404,10 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
             });
             const done = await orch.runTaskUntilPause(task.id);
             expect(done.status).toBe("completed");
+            expect(done.intervened).toBe(true);
+            expect(
+              done.stageRuns.findLast((r) => r.stage === "verify")?.acceptedSha
+            ).toBe(done.headSha);
             expect(
               done.stageRuns
                 .filter((r) => r.stage === "verify")

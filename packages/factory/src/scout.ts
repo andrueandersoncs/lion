@@ -66,7 +66,6 @@ export const runLocalHealthScout = async (options: {
       goal: `Resolve Open Factory Spec violation [${v.code}] on "${v.subject}": ${v.detail}`,
       severity: "high",
       source: "ofs",
-      targetPaths: ["factory/factory.yaml"],
       title: `Fix OFS violation: ${v.code} (${v.subject})`,
     });
   }
@@ -150,7 +149,6 @@ export const runLocalHealthScout = async (options: {
             goal: `Reduce CLI flag and configuration surface area (currently total=${String(parsed.total ?? "?")}) by baking in defaults.`,
             severity: "medium",
             source: "metrics",
-            targetPaths: ["packages/metrics/surface.ts"],
             title: "Reduce CLI/config surface sprawl",
           });
         }

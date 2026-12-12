@@ -3,6 +3,9 @@
  * Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] Block duplicate proposals while work runs, awaits review or awaits landing. (proved: true, proof/valid?: true)
+ * - [prove] Both proof and certificate must agree with applicability and never rely on vacuity. (proved: true, proof/valid?: true)
+ * - [prove] Only comparable later observations on descendants can establish survival or recurrence. (proved: true, proof/valid?: true)
  * - [prove] A recurring regression takes priority over a new high-severity finding, then maintenance. (proved: true, proof/valid?: true)
  * - [prove] Only a distinct, current, independently accepted and unreverted commit earns credit. (proved: true, proof/valid?: true)
  * - [prove] isProtectedPath agrees with its boundary and decision cases (proved: true, proof/valid?: true)
@@ -32,6 +35,34 @@ export type StageExecutionMode = "inline" | "child_run";
 export type ReviewVerdict = "approved" | "changes_requested";
 
 export type RiskTier = "low" | "high";
+
+/** Block duplicate proposals while work runs, awaits review or awaits landing. */
+export const activeRepair = (running: boolean, waiting: boolean, completed: boolean, landed: boolean): boolean =>
+  running || waiting || (completed && !(landed));
+
+/** Both proof and certificate must agree with applicability and never rely on vacuity. */
+export const validObligation = (applies: boolean, proved: boolean, valid: boolean, vacuous: boolean): boolean =>
+  !(vacuous) && (applies === proved) && (applies === valid);
+
+/** Only comparable later observations on descendants can establish survival or recurrence. */
+export const repairOutcome = (reverted: boolean, retained: boolean, later: boolean, comparable: boolean, recurs: boolean): string => {
+  if (reverted) {
+    return "reverted";
+  }
+  if (!(retained)) {
+    return "unreachable";
+  }
+  if (!(later)) {
+    return "pending";
+  }
+  if (!(comparable)) {
+    return "incomparable";
+  }
+  if (recurs) {
+    return "regressed";
+  }
+  return "survived";
+};
 
 /** A recurring regression takes priority over a new high-severity finding, then maintenance. */
 export const findingPriority = (regressed: boolean, urgent: boolean): number => {
