@@ -105,6 +105,7 @@
       "!packages/factory/src/runtime-kernel.ts",
       "!packages/metrics/src/bundled-asset-path-kernel.ts",
       "!packages/metrics/src/cli-args-kernel.ts",
+      "!packages/metrics/src/cli-surface-kernel.ts",
       "!packages/metrics/src/component-boundaries-kernel.ts",
       "!packages/metrics/src/extract-bootstrap-kernel.ts",
       "!packages/metrics/src/git-spawn-env-kernel.ts",

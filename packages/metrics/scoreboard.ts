@@ -59,6 +59,7 @@ const tools: readonly (readonly [string, string, (readonly string[])?])[] =
   quick
     ? [
         ["measure", "packages/metrics/measure.ts"],
+        ["surface", "packages/metrics/surface.ts"],
         ["capability", "packages/metrics/capability.ts"],
         ["oracle", "packages/metrics/oracle.ts"],
         ["variants", "packages/metrics/variants.ts"],
@@ -66,6 +67,7 @@ const tools: readonly (readonly [string, string, (readonly string[])?])[] =
       ]
     : [
         ["measure", "packages/metrics/measure.ts"],
+        ["surface", "packages/metrics/surface.ts"],
         ["capability", "packages/metrics/capability.ts"],
         ["oracle", "packages/metrics/oracle.ts"],
         ["variants", "packages/metrics/variants.ts"],
@@ -92,6 +94,9 @@ const summarizeMetric = (r: InstrumentResult): string => {
     const semantics = first?.semantics as Record<string, unknown> | undefined;
     const grid = semantics?.grid as Record<string, unknown> | undefined;
     return `core LOC=${String(code?.lines ?? "?")} exceptions=${String(grid?.exceptions ?? "?")}`;
+  }
+  if (r.name === "surface") {
+    return `flags=${String(d.cliFlagCount ?? "?")} env=${String(d.envKnobCount ?? "?")} configs=${String(d.configFileCount ?? "?")} total=${String(d.total ?? "?")}`;
   }
   if (r.name === "capability") {
     const pub = d.public as

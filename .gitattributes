@@ -111,6 +111,7 @@ packages/factory/src/ofs-spec-kernel.ts merge=lion-generated
 packages/factory/src/runtime-kernel.ts merge=lion-generated
 packages/metrics/src/bundled-asset-path-kernel.ts merge=lion-generated
 packages/metrics/src/cli-args-kernel.ts merge=lion-generated
+packages/metrics/src/cli-surface-kernel.ts merge=lion-generated
 packages/metrics/src/component-boundaries-kernel.ts merge=lion-generated
 packages/metrics/src/extract-bootstrap-kernel.ts merge=lion-generated
 packages/metrics/src/git-spawn-env-kernel.ts merge=lion-generated
