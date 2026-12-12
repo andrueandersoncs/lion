@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { evalLionSync } from "@lionlang/core";
 import { Effect, Schema } from "effect";
+import { planHole } from "../plan-domains.ts";
 import { approveProgram, planProgram, verifyProgram } from "../plan-program.ts";
 
 const affine = (k: number) => ({
@@ -90,3 +91,21 @@ describe("program synthesis", () => {
     { arbitrary: { runs: 3 } }
   );
 });
+
+it.prop(
+  "rejects a scalar of the wrong type even when the function would ignore that position",
+  { value: Schema.Boolean },
+  ({ value }) => {
+    const input = {
+      expression: [
+        "lambda",
+        ["n"],
+        ["cond", [true, "n"], ["else", ["func/hole", "unused", "number"]]],
+      ],
+      candidates: [{ value, cost: 1 }],
+      cases: [{ args: [3], expected: 3 }],
+      budget: 2,
+    };
+    expect(() => planHole(input)).toThrow("Wrong hole type");
+  }
+);

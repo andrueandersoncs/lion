@@ -186,6 +186,14 @@ it.effect.prop(
         approveRealization(p, [unknown], q, q.digest)
       ).rejects.toThrow();
       await expect(realizeChange(p, [])).rejects.toThrow();
+      for (const invalid of ["", "   "]) {
+        await expect(
+          realizeChange(p, [{ ...need(0), name: invalid }])
+        ).rejects.toThrow();
+        await expect(
+          realizeChange(p, [{ ...need(0), version: invalid }])
+        ).rejects.toThrow();
+      }
       await expect(realizeChange(p, [need(0), need(0)])).rejects.toThrow();
       await expect(realizeChange(p, [need(n)])).rejects.toThrow();
       for (const evidence of [{}, { x: 1 }]) {
@@ -302,4 +310,31 @@ it.effect.prop(
       }
     }),
   { arbitrary: { runs: 4 } }
+);
+
+it.effect.prop(
+  "rechecks the revision after the last inspection promise settles",
+  { n: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 })) },
+  ({ n }) =>
+    Effect.promise(async () => {
+      const input = problem(n);
+      const rules = [need(0)];
+      const q = await realizeChange(input, rules);
+      const current = { ...input };
+      const approval = approveRealization(current, rules, q, q.digest);
+      const verification = verifyRealization(current, rules, q);
+      const search = realizeChange(current, rules);
+      queueMicrotask(() => {
+        current.revision = "stale";
+      });
+      const [a, v, s] = await Promise.allSettled([
+        approval,
+        verification,
+        search,
+      ]);
+      expect(a.status).toBe("rejected");
+      expect(v).toEqual({ status: "fulfilled", value: false });
+      expect(s.status).toBe("rejected");
+    }),
+  { arbitrary: { runs: 3 } }
 );

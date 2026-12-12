@@ -255,8 +255,7 @@ function* drive(
     const failure = checks.at(-1);
     if (!failure || failure.verdict === "pass") {
       const result = finish(q, previous, checks, rules.length, submitted);
-      current();
-      return { result, problem, q };
+      return { result, problem, q, current };
     }
     previous.push({ proposal: q, checks });
     requireCondition(
@@ -279,6 +278,7 @@ function approve(
   approval: string
 ) {
   const { result, problem, q } = checked;
+  checked.current();
   requireCondition(
     result.status === "optimal" && approval === result.digest,
     "Only a verified realization with matching approval can be replayed"
@@ -295,6 +295,7 @@ function runSync(iter: ReturnType<typeof drive>) {
     );
     step = iter.next(result);
   }
+  step.value.current();
   return step.value;
 }
 async function runAsync(iter: ReturnType<typeof drive>) {
@@ -311,15 +312,21 @@ const invalid = (e: unknown) => {
   return false;
 };
 export const createRealizer = (runtime: Runtime, planner: Planner) => ({
-  realizeChange: async (p: MakeTrueProblem, r: readonly Requirement[]) =>
-    (await runAsync(drive(runtime, planner, p, r))).result,
+  realizeChange: async (p: MakeTrueProblem, r: readonly Requirement[]) => {
+    const checked = await runAsync(drive(runtime, planner, p, r));
+    checked.current();
+    return checked.result;
+  },
   verifyRealization: async (
     p: MakeTrueProblem,
     r: readonly Requirement[],
     submitted: Realization
   ) => {
     try {
-      await runAsync(drive(runtime, planner, p, r, { submitted }));
+      const checked = await runAsync(
+        drive(runtime, planner, p, r, { submitted })
+      );
+      checked.current();
       return true;
     } catch (e) {
       return invalid(e);

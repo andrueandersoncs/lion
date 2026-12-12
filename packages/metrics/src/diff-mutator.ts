@@ -11,6 +11,7 @@ import {
   createSourceFile,
   forEachChild,
   isBinaryExpression,
+  isLiteralTypeNode,
   type Node,
   ScriptTarget,
   type SourceFile,
@@ -191,6 +192,11 @@ const collectAstMutants = (
 
   const visit = (node: Node): void => {
     if (out.length >= maxPerFile) {
+      return;
+    }
+    // Literal types erase completely. A Vitest run cannot distinguish a
+    // change to a discriminant in a signature from the original JavaScript.
+    if (isLiteralTypeNode(node)) {
       return;
     }
     if (isBinaryExpression(node)) {
