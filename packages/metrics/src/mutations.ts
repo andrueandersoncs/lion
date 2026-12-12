@@ -1299,11 +1299,7 @@ export const MUTATIONS: readonly Mutation[] = [
     file: "packages/core/src/logic/database.ts",
     find: "made &&\n      component.get(from) !== undefined &&",
     replace: "      false &&\n      component.get(from) !== undefined &&",
-    tests: [
-      "src/logic/tests/existentials.test.ts",
-      "src/logic/tests/logic.test.ts",
-      "src/logic/tests/lattice.test.ts",
-    ],
+    tests: ["src/logic/tests/recursive-value.test.ts"],
   },
   {
     name: "a goal-directed query rewrites relations that rules invent rows of",

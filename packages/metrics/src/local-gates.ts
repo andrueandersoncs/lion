@@ -1,3 +1,43 @@
+import { createHash } from "node:crypto";
+import { gitExec } from "./git-env.ts";
+
+/** Do not credit a suite that silently regenerated tracked inputs or changed commits. */
+export const guardTrackedInputs = (root: string) => {
+  const snapshot = () => {
+    const ref = gitExec(root, ["rev-parse", "HEAD"]);
+    const delta = gitExec(
+      root,
+      [
+        "diff",
+        "--binary",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-color",
+        "HEAD",
+        "--",
+      ],
+      { trim: false }
+    );
+    if (!(ref.ok && delta.ok)) {
+      throw new Error(
+        `Unable to identify verification inputs: ${ref.stderr || delta.stderr}`
+      );
+    }
+    return createHash("sha256")
+      .update(ref.stdout)
+      .update(delta.stdout)
+      .digest("hex");
+  };
+  const before = snapshot();
+  return (step: string) => {
+    if (snapshot() !== before) {
+      throw new Error(
+        `Tracked inputs changed during ${step}. Inspect git diff, regenerate any stale artifacts and rerun verification.`
+      );
+    }
+  };
+};
+
 /** Local acceptance commands. Bootstrap public imports before any source-only checks. */
 export const LOCAL_GATES = [
   [

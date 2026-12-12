@@ -1,0 +1,2 @@
+{"id":141,"mutant":false,"code":0,"name":"rejects value creation in a recursive rule before any rows exist","status":"passed"}
+{"id":141,"mutant":true,"code":1,"name":"rejects value creation in a recursive rule before any rows exist","status":"failed","error":"AssertionError: expected true to be false // Object.is equality"}

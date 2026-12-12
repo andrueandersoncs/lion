@@ -1,0 +1,22 @@
+CAUGHT  [diff L114] packages/factory/src/acceptance.ts: flip false to true
+CAUGHT  [diff L82] packages/factory/src/acceptance.ts: flip === to !==
+CAUGHT  [diff L116] packages/factory/src/acceptance.ts: flip false to true
+CAUGHT  [diff L123] packages/factory/src/acceptance.ts: flip || to &&
+CAUGHT  [diff L124] packages/factory/src/acceptance.ts: flip !== to ===
+CAUGHT  [diff L122] packages/factory/src/acceptance.ts: flip || to &&
+CAUGHT  [diff L206] packages/factory/src/bench-runner.ts: flip && to ||
+CAUGHT  [diff L327] packages/factory/src/bench-runner.ts: flip === to !==
+CAUGHT  [diff L335] packages/factory/src/bench-runner.ts: flip && to ||
+CAUGHT  [diff L334] packages/factory/src/bench-runner.ts: flip && to ||
+CAUGHT  [diff L333] packages/factory/src/bench-runner.ts: flip && to ||
+CAUGHT  [diff L332] packages/factory/src/bench-runner.ts: flip && to ||
+CAUGHT  [diff L335] packages/factory/src/factory-exec.ts: flip && to ||
+CAUGHT  [diff L174] packages/factory/src/factory-metrics.ts: flip || to &&
+CAUGHT  [diff L105] packages/factory/src/factory-metrics.ts: flip === to !==
+CAUGHT  [diff L174] packages/factory/src/factory-metrics.ts: flip === to !==
+CAUGHT  [diff L174] packages/factory/src/factory-metrics.ts: flip === to !==
+CAUGHT  [diff L179] packages/factory/src/factory-metrics.ts: flip && to ||
+CAUGHT  [diff L179] packages/factory/src/factory-metrics.ts: flip === to !==
+CAUGHT  [diff L470] packages/factory/src/factory-orchestrator.ts: flip true to false
+
+20 of 20 mutations caught (0 missed, 0 stale).

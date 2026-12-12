@@ -1,0 +1,84 @@
+{
+  "revision": "42f75d6568bddd2699ff7a7568118f73d9c137a7",
+  "kind": "controlled-no-model",
+  "calibration": {
+    "public": [
+      {
+        "sha": "42f75d6568bddd2699ff7a7568118f73d9c137a7",
+        "suite": "lion-factory-bench",
+        "baseline": "833a96d204bcd59f28d6be420c5de1a747093d9a",
+        "failedAssertions": 8,
+        "digest": "0e72e3c3a1b019b945c1b8989a174f80786c1257de129a2c5966c72037215a74"
+      },
+      {
+        "sha": "42f75d6568bddd2699ff7a7568118f73d9c137a7",
+        "suite": "lion-factory-bench",
+        "baseline": "6ec7c1246de50669fd6e45b5c70ab4413da21ff6",
+        "failedAssertions": 1,
+        "digest": "74e6ac9c4c1131e23703a869f53aa4b1688204efa33e7424112448dc53513279"
+      }
+    ],
+    "privateFailedAssertions": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "green": 6
+  },
+  "privateRollouts": {
+    "configurations": 2,
+    "controlledTasks": 4,
+    "rejectedUnchanged": 8,
+    "rejectedUnrelatedChange": 8,
+    "acceptedRestoration": 8,
+    "missingUsage": 24,
+    "rawSha256": "3ac6d2e8168fbd65489ecd9a05e2b75a12ba454d3a06b50a8cc2b67d08532328"
+  },
+  "observer": {
+    "report": {
+      "checkedAt": "2026-12-12T13:37:44.413Z",
+      "status": "observed",
+      "findings": [],
+      "healthy": true,
+      "requiresReview": [],
+      "enqueuedTaskIds": [],
+      "skippedCircuitBreaker": false,
+      "deduplicatedCount": 0
+    },
+    "sample": {
+      "status": "observed",
+      "attempts": [],
+      "requiresReview": [],
+      "at": "2026-12-12T13:37:44.413Z",
+      "sha": "42f75d6568bddd2699ff7a7568118f73d9c137a7",
+      "rows": [],
+      "sample": {
+        "bytes": 4544887,
+        "corpus": "66910fc3f8ded5bff709618768249da1b8ca24dd91ae838276d2ba2e81de7441",
+        "failed": [],
+        "passed": 65,
+        "total": 65
+      },
+      "delta": null,
+      "outcomes": [],
+      "health": {
+        "terminalTasks": 0,
+        "independentCompletionRate": null,
+        "tasksWithFailures": 0,
+        "recoveredTasks": 0,
+        "recoveryRate": null,
+        "humanInterventions": 0,
+        "interventionRate": null,
+        "verifiedUnreverted": 0,
+        "missingUsage": 0,
+        "retries": 0,
+        "verificationRejections": 0,
+        "tokensPerVerifiedChange": null,
+        "millisecondsPerVerifiedChange": null,
+        "promptBytesPerVerifiedChange": null
+      },
+      "recommendation": null
+    }
+  }
+}

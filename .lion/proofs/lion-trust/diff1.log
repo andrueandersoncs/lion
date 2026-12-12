@@ -1,0 +1,38 @@
+CAUGHT  [diff L114] packages/factory/src/acceptance.ts: flip false to true
+MISSED  [diff L82] packages/factory/src/acceptance.ts: flip === to !==
+        no test fails on this break: add a property that does
+CAUGHT  [diff L116] packages/factory/src/acceptance.ts: flip false to true
+CAUGHT  [diff L123] packages/factory/src/acceptance.ts: flip || to &&
+CAUGHT  [diff L122] packages/factory/src/acceptance.ts: flip || to &&
+CAUGHT  [diff L124] packages/factory/src/acceptance.ts: flip !== to ===
+MISSED  [diff L206] packages/factory/src/bench-runner.ts: flip && to ||
+        no test fails on this break: add a property that does
+CAUGHT  [diff L327] packages/factory/src/bench-runner.ts: flip === to !==
+CAUGHT  [diff L335] packages/factory/src/bench-runner.ts: flip && to ||
+MISSED  [diff L334] packages/factory/src/bench-runner.ts: flip && to ||
+        no test fails on this break: add a property that does
+MISSED  [diff L333] packages/factory/src/bench-runner.ts: flip && to ||
+        no test fails on this break: add a property that does
+CAUGHT  [diff L332] packages/factory/src/bench-runner.ts: flip && to ||
+MISSED  [diff L335] packages/factory/src/factory-exec.ts: flip && to ||
+        no test fails on this break: add a property that does
+MISSED  [diff L105] packages/factory/src/factory-metrics.ts: flip === to !==
+        no test fails on this break: add a property that does
+CAUGHT  [diff L174] packages/factory/src/factory-metrics.ts: flip || to &&
+CAUGHT  [diff L174] packages/factory/src/factory-metrics.ts: flip === to !==
+CAUGHT  [diff L174] packages/factory/src/factory-metrics.ts: flip === to !==
+MISSED  [diff L179] packages/factory/src/factory-metrics.ts: flip && to ||
+        no test fails on this break: add a property that does
+CAUGHT  [diff L179] packages/factory/src/factory-metrics.ts: flip === to !==
+MISSED  [diff L470] packages/factory/src/factory-orchestrator.ts: flip true to false
+        no test fails on this break: add a property that does
+
+12 of 20 mutations caught (8 missed, 0 stale).
+  missed: [diff L82] packages/factory/src/acceptance.ts: flip === to !==
+  missed: [diff L206] packages/factory/src/bench-runner.ts: flip && to ||
+  missed: [diff L334] packages/factory/src/bench-runner.ts: flip && to ||
+  missed: [diff L333] packages/factory/src/bench-runner.ts: flip && to ||
+  missed: [diff L335] packages/factory/src/factory-exec.ts: flip && to ||
+  missed: [diff L105] packages/factory/src/factory-metrics.ts: flip === to !==
+  missed: [diff L179] packages/factory/src/factory-metrics.ts: flip && to ||
+  missed: [diff L470] packages/factory/src/factory-orchestrator.ts: flip true to false

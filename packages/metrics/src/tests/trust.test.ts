@@ -9,7 +9,9 @@ import {
   specTheoremCallsAnySymbol,
 } from "../extract-grounding.ts";
 import type { LionModuleSpec } from "../extract-ts-barrel.ts";
+import { gitExec } from "../git-env.ts";
 import { load } from "../lion.ts";
+import { guardTrackedInputs } from "../local-gates.ts";
 import { mutationResult } from "../mutation-runner.ts";
 import {
   listNonTestPackageTs,
@@ -19,6 +21,39 @@ import { CORE, REPOSITORY } from "../sources.ts";
 
 const bit = Arbitrary.schema(Schema.Boolean);
 describe("independent falsification", () => {
+  it.prop(
+    "verification catches a build that changes even an already modified input or its commit",
+    { commit: bit },
+    ({ commit }) => {
+      const dir = mkdtempSync(join(tmpdir(), "lion-build-guard-"));
+      try {
+        const git = (...args: string[]) =>
+          expect(gitExec(dir, args).ok).toBe(true);
+        const atlas = join(dir, "tracked");
+        git("init", "-q");
+        git("config", "user.name", "Test");
+        git("config", "user.email", "test@example.invalid");
+        writeFileSync(atlas, "before");
+        git("add", "tracked");
+        git("commit", "-qm", "seed");
+        writeFileSync(atlas, "local");
+        const guard = guardTrackedInputs(dir);
+        writeFileSync(join(dir, "untracked"), "build output");
+        guard("check");
+        if (commit) {
+          git("commit", "--allow-empty", "-qm", "other");
+        } else {
+          writeFileSync(atlas, "rewritten");
+        }
+        expect(() => guard("build")).toThrow(
+          /Tracked inputs changed during build/
+        );
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+    { arbitrary: { runs: 3 } }
+  );
   it.prop(
     "inventory ignores nested worktrees and empty build leftovers while still detecting orphaned sources",
     { file: bit },
