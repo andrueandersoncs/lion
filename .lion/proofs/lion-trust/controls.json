@@ -1,17 +1,17 @@
 {
-  "revision": "42f75d6568bddd2699ff7a7568118f73d9c137a7",
+  "revision": "f8e79e07d2b7732d494707645a2110656a979686",
   "kind": "controlled-no-model",
   "calibration": {
     "public": [
       {
-        "sha": "42f75d6568bddd2699ff7a7568118f73d9c137a7",
+        "sha": "f8e79e07d2b7732d494707645a2110656a979686",
         "suite": "lion-factory-bench",
         "baseline": "833a96d204bcd59f28d6be420c5de1a747093d9a",
         "failedAssertions": 8,
         "digest": "0e72e3c3a1b019b945c1b8989a174f80786c1257de129a2c5966c72037215a74"
       },
       {
-        "sha": "42f75d6568bddd2699ff7a7568118f73d9c137a7",
+        "sha": "f8e79e07d2b7732d494707645a2110656a979686",
         "suite": "lion-factory-bench",
         "baseline": "6ec7c1246de50669fd6e45b5c70ab4413da21ff6",
         "failedAssertions": 1,
@@ -33,11 +33,11 @@
     "rejectedUnrelatedChange": 8,
     "acceptedRestoration": 8,
     "missingUsage": 24,
-    "rawSha256": "3ac6d2e8168fbd65489ecd9a05e2b75a12ba454d3a06b50a8cc2b67d08532328"
+    "rawSha256": "4bacdae710c6fdab854fa6bca515a890abb839761b6972492d2b5e8a4a761db4"
   },
   "observer": {
     "report": {
-      "checkedAt": "2026-12-12T13:37:44.413Z",
+      "checkedAt": "2026-12-12T13:42:18.138Z",
       "status": "observed",
       "findings": [],
       "healthy": true,
@@ -50,8 +50,8 @@
       "status": "observed",
       "attempts": [],
       "requiresReview": [],
-      "at": "2026-12-12T13:37:44.413Z",
-      "sha": "42f75d6568bddd2699ff7a7568118f73d9c137a7",
+      "at": "2026-12-12T13:42:18.138Z",
+      "sha": "f8e79e07d2b7732d494707645a2110656a979686",
       "rows": [],
       "sample": {
         "bytes": 4544887,
