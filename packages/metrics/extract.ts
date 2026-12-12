@@ -4,18 +4,13 @@
 //   bun run extract --check           verify all specs/*.lion.json and fail if any generated .ts drifted
 //   bun run extract --changed         verify and extract only specs affected by working-tree changes
 //   bun run extract --changed --check check only specs affected by working-tree changes
-//   bun run extract --no-cache        bypass .cache/extract-verify per-spec verification cache
 //   bun run extract --spec <path>     verify and extract specific spec file(s) (repeatable)
-//   bun run extract --stage0          emit extractor specs via Stage-0 only (zero generated imports)
 //   bun run extract --bootstrap       prove Stage-1 === Stage-2 self-hosting compiler fixed point
 //   bun run extract --forms [prefix]  print canonical Lion spec operators, statements, and schema keys
-//   bun run extract --scaffold-kernel <pkg>/<name>  scaffold a verified-kernel spec + print DSL cheatsheet
-//   bun run extract --schema [--out <file.json>]    emit Draft 2020-12 JSON Schema for specs/**/*.lion.json
-//   bun run extract --lint [--changed | --spec <p>] fast pre-extract JSON/DSL lint (zero Lion core load)
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, relative, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { Effect } from "effect";
 import {
   type ExtractedMutationWarnings,
@@ -545,14 +540,6 @@ const loadStage1AndCoreWithRecovery = (
     })
   );
 
-const readOptValue = (
-  argv: readonly string[],
-  flag: string
-): string | undefined => {
-  const idx = argv.indexOf(flag);
-  return idx >= 0 && argv[idx + 1] !== undefined ? argv[idx + 1] : undefined;
-};
-
 export interface PreExtractSpecIssue {
   readonly diagnostics: readonly string[];
   readonly specPath: string;
@@ -670,70 +657,7 @@ const tryRunPreExtractLint = (
   }
 };
 
-const writeOutputOrStdout = (
-  json: string,
-  outPath: string | undefined,
-  label: string
-): void => {
-  if (outPath === undefined) {
-    process.stdout.write(json);
-    return;
-  }
-  const absOut = resolve(REPOSITORY, outPath);
-  mkdirSync(dirname(absOut), { recursive: true });
-  writeFileSync(absOut, json, "utf8");
-  console.log(`${label} ${outPath}`);
-};
-
-const handleScaffoldCliFlag = (argv: readonly string[]): boolean => {
-  if (!argv.includes("--scaffold-kernel")) {
-    return false;
-  }
-  const slug = argv[argv.indexOf("--scaffold-kernel") + 1] ?? "";
-  const out = scaffoldVerifiedKernel(REPOSITORY, slug);
-  if (out.ok) {
-    console.log(out.message);
-  } else {
-    console.error(out.message);
-    process.exitCode = 1;
-  }
-  return true;
-};
-
 const handleEarlyCliFlags = (argv: readonly string[]): boolean => {
-  if (argv.includes("--lint") || argv.includes("--precheck")) {
-    const targets = resolvePrecheckSpecs(
-      REPOSITORY,
-      argv,
-      argv.includes("--changed")
-    );
-    const res = runPreExtractLint(REPOSITORY, targets);
-    reportPreExtractLint(res, true);
-    if (!res.ok) {
-      process.exitCode = 1;
-    }
-    return true;
-  }
-  if (argv.includes("--schema")) {
-    writeOutputOrStdout(
-      emitSpecJsonSchemaText(),
-      readOptValue(argv, "--out"),
-      "[SCHEMA] Wrote Draft 2020-12 spec JSON Schema to"
-    );
-    return true;
-  }
-  if (argv.includes("--stage0")) {
-    const explicit = resolveSpecArgs(argv);
-    const { emitted, specCount } = runStage0Emit(
-      REPOSITORY,
-      explicit.length > 0 ? explicit : undefined
-    );
-    syncSpecTargetManifest(REPOSITORY, false);
-    console.log(
-      `[STAGE-0] Emitted ${emitted.length} updated target(s) across ${specCount} spec(s) using Stage-0 seed only.`
-    );
-    return true;
-  }
   const formsIdx = argv.indexOf("--forms");
   if (formsIdx >= 0) {
     const next = argv[formsIdx + 1];
@@ -742,7 +666,7 @@ const handleEarlyCliFlags = (argv: readonly string[]): boolean => {
     console.log(formatSpecFormsReference(prefix));
     return true;
   }
-  return handleScaffoldCliFlag(argv);
+  return false;
 };
 
 const main = Effect.gen(function* () {
@@ -755,7 +679,6 @@ const main = Effect.gen(function* () {
   const bootstrap = argv.includes("--bootstrap");
   const checkOnly = argv.includes("--check");
   const changedOnly = argv.includes("--changed");
-  const noCache = argv.includes("--no-cache");
   const preSynced =
     checkOnly || bootstrap
       ? { emittedTargets: [], syncedSpecPaths: [] }
@@ -814,8 +737,7 @@ const main = Effect.gen(function* () {
       lion,
       REPOSITORY,
       checkOnly,
-      selectedSpecs,
-      { noCache }
+      selectedSpecs
     );
   const combinedDrift = [...drift];
   if (selectedSpecs !== undefined && ok && changedOnly) {

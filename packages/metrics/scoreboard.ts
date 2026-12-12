@@ -65,7 +65,7 @@ const tools: readonly (readonly [string, string, (readonly string[])?])[] =
         ["capability", "packages/metrics/capability.ts"],
         ["oracle", "packages/metrics/oracle.ts"],
         ["variants", "packages/metrics/variants.ts"],
-        ["decisions", "packages/metrics/decision-audit.ts", ["--stats"]],
+        ["decisions", "packages/metrics/decision-audit.ts", ["stats"]],
       ]
     : [
         ["measure", "packages/metrics/measure.ts"],
@@ -73,7 +73,7 @@ const tools: readonly (readonly [string, string, (readonly string[])?])[] =
         ["capability", "packages/metrics/capability.ts"],
         ["oracle", "packages/metrics/oracle.ts"],
         ["variants", "packages/metrics/variants.ts"],
-        ["decisions", "packages/metrics/decision-audit.ts", ["--stats"]],
+        ["decisions", "packages/metrics/decision-audit.ts", ["stats"]],
         ["bench", "packages/metrics/bench.ts"],
         ["scale", "packages/metrics/scale.ts"],
       ];

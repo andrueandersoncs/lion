@@ -30,7 +30,8 @@ import {
   verifiedLanding,
 } from "./runtime-kernel.ts";
 
-const DEFAULT_SHADOW_TOKEN_BUDGET = 400_000;
+export const DEFAULT_MAX_TASK_TOKENS = 12_800_000;
+const DEFAULT_SHADOW_TOKEN_BUDGET = DEFAULT_MAX_TASK_TOKENS;
 
 const computeP95 = (values: readonly number[]): number => {
   if (values.length === 0) {

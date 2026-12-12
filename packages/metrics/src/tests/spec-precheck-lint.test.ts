@@ -273,7 +273,7 @@ describe("fast pre-extract JSON/DSL lint hints for common M-task spec operator t
     { arbitrary: { runs: 25 } }
   );
 
-  it("runPreExtractLint and extract CLI (--lint and pre-extract fail-fast) report ts/as, ||, and bare global .call hints before full extraction", () => {
+  it("runPreExtractLint and extract CLI pre-extract fail-fast report ts/as, ||, and bare global .call hints before full extraction", () => {
     const dir = mkdtempSync(join(tmpdir(), "lion-precheck-lint-"));
     try {
       const goodPath = join(dir, "good.lion.json");
@@ -313,6 +313,10 @@ describe("fast pre-extract JSON/DSL lint hints for common M-task spec operator t
       expect(lintRes.specCount).toBe(3);
       expect(lintRes.issues.length).toBe(2);
 
+      const goodOnly = runPreExtractLint(dir, [goodPath]);
+      expect(goodOnly.ok).toBe(true);
+      expect(goodOnly.specCount).toBe(1);
+
       const badIssue = lintRes.issues.find((i) =>
         i.specPath.endsWith("bad.lion.json")
       );
@@ -327,34 +331,16 @@ describe("fast pre-extract JSON/DSL lint hints for common M-task spec operator t
       );
       expect(malformedIssue?.diagnostics[0]).toContain("invalid JSON");
 
-      const cliLint = spawnSync(
-        "bun",
-        ["run", "packages/metrics/extract.ts", "--lint", "--spec", badPath],
-        { cwd: REPOSITORY, encoding: "utf8" }
-      );
-      expect(cliLint.status).toBe(1);
-      expect(cliLint.stderr).toContain("[PRECHECK FAILED]");
-      expect(cliLint.stderr).toContain('use ["as", expr, "Type"]');
-      expect(cliLint.stderr).toContain('use ["or", ...]');
-      expect(cliLint.stderr).toContain('["global", "Object"]');
-
       const cliPrecheckBeforeExtract = spawnSync(
         "bun",
         ["run", "packages/metrics/extract.ts", "--check", "--spec", badPath],
         { cwd: REPOSITORY, encoding: "utf8" }
       );
       expect(cliPrecheckBeforeExtract.status).toBe(1);
+      expect(cliPrecheckBeforeExtract.stderr).toContain("[PRECHECK FAILED]");
       expect(cliPrecheckBeforeExtract.stderr).toContain(
         "skipped full extraction"
       );
-
-      const cliGoodLint = spawnSync(
-        "bun",
-        ["run", "packages/metrics/extract.ts", "--lint", "--spec", goodPath],
-        { cwd: REPOSITORY, encoding: "utf8" }
-      );
-      expect(cliGoodLint.status).toBe(0);
-      expect(cliGoodLint.stdout).toContain("PASSED");
     } finally {
       rmSync(dir, { force: true, recursive: true });
     }

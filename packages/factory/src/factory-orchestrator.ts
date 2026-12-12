@@ -1,11 +1,6 @@
 import { executeLocalVerifiedMerge } from "./verified-merge.ts";
 
-/**
- * Real live Open Factory Spec orchestrator.
- * Manages persistent factory tasks backed by Lion's durable JournaledDatabase WAL,
- * isolated per-task git worktree branches (`factory/<taskId>`), live streaming workers,
- * SHA-pinned human gate approvals with Intent DB capture, and live proof/trace envelopes.
- */
+/** Live Open Factory Spec orchestrator: WAL tasks, per-task worktrees, ACP workers, gates, and proof envelopes. */
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -23,6 +18,7 @@ import {
   computeFactoryHealthMetrics,
   createTaskWorktree,
   createWorkerSlotPool,
+  DEFAULT_MAX_TASK_TOKENS,
   enforceTaskTokenBudget,
   evaluateTaskMergeAuthorization,
   loadPersistedTasks,
@@ -75,8 +71,11 @@ export const createFactoryOrchestrator = (options: {
   const maxAutoFiles = Math.max(1, options.maxAutoFiles ?? 12);
   const failureThreshold = Math.max(1, options.failureThreshold ?? 2);
   const maxStageTransitions = Math.max(1, options.maxStageTransitions ?? 16);
-  const maxTaskTokens = Math.max(0, options.maxTaskTokens ?? 0);
-  const shadowTokenBudget = options.shadowTokenBudget;
+  const maxTaskTokens = Math.max(
+    0,
+    options.maxTaskTokens ?? DEFAULT_MAX_TASK_TOKENS
+  );
+  const { shadowTokenBudget } = options;
   const runtimeDir = resolve(
     options.runtimeDir ?? join(repoRoot, ".lion", "factory")
   );
