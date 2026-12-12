@@ -188,7 +188,7 @@ const evaluateBuiltinScorer = async (
         };
   }
 
-  if (scorer.slug === "non-vacuous-proof-quality") {
+  if (scorer.slug === "stage-evidence") {
     const stageRun = [...ctx.task.stageRuns]
       .reverse()
       .find((r) => r.stage === ctx.stage);
@@ -226,36 +226,32 @@ const evaluateBuiltinScorer = async (
         ? isTreeShaVerificationFresh(r.treeSha, ctx.task.treeSha)
         : r.headSha === ctx.task.headSha;
     });
-    if (ctx.stage === "verify" && !reviewOk) {
+    if (
+      ctx.stage === "verify" &&
+      (!reviewOk || stageRun?.acceptedSha !== ctx.task.headSha)
+    ) {
       return {
         label: "partial",
         rationale:
-          "Stage succeeded, but fresh SHA/tree-pinned clean-context adversarial review approval is not recorded.",
+          "Missing current controller acceptance or clean-context review.",
         score: 0.5,
       };
     }
     return {
-      label: "verified",
-      rationale: `Stage "${ctx.stage}" passed with kernel-valid trace conformance.`,
+      label: "passed",
+      rationale:
+        ctx.stage === "verify"
+          ? "Controller acceptance, current review and trace passed."
+          : "Implementation ran successfully. Verification is a separate stage.",
       score: 1,
     };
   }
 
-  const ok = ctx.task.status !== "failed";
-  const sorted = [...scorer.labels].sort((a, b) => b.score - a.score);
-  const top = sorted[0];
-  const bottom = sorted.at(-1);
-  return ok
-    ? {
-        label: top?.value ?? "pass",
-        rationale: "Completed without failure.",
-        score: top?.score ?? 1,
-      }
-    : {
-        label: bottom?.value ?? "fail",
-        rationale: "Task failed.",
-        score: bottom?.score ?? 0,
-      };
+  return {
+    label: "ungraded",
+    score: 0,
+    rationale: `No evaluator registered for ${scorer.slug}`,
+  };
 };
 
 /** Evaluates all applicable, sampled scorers for a stage or task completion event. */
@@ -305,7 +301,10 @@ export const evaluateApplicableScorers = async (params: {
     results.push({
       label: outcome.label,
       name: scorer.name,
-      passed: outcome.score >= scorer.passingScore,
+      passed:
+        outcome.label !== "ungraded" &&
+        Number.isFinite(outcome.score) &&
+        outcome.score >= scorer.passingScore,
       passingScore: scorer.passingScore,
       rationale: outcome.rationale,
       score: outcome.score,

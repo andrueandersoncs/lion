@@ -1,4 +1,4 @@
-description: Standard Linux x86_64 Bun sandbox for Lion spec extraction, proofs, and CI parity verification.
+description: Standard Linux x86_64 Bun sandbox for Lion spec extraction, proofs, and local verification.
 instanceShape:
   vcpus: 4
   memoryGb: 8

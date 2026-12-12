@@ -13,6 +13,14 @@
   },
   "functions": [
     {
+      "name": "acceptRollout",
+      "export": true,
+      "doc": "Accept a candidate only after successful execution, an independent behavioral check and applicable passing scores.",
+      "params": [["worker", "boolean"], ["world", "boolean"], ["scores", "boolean"]],
+      "returns": "boolean",
+      "body": ["and", ["value/equals?", "worker", true], ["value/equals?", "world", true], ["value/equals?", "scores", true]]
+    },
+    {
       "name": "executionModeForStage",
       "export": true,
       "doc": "Open Factory Spec 5.3 execution model: runs inline when stageWorker equals scopeWorker, otherwise dispatches as a child_run.",
@@ -400,13 +408,13 @@
     {
       "name": "canAutoMergeBranch",
       "export": true,
-      "doc": "Fail-closed 5-key local merge guard: requires passing review, verified trace, passing verify:ci, passing OFS scorers, closed circuit breaker, and either explicit human approval or low-risk tier.",
+      "doc": "Fail-closed 5-key local merge guard: requires passing review, verified trace, passing verify, passing OFS scorers, closed circuit breaker, and either explicit human approval or low-risk tier.",
       "params": [
         ["riskTier", "RiskTier"],
         ["explicitHumanApproval", "boolean"],
         ["reviewPassed", "boolean"],
         ["traceVerified", "boolean"],
-        ["verifyCiPassed", "boolean"],
+        ["localVerificationPassed", "boolean"],
         ["scoresPassed", "boolean"],
         ["circuitBreakerOpen", "boolean"]
       ],
@@ -415,7 +423,7 @@
         "and",
         ["value/equals?", "reviewPassed", true],
         ["value/equals?", "traceVerified", true],
-        ["value/equals?", "verifyCiPassed", true],
+        ["value/equals?", "localVerificationPassed", true],
         ["value/equals?", "scoresPassed", true],
         ["value/equals?", "circuitBreakerOpen", false],
         [
@@ -561,6 +569,10 @@
     }
   ],
   "theorems": [
+    {
+      "name": "acceptRollout rejects any missing evidence and accepts the complete witness",
+      "goal": ["forall", [["?a", "value/boolean?"], ["?b", "value/boolean?"], ["?c", "value/boolean?"]], ["=", ["acceptRollout", "?a", "?b", "?c"], ["not", ["or", ["=", "?a", false], ["=", "?b", false], ["=", "?c", false]]]]]
+    },
     {
       "name": "canDispatchStage never permits unapproved required gates, stale head SHAs, or exhausted retry budgets",
       "goal": [
@@ -731,7 +743,7 @@
           ["?h", "value/boolean?"],
           ["?rev", "value/boolean?"],
           ["?tr", "value/boolean?"],
-          ["?ci", "value/boolean?"],
+          ["?verified", "value/boolean?"],
           ["?sc", "value/boolean?"],
           ["?cb", "value/boolean?"]
         ],
@@ -749,25 +761,25 @@
           ],
           [
             "=",
-            ["canAutoMergeBranch", ["quote", "high"], "?h", "?rev", "?tr", "?ci", "?sc", "?cb"],
+            ["canAutoMergeBranch", ["quote", "high"], "?h", "?rev", "?tr", "?verified", "?sc", "?cb"],
             [
               "and",
               ["=", "?h", true],
               ["=", "?rev", true],
               ["=", "?tr", true],
-              ["=", "?ci", true],
+              ["=", "?verified", true],
               ["=", "?sc", true],
               ["=", "?cb", false]
             ]
           ],
           [
             "=",
-            ["canAutoMergeBranch", ["quote", "low"], "?h", "?rev", "?tr", "?ci", "?sc", "?cb"],
+            ["canAutoMergeBranch", ["quote", "low"], "?h", "?rev", "?tr", "?verified", "?sc", "?cb"],
             [
               "and",
               ["=", "?rev", true],
               ["=", "?tr", true],
-              ["=", "?ci", true],
+              ["=", "?verified", true],
               ["=", "?sc", true],
               ["=", "?cb", false]
             ]

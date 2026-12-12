@@ -32,6 +32,9 @@ const main = Effect.gen(function* () {
   }
   const summary = summarizePairs(cells, singles);
   const surprises = cells.filter((cell) => isSurprise(cell, singles));
+  if (cells.length === 0 || surprises.length > 0) {
+    process.exitCode = 1;
+  }
   if (cliArgs.flag("json")) {
     console.log(JSON.stringify({ summary, surprises }, null, 2));
     return;

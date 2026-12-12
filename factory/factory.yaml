@@ -102,7 +102,7 @@ blueprint:
       worker: verifier
       inputs: Reviewed head SHA, branch diff, and factory runtime trace.
       outputs: >-
-        Full 11-gate bun run verify:ci report, live proof/trace certificate,
+        Full local bun run verify report, live proof/trace certificate,
         intent-DB verification status, and complexity/speed deltas.
       prompt:
         file: stages/verify.md
@@ -110,11 +110,11 @@ blueprint:
         - stage: implement
           when: Any verification gate, proof certificate, or intent invariant fails.
         - stage: handoff
-          when: All 11 verify:ci gates, trace conformance, and intent proofs pass cleanly.
+          when: All local verify gates, trace conformance, and intent proofs pass cleanly.
 
     handoff:
       worker: foreman
-      inputs: Verified head SHA, verify:ci summary, ProofEnvelope, and intent traceability links.
+      inputs: Verified head SHA, verify summary, ProofEnvelope, and intent traceability links.
       outputs: Final local merge summary with measured complexity deltas and verified proof receipts.
       prompt:
         file: stages/handoff.md

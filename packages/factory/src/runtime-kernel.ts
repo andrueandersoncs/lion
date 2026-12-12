@@ -3,6 +3,7 @@
  * Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] acceptRollout rejects any missing evidence and accepts the complete witness (proved: true, proof/valid?: true)
  * - [prove] canDispatchStage never permits unapproved required gates, stale head SHAs, or exhausted retry budgets (proved: true, proof/valid?: true)
  * - [prove] canMergeOrDismiss holds iff explicit human approval, passing review, and verified trace all hold (proved: true, proof/valid?: true)
  * - [prove] executionModeForStage and computeIdempotencyKey satisfy exact behavioral contracts (proved: true, proof/valid?: true)
@@ -28,6 +29,10 @@ export type StageExecutionMode = "inline" | "child_run";
 export type ReviewVerdict = "approved" | "changes_requested";
 
 export type RiskTier = "low" | "high";
+
+/** Accept a candidate only after successful execution, an independent behavioral check and applicable passing scores. */
+export const acceptRollout = (worker: boolean, world: boolean, scores: boolean): boolean =>
+  (worker === true) && (world === true) && (scores === true);
 
 /** Open Factory Spec 5.3 execution model: runs inline when stageWorker equals scopeWorker, otherwise dispatches as a child_run. */
 export const executionModeForStage = (stageWorker: string, scopeWorker: string): StageExecutionMode =>
@@ -146,9 +151,9 @@ export const isCircuitBreakerOpen = (consecutiveFailures: number, consecutiveRev
 export const canAutoApproveGate = (riskTier: RiskTier, circuitBreakerOpen: boolean): boolean =>
   (riskTier === "low") && (circuitBreakerOpen === false);
 
-/** Fail-closed 5-key local merge guard: requires passing review, verified trace, passing verify:ci, passing OFS scorers, closed circuit breaker, and either explicit human approval or low-risk tier. */
-export const canAutoMergeBranch = (riskTier: RiskTier, explicitHumanApproval: boolean, reviewPassed: boolean, traceVerified: boolean, verifyCiPassed: boolean, scoresPassed: boolean, circuitBreakerOpen: boolean): boolean =>
-  (reviewPassed === true) && (traceVerified === true) && (verifyCiPassed === true) && (scoresPassed === true) && (circuitBreakerOpen === false) && ((explicitHumanApproval === true) || (riskTier === "low"));
+/** Fail-closed 5-key local merge guard: requires passing review, verified trace, passing verify, passing OFS scorers, closed circuit breaker, and either explicit human approval or low-risk tier. */
+export const canAutoMergeBranch = (riskTier: RiskTier, explicitHumanApproval: boolean, reviewPassed: boolean, traceVerified: boolean, localVerificationPassed: boolean, scoresPassed: boolean, circuitBreakerOpen: boolean): boolean =>
+  (reviewPassed === true) && (traceVerified === true) && (localVerificationPassed === true) && (scoresPassed === true) && (circuitBreakerOpen === false) && ((explicitHumanApproval === true) || (riskTier === "low"));
 
 /** Fail-closed dispatch guard combining gate/retry/head-SHA checks with optional per-task token budget enforcement (maxTaskTokens <= 0 disables hard cap for shadow calibration). */
 export const canDispatchWithBudget = (gateRequired: boolean, gateApproved: boolean, retriesUsed: number, maxRetries: number, headShaMatches: boolean, tokensUsed: number, maxTaskTokens: number): boolean =>

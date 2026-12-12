@@ -2,7 +2,7 @@
   "name": "@lionlang/arch",
   "version": "0.1.0",
   "type": "module",
-  "description": "Architecture-as-code verification, Reflexion checks, canonical formatting, static graph HTML artifacts, and UI/UX verification commands for Lion.",
+  "description": "Internal architecture and UI checks for the Lion monorepo.",
   "license": "MIT",
   "author": "Andrue Anderson <andrueanderson.cs@gmail.com>",
   "homepage": "https://lionlang.dev",
@@ -10,9 +10,6 @@
     "type": "git",
     "url": "git+https://github.com/andrueandersoncs/lion.git",
     "directory": "packages/arch"
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "exports": {
     ".": "./dist/index.mjs",
@@ -39,5 +36,6 @@
     "@types/node": "latest",
     "tsdown": "^0.21.10",
     "vitest": "^5.0.1"
-  }
+  },
+  "private": true
 }

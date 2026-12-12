@@ -3319,9 +3319,9 @@
     [
       "ref_section",
       "cli",
-      "All 13 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
+      "All 12 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
       "Plus root lion [files|-|--eval] [--database --read-only --bind --bind-file]. Verified from packages/cli/src/index.ts.",
-      13,
+      12,
       [
         "quote",
         [
@@ -3355,12 +3355,6 @@
                 "desc": "Declarative non-aborting JSON/JSONL ingestion with completeness landmarks.",
                 "name": "lion ingest",
                 "searchText": "lion ingest declarative non-aborting json/jsonl ingestion with completeness landmarks.  server, mcp, storage & data interchange (9)",
-                "tag": ""
-              },
-              {
-                "desc": "Serves built @lionlang/repl + /api/typesafe/* proxy.",
-                "name": "lion repl",
-                "searchText": "lion repl serves built @lionlang/repl + /api/typesafe/* proxy.  server, mcp, storage & data interchange (9)",
                 "tag": ""
               },
               {
@@ -5329,7 +5323,7 @@
                     "tone": "muted"
                   },
                   {
-                    "label": "207 Stdlib · 13 CLI · 49 UI",
+                    "label": "207 Stdlib · 12 CLI · 49 UI",
                     "tone": "muted"
                   }
                 ]
@@ -5387,7 +5381,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "389"
+                "value": "388"
               }
             ]
           ],
@@ -5421,7 +5415,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "389",
+                    "badge": "388",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },

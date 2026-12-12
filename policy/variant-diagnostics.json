@@ -1,0 +1,22 @@
+[
+  {
+    "at": "/2/3",
+    "warning": "escaped-capability: escapes capability \"resume\" (assume_safe).",
+    "where": "packages/metrics/corpus/solutions/r7rs-6.10-generators-from-continuations.json"
+  },
+  {
+    "at": "/2/2",
+    "warning": "escaped-capability: escapes capability \"calls\" (assume_safe).",
+    "where": "packages/metrics/corpus/solutions/sicp-ex-3.2-monitored-procedures.json"
+  },
+  {
+    "at": "/9/5/1",
+    "warning": "linear-drop-in-rule: side-channel drop or mutation \"fact\" inside rule body breaks discardability.",
+    "where": "docs-model/pages/how-to/ask-questions.json, example 8"
+  },
+  {
+    "at": "/2/2",
+    "warning": "delay-capture-escape: delay captures \"set!\" (assume_safe).",
+    "where": "docs-model/pages/reference/special-forms.json, example 8"
+  }
+]

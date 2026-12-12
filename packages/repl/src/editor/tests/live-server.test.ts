@@ -34,7 +34,7 @@ describe("REPL live server integration helpers", () => {
     }
   });
 
-  it("commits the REPL demo program, inspects CALM + Prolly Merkle state, forks/merges branches, and streams SSE deltas against live lion serve", async () => {
+  it("commits the REPL demo program, inspects CALM + Prolly Merkle state, forks/merges branches, and streams SSE deltas against live @lionlang/server", async () => {
     const samples = await Effect.runPromise(
       Arbitrary.sampleEffect(smallInt, { count: 3 })
     );

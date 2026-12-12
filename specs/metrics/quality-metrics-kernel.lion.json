@@ -2,7 +2,7 @@
   "module": "metrics-quality-metrics-kernel",
   "target": "packages/metrics/src/quality-metrics-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified exact-rational redundancy, consistency, cohesion, locality, modularity, coverage-gap, partition-residual, and unified 6-cell health scoring kernel for @lionlang/metrics.",
+  "description": "Verified exact-rational redundancy, consistency, cohesion, locality, modularity, coverage-gap and partition-residual kernel for @lionlang/metrics.",
   "functions": [
     {
       "name": "redundancyRatio",
@@ -80,36 +80,6 @@
         [["number/lessThanOrEqualTo", "q", 0], 0],
         [["number/greaterThanOrEqualTo", "q", 1], 1],
         ["else", "q"]
-      ]
-    },
-    {
-      "name": "unifiedHealthScore",
-      "doc": "Combines all 6 normalized quality cells (literal & conceptual redundancy, consistency, cohesion) into a single Pareto-monotone health score in [0, 1].",
-      "params": [
-        ["rLit", "number"],
-        ["rCon", "number"],
-        ["kLit", "number"],
-        ["kCon", "number"],
-        ["cLit", "number"],
-        ["cCon", "number"]
-      ],
-      "returns": "number",
-      "body": [
-        "number/divide",
-        [
-          "number/add",
-          ["number/subtract", 1, "rLit"],
-          [
-            "number/add",
-            ["number/subtract", 1, "rCon"],
-            [
-              "number/add",
-              "kLit",
-              ["number/add", "kCon", ["number/add", "cLit", "cCon"]]
-            ]
-          ]
-        ],
-        6
       ]
     },
     {
@@ -345,71 +315,6 @@
               "number/greaterThanOrEqualTo",
               ["localityScore", "?s2"],
               ["localityScore", "?s1"]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "unifiedHealthScore is strictly Pareto-monotone across all 6 cells and equals 1 at ideal and 0 at degenerate bounds",
-      "goal": [
-        "and",
-        ["=", ["unifiedHealthScore", 0, 0, 1, 1, 1, 1], 1],
-        ["=", ["unifiedHealthScore", 1, 1, 0, 0, 0, 0], 0],
-        ["=", ["coverageCompletenessGap", 6, 6, 11, 11, 10, 10], 0],
-        ["=", ["partitionResidual", 415, 252, 163], 0],
-        [
-          "not",
-          [
-            "exists",
-            [
-              "?rl1",
-              "?rl2",
-              "?rc1",
-              "?rc2",
-              "?kl1",
-              "?kl2",
-              "?kc1",
-              "?kc2",
-              "?cl1",
-              "?cl2",
-              "?cc1",
-              "?cc2"
-            ],
-            [
-              "and",
-              ["schema/fits?", "?rl1", "value/number?"],
-              ["schema/fits?", "?rl2", "value/number?"],
-              ["schema/fits?", "?rc1", "value/number?"],
-              ["schema/fits?", "?rc2", "value/number?"],
-              ["schema/fits?", "?kl1", "value/number?"],
-              ["schema/fits?", "?kl2", "value/number?"],
-              ["schema/fits?", "?kc1", "value/number?"],
-              ["schema/fits?", "?kc2", "value/number?"],
-              ["schema/fits?", "?cl1", "value/number?"],
-              ["schema/fits?", "?cl2", "value/number?"],
-              ["schema/fits?", "?cc1", "value/number?"],
-              ["schema/fits?", "?cc2", "value/number?"],
-              ["number/lessThanOrEqualTo", "?rl2", "?rl1"],
-              ["number/lessThanOrEqualTo", "?rc2", "?rc1"],
-              ["number/greaterThanOrEqualTo", "?kl2", "?kl1"],
-              ["number/greaterThanOrEqualTo", "?kc2", "?kc1"],
-              ["number/greaterThanOrEqualTo", "?cl2", "?cl1"],
-              ["number/greaterThanOrEqualTo", "?cc2", "?cc1"],
-              [
-                "or",
-                ["number/lessThan", "?rl2", "?rl1"],
-                ["number/lessThan", "?rc2", "?rc1"],
-                ["number/greaterThan", "?kl2", "?kl1"],
-                ["number/greaterThan", "?kc2", "?kc1"],
-                ["number/greaterThan", "?cl2", "?cl1"],
-                ["number/greaterThan", "?cc2", "?cc1"]
-              ],
-              [
-                "number/lessThanOrEqualTo",
-                ["unifiedHealthScore", "?rl2", "?rc2", "?kl2", "?kc2", "?cl2", "?cc2"],
-                ["unifiedHealthScore", "?rl1", "?rc1", "?kl1", "?kc1", "?cl1", "?cc1"]
-              ]
             ]
           ]
         ]

@@ -71,32 +71,6 @@
   ],
   [
     "define",
-    "unifiedHealthScore",
-    [
-      "lambda",
-      ["rl", "rc", "kl", "kc", "cl", "cc"],
-      [
-        "number/divide",
-        [
-          "number/add",
-          ["number/subtract", 1, "rl"],
-          [
-            "number/add",
-            ["number/subtract", 1, "rc"],
-            [
-              "number/add",
-              "kl",
-              ["number/add", "kc", ["number/add", "cl", "cc"]]
-            ]
-          ]
-        ],
-        6
-      ]
-    ],
-    {"persist": true}
-  ],
-  [
-    "define",
     "coverageCompletenessGap",
     [
       "lambda",
@@ -163,8 +137,7 @@
     ["existing_metric", "solver-oracle"],
     ["existing_metric", "message-rules"],
     ["existing_metric", "repo-policy"],
-    ["existing_metric", "spec-extraction"],
-    ["existing_metric", "docs-conformance"],
+    ["existing_metric", "record-json-parse"],
 
     ["metric_def", "spec-ast-clone-rate", "literal", "redundancy", "minimize", "Alpha-normalized Type-1/Type-2 duplicate function copies across specs/**/*.lion.json"],
     ["metric_def", "ts-ast-clone-rate", "literal", "redundancy", "minimize", "Alpha-normalized Type-1/Type-2 duplicate function copies across all non-generated TS/JS/MJS/Python implementation files"],
@@ -172,11 +145,10 @@
 
     ["metric_def", "message-wording-excess-rate", "conceptual", "redundancy", "minimize", "Excess distinct error message wordings per semantic rule in message-rules.json"],
     ["metric_def", "topic-split-redundancy-rate", "conceptual", "redundancy", "minimize", "Morphologically colliding topic names across message-rules.json (e.g. proof vs proofs)"],
-    ["metric_def", "unextracted-surface-rate", "conceptual", "redundancy", "minimize", "Remaining handwritten non-test TS files outside declarative Lion spec extraction"],
 
-    ["metric_def", "policy-invariant-pass-rate", "literal", "consistency", "maximize", "Share of modular Lion repository policy invariants passing with zero violations"],
+    ["metric_def", "policy-invariant-pass-rate", "literal", "consistency", "maximize", "Share of distinct declared policy violation codes with no reported violation"],
     ["metric_def", "spec-schema-conformance-rate", "literal", "consistency", "maximize", "Share of specs/**/*.lion.json conforming to tier, theorem, naming, and header rules"],
-    ["metric_def", "docs-conformance-rate", "literal", "consistency", "maximize", "Share of docs-model, examples, and skill JSON records conforming to valid structured JSON"],
+    ["metric_def", "record-json-parse-rate", "literal", "consistency", "maximize", "Share of docs-model JSON files parsed without a syntax error"],
 
     ["metric_def", "interop-grid-agreement-rate", "conceptual", "consistency", "maximize", "Share of Lion semantic interop grid cells matching plain-code evaluation"],
     ["metric_def", "stdlib-naming-symmetry-rate", "conceptual", "consistency", "maximize", "Share of @lionlang/core stdlib functions following uniform ? predicate naming symmetry"],
@@ -198,11 +170,9 @@
     ["metric_covers_layer", "message-wording-excess-rate", "message-rules"],
     ["metric_covers_layer", "message-wording-excess-rate", "special-forms-and-errors"],
     ["metric_covers_layer", "topic-split-redundancy-rate", "message-rules"],
-    ["metric_covers_layer", "unextracted-surface-rate", "packages-all"],
-    ["metric_covers_layer", "unextracted-surface-rate", "specs-lion-json"],
     ["metric_covers_layer", "policy-invariant-pass-rate", "policy-invariants"],
     ["metric_covers_layer", "spec-schema-conformance-rate", "specs-lion-json"],
-    ["metric_covers_layer", "docs-conformance-rate", "docs-model"],
+    ["metric_covers_layer", "record-json-parse-rate", "docs-model"],
     ["metric_covers_layer", "interop-grid-agreement-rate", "interop-grid"],
     ["metric_covers_layer", "interop-grid-agreement-rate", "special-forms-and-errors"],
     ["metric_covers_layer", "stdlib-naming-symmetry-rate", "stdlib-vocabulary"],
@@ -222,8 +192,7 @@
     ["metric_subsumes_existing", "interop-grid-agreement-rate", "solver-oracle"],
     ["metric_subsumes_existing", "message-wording-excess-rate", "message-rules"],
     ["metric_subsumes_existing", "policy-invariant-pass-rate", "repo-policy"],
-    ["metric_subsumes_existing", "unextracted-surface-rate", "spec-extraction"],
-    ["metric_subsumes_existing", "docs-conformance-rate", "docs-conformance"],
+    ["metric_subsumes_existing", "record-json-parse-rate", "record-json-parse"],
     ["metric_subsumes_existing", "message-sync-rate", "message-rules"],
 
     ["witness_coh_edge", "f1", "f2"],

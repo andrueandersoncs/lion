@@ -1,6 +1,6 @@
 // Generated from specs/metrics/quality-metrics-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified exact-rational redundancy, consistency, cohesion, locality, modularity, coverage-gap, partition-residual, and unified 6-cell health scoring kernel for @lionlang/metrics.
+ * Verified exact-rational redundancy, consistency, cohesion, locality, modularity, coverage-gap and partition-residual kernel for @lionlang/metrics.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] redundancyRatio is total and bounded in [0, 1] for all integers (proved: true, proof/valid?: true)
@@ -12,7 +12,6 @@
  * - [prove] consistencyRatio is strictly increasing in conforming count (proved: true, proof/valid?: true)
  * - [prove] componentCohesion strictly decreases when a cohesive module splits into more components (proved: true, proof/valid?: true)
  * - [prove] localityScore strictly decreases when a concept scatters across more files (proved: true, proof/valid?: true)
- * - [prove] unifiedHealthScore is strictly Pareto-monotone across all 6 cells and equals 1 at ideal and 0 at degenerate bounds (proved: true, proof/valid?: true)
  */
 
 /** Returns the normalized redundancy ratio in [0, 1] (0 = ideal zero redundancy, 1 = maximal redundancy), total for all integer inputs. */
@@ -71,10 +70,6 @@ export const clampedModularity = (q: number): number => {
   }
   return q;
 };
-
-/** Combines all 6 normalized quality cells (literal & conceptual redundancy, consistency, cohesion) into a single Pareto-monotone health score in [0, 1]. */
-export const unifiedHealthScore = (rLit: number, rCon: number, kLit: number, kCon: number, cLit: number, cCon: number): number =>
-  ((1 - rLit) + ((1 - rCon) + (kLit + (kCon + (cLit + cCon))))) / 6;
 
 /** Returns total uncovered cells, artifact layers, and workspace packages; equals 0 iff coverage is 100% comprehensive. */
 export const coverageCompletenessGap = (totalCells: number, coveredCells: number, totalLayers: number, coveredLayers: number, totalPackages: number, coveredPackages: number): number =>

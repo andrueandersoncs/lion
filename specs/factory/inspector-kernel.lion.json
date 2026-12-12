@@ -1,8 +1,8 @@
 {
-  "module": "cli-repl-server-kernel",
-  "target": "packages/cli/src/repl-server-kernel.ts",
+  "module": "cli-inspector-kernel",
+  "target": "packages/factory/src/inspector-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified MIME type, TypeSafe proxy route allowlist, and static asset path helpers for `lion repl`.",
+  "description": "Verified MIME type, TypeSafe proxy route allowlist, and static asset path helpers for the Factory inspector.",
   "functions": [
     {
       "name": "replMimeType",

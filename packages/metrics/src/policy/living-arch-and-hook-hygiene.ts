@@ -4,11 +4,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import {
-  extractAnchorsFromJson,
-  extractModeledEdgesFromJson,
-  verifyAnchorsInRepo,
-} from "@lionlang/arch";
+import { verifyLionArchitecture } from "@lionlang/arch";
 import { readJson, run } from "@lionlang/core/evaluation";
 import { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
@@ -105,37 +101,24 @@ export const collectLivingArchAndHookHygieneAtoms = (
   const atoms = [] as unknown[];
   const root = resolve(repoRoot);
   const modelPath = join(root, ".lion", "model.json");
-  const evidencePath = join(root, ".lion", "evidence.json");
   if (existsSync(modelPath)) {
     try {
       const modelRaw = readFileSync(modelPath, "utf8");
-      const modelJson = JSON.parse(modelRaw);
-      const evJson = existsSync(evidencePath)
-        ? JSON.parse(readFileSync(evidencePath, "utf8"))
-        : modelJson;
-      const evidence = extractAnchorsFromJson(evJson);
-      const modeledEdges = extractModeledEdgesFromJson(modelJson);
-      const summary = verifyAnchorsInRepo({
-        evidence,
-        modeledEdges,
-        reflexion: true,
-        repoRoot: root,
-        strictSecrets: true,
-      });
-      for (const prob of summary.problems) {
-        atoms.push([
-          "living_arch_problem",
-          ["quote", prob.subject],
-          ["quote", prob.kind],
-          ["quote", prob.message],
-        ]);
-      }
       for (const dprob of evaluateArchModelDatalog(modelRaw)) {
         atoms.push([
           "living_arch_problem",
           ["quote", dprob.subject],
           ["quote", dprob.kind],
           ["quote", dprob.message],
+        ]);
+      }
+      const summary = verifyLionArchitecture(root);
+      for (const prob of summary.problems) {
+        atoms.push([
+          "living_arch_problem",
+          ["quote", prob.subject],
+          ["quote", prob.kind],
+          ["quote", prob.message],
         ]);
       }
     } catch (err) {

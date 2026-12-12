@@ -147,6 +147,14 @@ const main = Effect.gen(function* () {
       source: sourceOf(name),
     });
   }
+  const sampled = suites.flatMap((s) => s.graded);
+  if (
+    !sampled.length ||
+    sampled.some((g) => g.verdict?.passed !== true) ||
+    only?.some((id) => !sampled.some((g) => g.task.id === id))
+  ) {
+    process.exitCode = 1;
+  }
   if (asJson) {
     console.log(
       JSON.stringify(

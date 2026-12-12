@@ -169,7 +169,7 @@ export const buildFactoryVm = (
   const autonomySummary =
     hm === undefined
       ? ""
-      : ` · Autonomy ${(hm.autonomyRate * 100).toFixed(0)}% (${hm.autoLandedCount}/${hm.totalCompleted}) · Scorers ${(hm.scorerPassRate * 100).toFixed(0)}% (${hm.totalScores}) · Esc Precision ${(hm.escalationPrecision * 100).toFixed(0)}% · Wasted Tokens ${(hm.wastedTokenRatio * 100).toFixed(0)}% · Harness Faults ${(hm.harnessFaultRate * 100).toFixed(0)}% · Shadow Budget Hits ${hm.wouldHaveStoppedByBudget} · p95 ${hm.p95ChangedFiles} files / ${Math.round(hm.p95StageDurationMs / 1000)}s · Workers ${hm.runningWorkers}/${hm.maxConcurrentWorkers} · Breaker ${breakerOpen ? "OPEN" : "closed"}`;
+      : ` · Verified and unreverted ${hm.outcomes.verifiedUnreverted} · Tokens/change ${hm.outcomes.tokensPerVerifiedChange ?? "unknown"} · Stage ms/change ${hm.outcomes.millisecondsPerVerifiedChange ?? "unknown"} · Prompt bytes/change ${hm.outcomes.promptBytesPerVerifiedChange ?? "unknown"} · Retries ${hm.outcomes.retries} · Verification failures ${hm.outcomes.verificationRejections} · Autonomy ${(hm.autonomyRate * 100).toFixed(0)}% (${hm.autoLandedCount}/${hm.totalCompleted}) · Scorers ${(hm.scorerPassRate * 100).toFixed(0)}% (${hm.totalScores}) · Esc Precision ${(hm.escalationPrecision * 100).toFixed(0)}% · Wasted Tokens ${(hm.wastedTokenRatio * 100).toFixed(0)}% · Harness Faults ${(hm.harnessFaultRate * 100).toFixed(0)}% · Shadow Budget Hits ${hm.wouldHaveStoppedByBudget} · p95 ${hm.p95ChangedFiles} files / ${Math.round(hm.p95StageDurationMs / 1000)}s · Workers ${hm.runningWorkers}/${hm.maxConcurrentWorkers} · Breaker ${breakerOpen ? "OPEN" : "closed"}`;
   const violationsText =
     config.ofsReport.violations.length > 0
       ? config.ofsReport.violations
@@ -203,7 +203,7 @@ export const buildFactoryVm = (
     healthTitle: breakerOpen
       ? `Autonomy Circuit Breaker OPEN (failures=${hm?.consecutiveFailures ?? 0}, reverts=${hm?.consecutiveReverts ?? 0})`
       : allOk
-        ? `Config Valid (${config.ofsReport.obligations.length}/${config.ofsReport.obligations.length} checks passing)`
+        ? `Config Valid (${config.ofsReport.obligations.filter((o) => o.applicable && o.valid).length} proved · ${config.ofsReport.obligations.filter((o) => !o.applicable).length} not applicable)`
         : `Config Invalid (${config.ofsReport.violations.length} violation(s))`,
     healthTone: allOk ? "ok" : "error",
     stageRows: config.stages.map((s) => ({

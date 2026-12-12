@@ -10,8 +10,9 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+
 import { dirname, join } from "node:path";
-import { refreshTaskGitState, runGitSync } from "./factory-exec.ts";
+import { runGitSync } from "./factory-exec.ts";
 import type {
   CreateFactoryTaskInput,
   FactoryAutonomyMode,
@@ -22,7 +23,6 @@ import {
   canAutoApproveGate,
   canAutoMergeBranch,
   canDispatchWithBudget,
-  canMergeOrDismiss,
   classifyChangeRisk,
   isCircuitBreakerOpen,
   isTreeShaVerificationFresh,
@@ -168,7 +168,43 @@ export const computeFactoryHealthMetrics = (params: {
     consecutiveReverts,
     failureThreshold
   );
+  const verifiedUnreverted = tasks.filter(
+    (t) =>
+      t.mergedAt &&
+      !t.revertedAt &&
+      t.stageRuns.some(
+        (r) => r.stage === "verify" && r.ok && r.acceptedSha === t.headSha
+      )
+  ).length;
+  const runs = tasks.flatMap((t) => t.stageRuns);
+  const missingUsage = runs.filter((r) => r.totalTokens === undefined).length;
+  const outcomes = {
+    verifiedUnreverted,
+    missingUsage,
+    retries: tasks.reduce(
+      (n, t) =>
+        n + t.stageRuns.length - new Set(t.stageRuns.map((r) => r.stage)).size,
+      0
+    ),
+    verificationRejections: runs.filter(
+      (r) => r.stage === "verify" && r.ok === false
+    ).length,
+    tokensPerVerifiedChange:
+      !verifiedUnreverted || missingUsage
+        ? null
+        : totalTokens / verifiedUnreverted,
+    millisecondsPerVerifiedChange:
+      !verifiedUnreverted || stageDurations.length !== runs.length
+        ? null
+        : stageDurations.reduce((a, b) => a + b, 0) / verifiedUnreverted,
+    promptBytesPerVerifiedChange:
+      !verifiedUnreverted || runs.some((r) => r.promptBytes === undefined)
+        ? null
+        : runs.reduce((a, r) => a + (r.promptBytes ?? 0), 0) /
+          verifiedUnreverted,
+  };
   return {
+    outcomes,
     autoLandedCount,
     autonomyRate: totalCompleted > 0 ? autoLandedCount / totalCompleted : 0,
     circuitBreakerOpen,
@@ -198,70 +234,6 @@ export const computeFactoryHealthMetrics = (params: {
     wastedTokenRatio: totalTokens > 0 ? wastedTokens / totalTokens : 0,
     wouldHaveStoppedByBudget,
   };
-};
-
-export type PostRebaseVerifier = (
-  worktreePath: string,
-  rebasedSha: string
-) => { readonly ok: boolean; readonly output?: string };
-
-/** Records a rollback pre-merge ref, rebases onto moved HEAD if needed, re-verifies post-rebase when HEAD moved, performs local --no-ff merge, and cleans worktree. */
-export const executeLocalVerifiedMerge = (
-  task: LiveFactoryTask,
-  repoRoot: string,
-  onPostRebaseVerify?: PostRebaseVerifier
-): void => {
-  if (task.branch === null) {
-    throw new Error(`Task "${task.id}" has no git branch to merge.`);
-  }
-  const headBefore = runGitSync(repoRoot, ["rev-parse", "HEAD"]);
-  const beforeSha = headBefore.ok ? headBefore.stdout.trim() : "";
-  if (beforeSha.length === 40) {
-    const refName = `refs/factory/pre-merge/${task.id}`;
-    runGitSync(repoRoot, ["update-ref", refName, beforeSha]);
-    task.preMergeRef = refName;
-    if (
-      beforeSha !== task.baseSha &&
-      task.worktreePath !== null &&
-      existsSync(task.worktreePath)
-    ) {
-      const rebaseRes = runGitSync(task.worktreePath, ["rebase", beforeSha]);
-      if (!rebaseRes.ok) {
-        runGitSync(task.worktreePath, ["rebase", "--abort"]);
-        throw new Error(
-          `Serialized merge queue rebase conflict for ${task.branch}: ${rebaseRes.stderr || rebaseRes.stdout}`
-        );
-      }
-      refreshTaskGitState(task, repoRoot);
-      if (onPostRebaseVerify !== undefined) {
-        const verified = onPostRebaseVerify(task.worktreePath, task.headSha);
-        if (!verified.ok) {
-          throw new Error(
-            `Fail-closed post-rebase verification rejected ${task.branch} at ${task.headSha}: ${verified.output ?? "verification failed"}`
-          );
-        }
-      }
-    }
-  }
-  const mergeRes = runGitSync(repoRoot, [
-    "merge",
-    "--no-ff",
-    task.branch,
-    "-m",
-    `factory: merge ${task.id} (${task.title})`,
-  ]);
-  if (!mergeRes.ok) {
-    throw new Error(
-      `git merge failed for ${task.branch}: ${mergeRes.stderr || mergeRes.stdout}`
-    );
-  }
-  const shaRes = runGitSync(repoRoot, ["rev-parse", "HEAD"]);
-  task.mergedAt = new Date().toISOString();
-  task.mergedSha = shaRes.ok ? shaRes.stdout.trim() : task.headSha;
-  if (task.worktreePath !== null && existsSync(task.worktreePath)) {
-    removeTaskWorktree(repoRoot, task.worktreePath);
-    task.worktreePath = null;
-  }
 };
 
 /** Removes an isolated git worktree and deletes its directory cleanly. */
@@ -415,34 +387,42 @@ export const evaluateTaskMergeAuthorization = (params: {
     r.treeSha.length > 0
       ? isTreeShaVerificationFresh(r.treeSha, task.treeSha)
       : r.headSha === task.headSha;
-  const reviewOk = task.stageRuns.some(
-    (r) =>
-      r.stage === "review" &&
-      r.reviewVerdict === "approved" &&
-      isRunFreshForTask(r)
-  );
-  const verifyOk = task.stageRuns.some(
-    (r) => r.stage === "verify" && r.ok === true && isRunFreshForTask(r)
-  );
+  const review = task.stageRuns.findLast((r) => r.stage === "review");
+  const verification = task.stageRuns.findLast((r) => r.stage === "verify");
+  const reviewOk =
+    review?.ok === true &&
+    review.reviewVerdict === "approved" &&
+    isRunFreshForTask(review);
+  const verifyOk =
+    verification?.ok === true &&
+    verification.acceptedSha === task.headSha &&
+    isRunFreshForTask(verification);
   const explicitHumanOk =
     task.gate?.decision === "approved" && task.gate.autoApproved !== true;
   const riskTier = classifyChangeRisk(
     task.changedFiles ?? [],
     params.maxAutoFiles
   );
-  const scoresPassed = (task.scores ?? []).every((s) => s.passed);
+  const latest = new Map(
+    (task.scores ?? []).map((s) => [`${s.slug}/${s.stage}`, s])
+  );
+  const scoresPassed =
+    latest.size > 0 && [...latest.values()].every((s) => s.passed);
   const mergeAuthorized =
-    params.autonomyMode === "risk_tiered"
-      ? canAutoMergeBranch(
-          riskTier,
-          explicitHumanOk,
-          reviewOk,
-          params.traceOk,
-          verifyOk,
-          scoresPassed,
-          params.circuitBreakerOpen
-        )
-      : canMergeOrDismiss(explicitHumanOk, reviewOk, params.traceOk);
+    task.status === "completed" &&
+    !task.mergedAt &&
+    !task.gitStatus &&
+    task.headSha !== task.baseSha &&
+    (params.autonomyMode === "risk_tiered" || explicitHumanOk) &&
+    canAutoMergeBranch(
+      riskTier,
+      explicitHumanOk,
+      reviewOk,
+      params.traceOk,
+      verifyOk,
+      scoresPassed,
+      params.circuitBreakerOpen
+    );
   return { mergeAuthorized, riskTier };
 };
 

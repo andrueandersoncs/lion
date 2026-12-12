@@ -163,7 +163,12 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
 
         const webhookSecret = "test-hmac-secret-key";
         const handle = await startFactoryStudioServer({
-          acpCommand: makeHermeticAcpCommand(),
+          acpCommand: makeHermeticAcpCommand("studio"),
+          verifyCandidate: (dir) => ({
+            ok:
+              readFileSync(join(dir, "studio.txt"), "utf8") ===
+              "delivered studio\n",
+          }),
           factoryDir: REPO_FACTORY_DIR,
           intentDbPath: tempIntentDb,
           port: 0,
@@ -399,7 +404,7 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
   );
 
   it.effect.prop(
-    "FactoryOrchestrator executes real ACP stages, enforces fail-closed mergeTaskBranch, and lands real git --no-ff commits",
+    "FactoryOrchestrator executes real ACP stages, enforces fail-closed mergeTaskBranch, and lands real git --ff-only commits",
     [Arbitrary.schema(Schema.Literals(["audit-proofs", "verify-gates"]))],
     ([slug]) =>
       Effect.promise(async () => {
@@ -407,8 +412,16 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
         const runtimeDir = mkdtempSync(join(tmpdir(), "lion-factory-rt-"));
         try {
           initTempRepo(tempRoot);
+          let checks = 0;
           const orch = createFactoryOrchestrator({
             acpCommand: makeHermeticAcpCommand(slug),
+            verifyCandidate: (dir) => ({
+              output: "counterexample from controller",
+              ok:
+                ++checks > 1 &&
+                readFileSync(join(dir, `${slug}.txt`), "utf8") ===
+                  `delivered ${slug}\n`,
+            }),
             factoryDir: REPO_FACTORY_DIR,
             intentDbPath: REPO_INTENT_DB,
             repoRoot: tempRoot,
@@ -438,6 +451,15 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
             });
             const done = await orch.runTaskUntilPause(task.id);
             expect(done.status).toBe("completed");
+            expect(
+              done.stageRuns
+                .filter((r) => r.stage === "verify")
+                .map((r) => r.ok)
+            ).toEqual([false, true]);
+            expect(
+              done.stageRuns.findLast((r) => r.stage === "implement")
+                ?.promptPreview
+            ).toContain("counterexample from controller");
             expect(done.headSha).not.toBe(done.baseSha);
             const reviewRun = done.stageRuns.find((r) => r.stage === "review");
             expect(reviewRun?.promptPreview).toContain(
@@ -449,6 +471,9 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
 
             const merged = await orch.mergeTaskBranch(task.id);
             expect(merged.mergedAt).not.toBeNull();
+            expect(checks).toBe(3);
+            expect(orch.getMetrics().outcomes.verifiedUnreverted).toBe(1);
+            expect(orch.getMetrics().outcomes.verificationRejections).toBe(1);
             expect(merged.mergedSha).not.toBeNull();
             expect(merged.worktreePath).toBeNull();
             expect(readFileSync(join(tempRoot, `${slug}.txt`), "utf8")).toBe(

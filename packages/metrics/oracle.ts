@@ -67,6 +67,9 @@ const main = Effect.gen(function* () {
     }),
     ...metaDisagreements,
   ];
+  if (all.length === 0 || disagreements.length > 0 || count("undecided") > 0) {
+    process.exitCode = 1;
+  }
   if (cliArgs.flag("json")) {
     console.log(
       JSON.stringify(

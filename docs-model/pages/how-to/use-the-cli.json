@@ -307,7 +307,7 @@
                 "quote",
                 {
                   "level": 2,
-                  "text": "Open the graph editor"
+                  "text": "Inspect graphs in Factory Studio"
                 }
               ]
             ]
@@ -326,7 +326,7 @@
       [
         "quote",
         {
-          "code": "bun run lion repl\nbun run lion repl --host 0.0.0.0 --port 8080",
+          "code": "bun run build\nbun run packages/factory/src/cli.ts start --manual",
           "lang": "shell"
         }
       ]
@@ -355,7 +355,7 @@
                 "quote",
                 {
                   "text": [
-                    "The editor listens on `127.0.0.1:3000` unless you pass `--host` or `--port`. Open the address it prints, then open a `.json` program."
+                    "Run these commands in the Lion repository. Open `http://127.0.0.1:4177/inspect/` and load a `.json` program. Use the Factory link to return to the run queue."
                   ]
                 }
               ]

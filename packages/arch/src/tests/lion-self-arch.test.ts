@@ -1,5 +1,5 @@
 /**
- * Continuous CI verification of Lion's own living architecture model under `.lion/`
+ * Local verification of Lion's own living architecture model under `.lion/`
  * (`.lion/model.json`, `.lion/evidence.json`, `.lion/conventions.md`), plus
  * property-based tests for monorepo workspace Reflexion and declarative
  * architecture-model -> GeometryScene / static-viewer projection.

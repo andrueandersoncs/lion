@@ -14,7 +14,6 @@ import { runGrid, summarize } from "./grid.ts";
 import { evaluate, type Lion, load } from "./lion.ts";
 import { messageRules } from "./message-rules.ts";
 import {
-  collectPolicyProgramFiles,
   collectRepoFacts,
   evaluateRepoPolicy,
   loadPolicyProgram,
@@ -47,7 +46,6 @@ import {
   coverageCompletenessGap,
   partitionResidual,
   redundancyRatio,
-  unifiedHealthScore,
 } from "./quality-metrics-kernel.ts";
 import { table } from "./report.ts";
 import { CORE, inWorkingTree, REPOSITORY } from "./sources.ts";
@@ -135,7 +133,6 @@ export interface QualityReport {
   readonly proof: QualityProofBundle;
   readonly spec: SpecCorpusAnalysis;
   readonly ts: TypeScriptCorpusAnalysis;
-  readonly unifiedHealth: number;
 }
 
 export interface QualityCliOptions {
@@ -167,7 +164,7 @@ const countValidJsonFiles = (
 
 const round4 = (x: number): number => Math.round(x * 10_000) / 10_000;
 
-/** Evaluates the Lion Datalog quality model and all 23 grounded formal proof obligations (comprehensiveness, completeness, correctness) on the given observations, partitions, import edges, and entity-level coverage facts. */
+/** Evaluates the Lion Datalog quality model and the grounded formal proof obligations (comprehensiveness, completeness, correctness) on the given observations, partitions, import edges, and entity-level coverage facts. */
 export const evaluateQualityProgram = (
   lion: Lion,
   observations: readonly (readonly [string, number])[],
@@ -313,7 +310,22 @@ export const measureQuality = (
     );
     const allRecords = docsFiles;
     const validRecords = countValidJsonFiles(repoRoot, allRecords);
-    const policyFiles = collectPolicyProgramFiles(repoRoot);
+    const policyProgram = loadPolicyProgram(repoRoot);
+    const declaredKinds = new Set<string>();
+    if (Array.isArray(policyProgram)) {
+      for (const form of policyProgram) {
+        if (
+          form?.[0] === "rule" &&
+          form[1]?.[0] === "policy_violation" &&
+          typeof form[1][1] === "string"
+        ) {
+          declaredKinds.add(form[1][1]);
+        }
+      }
+    }
+    if (!declaredKinds.size) {
+      return Effect.fail("Missing policy rule inventory");
+    }
     const langSymbols: (readonly [string, string])[] = [];
     for (const entry of Object.entries(lion.stdlib)) {
       if (typeof entry[1] === "function") {
@@ -341,7 +353,7 @@ export const measureQuality = (
         Effect.flatMap(
           evaluateRepoPolicy(
             lion,
-            loadPolicyProgram(repoRoot),
+            policyProgram,
             collectRepoFacts(repoRoot, lion)
           ),
           (policyReport) =>
@@ -366,10 +378,7 @@ export const measureQuality = (
                 const violatingKinds = new Set<string>(
                   policyReport.violations.map((v) => v.kind)
                 ).size;
-                const policyTotal = Math.max(
-                  policyFiles.length,
-                  violatingKinds
-                );
+                const policyTotal = declaredKinds.size;
                 const syncTotal = liveMsgs + msgModel.gone.length;
                 const syncFlagged =
                   msgModel.unread.length +
@@ -438,15 +447,6 @@ export const measureQuality = (
                     ),
                   },
                   {
-                    axis: "conceptual",
-                    id: "unextracted-surface-rate",
-                    quality: "redundancy",
-                    value: redundancyRatio(
-                      tsAnalysis.handwrittenFiles,
-                      tsAnalysis.nonTestFiles
-                    ),
-                  },
-                  {
                     axis: "literal",
                     id: "policy-invariant-pass-rate",
                     quality: "consistency",
@@ -466,7 +466,7 @@ export const measureQuality = (
                   },
                   {
                     axis: "literal",
-                    id: "docs-conformance-rate",
+                    id: "record-json-parse-rate",
                     quality: "consistency",
                     value: consistencyRatio(validRecords, allRecords.length),
                   },
@@ -617,20 +617,6 @@ export const measureQuality = (
                     grounded
                   ),
                   (proof) => {
-                    const cellMap = new Map<string, number>();
-                    for (const c of proof.cells) {
-                      cellMap.set(`${c.axis}/${c.quality}`, c.score);
-                    }
-                    const health = round4(
-                      unifiedHealthScore(
-                        cellMap.get("literal/redundancy") ?? 0,
-                        cellMap.get("conceptual/redundancy") ?? 0,
-                        cellMap.get("literal/consistency") ?? 1,
-                        cellMap.get("conceptual/consistency") ?? 1,
-                        cellMap.get("literal/cohesion") ?? 1,
-                        cellMap.get("conceptual/cohesion") ?? 1
-                      )
-                    );
                     return {
                       auxiliary: auxAnalysis,
                       cells: proof.cells,
@@ -640,7 +626,6 @@ export const measureQuality = (
                       proof,
                       spec: specAnalysis,
                       ts: tsAnalysis,
-                      unifiedHealth: health,
                     };
                   }
                 );
@@ -659,19 +644,6 @@ export const formatQualityReport = (
   showProofDetails = false
 ): string => {
   const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
-  const sortedCells = [...report.cells].sort((a, b) =>
-    `${a.axis}/${a.quality}`.localeCompare(`${b.axis}/${b.quality}`)
-  );
-  const cellRows = [
-    ["  cell", "goal", "score", "exact", "metrics"],
-    ...sortedCells.map((c) => [
-      `  ${c.axis} / ${c.quality}`,
-      c.quality === "redundancy" ? "minimize -> 0%" : "maximize -> 100%",
-      pct(c.score),
-      c.exact,
-      String(c.count),
-    ]),
-  ];
   const metricRows = [
     ["  metric", "cell", "value"],
     ...report.metrics.map((m) => [
@@ -696,10 +668,10 @@ export const formatQualityReport = (
     cov.analyzedPackages
   );
   const lines: string[] = [
-    `Lion 6-Cell Quality Scorecard (Unified Pareto Health: ${pct(report.unifiedHealth)})`,
-    table(cellRows),
+    "Lion structural diagnostics (descriptive only)",
+
     "",
-    "18 Metrics across 6 cells, 12 artifact layers, and all discovered packages & implementations:",
+    `${report.metrics.length} observations across discovered packages and artifacts:`,
     table(metricRows),
     "",
     "Grounded Whole-Repo Coverage Inventory (derived in Lion from live filesystem):",
@@ -829,7 +801,6 @@ export const createQualityProofEnvelope = (
     const summary = {
       allProofsHold: allHolds,
       metricCount: report.metrics.length,
-      unifiedHealth: report.unifiedHealth,
     };
     const entry = yield* buildAttestationCertEntry(
       "quality-6-cell-proof",

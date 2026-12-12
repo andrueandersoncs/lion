@@ -1,5 +1,5 @@
 /**
- * Zero-dependency typed HTTP + SSE client SDK for `lion serve`.
+ * Zero-dependency typed HTTP + SSE client SDK for `@lionlang/server`.
  *
  * Works in browsers, Cloudflare Workers, Bun, and Node 22+:
  * - Lossless wire encoding/decoding for exact rationals and large integers
@@ -96,7 +96,7 @@ const parseSseBlock = async (
   };
 };
 
-/** Typed client for `lion serve`. */
+/** Typed client for `@lionlang/server`. */
 export class LionClient {
   readonly baseUrl: string;
   readonly authToken: string | undefined;

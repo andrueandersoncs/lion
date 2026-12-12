@@ -248,7 +248,7 @@
                 "quote",
                 {
                   "text": [
-                    "In the graph editor (`lion repl`), the **Jev** button loads a starter System One program. The editor asks for a key on the first run and keeps it only in the tab's memory."
+                    "In the Factory graph inspector (`/inspect/`), the **Jev** button loads a starter System One program. The editor asks for a key on the first run and keeps it only in the tab's memory."
                   ]
                 }
               ]

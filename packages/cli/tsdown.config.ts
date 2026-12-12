@@ -2,7 +2,6 @@ import { defineConfig } from "tsdown";
 
 export default defineConfig([
   {
-    copy: [{ from: "../repl/dist", to: "dist", rename: "repl" }],
     deps: {
       alwaysBundle: [
         /^@lionlang\/core(?:\/|$)/,

@@ -31,6 +31,15 @@ export interface FactoryHealthMetrics {
   readonly humanEscalations: number;
   readonly maxConcurrentWorkers: number;
   readonly mergedCount: number;
+  readonly outcomes: {
+    readonly verifiedUnreverted: number;
+    readonly retries: number;
+    readonly verificationRejections: number;
+    readonly missingUsage: number;
+    readonly tokensPerVerifiedChange: number | null;
+    readonly millisecondsPerVerifiedChange: number | null;
+    readonly promptBytesPerVerifiedChange: number | null;
+  };
   readonly p95ChangedFiles: number;
   readonly p95StageDurationMs: number;
   readonly revertedCount: number;
@@ -49,6 +58,7 @@ export interface FactoryHealthMetrics {
 }
 
 export interface LiveStageRun {
+  readonly acceptedSha?: string;
   durationMs?: number;
   readonly executionMode: StageExecutionMode;
   readonly exitCode: number | null;
@@ -58,6 +68,7 @@ export interface LiveStageRun {
   readonly modelId?: string;
   readonly ok: boolean | null;
   output: string;
+  readonly promptBytes?: number;
   readonly promptPreview: string;
   readonly reviewVerdict?: "approved" | "changes_requested";
   readonly sessionId?: string;

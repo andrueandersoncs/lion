@@ -2,16 +2,16 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { serveBuiltRepl } from "../repl-server.ts";
+import { serveInspector } from "../inspector.ts";
 import {
   isSafeStaticCandidate,
   replMimeType,
   stripTrailingSep,
   typesafeProxyMethod,
-} from "../repl-server-kernel.ts";
+} from "../inspector-kernel.ts";
 
 const SEG_RE = /^[a-z][a-z0-9]{0,7}$/;
 const segArb = Arbitrary.schema(Schema.String.check(Schema.isPattern(SEG_RE)));
@@ -20,7 +20,7 @@ const slashCountArb = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 4 }))
 );
 
-describe("repl-server-kernel trailing-separator safety", () => {
+describe("inspector-kernel trailing-separator safety", () => {
   it.prop(
     "stripTrailingSep is idempotent and preserves bare root separator across POSIX and Windows separators",
     {
@@ -82,17 +82,14 @@ describe("repl-server-kernel trailing-separator safety", () => {
           `<!doctype html><title>${slug}</title>`,
           "utf8"
         );
-        const srv = await serveBuiltRepl(
-          pathToFileURL(`${dir}/`),
-          "127.0.0.1",
-          0
-        );
+        const srv = http.createServer((req, res) => {
+          serveInspector(req, res, dir).catch(() => res.destroy());
+        });
+        await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
         try {
           const addr = srv.address();
           const port = addr && typeof addr === "object" ? addr.port : 0;
           expect(port).toBeGreaterThan(0);
-          expect(srv.headersTimeout).toBe(5000);
-          expect(srv.requestTimeout).toBe(10_000);
 
           const rawReq = (opts: {
             readonly body?: string;
@@ -130,7 +127,7 @@ describe("repl-server-kernel trailing-separator safety", () => {
           // 1. Spoofed Host header rejected with 421
           const rebind = await rawReq({
             headers: { host: `${slug}.attacker.test:${port}` },
-            path: "/",
+            path: "/inspect/",
           });
           expect(rebind.status).toBe(421);
 
@@ -140,7 +137,7 @@ describe("repl-server-kernel trailing-separator safety", () => {
               host: `127.0.0.1:${port}`,
               "sec-fetch-site": "cross-site",
             },
-            path: "/",
+            path: "/inspect/",
           });
           expect(crossSite.status).toBe(403);
 
@@ -150,7 +147,7 @@ describe("repl-server-kernel trailing-separator safety", () => {
               host: `127.0.0.1:${port}`,
               origin: `https://${slug}.evil.test`,
             },
-            path: "/",
+            path: "/inspect/",
           });
           expect(foreignOrigin.status).toBe(403);
 
@@ -170,7 +167,7 @@ describe("repl-server-kernel trailing-separator safety", () => {
           // 5. Valid same-origin request serves index.html with security headers
           const okRes = await rawReq({
             headers: { host: `127.0.0.1:${port}` },
-            path: "/",
+            path: "/inspect/",
           });
           expect(okRes.status).toBe(200);
           expect(okRes.headers["x-content-type-options"]).toBe("nosniff");

@@ -1,3 +1,5 @@
+import { executeLocalVerifiedMerge } from "./verified-merge.ts";
+
 /**
  * Real live Open Factory Spec orchestrator.
  * Manages persistent factory tasks backed by Lion's durable JournaledDatabase WAL,
@@ -7,6 +9,7 @@
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { type CandidateVerifier, freezeAcceptance } from "./acceptance.ts";
 import type { AcpActiveSessionHandle, AcpServerCommand } from "./acp-client.ts";
 import {
   createTaskStreamingHarness,
@@ -22,9 +25,7 @@ import {
   createWorkerSlotPool,
   enforceTaskTokenBudget,
   evaluateTaskMergeAuthorization,
-  executeLocalVerifiedMerge,
   loadPersistedTasks,
-  type PostRebaseVerifier,
   persistTasksToFile,
   removeTaskWorktree,
   shouldAutoApproveWaitingGate,
@@ -62,7 +63,7 @@ export const createFactoryOrchestrator = (options: {
   readonly maxConcurrentWorkers?: number;
   readonly maxStageTransitions?: number;
   readonly maxTaskTokens?: number;
-  readonly onPostRebaseVerify?: PostRebaseVerifier;
+  readonly verifyCandidate?: CandidateVerifier;
   readonly repoRoot: string;
   readonly runtimeDir?: string;
   readonly shadowTokenBudget?: number;
@@ -146,6 +147,9 @@ export const createFactoryOrchestrator = (options: {
     }
     const lastRun = task.stageRuns.at(-1);
     if (lastRun !== undefined && lastRun.finishedAt !== null) {
+      if (lastRun.stage === "verify") {
+        task.traceReport = (await rt.verifyRunTrace()).report;
+      }
       await recordApplicableTaskScores({
         attempt: task.stageRuns.length,
         factoryDir,
@@ -178,6 +182,9 @@ export const createFactoryOrchestrator = (options: {
           ? {}
           : { acpCommand: options.acpCommand }),
         activeSessions,
+        verifyCandidate:
+          options.verifyCandidate ??
+          ((cwd, sha) => freezeAcceptance(repoRoot, task.baseSha)(cwd, sha)),
         factoryDir,
         ...(options.intentDbPath === undefined
           ? {}
@@ -257,15 +264,18 @@ export const createFactoryOrchestrator = (options: {
       if (task === undefined) {
         throw new Error(`Unknown task "${taskId}"`);
       }
-      if (!task.mergeAuthorized) {
-        await verifyTaskTraceInternal(taskId);
-      }
+      refreshTaskGitState(task, repoRoot);
+      await verifyTaskTraceInternal(taskId);
       if (!task.mergeAuthorized) {
         throw new Error(
           `Fail-closed merge guard rejected "${taskId}": requires authorization, passing clean-context review, and verified proof/trace.`
         );
       }
-      executeLocalVerifiedMerge(task, repoRoot, options.onPostRebaseVerify);
+      executeLocalVerifiedMerge(
+        task,
+        repoRoot,
+        options.verifyCandidate ?? freezeAcceptance(repoRoot, task.baseSha)
+      );
       persistAndBroadcast(task);
       return task;
     };

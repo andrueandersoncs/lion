@@ -101,22 +101,28 @@ describe("checkAll", () => {
         }));
         // The tests "pass" on a file with an even number: that one is missed.
         const seen: string[] = [];
+        const visited = new Set<string>();
         const verdicts = await checkAll(
           mutations,
           roots,
           () => undefined,
           (root, [at = ""]) => {
             seen.push(readFileSync(join(root, `${at}.txt`), "utf8"));
-            return Promise.resolve(Number(at) % 2 === 0);
+            const baseline = !visited.has(at);
+            visited.add(at);
+            return Promise.resolve(baseline || Number(at) % 2 === 0);
           }
         );
         expect(verdicts).toEqual(
           files.map((_, at) => (at % 2 === 0 ? "missed" : "caught"))
         );
-        // The tests ran on the broken text, once for each file.
+        // The unmodified baseline and each seeded defect ran on the same tree.
         expect([...seen].sort()).toEqual(
           files
-            .map(({ after, before }) => `${before}${replacement}${after}`)
+            .flatMap(({ after, before }) => [
+              `${before}${found}${after}`,
+              `${before}${replacement}${after}`,
+            ])
             .sort()
         );
         for (const root of roots) {

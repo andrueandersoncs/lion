@@ -1,14 +1,14 @@
 {
   "short_name": "Lion",
-  "name": "Lion Fold Map",
+  "name": "Lion Factory Inspector",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "./favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }
   ],
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "theme_color": "#b43a2f",
   "background_color": "#f2ede3"

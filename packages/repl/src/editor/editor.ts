@@ -53,9 +53,12 @@ export interface MountedReplApp {
   readonly dispose: () => void;
 }
 
-export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
+export const mountReplEditor = (
+  root: HTMLElement,
+  initialSource?: string
+): MountedReplApp => {
   registerSemanticGraphElement();
-  const editor = createEditorController();
+  const editor = createEditorController([], initialSource);
   const liveServer = createLiveServerController();
   const localDis = createLocalDisController();
   let narrow =

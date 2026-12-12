@@ -229,68 +229,6 @@
   ],
   [
     "define",
-    "p_pareto",
-    [
-      "proof/prove",
-      [
-        "not",
-        [
-          "exists",
-          [
-            "?rl1",
-            "?rl2",
-            "?rc1",
-            "?rc2",
-            "?kl1",
-            "?kl2",
-            "?kc1",
-            "?kc2",
-            "?cl1",
-            "?cl2",
-            "?cc1",
-            "?cc2"
-          ],
-          [
-            "and",
-            ["schema/fits?", "?rl1", "value/number?"],
-            ["schema/fits?", "?rl2", "value/number?"],
-            ["schema/fits?", "?rc1", "value/number?"],
-            ["schema/fits?", "?rc2", "value/number?"],
-            ["schema/fits?", "?kl1", "value/number?"],
-            ["schema/fits?", "?kl2", "value/number?"],
-            ["schema/fits?", "?kc1", "value/number?"],
-            ["schema/fits?", "?kc2", "value/number?"],
-            ["schema/fits?", "?cl1", "value/number?"],
-            ["schema/fits?", "?cl2", "value/number?"],
-            ["schema/fits?", "?cc1", "value/number?"],
-            ["schema/fits?", "?cc2", "value/number?"],
-            ["number/lessThanOrEqualTo", "?rl2", "?rl1"],
-            ["number/lessThanOrEqualTo", "?rc2", "?rc1"],
-            ["number/greaterThanOrEqualTo", "?kl2", "?kl1"],
-            ["number/greaterThanOrEqualTo", "?kc2", "?kc1"],
-            ["number/greaterThanOrEqualTo", "?cl2", "?cl1"],
-            ["number/greaterThanOrEqualTo", "?cc2", "?cc1"],
-            [
-              "or",
-              ["number/lessThan", "?rl2", "?rl1"],
-              ["number/lessThan", "?rc2", "?rc1"],
-              ["number/greaterThan", "?kl2", "?kl1"],
-              ["number/greaterThan", "?kc2", "?kc1"],
-              ["number/greaterThan", "?cl2", "?cl1"],
-              ["number/greaterThan", "?cc2", "?cc1"]
-            ],
-            [
-              "number/lessThanOrEqualTo",
-              ["unifiedHealthScore", "?rl2", "?rc2", "?kl2", "?kc2", "?cl2", "?cc2"],
-              ["unifiedHealthScore", "?rl1", "?rc1", "?kl1", "?kc1", "?cl1", "?cc1"]
-            ]
-          ]
-        ]
-      ]
-    ]
-  ],
-  [
-    "define",
     "w_comp_count",
     [
       "aggregate/count",
@@ -318,8 +256,6 @@
       "proof/prove",
       [
         "and",
-        ["=", ["unifiedHealthScore", 0, 0, 1, 1, 1, 1], 1],
-        ["=", ["unifiedHealthScore", 1, 1, 0, 0, 0, 0], 0],
         ["=", ["componentCohesion", 4, "w_comp_count"], ["number/divide", 2, 3]],
         ["=", "w_cyc_count", 1]
       ]
@@ -362,10 +298,10 @@
     "completeCerts",
     [
       "array/make",
-      ["checkCert", "all-18-metrics-measured", "p_measured"],
+      ["checkCert", "all-declared-metrics-measured", "p_measured"],
       ["checkCert", "all-observations-within-unit-interval", "p_bounds_obs"],
       ["checkCert", "exact-partition-conservation", "p_partitions"],
-      ["checkCert", "all-9-existing-metrics-subsumed", "p_subsumed"],
+      ["checkCert", "all-existing-metrics-subsumed", "p_subsumed"],
       ["checkCert", "redundancy-and-consistency-domain-totality", "p_total_rk"],
       ["checkCert", "cohesion-and-locality-domain-totality", "p_total_cl"]
     ]
@@ -380,7 +316,6 @@
       ["checkCert", "consistency-strict-monotonicity", "p_mono_k"],
       ["checkCert", "cohesion-strict-anti-monotonicity", "p_mono_coh"],
       ["checkCert", "locality-strict-anti-monotonicity", "p_mono_loc"],
-      ["checkCert", "pareto-unified-health-monotonicity", "p_pareto"],
       ["checkCert", "boundary-and-graph-witness-exactness", "p_boundaries"]
     ]
   ],
@@ -390,6 +325,7 @@
     [
       "lambda",
       ["xs"],
+      ["and", ["number/greaterThan", ["aggregate/count", "xs"], 0],
       [
         "=",
         [
@@ -412,7 +348,7 @@
           ]
         ],
         0
-      ]
+      ]]
     ]
   ],
 

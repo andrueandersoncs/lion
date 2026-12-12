@@ -3,14 +3,8 @@
  */
 
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+
 import { join } from "node:path";
 import {
   createProofEnvelope,
@@ -18,6 +12,7 @@ import {
   type SigningKeyPair,
 } from "@lionlang/core/logic";
 import { Effect } from "effect";
+import { verifyPackedTarballs } from "./consumer.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import {
   auditLockfileWorkspaceVersions,
@@ -34,7 +29,6 @@ import {
 import {
   bumpSemver,
   classifyReleaseTagAction,
-  findPackedManifestDrift,
   formatReleaseTagName,
   isRegistryPropagated,
   shouldSkipPublishedVersion,
@@ -225,61 +219,6 @@ export const findLockfileDrift = (repoRoot: string): readonly string[] => {
       );
     }
   }
-  return errors;
-};
-
-export const verifyPackedTarballs = (
-  repoRoot: string,
-  packages: readonly PublicPackageInfo[]
-): readonly string[] => {
-  const wsVersions = collectDeclaredWorkspaceVersions(repoRoot);
-  const tmpDir = mkdtempSync(join(tmpdir(), "lion-release-verify-"));
-  const errors = [] as string[];
-  try {
-    for (const pkg of packages) {
-      const packRes = spawnSync(
-        "bun",
-        ["pm", "pack", "--destination", tmpDir, "--quiet"],
-        { cwd: join(repoRoot, pkg.dir), encoding: "utf8" }
-      );
-      if (packRes.status !== 0) {
-        errors.push(
-          `${pkg.name}: bun pm pack failed: ${(packRes.stderr ?? "").trim()}`
-        );
-        continue;
-      }
-      const tgzPath = (packRes.stdout ?? "").trim();
-      const tarRes = spawnSync(
-        "tar",
-        ["-xOf", tgzPath, "package/package.json"],
-        { encoding: "utf8" }
-      );
-      if (tarRes.status !== 0) {
-        errors.push(`${pkg.name}: failed reading packed package.json`);
-        continue;
-      }
-      const packed = JSON.parse(tarRes.stdout) as PkgJsonShape;
-      const packedVer =
-        typeof packed.version === "string"
-          ? (packed.version as string)
-          : "(missing)";
-      const packedDeps = packed.dependencies ?? {};
-      const drift = findPackedManifestDrift(
-        pkg.name,
-        pkg.version,
-        packedVer,
-        packedDeps,
-        wsVersions
-      );
-      for (const msg of drift) {
-        errors.push(msg);
-      }
-    }
-  } catch (err) {
-    rmSync(tmpDir, { force: true, recursive: true });
-    throw err;
-  }
-  rmSync(tmpDir, { force: true, recursive: true });
   return errors;
 };
 

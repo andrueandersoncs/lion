@@ -1,6 +1,10 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-  entry: ["src/index.ts"],
+  copy: [
+    { from: "src/lion", to: "dist", rename: "lion" },
+    { from: "../repl/dist", to: "dist", rename: "inspect" },
+  ],
+  entry: ["src/index.ts", "src/cli.ts"],
   dts: true,
 });

@@ -15,6 +15,7 @@ import {
   why,
 } from "@lionlang/core";
 import type { ExecutionLimits } from "@lionlang/core/evaluation";
+import { completeEvidence, intentRequirements } from "./evidence.ts";
 import type {
   AgentSessionMeta,
   ExtractedIntentCandidate,
@@ -280,7 +281,7 @@ export const openIntentDatabase = async (
         }[];
       };
       const ok =
-        raw.obligations.every((o) => o.valid && !o.vacuous) &&
+        completeEvidence(intentRequirements, raw.obligations) &&
         raw.conflicts.length === 0 &&
         raw.missingEvidence.length === 0 &&
         raw.uncovered.length === 0;

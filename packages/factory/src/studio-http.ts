@@ -126,3 +126,38 @@ export const createPersistentDeliveryStore = (
     has: (key: string) => seen.has(key),
   };
 };
+
+import type {
+  FactoryConfigSnapshot,
+  FactoryRuntimeTelemetry,
+} from "./studio-snapshot.ts";
+export const buildFactoryTelemetry = (
+  cachedConfig: FactoryConfigSnapshot,
+  automationRuns: FactoryRuntimeTelemetry["automationRuns"],
+  webhookDeliveries: FactoryRuntimeTelemetry["webhookDeliveries"],
+  healthMetrics: NonNullable<FactoryRuntimeTelemetry["healthMetrics"]>,
+  webhookSecrets?: Readonly<Record<string, string>>
+): FactoryRuntimeTelemetry => {
+  const secretPresence: Record<string, boolean> = {};
+  const needed = new Set<string>();
+  for (const w of cachedConfig.workers) {
+    for (const s of w.secrets) {
+      needed.add(s);
+    }
+  }
+  for (const wh of cachedConfig.webhooks) {
+    if (wh.secretName.length > 0) {
+      needed.add(wh.secretName);
+    }
+  }
+  for (const key of needed) {
+    const val = webhookSecrets?.[key] ?? process.env[key];
+    secretPresence[key] = typeof val === "string" && val.length > 0;
+  }
+  return {
+    automationRuns: { ...automationRuns },
+    healthMetrics,
+    secretPresence,
+    webhookDeliveries: { ...webhookDeliveries },
+  };
+};

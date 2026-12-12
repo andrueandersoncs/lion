@@ -233,9 +233,14 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
           const report = await verifyFactoryTree(dir);
           expect(report.ok).toBe(true);
           expect(report.violations).toEqual([]);
-          expect(report.obligations.every((o) => o.valid && !o.vacuous)).toBe(
-            true
-          );
+          expect(
+            report.obligations.every(
+              (o) =>
+                o.valid === o.applicable &&
+                o.proved === o.applicable &&
+                !o.vacuous
+            )
+          ).toBe(true);
 
           // Scorers inherit from scorerDefaults (haiku), never workerDefaults (sonnet).
           const scorerModels = await queryFactory(dir, [

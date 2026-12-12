@@ -2,7 +2,6 @@
  * Mutation checks: break the code in one place, run the tests, and see whether they notice. A property that still passes on broken code proves nothing about that code. A mutation is made in a copy of the working tree, never in the working tree itself, so the code can be edited while its mutations run.
  */
 
-import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -25,6 +24,7 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "typescript";
+import { testsPass } from "./mutation-runner.ts";
 
 export interface Mutation {
   /** The file to break, from the repository root. */
@@ -117,8 +117,6 @@ export const DEFAULT_TESTS = [
   "src/logic/tests/waiting.test.ts",
   "src/logic/tests/connectives.test.ts",
 ];
-
-const LIMIT_MS = 10 * 60 * 1000;
 
 const SUGGEST_IDENT_RE = /[A-Za-z_$][A-Za-z0-9_$]{2,}/g;
 
@@ -692,32 +690,6 @@ export const applyReanchorsToMutationsSpec = (
   return { applied, updated: `${JSON.stringify(parsed, null, 2)}\n` };
 };
 
-export const testsPass = (
-  root: string,
-  tests: readonly string[],
-  where = "core"
-): Promise<boolean> =>
-  new Promise((resolve) => {
-    const run = spawn("bunx", ["vitest", "run", ...tests], {
-      cwd: join(root, "packages", where),
-      detached: true,
-      stdio: "ignore",
-    });
-    const limit = setTimeout(() => {
-      try {
-        process.kill(0 - (run.pid ?? 0), "SIGKILL");
-      } catch (_err) {}
-    }, LIMIT_MS);
-    run.on("error", () => {
-      clearTimeout(limit);
-      return resolve(false);
-    });
-    return run.on("exit", (status) => {
-      clearTimeout(limit);
-      return resolve(status === 0);
-    });
-  });
-
 export const check = async (
   mutation: Mutation,
   root: string,
@@ -728,6 +700,11 @@ export const check = async (
   const broken = mutated(original, mutation);
   if (broken === undefined) {
     return "stale";
+  }
+  if (
+    !(await passes(root, mutation.tests ?? DEFAULT_TESTS, mutation.package))
+  ) {
+    throw new Error(`Mutation baseline already fails: ${mutation.name}`);
   }
   writeFileSync(path, broken);
   try {

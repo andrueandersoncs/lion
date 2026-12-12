@@ -23,6 +23,7 @@ import {
   verifyProofEnvelope,
 } from "@lionlang/core/logic";
 import { Effect } from "effect";
+import { completeEvidence, factoryRequirements } from "./evidence.ts";
 import {
   collectFactoryFacts,
   DEFAULT_FACTORY_LIMITS,
@@ -97,7 +98,7 @@ export const verifyFactoryTreeWithDatabase = async (
   readonly report: OfsVerificationReport;
 }> => {
   const limits = options?.limits ?? DEFAULT_FACTORY_LIMITS;
-  const { database } = await loadFactoryDatabase(rootDir, { limits });
+  const { database, facts } = await loadFactoryDatabase(rootDir, { limits });
   const proofsProgram = JSON.parse(
     readFileSync(OFS_PROOFS_PATH, "utf8")
   ) as unknown;
@@ -110,7 +111,11 @@ export const verifyFactoryTreeWithDatabase = async (
     readonly violations: readonly OfsViolation[];
   };
   const calm = analyzeCalm(database);
-  const allValid = rawResult.obligations.every((o) => o.valid && !o.vacuous);
+  const allValid = completeEvidence(
+    factoryRequirements,
+    rawResult.obligations,
+    facts
+  );
   const ok = rawResult.violations.length === 0 && allValid;
   let envelope: ProofEnvelope | undefined;
   if (options?.keyPair !== undefined) {

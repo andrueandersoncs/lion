@@ -46,7 +46,6 @@ import {
   renderMonotonicProgressBar,
   renderQueryStatsTree,
 } from "./profiler-tree.ts";
-import { launchBuiltRepl } from "./repl-server.ts";
 import {
   ingestCommand,
   mcpCommand,
@@ -260,27 +259,6 @@ const incompleteFlag = Flag.Boolean("incomplete").pipe(
   ),
   Flag.withDefault(false)
 );
-
-const host = Flag.String("host").pipe(
-  Flag.withDescription("Host address for the graph editor"),
-  Flag.withDefault("127.0.0.1")
-);
-
-const port = Flag.Int("port").pipe(
-  Flag.withDescription("Port for the graph editor"),
-  Flag.withDefault(3000)
-);
-
-const replDir = new URL("./repl/", import.meta.url);
-
-const replCommand = Command.make(
-  "repl",
-  {
-    host,
-    port,
-  },
-  ({ host, port }) => launchBuiltRepl({ host, port, replDirUrl: replDir })
-).pipe(Command.withDescription("Serve the Lion graph editor"));
 
 const workerScript = new URL("../dist/worker.js", import.meta.url);
 
@@ -867,7 +845,6 @@ export const CLI_SUBCOMMAND_REGISTRY = [
   { command: diffCommand, name: "diff" },
   { command: fmtCommand, name: "fmt" },
   { command: bundleCommand, name: "bundle" },
-  { command: replCommand, name: "repl" },
   { command: workerCommand, name: "worker" },
   { command: holesCommand, name: "holes" },
   { command: schemaCommand, name: "schema" },

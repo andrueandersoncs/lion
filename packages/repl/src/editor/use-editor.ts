@@ -287,15 +287,12 @@ const initialLivePreference = () =>
     ? true
     : localStorage.getItem("lion-editor-live") !== "false";
 
-/**
- * Framework-agnostic observable editor controller managing CanonicalDocument,
- * Web Worker analysis/layout, evaluation, File System Access API, and tab-only
- * TypeSafe Jev API keys.
- */
+/** Editor controller for a standalone example or the current Factory snapshot. */
 export function createEditorController(
-  initialExtraBindings: readonly string[] = []
+  initialExtraBindings: readonly string[] = [],
+  initialSource = STARTER_SOURCE
 ): EditorController {
-  const editorDocument = new CanonicalDocument(STARTER_SOURCE);
+  const editorDocument = new CanonicalDocument(initialSource);
   const listeners = new Set<() => void>();
   let extraBindings: readonly string[] = initialExtraBindings;
   let snapshot: DocumentSnapshot = editorDocument.snapshot;

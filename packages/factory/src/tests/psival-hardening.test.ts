@@ -1,14 +1,18 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { loadOrCreateFactorySigningKey } from "../factory-exec.ts";
-import {
-  appendLongitudinalMetricRecord,
-  executeLocalVerifiedMerge,
-} from "../factory-metrics.ts";
+import { appendLongitudinalMetricRecord } from "../factory-metrics.ts";
 import { createFactoryOrchestrator } from "../factory-orchestrator.ts";
 import type { LiveFactoryTask } from "../factory-types.ts";
 import {
@@ -32,6 +36,7 @@ import { parseAutomationSchedules } from "../scheduler.ts";
 import { createPersistentDeliveryStore } from "../studio-http.ts";
 import { loadFactoryConfigSnapshot } from "../studio-snapshot.ts";
 import { buildFactoryVm } from "../studio-ui-tabs-vm.ts";
+import { executeLocalVerifiedMerge } from "../verified-merge.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const FACTORY_DIR = join(REPO_ROOT, "factory");
@@ -359,8 +364,23 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
     try {
       const seenTaskIds: string[] = [];
       let callCount = 0;
+      const fixtures = join(repo, "factory");
+      cpSync(FACTORY_DIR, fixtures, { recursive: true });
+      const taskDir = join(fixtures, "benchmarks/lion-factory-bench/tasks");
+      const pin = spawnSync("git", ["rev-parse", "HEAD"], {
+        cwd: repo,
+        encoding: "utf8",
+        env: buildSanitizedGitEnv(),
+      }).stdout.trim();
+      for (const name of readdirSync(taskDir)) {
+        const path = join(taskDir, name);
+        writeFileSync(
+          path,
+          readFileSync(path, "utf8").replace(/@[0-9a-f]{40}/, `@${pin}`)
+        );
+      }
       const report = await runFactoryBenchmarkSuite({
-        factoryDir: FACTORY_DIR,
+        factoryDir: fixtures,
         harness: createMockHarness((req) => {
           seenTaskIds.push(req.taskId);
           callCount += 1;
@@ -370,7 +390,7 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
         rollouts: 2,
         suiteSlug: "lion-factory-bench",
         verifyTask: async () => ({
-          ok: callCount % 2 === 1,
+          ok: callCount % 2 === 0,
           output: "world check",
         }),
       });
@@ -379,6 +399,9 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
       for (const summary of report.summaryByConfig) {
         expect(summary.rollouts).toBe(2);
         expect(summary.passAtK).toBe(1);
+        expect(summary.passAt1).toBe(0);
+        expect(summary.recoveredTasks).toBe(2);
+        expect(summary.tokensPerVerifiedTask).toBe(2400);
         expect(summary.passPowK).toBe(0);
         expect(summary.avgTokens).toBe(1200);
       }
@@ -448,7 +471,7 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
       expect(() =>
         executeLocalVerifiedMerge(task, repo, () => ({
           ok: false,
-          output: "post-rebase verify:ci failed",
+          output: "post-rebase verify failed",
         }))
       ).toThrow(/post-rebase verification rejected/);
       expect(task.mergedAt).toBeNull();
@@ -526,6 +549,15 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
     const vm = buildFactoryVm(config, {
       automationRuns: {},
       healthMetrics: {
+        outcomes: {
+          verifiedUnreverted: 2,
+          retries: 1,
+          verificationRejections: 1,
+          missingUsage: 0,
+          tokensPerVerifiedChange: 5000,
+          millisecondsPerVerifiedChange: 20_000,
+          promptBytesPerVerifiedChange: 450,
+        },
         autoLandedCount: 2,
         autonomyRate: 0.5,
         circuitBreakerOpen: false,

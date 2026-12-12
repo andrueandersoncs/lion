@@ -8,7 +8,7 @@ This document gives the essential rules, commands, and guideline index for codin
 
 Lion is a TypeScript monorepo. Its two main packages are:
 - **@lionlang/core**: Core library built with Effect v4 for functional programming; 47 of its 203 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 156-file TypeScript host boundary (99 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
-- **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` Custom Element inside opaque `ui/island` boundaries
+- **@lionlang/repl**: `@lionlang/ui` private Factory Studio inspector on Vite with `<lion-semantic-graph>` Custom Element inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/factory** (Open Factory Spec v0.1 verifier, Antigravity ACP durable runtime, intent fact DB, and `@lionlang/ui` operational console for `factory/`), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, **@lionlang/metrics** (verified-kernel extraction, complexity/speed/mutation/oracle/capability instruments, policy checker, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.
 
@@ -64,10 +64,12 @@ Run all commands from the repository root using Bun or Turbo (`NEVER` use `npx` 
 
 ```bash
 bun install --frozen-lockfile                          # install workspace dependencies
-bun run verify && bun run verify:ci                    # fast changed-scope or full CI parity gate
+bun run verify                                        # full local verification, including packed consumer checks
 bun run context <file-or-topic>                        # owning specs, layer, policies, and test commands
 bun run test && bun run build && bun run typecheck     # workspace tests, build, typecheck
 bun run check && bun run fix                           # ultracite lint/format check & fix
+bun run packages/metrics/integrity.ts [--json]          # inventory verification claims and exceptions
+bun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run  # inspect pins without invoking workers
 bun run extract [--changed|--check|--bootstrap]        # verify specs & regenerate changed TS
 bun run policy [--changed|--files <csv>] && bun run docs # repo policy invariants & docs-model rebuild
 bun run decisions:audit [--base main] && bun run decisions:stats # clean-context decision audit & telemetry

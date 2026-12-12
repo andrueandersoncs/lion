@@ -1,3 +1,4 @@
+#!/usr/bin/env bun
 /**
  * CLI entrypoint for @lionlang/factory:
  *   bun run packages/factory/src/cli.ts start [factory-dir] [--intent <db>] [--port <n>]
@@ -6,11 +7,16 @@
  *   bun run packages/factory/src/cli.ts intent-verify <intent-db.json>
  */
 
-import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { runFactoryBenchmarkSuite } from "./bench-runner.ts";
+import { freezeAcceptance } from "./acceptance.ts";
+import {
+  assertPinnedRefs,
+  loadBenchmarkSuite,
+  runFactoryBenchmarkSuite,
+} from "./bench-runner.ts";
+import { runGitSync } from "./factory-exec.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import { diffFactoryTrees, verifyFactoryTree } from "./ofs-verifier.ts";
 import { runLocalHealthScout } from "./scout.ts";
@@ -21,21 +27,35 @@ const parseStartFlags = (args: readonly string[]) => {
   let intentDbPath: string | undefined;
   let port = 4177;
   let manual = false;
+  const seen = new Set<string>();
   for (let i = 0; i < args.length; i += 1) {
     const tok = args[i];
     if (tok === undefined) {
       continue;
     }
+    const key = tok.startsWith("-") ? tok : "directory";
+    if (seen.has(key)) {
+      throw new Error(`Duplicate start argument ${tok}`);
+    }
+    seen.add(key);
     if (tok === "--manual") {
       manual = true;
     } else if (tok === "--intent" && args[i + 1] !== undefined) {
       intentDbPath = args[i + 1];
+      if (!intentDbPath?.trim() || intentDbPath.startsWith("-")) {
+        throw new Error("Invalid intent path");
+      }
       i += 1;
     } else if (tok === "--port" && args[i + 1] !== undefined) {
       port = Number(args[i + 1]);
+      if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+        throw new Error("Invalid port");
+      }
       i += 1;
-    } else if (!tok.startsWith("--")) {
+    } else if (!tok.startsWith("-") && tok.trim()) {
       factoryDir = tok;
+    } else {
+      throw new Error(`Unknown start argument ${tok}`);
     }
   }
   const absFactory = resolve(factoryDir);
@@ -53,6 +73,23 @@ export const runFactoryCli = async (
   argv: readonly string[]
 ): Promise<number> => {
   const [cmd, arg1, arg2] = argv;
+  if (cmd === "start" || cmd === "studio") {
+    try {
+      parseStartFlags(argv.slice(1));
+    } catch (error) {
+      console.error(String(error));
+      return 2;
+    }
+  } else if (cmd !== "bench") {
+    const count =
+      cmd === "diff" ? 3 : cmd === "scout" && arg1 === undefined ? 1 : 2;
+    if (
+      argv.length !== count ||
+      argv.slice(1).some((x) => !x.trim() || x.startsWith("-"))
+    ) {
+      return 2;
+    }
+  }
   if (cmd === "validate" && arg1 !== undefined) {
     const report = await verifyFactoryTree(arg1);
     console.log(JSON.stringify(report, null, 2));
@@ -84,41 +121,70 @@ export const runFactoryCli = async (
     const factoryDir = resolve("factory");
     const intentDbPath = join(factoryDir, "intent", "intent-db.json");
     const defaultHoldoutDir = join(homedir(), ".lion-holdout-bench");
-    const useHoldout = existsSync(
-      join(defaultHoldoutDir, "default", "suite.yaml")
+    if (
+      argv.length !== 3 ||
+      !arg1 ||
+      !/^[a-z0-9][a-z0-9_-]*$/i.test(arg1) ||
+      !(arg2 === "--dry-run" || arg2 === "--execute")
+    ) {
+      console.error("Usage: bench <suite> <--dry-run | --execute>");
+      return 2;
+    }
+    const repoRoot = dirname(factoryDir);
+    const holdout = arg1 === "default" ? defaultHoldoutDir : undefined;
+    const suite = loadBenchmarkSuite(factoryDir, arg1, holdout);
+    assertPinnedRefs(repoRoot, suite);
+    const evaluatorSha = runGitSync(repoRoot, [
+      "rev-parse",
+      "HEAD",
+    ]).stdout.trim();
+    const verifiers = new Map(
+      suite.tasks.map((t) => [
+        t.slug,
+        freezeAcceptance(
+          repoRoot,
+          evaluatorSha,
+          t.slug,
+          holdout
+            ? join(holdout, arg1, "acceptance", `${t.slug}.test.ts`)
+            : undefined
+        ),
+      ])
     );
+    if (arg2 === "--dry-run") {
+      console.log(
+        JSON.stringify({
+          evaluatorSha,
+          suite: arg1,
+          configurations: suite.configurations.map((c) => c.name),
+          tasks: suite.tasks.map((t) => [t.slug, t.startingRefSha]),
+          rollouts: 3,
+        })
+      );
+      return 0;
+    }
     const report = await runFactoryBenchmarkSuite({
-      earlyStopOnFail: true,
       factoryDir,
-      ...(useHoldout ? { holdoutDir: defaultHoldoutDir } : {}),
+      ...(holdout ? { holdoutDir: holdout } : {}),
       ...(existsSync(intentDbPath) ? { intentDbPath } : {}),
-      repoRoot: dirname(factoryDir),
+      repoRoot,
       rollouts: 3,
-      suiteSlug: useHoldout ? "default" : "lion-factory-bench",
-      verifyTask: (cwd) => {
-        const res = spawnSync(
-          "bun",
-          ["run", "extract", "--changed", "--check"],
-          { cwd, encoding: "utf8" }
-        );
-        if (res.status !== 0) {
-          return Promise.resolve({
-            ok: false,
-            output: res.stderr || res.stdout,
-          });
+      suiteSlug: arg1,
+      verifyTask: (cwd, task) => {
+        const head = runGitSync(cwd, ["rev-parse", "HEAD"]).stdout.trim();
+        if (!head || head === task.startingRefSha) {
+          return Promise.resolve({ ok: false, output: "No candidate commit" });
         }
-        const pol = spawnSync("bun", ["run", "policy"], {
-          cwd,
-          encoding: "utf8",
-        });
-        return Promise.resolve({
-          ok: pol.status === 0,
-          output: pol.stderr || pol.stdout,
-        });
+        return Promise.resolve(
+          verifiers.get(task.slug)?.(cwd, head) ?? {
+            ok: false,
+            output: "No held-out test",
+          }
+        );
       },
     });
     console.log(JSON.stringify(report, null, 2));
-    return report.summaryByConfig.every((s) => s.passRate > 0) ? 0 : 1;
+    return report.summaryByConfig.every((s) => s.passAtK === 1) ? 0 : 1;
   }
   if (cmd === "start" || cmd === "studio") {
     const opts = parseStartFlags(argv.slice(1));
@@ -149,7 +215,7 @@ export const runFactoryCli = async (
     return 0;
   }
   console.error(
-    "Usage: factory-cli <start [dir] [--port <n>] [--manual] | validate <dir> | diff <base-dir> <candidate-dir> | intent-verify <intent-db.json> | scout [dir] | bench>"
+    "Usage: factory-cli <start [dir] [--port <n>] [--manual] | validate <dir> | diff <base-dir> <candidate-dir> | intent-verify <intent-db.json> | scout [dir] | bench <suite> <--dry-run | --execute>>"
   );
   return 2;
 };

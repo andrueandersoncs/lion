@@ -1,6 +1,6 @@
-// Generated from specs/cli/repl-server-kernel.lion.json by `bun run extract`. Do not edit by hand.
+// Generated from specs/factory/inspector-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified MIME type, TypeSafe proxy route allowlist, and static asset path helpers for `lion repl`.
+ * Verified MIME type, TypeSafe proxy route allowlist, and static asset path helpers for the Factory inspector.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] replMimeType maps known web extensions and falls back to application/octet-stream (proved: true, proof/valid?: true)

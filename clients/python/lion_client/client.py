@@ -1,4 +1,4 @@
-"""HTTP + SSE client for `lion serve`."""
+"""HTTP + SSE client for `@lionlang/server`."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ class LionLimitError(LionClientError):
 
 
 class LionClient:
-    """Thin zero-dependency Python client for a running `lion serve` instance."""
+    """Thin zero-dependency Python client for a running `@lionlang/server` instance."""
 
     def __init__(
         self,

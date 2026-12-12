@@ -217,7 +217,7 @@ const toBenchmarkTimingStats = (
   };
 };
 
-/** Times a benchmark over RUNS repetitions (default 5) with optional cooperative maxMs budget and returns median plus one-sided 95% Student-t lower/upper confidence bounds instead of raw Math.min outliers. */
+/** Times a benchmark over RUNS repetitions (default 5) with optional cooperative maxMs budget and returns median plus approximate two-sided 95% normal lower/upper confidence bounds instead of raw Math.min outliers. */
 export const timeOfWithStats = (
   lion: Lion,
   benchmark: Benchmark,
@@ -249,7 +249,7 @@ export const timeOf = (
     return stats === undefined ? undefined : stats.medianMs;
   });
 
-/** Summarizes paired baseline and candidate timing samples using robust medians, Student-t confidence bounds, and candidate/baseline latency ratio. */
+/** Summarizes paired baseline and candidate timing samples using robust medians, normal-approximation confidence bounds, and candidate/baseline latency ratio. */
 export const summarizePairedTimings = (
   baselineSamples: readonly number[],
   candidateSamples: readonly number[]

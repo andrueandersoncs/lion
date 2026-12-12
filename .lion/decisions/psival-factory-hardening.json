@@ -227,10 +227,10 @@
       "options": [
         {
           "id": "least-privilege-and-pass-k-holdout",
-          "summary": "Allowlist base toolchain env vars plus `worker.md` declared secrets in `buildWorkerEnv`; fail-closed readOnly permission rejection for triage/reviewer via `selectAcpPermissionOptionForRole`; upgrade `bench-runner.ts` with k-rollout `Pass^k`, `earlyStopOnFail`, `verifyTask` world check, external `holdoutDir`, and opaque non-`'bench:'` taskIds.",
+          "summary": "Allowlist base toolchain env vars plus `worker.md` declared secrets in `buildWorkerEnv`; fail-closed readOnly permission rejection for triage/reviewer via `selectAcpPermissionOptionForRole`; upgrade `bench-runner.ts` with k-rollout `Pass^k`, complete samples, `verifyTask` world check, external `holdoutDir`, and opaque non-`'bench:'` taskIds.",
           "tradeoffs": [
             "Custom non-allowlisted environment variables needed by a worker must be explicitly declared in workers/<worker>/worker.md secrets.",
-            "Running k>1 rollouts multiplies benchmark wall-clock time and token cost by up to k (mitigated by earlyStopOnFail)."
+            "Running k>1 rollouts multiplies benchmark wall-clock time and token cost by up to k."
           ]
         },
         {
@@ -249,7 +249,7 @@
         }
       ],
       "chosen_option": "least-privilege-and-pass-k-holdout",
-      "chosen": "Allowlist base toolchain env vars plus worker.md declared secrets in buildWorkerEnv; fail-closed readOnly permission rejection for triage/reviewer via selectAcpPermissionOptionForRole; upgrade bench-runner.ts with k-rollout Pass^k, earlyStopOnFail, verifyTask world check, external holdoutDir, and opaque non-'bench:' taskIds.",
+      "chosen": "Allowlist base toolchain env vars plus worker.md declared secrets in buildWorkerEnv; fail-closed readOnly permission rejection for triage/reviewer via selectAcpPermissionOptionForRole; upgrade bench-runner.ts with k-rollout Pass^k, complete samples, verifyTask world check, external holdoutDir, and opaque non-'bench:' taskIds.",
       "research_context": "PSIVal factory security and eval audit (`rf_psival_least_privilege_and_pass_k`) established that unrestricted env inheritance leaks host credentials while `Pass@1` with `'bench:'` task IDs overstates autonomous reliability; allowlisting + role-scoped ACP denial + blind `Pass^k` rollouts close both gaps.",
       "research_refs": [
         {
@@ -266,9 +266,9 @@
           ]
         },
         {
-          "tradeoff": "Running k>1 rollouts multiplies benchmark wall-clock time and token cost by up to k (mitigated by earlyStopOnFail).",
+          "tradeoff": "Running k>1 rollouts multiplies benchmark wall-clock time and token cost by up to k.",
           "techniques": [
-            "Enable `earlyStopOnFail` in `bench-runner.ts` so any failing rollout aborts remaining trials immediately for that task since `Pass^k` is already 0."
+            "Validate the full sample plan in dry-run mode before launching workers. Keep every rollout so a first failure can still be followed by a success."
           ]
         }
       ],

@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -55,7 +62,7 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
         Schema.Int.check(Schema.isBetween({ maximum: 100, minimum: 0 }))
       ),
       slug: Arbitrary.schema(
-        Schema.Literals(["intent-alignment", "non-vacuous-proof-quality"])
+        Schema.Literals(["intent-alignment", "stage-evidence"])
       ),
       stage: Arbitrary.schema(
         Schema.Literals(["implement", "review", "verify", "task"])
@@ -89,7 +96,7 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
         const scorers = loadFactoryScorers(FACTORY_DIR);
         expect(scorers.map((s) => s.slug)).toEqual([
           "intent-alignment",
-          "non-vacuous-proof-quality",
+          "stage-evidence",
         ]);
 
         const now = new Date().toISOString();
@@ -143,7 +150,7 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
           worker: "implementer",
         });
         expect(stageScores.length).toBe(1);
-        expect(stageScores[0]?.slug).toBe("non-vacuous-proof-quality");
+        expect(stageScores[0]?.slug).toBe("stage-evidence");
         expect(stageScores[0]?.passed).toBe(true);
         expect(stageScores[0]?.score).toBe(1);
 
@@ -182,8 +189,24 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
             ok: req.modelId === "gemini-4-neon-high",
             output: `model=${req.modelId ?? "default"}`,
           }));
+          const fixtures = join(tempRepo, "factory");
+          cpSync(FACTORY_DIR, fixtures, { recursive: true });
+          const taskDir = join(fixtures, "benchmarks/lion-factory-bench/tasks");
+          const pin = spawnSync("git", ["rev-parse", "HEAD"], {
+            cwd: tempRepo,
+            encoding: "utf8",
+            env: buildSanitizedGitEnv(),
+          }).stdout.trim();
+          for (const name of readdirSync(taskDir)) {
+            const path = join(taskDir, name);
+            writeFileSync(
+              path,
+              readFileSync(path, "utf8").replace(/@[0-9a-f]{40}/, `@${pin}`)
+            );
+          }
           const report = await runFactoryBenchmarkSuite({
-            factoryDir: FACTORY_DIR,
+            factoryDir: fixtures,
+            verifyTask: async () => ({ ok: true }),
             harness,
             intentDbPath: INTENT_DB_PATH,
             repoRoot: tempRepo,

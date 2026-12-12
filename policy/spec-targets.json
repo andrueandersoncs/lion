@@ -5,10 +5,6 @@
       "target": "packages/arch/src/arch-kernel.ts"
     },
     {
-      "spec": "specs/cli/repl-server-kernel.lion.json",
-      "target": "packages/cli/src/repl-server-kernel.ts"
-    },
-    {
       "spec": "specs/contracts/arch-diff-kernel.lion.json",
       "target": "packages/contracts/src/arch-diff-kernel.ts"
     },
@@ -209,6 +205,10 @@
       "target": "packages/examples/cloudflare-do-kernel.ts"
     },
     {
+      "spec": "specs/factory/inspector-kernel.lion.json",
+      "target": "packages/factory/src/inspector-kernel.ts"
+    },
+    {
       "spec": "specs/factory/intent-kernel.lion.json",
       "target": "packages/factory/src/intent-kernel.ts"
     },
@@ -399,7 +399,6 @@
   ],
   "targets": [
     "packages/arch/src/arch-kernel.ts",
-    "packages/cli/src/repl-server-kernel.ts",
     "packages/contracts/src/arch-diff-kernel.ts",
     "packages/contracts/src/contract-ingest-kernel.ts",
     "packages/core/src/analysis/autofix-patch.ts",
@@ -450,6 +449,7 @@
     "packages/core/src/numbers/calendar-kernel.ts",
     "packages/core/src/numbers/exact-math.ts",
     "packages/examples/cloudflare-do-kernel.ts",
+    "packages/factory/src/inspector-kernel.ts",
     "packages/factory/src/intent-kernel.ts",
     "packages/factory/src/ofs-spec-kernel.ts",
     "packages/factory/src/runtime-kernel.ts",

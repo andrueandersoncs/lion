@@ -33,7 +33,7 @@
       "kind": "cli-flag",
       "since": "0.27.0",
       "lifecycle": "stable",
-      "notes": "Cooperative wall-clock interrupt flag in milliseconds on lion serve and lion mcp commands."
+      "notes": "Cooperative wall-clock interrupt flag in milliseconds on @lionlang/server and lion mcp commands."
     }
   ]
 }

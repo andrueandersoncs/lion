@@ -1,5 +1,5 @@
 /**
- * Embeddable HTTP + SSE + Streamable MCP server for Lion (`lion serve`). Zero external HTTP framework dependencies (pure `node:http`, works in both Bun and Node). Supports durable object-store journals, SWMR read replicas, CALM monotonicity analysis & peer-to-peer monotonic delta sync, compaction & GC, zero-copy prefix cloning, and Merkle root inspection. Maps Lion's sandbox errors directly to semantic HTTP codes: - `ConflictError` -> 409 Conflict - `PermissionError` -> 403 Forbidden - `ResourceLimitError` -> 429 Too Many Requests - other evaluation errors -> 400 Bad Request
+ * Embeddable HTTP + SSE + Streamable MCP server for Lion (`@lionlang/server`). Zero external HTTP framework dependencies (pure `node:http`, works in both Bun and Node). Supports durable object-store journals, SWMR read replicas, CALM monotonicity analysis & peer-to-peer monotonic delta sync, compaction & GC, zero-copy prefix cloning, and Merkle root inspection. Maps Lion's sandbox errors directly to semantic HTTP codes: - `ConflictError` -> 409 Conflict - `PermissionError` -> 403 Forbidden - `ResourceLimitError` -> 429 Too Many Requests - other evaluation errors -> 400 Bad Request
  */
 
 import { randomUUID, timingSafeEqual } from "node:crypto";

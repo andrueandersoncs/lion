@@ -1,3 +1,4 @@
+import { inspectorProgram, serveInspector } from "./inspector.ts";
 /**
  * Local loopback HTTP + SSE server (`127.0.0.1`) for the Lion Software Factory console.
  * Serves the 3-tab operational `@lionlang/ui` console (`Runs`, `Guardrails`, `Factory`)
@@ -13,6 +14,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import { dirname, join, resolve } from "node:path";
+import type { CandidateVerifier } from "./acceptance.ts";
 import type { AcpServerCommand } from "./acp-client.ts";
 import {
   createFactoryOrchestrator,
@@ -27,6 +29,7 @@ import {
   resolveLionUiAssetPath,
 } from "./studio-html.ts";
 import {
+  buildFactoryTelemetry,
   createPersistentDeliveryStore,
   parseJsonBody,
   readRawBody,
@@ -36,7 +39,6 @@ import {
 } from "./studio-http.ts";
 import {
   type FactoryConfigSnapshot,
-  type FactoryRuntimeTelemetry,
   loadFactoryConfigSnapshot,
   refreshGuardrailsSnapshot,
 } from "./studio-snapshot.ts";
@@ -68,6 +70,7 @@ const VALID_TABS = new Set<FactoryUiTab>(["runs", "guardrails", "factory"]);
 
 /** Starts a loopback-only HTTP+SSE server hosting the Lion Software Factory operational console. */
 export const startFactoryStudioServer = async (options: {
+  readonly verifyCandidate?: CandidateVerifier;
   readonly acpCommand?: AcpServerCommand;
   readonly autoResume?: boolean;
   readonly autonomyMode?: FactoryAutonomyMode;
@@ -109,31 +112,14 @@ export const startFactoryStudioServer = async (options: {
     { readonly lastAt: string; readonly lastTaskId: string }
   > = {};
 
-  const buildTelemetry = (): FactoryRuntimeTelemetry => {
-    const secretPresence: Record<string, boolean> = {};
-    const needed = new Set<string>();
-    for (const w of cachedConfig.workers) {
-      for (const s of w.secrets) {
-        needed.add(s);
-      }
-    }
-    for (const wh of cachedConfig.webhooks) {
-      if (wh.secretName.length > 0) {
-        needed.add(wh.secretName);
-      }
-    }
-    for (const key of needed) {
-      const val = options.webhookSecrets?.[key] ?? process.env[key];
-      secretPresence[key] = typeof val === "string" && val.length > 0;
-    }
-    return {
-      automationRuns: { ...automationRuns },
-      healthMetrics: orchestrator.getMetrics(),
-      secretPresence,
-      webhookDeliveries: { ...webhookDeliveries },
-    };
-  };
-
+  const buildTelemetry = () =>
+    buildFactoryTelemetry(
+      cachedConfig,
+      automationRuns,
+      webhookDeliveries,
+      orchestrator.getMetrics(),
+      options.webhookSecrets
+    );
   const stylesCss = readFileSync(resolveLionUiAssetPath("styles.css"), "utf8");
   const liveShellJs = readFileSync(
     resolveLionUiAssetPath("live-shell.js"),
@@ -144,6 +130,9 @@ export const startFactoryStudioServer = async (options: {
     options.runtimeDir ?? join(repoRoot, ".lion", "factory")
   );
   const orchestrator = createFactoryOrchestrator({
+    ...(options.verifyCandidate
+      ? { verifyCandidate: options.verifyCandidate }
+      : {}),
     ...(options.acpCommand === undefined
       ? {}
       : { acpCommand: options.acpCommand }),
@@ -261,6 +250,15 @@ export const startFactoryStudioServer = async (options: {
   ): Promise<void> => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
     try {
+      if (
+        (req.method === "GET" && url.pathname.startsWith("/inspect/")) ||
+        url.pathname.startsWith("/api/typesafe/")
+      ) {
+        await serveInspector(req, res, undefined, () =>
+          inspectorProgram(cachedConfig.stages, orchestrator.listTasks())
+        );
+        return;
+      }
       if (rejectBrowserCsrfIfMissingHeader(req, res, url.pathname)) {
         return;
       }

@@ -282,7 +282,7 @@
                 "quote",
                 {
                   "text": [
-                    "Use the `@lionlang/factory` CLI to verify `factory/`, diff semantic blast radius across two factory trees, inspect `factory/intent/intent-db.json`, or start the local operational console:"
+                    "Installed consumers can run `lion-factory validate factory` or `lion-factory intent-verify factory/intent/intent-db.json`. In the Lion repository, use the `@lionlang/factory` CLI to verify `factory/`, diff semantic blast radius across two factory trees, inspect `factory/intent/intent-db.json`, or start the local operational console:"
                   ]
                 }
               ]
@@ -303,7 +303,7 @@
         "quote",
         {
           "language": "bash",
-          "source": "# Verify Open Factory Spec v0.1 compliance, dominators, and non-vacuous proofs\nbun run packages/factory/src/cli.ts validate factory\n\n# Audit active guardrails and proof obligations in the Intent Fact DB\nbun run packages/factory/src/cli.ts intent-verify factory/intent/intent-db.json\n\n# Run the local health scout and local benchmark suite\nbun run packages/factory/src/cli.ts scout factory\nbun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run\n\n# Launch the autonomous solo local-first daemon + 3-tab operational console (--manual disables auto-merge)\nbun run packages/factory/src/cli.ts start --port 4177"
+          "source": "# Verify Open Factory Spec v0.1 compliance, dominators, and non-vacuous proofs\nbun run packages/factory/src/cli.ts validate factory\n\n# Audit active guardrails and proof obligations in the Intent Fact DB\nbun run packages/factory/src/cli.ts intent-verify factory/intent/intent-db.json\n\n# Run the health scout and validate benchmark pins without starting workers. Replace --dry-run with --execute to run three attempts per task and model.\nbun run packages/factory/src/cli.ts scout factory\nbun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run\n\n# Start Factory Studio with its graph inspector at /inspect/ (--manual disables auto-merge)\nbun run packages/factory/src/cli.ts start --port 4177"
         }
       ]
     ]

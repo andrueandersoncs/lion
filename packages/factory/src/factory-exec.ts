@@ -13,6 +13,7 @@ import {
   type SigningKeyPair,
 } from "@lionlang/core/logic";
 import { Effect } from "effect";
+import type { CandidateVerifier } from "./acceptance.ts";
 import {
   type AcpActiveSessionHandle,
   type AcpServerCommand,
@@ -190,6 +191,7 @@ const deriveWorkerModel = async (
 /** Creates a live streaming Antigravity ACP WorkerHarness wired to a task's worktree, prompt assembly, and SSE emitter. */
 export const createTaskStreamingHarness = (params: {
   readonly acpCommand?: AcpServerCommand;
+  readonly verifyCandidate: CandidateVerifier;
   readonly activeSessions: Map<string, AcpActiveSessionHandle>;
   readonly factoryDir: string;
   readonly intentDbPath?: string;
@@ -244,6 +246,7 @@ export const createTaskStreamingHarness = (params: {
       };
       const assembledPrompt = await assembleStagePrompt(promptCtx);
       const runEntry: LiveStageRun = {
+        promptBytes: Buffer.byteLength(assembledPrompt),
         executionMode,
         exitCode: null,
         finishedAt: null,
@@ -322,8 +325,22 @@ export const createTaskStreamingHarness = (params: {
       });
       activeSessions.delete(task.id);
 
-      const output = logBuf.length > 0 ? logBuf : acpRes.output;
+      let output = logBuf.length > 0 ? logBuf : acpRes.output;
       refreshTaskGitState(task, repoRoot);
+      let accepted: ReturnType<CandidateVerifier> | undefined;
+      if (req.stage === "verify" && acpRes.ok) {
+        try {
+          accepted = params.verifyCandidate(cwd, task.headSha);
+        } catch (error) {
+          accepted = { ok: false, output: String(error) };
+        }
+      }
+      const passed = acpRes.ok && accepted?.ok !== false;
+      if (accepted) {
+        output +=
+          "\n[controller acceptance] " +
+          (accepted.output ?? String(accepted.ok));
+      }
       const verdict =
         req.stage === "review"
           ? parseFailClosedReviewVerdict(acpRes.ok, output)
@@ -340,15 +357,14 @@ export const createTaskStreamingHarness = (params: {
           acpRes.stopReason === "timeout");
       const finished: LiveStageRun = {
         ...runEntry,
-        durationMs: acpRes.durationMs,
+        durationMs: Date.now() - Date.parse(runEntry.startedAt),
+        ...(accepted?.ok ? { acceptedSha: task.headSha } : {}),
         exitCode: acpRes.exitCode,
-        ...(acpRes.ok
-          ? {}
-          : { faultKind: isHarnessFault ? "harness" : "model" }),
+        ...(passed ? {} : { faultKind: isHarnessFault ? "harness" : "model" }),
         finishedAt: new Date().toISOString(),
         headSha: task.headSha,
         ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
-        ok: acpRes.ok,
+        ok: passed,
         output,
         ...(verdict === undefined ? {} : { reviewVerdict: verdict }),
         ...(acpRes.sessionId === undefined
@@ -367,12 +383,10 @@ export const createTaskStreamingHarness = (params: {
         capturedIntentExcerpts: [],
         executionMode,
         exitCode: acpRes.exitCode,
-        ...(acpRes.ok
-          ? {}
-          : { faultKind: isHarnessFault ? "harness" : "model" }),
+        ...(passed ? {} : { faultKind: isHarnessFault ? "harness" : "model" }),
         ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
         nextHeadSha: task.headSha,
-        ok: acpRes.ok,
+        ok: passed,
         output,
         ...(requestedNextStage === undefined ? {} : { requestedNextStage }),
         ...(verdict === undefined ? {} : { reviewVerdict: verdict }),

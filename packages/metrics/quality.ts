@@ -1,5 +1,5 @@
 /**
- * CLI entrypoint for bun run quality (6-cell literal and conceptual redundancy, consistency, and cohesion measurement with formal Lion proof).
+ * CLI entrypoint for bun run quality (structural diagnostics and coverage proofs).
  */
 
 import { type QualityCliOptions, runQualityCli } from "./src/quality.ts";

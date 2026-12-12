@@ -38,6 +38,7 @@ const typesafeProxyPlugin = (): Plugin => {
 };
 
 export default defineConfig({
+  base: "./",
   plugins: [typesafeProxyPlugin()],
   resolve: {
     alias: {

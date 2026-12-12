@@ -1,6 +1,6 @@
 # lionlang-client (Python SDK)
 
-Zero-dependency Python client for `lion serve` (HTTP + SSE `watch` + lossless exact `fractions.Fraction` wire codec).
+Zero-dependency Python client for `@lionlang/server` (HTTP + SSE `watch` + lossless exact `fractions.Fraction` wire codec).
 
 ```python
 from fractions import Fraction

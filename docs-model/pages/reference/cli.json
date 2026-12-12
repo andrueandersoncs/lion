@@ -8,7 +8,7 @@
       "reference",
       8,
       "Command line",
-      "The lion command from @lionlang/cli: evaluating files, keeping a database file, serving the graph editor, and printing Lion as a Web Worker."
+      "The lion command from @lionlang/cli: evaluating files, keeping a database file, and printing Lion as a Web Worker."
     ]
   ],
   [
@@ -367,9 +367,9 @@
                 "quote",
                 {
                   "level": 2,
-                  "id": "cli-repl",
+                  "id": "cli-factory-inspector",
                   "inline": true,
-                  "text": "`lion repl`"
+                  "text": "Factory graph and proof inspector"
                 }
               ]
             ]
@@ -385,7 +385,7 @@
       [
         "quote",
         {
-          "code": "lion repl [--host <address>] [--port <number>]",
+          "code": "bun run build\nbun run packages/factory/src/cli.ts start --manual",
           "lang": "shell"
         }
       ]
@@ -408,7 +408,7 @@
                 "quote",
                 {
                   "text": [
-                    "Serves the Fold Map graph editor bundled with the command, and prints its address. It runs until stopped."
+                    "From the Lion repository, open the local Factory Studio address and choose Inspect Lion graph & proofs. The inspector is served at `/inspect/` on the same loopback port. The manual option disables automatic merging."
                   ]
                 }
               ]
@@ -421,13 +421,9 @@
                   "columns": ["Flag", "Default", "Meaning"],
                   "rows": [
                     {
-                      "cells": ["`--host`", "`127.0.0.1`", "Address to listen on."],
-                      "entry": "--host"
-                    },
-                    {
                       "cells": [
                         "`--port`",
-                        "`3000`",
+                        "`4177`",
                         "Port to listen on, from 1 to 65535."
                       ],
                       "entry": "--port"

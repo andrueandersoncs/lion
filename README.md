@@ -67,7 +67,7 @@ const whyNo = await session.why(ready("task-1")); // { absent: ["ready", "task-1
 | `@lionlang/core/schemas` | Effect Schema AST validators and `SPECIAL_FORM_NAMES` |
 | `@lionlang/core/errors` | Typed error classes (`LogicError`, `PermissionError`, `ConflictError`) |
 
-## Command Line (13 Subcommands)
+## Command Line (12 Subcommands)
 
 ```bash
 bun add --dev @lionlang/cli
@@ -81,7 +81,6 @@ bun add --dev @lionlang/cli
 | `lion inspect` | Summarize relations, schemas, foreign keys, and CALM stratification as JSON |
 | `lion diff` | Semantic database & counterfactual `--apply`/`--eval` diff (`--derived`) |
 | `lion fmt` | Canonical JSON formatting check & normalization |
-| `lion repl` | Serve the bundled local-first `@lionlang/repl` Fold Map graph editor |
 | `lion worker` | Emit standalone Web Worker runtime script |
 | `lion holes` | Inspect typed holes via live incomplete evaluation (`--live`) |
 | `lion schema` | Emit Draft 2020-12 constrained-decoding JSON Schemas |
@@ -95,14 +94,14 @@ bun add --dev @lionlang/cli
 ```text
 packages/
   core/         @lionlang/core — evaluator, Datalog±, proofs, Prolly/WAL/CALM, 10 public exports
-  cli/          @lionlang/cli — 13-subcommand Effect CLI (incl. dis & explain), Web Worker emitter, and 5-tool MCP server
+  cli/          @lionlang/cli — 12-subcommand Effect CLI (incl. dis & explain), Web Worker emitter, and 5-tool MCP server
   store/        @lionlang/store — file://, sqlite://, HTTP, S3/R2 (SigV4), and browser IndexedDB object stores
   contracts/    @lionlang/contracts — AsyncAPI/OpenAPI/Avro ingestion & diffContracts blast radius
-  arch/         @lionlang/arch — living architecture Reflexion, anchors, and GeometryScene projection
+  arch/         @lionlang/arch — private verification of Lion’s own model and import graph
   factory/      @lionlang/factory — Open Factory Spec v0.1 verifier, Antigravity ACP runtime, intent DB & @lionlang/ui console
   server/       @lionlang/server — HTTP/SSE/DIS push & Streamable MCP host and RemoteDistributedReplica SDK
   ui/           @lionlang/ui — declarative ui/* primitives, DOM renderer & formal UI/UX verification
-  repl/         @lionlang/repl — local-first Vite + @lionlang/ui fold-map graph IDE
+  repl/         @lionlang/repl — private graph and proof inspector built into Factory Studio
   typesafe-ai/  @lionlang/typesafe-ai — TypeSafe AI Jev bindings & shadow proxy
   examples/     runnable Lion JSON studios & unified billing/contracts blueprint
   site-runtime/ Diátaxis docs compiler & Web Worker playground (lionlang.dev)
