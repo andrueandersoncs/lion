@@ -1,0 +1,22 @@
+{
+ "sources": [
+  {
+   "id": "realize-sygus",
+   "url": "https://sygus-org.github.io/",
+   "title": "Syntax-Guided Synthesis",
+   "publisher": "SyGuS-Org",
+   "kind": "primary",
+   "published": null
+  }
+ ],
+ "claims": [
+  {
+   "id": "c-realize-sygus",
+   "source": "realize-sygus",
+   "quote": "a syntactic template that constrains the space of allowed implementation.",
+   "says": {
+    "topic": "syntax"
+   }
+  }
+ ]
+}

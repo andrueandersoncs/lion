@@ -1,0 +1,44 @@
+[
+ {
+  "from": "logic/bmc",
+  "into": "logic/symbolic-obligations",
+  "roots": [
+   {
+    "name": "evalSymbolicFormula",
+    "cost": 1
+   },
+   {
+    "name": "combineForm",
+    "cost": 1
+   },
+   {
+    "name": "checkPremiseSatisfiable",
+    "cost": 1
+   },
+   {
+    "name": "dischargeObligation",
+    "cost": 1
+   }
+  ],
+  "share": [
+   "completeSmtCounterexample"
+  ]
+ },
+ {
+  "from": "logic/calm",
+  "into": "logic/calm-analysis",
+  "roots": [
+   {
+    "name": "analyzeCalm",
+    "cost": 1
+   },
+   {
+    "name": "verifyCalmCertificate",
+    "cost": 1
+   }
+  ],
+  "share": [
+   "calmCoordMsg"
+  ]
+ }
+]

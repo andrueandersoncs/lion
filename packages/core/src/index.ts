@@ -136,13 +136,22 @@ export {
 } from "./logic/sync-walker.ts";
 export {
   approveChange,
+  approveRealization,
   makeTrue,
+  realizeChange,
   safeStdlib,
   stdlib,
   verifyChange,
+  verifyRealization,
 } from "./modules/index.ts";
 export type { ChangeProposal } from "./modules/planning/make-true.ts";
 export type { PlanRequest } from "./modules/planning/native.ts";
+export type {
+  Predicate as PlanPredicate,
+  Realization,
+  Requirement,
+  Verdict as RealizationVerdict,
+} from "./modules/planning/realize.ts";
 export type {
   AllowedChange,
   Atom,

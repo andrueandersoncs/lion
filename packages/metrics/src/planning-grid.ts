@@ -77,6 +77,52 @@ export const planningGrid = (variable: string): readonly Expression[] => [
     boolean: true,
   },
   {
+    name: "verified concrete minimum",
+    setup: [
+      ["relation", "selected", ["id"]],
+      [
+        "define",
+        "contract",
+        [
+          "quote",
+          {
+            goal: ["selected", 1],
+            budget: 24,
+            preserve: [],
+            actions: [1, 2].map((i) => ({
+              id: String(i),
+              cost: i,
+              edit: ["fact", ["selected", i]],
+            })),
+            observe: [["selected", 2]],
+            requirements: [
+              {
+                name: "pair",
+                uses: [0],
+                predicate: ["lambda", ["x"], "x"],
+                counterexample: [false],
+              },
+            ],
+          },
+        ],
+      ],
+      ["define", "realized", ["plan/make-true", "contract"]],
+      [
+        "define",
+        "minimum",
+        [
+          "cond",
+          [
+            ["plan/verify?", "contract", "realized"],
+            ["object/get", "realized", "cost"],
+          ],
+          ["else", -1],
+        ],
+      ],
+    ],
+    form: ["number/add", variable, "minimum"],
+  },
+  {
     name: "proof sensitivity check",
     setup: [
       ["relation", "base_ok", ["k"]],

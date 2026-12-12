@@ -1,0 +1,13 @@
+{
+ "summary": "Six requested methods and the boundaries of their implementations.",
+ "data": [
+  "query",
+  [
+   "application",
+   "?method",
+   "?source",
+   "?implementation",
+   "?limit"
+  ]
+ ]
+}

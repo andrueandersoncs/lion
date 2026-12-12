@@ -1,0 +1,55 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "realize-sygus"
+   ],
+   [
+    "quote",
+    "https://sygus-org.github.io/"
+   ],
+   [
+    "quote",
+    "Syntax-Guided Synthesis"
+   ],
+   [
+    "quote",
+    "SyGuS-Org"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    null
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "c-realize-sygus"
+   ],
+   [
+    "quote",
+    "realize-sygus"
+   ],
+   [
+    "quote",
+    "a syntactic template that constrains the space of allowed implementation."
+   ],
+   [
+    "quote",
+    {
+     "topic": "syntax"
+    }
+   ]
+  ]
+ ],
+ "recorded"
+]

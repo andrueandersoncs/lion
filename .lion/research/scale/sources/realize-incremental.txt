@@ -1,0 +1,1 @@
+we can compute a set of literals that are logically implied by the next instance.

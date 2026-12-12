@@ -11,7 +11,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { evalLionSync } from "@lionlang/core";
 import { Effect, Schema } from "effect";
 import { planHole } from "../plan-domains.ts";
-import { planWorkflow } from "../plan-workflow.ts";
+import { planWorkflow, verifyWorkflow } from "../plan-workflow.ts";
 import { runLocalHealthScout } from "../scout.ts";
 
 describe("repair contracts", () => {
@@ -171,6 +171,63 @@ it.effect.prop(
           planWorkflow(dir, r.proposal.digest, permissions)
         ).rejects.toThrow("approval");
         expect(readFileSync(file, "utf8")).toBe(text);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }),
+  { arbitrary: { runs: 2 } }
+);
+
+it.effect.prop(
+  "continues after full verification rejects the cheaper nested worker, even on a tie",
+  { tie: Schema.Boolean },
+  ({ tie }) =>
+    Effect.promise(async () => {
+      const dir = mkdtempSync(join(tmpdir(), "nested-repair-"));
+      try {
+        cpSync(join(import.meta.dirname, "../../../../factory"), dir, {
+          recursive: true,
+        });
+        const path = join(dir, "factory.yaml");
+        const source = readFileSync(path, "utf8")
+          .replace(
+            "      worker: reviewer",
+            `      worker: missing
+      start:
+        to: nested
+      stages:
+        nested:
+          worker: reviewer
+          prompt:
+            file: stages/review.md
+          to: end`
+          )
+          .replace(
+            "        - stage: spec",
+            "        - stage: handoff\n          when: bypass\n        - stage: spec"
+          );
+        writeFileSync(path, source);
+        const choices = [
+          { stage: "review", worker: "foreman", cost: 1 },
+          { stage: "review", worker: "reviewer", cost: tie ? 1 : 3 },
+        ];
+        const result = await planWorkflow(dir, undefined, choices);
+        expect(result.verified).toBe(true);
+        const verified = await verifyWorkflow(dir, result.proposal, choices);
+        expect(verified).toBe(true);
+        expect(
+          await verifyWorkflow(dir, { ...result.proposal, cost: 0 }, choices)
+        ).toBe(false);
+        expect(
+          await verifyWorkflow(dir, result.proposal, choices.slice(1))
+        ).toBe(false);
+        expect(result.proposal.cost).toBe(tie ? 2 : 4);
+        expect(result.proposal.refinement.previous.length).toBeGreaterThan(0);
+        expect(
+          result.patch.some((x) => x.op === "replace" && x.value === "reviewer")
+        ).toBe(true);
+        expect(result.obligations).toHaveLength(8);
+        expect(readFileSync(path, "utf8")).toBe(source);
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

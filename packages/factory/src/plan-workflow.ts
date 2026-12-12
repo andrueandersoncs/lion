@@ -6,10 +6,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   type AllowedChange,
-  approveChange,
+  approveRealization,
   type MakeTrueProblem,
-  makeTrue,
-  verifyChange,
+  type Realization,
+  type Requirement,
+  realizeChange,
+  verifyRealization,
 } from "@lionlang/core";
 import { isRecord } from "./ofs-emit.ts";
 import { collectFactoryFacts, quoteFactTuple } from "./ofs-loader.ts";
@@ -118,6 +120,9 @@ const prepare = (dir: string, choices: readonly WorkerChoice[]) => {
       facts,
       text,
       choices,
+      ...["ofs-rules", "ofs-proofs"].map((name) =>
+        readFileSync(join(import.meta.dirname, "lion", `${name}.json`), "utf8")
+      ),
       files.map((name) => [
         name,
         createHash("sha256")
@@ -127,6 +132,7 @@ const prepare = (dir: string, choices: readonly WorkerChoice[]) => {
     ]),
     goal: ["safe_workflow", 1],
     budget: 256,
+    observe: [["safe_workflow", 1], ...actions.map((a) => a.edit[1])],
     actions,
     program: [
       ...rules,
@@ -142,7 +148,12 @@ const prepare = (dir: string, choices: readonly WorkerChoice[]) => {
       { relation: "finishes", except: [] },
     ],
   };
-  return { source, problem };
+  const foremen = new Set(
+    facts.flatMap((f) =>
+      Array.isArray(f) && f[0] === "worker" && f[2] === "foreman" ? [f[1]] : []
+    )
+  );
+  return { source, problem, foremen };
 };
 const escapePointer = (s: string) =>
   s.replaceAll("~", "~0").replaceAll("/", "~1");
@@ -203,45 +214,144 @@ const project = (
     ];
   });
 };
-/** A minimum is for the declared route goal. Full OFS verification independently
- * gates the projected patch. A passing graph alone cannot authorize a repair. */
+// The complete OFS verifier reads the projected document. Partial reads are
+// sound only for checks invariant under every unread route or binding.
+function workflow(dir: string, options: readonly WorkerChoice[]) {
+  const choices = plainCopy(options);
+  const { source, problem, foremen } = prepare(dir, choices);
+  const current = () =>
+    requireCondition(
+      prepare(dir, plainCopy(options)).problem.revision === problem.revision,
+      "Workflow changed during verification"
+    );
+  const checks: Requirement[] = [];
+  const { stages } = graph(source);
+  for (const [
+    i,
+    {
+      edit: [, [kind, stage, worker]],
+    },
+  ] of problem.actions.entries()) {
+    if (
+      kind !== "binding" ||
+      typeof stage !== "string" ||
+      !foremen.has(worker)
+    ) {
+      continue;
+    }
+    const st = stages[stage];
+    if (!(isRecord(st) && isRecord(st.stages))) {
+      continue;
+    }
+    // A nested scope owned by a foreman violates OFS regardless of all other choices.
+    checks.push({
+      name: `scope/${i}`,
+      version: "foreman-in-nested-scope",
+      inspect: async (read) => {
+        if (!read(i + 1)) {
+          return {
+            verdict: "pass",
+            evidence: { stage, worker, assigned: false },
+          };
+        }
+        const copy = plainCopy(source);
+        const action = problem.actions[i];
+        requireCondition(action, "Missing binding");
+        project(copy, [action]);
+        const { violations } = await verifyOverlay(dir, copy);
+        const cause = violations.find(
+          (v) =>
+            v.code === "foreman-in-nested-scope" &&
+            v.subject === `root/${stage}` &&
+            v.detail === worker
+        );
+        requireCondition(cause, "Unconfirmed scope conflict");
+        return { verdict: "fail", evidence: { cause } };
+      },
+    });
+  }
+  let report: Awaited<ReturnType<typeof verifyOverlay>> | undefined;
+  let projected: Record<string, unknown> | undefined;
+  checks.push({
+    name: "complete-overlay",
+    version: "OFS-v0.1",
+    inspect: async (read) => {
+      requireCondition(read(0), "Unrealized workflow goal");
+      const selected = problem.actions.filter(
+        (a, i) => read(i + 1) === (a.edit[0] === "fact")
+      );
+      projected = plainCopy(source);
+      project(projected, selected);
+      const result = await verifyOverlay(dir, projected);
+      report = result;
+      const { violations, obligations } = result;
+      return {
+        verdict: result.ok ? "pass" : violations.length ? "fail" : "unknown",
+        evidence: { violations, obligations, document: digest(projected) },
+      };
+    },
+  });
+  const present = (proposal: Realization) => {
+    current();
+    const selected =
+      proposal.status === "optimal" ? proposal.witness?.steps : undefined;
+    const document = plainCopy(source);
+    const patch = selected
+      ? project(
+          document,
+          selected.map((s) => s.action)
+        )
+      : [];
+    // Reread the approved edits in witness order, independently of the final-fact projection.
+    requireCondition(
+      !selected || (report?.ok && digest(projected) === digest(document)),
+      "Workflow projection mismatch"
+    );
+    const receipt = {
+      permitted: problem.actions.length,
+      proposal,
+      patch,
+      verified: Boolean(selected && report?.ok),
+      obligations: report?.obligations ?? [],
+      violations: report?.violations ?? [],
+    };
+    return { receipt, document };
+  };
+  return { checks, problem, present };
+}
+/** Verify a portable proposal against the live tree without calling the optimizer. */
+export async function verifyWorkflow(
+  dir: string,
+  submitted: Realization,
+  permissions: readonly WorkerChoice[] = []
+) {
+  const { checks, problem, present } = workflow(dir, permissions);
+  const proposal = plainCopy(submitted);
+  if (!(await verifyRealization(problem, checks, proposal))) {
+    return false;
+  }
+  return present(proposal).receipt.verified;
+}
 export const planWorkflow = async (
   dir: string,
   approval?: string,
   permissions: readonly WorkerChoice[] = []
 ) => {
-  const choices = plainCopy(permissions);
-  const { source, problem } = prepare(dir, choices);
-  const proposal = makeTrue(problem);
-  requireCondition(verifyChange(problem, proposal), "Invalid route evidence");
-  const selected =
-    proposal.status === "optimal" ? proposal.witness?.steps : undefined;
-  const patch = selected
-    ? project(
-        source,
-        selected.map((s) => s.action)
-      )
-    : [];
-  const checked = selected ? await verifyOverlay(dir, source) : undefined;
-  requireCondition(
-    prepare(dir, plainCopy(permissions)).problem.revision === problem.revision,
-    "Workflow changed during verification"
-  );
-  const receipt = {
-    permitted: problem.actions.length,
-    proposal,
-    patch,
-    verified: checked?.ok === true,
-    obligations: checked?.obligations ?? [],
-    violations: checked?.violations ?? [],
-  };
+  const { checks, problem, present } = workflow(dir, permissions);
+  const proposal = await realizeChange(problem, checks);
   if (approval === undefined) {
-    return receipt;
+    return present(proposal).receipt;
   }
+  const snapshot = await approveRealization(
+    problem,
+    checks,
+    proposal,
+    approval
+  );
+  const { receipt, document } = present(proposal);
   requireCondition(
-    receipt.verified && patch.length > 0,
+    receipt.verified && receipt.patch.length > 0,
     "No verified workflow repair"
   );
-  const snapshot = approveChange(problem, proposal, approval);
-  return { ...receipt, snapshot, blueprint: source.blueprint };
+  return { ...receipt, snapshot, blueprint: document.blueprint };
 };

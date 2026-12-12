@@ -7,6 +7,7 @@ import { DeferredCall } from "@/logic/terms";
 import { LionDatabaseService } from "@/services/database";
 import { LionEnvironmentService } from "@/services/evaluation";
 import { type ChangeProposal, createPlanner } from "./make-true.ts";
+import { type Predicate, withRequirements } from "./realize.ts";
 import {
   digest,
   plainCopy,
@@ -18,6 +19,7 @@ import {
 import type { MakeTrueProblem } from "./world.ts";
 
 export type PlanRequest = Omit<MakeTrueProblem, "program" | "revision"> & {
+  readonly requirements?: readonly Predicate[];
   readonly relations?: readonly string[];
 };
 
@@ -61,11 +63,17 @@ export const planningModule = (environment: () => Scope) => {
       const db = yield* LionDatabaseService;
       const { meter } = yield* LionEnvironmentService;
       return yield* Effect.try({
-        try: () =>
-          f(
-            createPlanner(runtimeFor(environment, meter)),
-            currentProblem(db, request, environment())
-          ),
+        try: () => {
+          const { requirements, ...data } = plainCopy(request);
+          const runtime = runtimeFor(environment, meter);
+          const planner = createPlanner(runtime);
+          return f(
+            requirements === undefined
+              ? planner
+              : withRequirements(runtime, planner, requirements),
+            currentProblem(db, data, environment())
+          );
+        },
         catch: (e) => (e instanceof ResourceLimitError ? e : asLogicFailure(e)),
       });
     });

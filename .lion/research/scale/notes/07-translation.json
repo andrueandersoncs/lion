@@ -1,0 +1,22 @@
+{
+ "sources": [
+  {
+   "id": "realize-translation",
+   "url": "https://llvm.org/pubs/2008-11-PASTE-CompilerValidation.html",
+   "title": "Program Analysis for Compiler Validation",
+   "publisher": "Zaks and Pnueli",
+   "kind": "primary",
+   "published": null
+  }
+ ],
+ "claims": [
+  {
+   "id": "c-realize-translation",
+   "source": "realize-translation",
+   "quote": "each compiler run is followed by a validation pass",
+   "says": {
+    "topic": "translation"
+   }
+  }
+ ]
+}

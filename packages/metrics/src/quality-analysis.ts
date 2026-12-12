@@ -10,6 +10,7 @@ import {
   isNamedImports,
   isNamespaceImport,
   isStringLiteral,
+  type SourceFile,
 } from "typescript";
 import {
   detectGravityWells,
@@ -421,6 +422,53 @@ export const analyzeSpecCorpus = (
   };
 };
 
+/** Static value imports and re-exports used by both live and projected analysis. */
+export function* runtimeImports(sf: SourceFile) {
+  for (const stmt of sf.statements) {
+    if (
+      isImportDeclaration(stmt) &&
+      (stmt.importClause === undefined || !stmt.importClause.isTypeOnly)
+    ) {
+      const clause = stmt.importClause;
+      const specNode = stmt.moduleSpecifier;
+      if (!isStringLiteral(specNode)) {
+        continue;
+      }
+      const syms: string[] = [];
+      let hasValue: boolean = clause === undefined;
+      if (clause !== undefined) {
+        if (clause.name !== undefined) {
+          hasValue = true;
+        }
+        const nb = clause.namedBindings;
+        if (nb !== undefined && isNamespaceImport(nb)) {
+          hasValue = true;
+        } else if (nb !== undefined && isNamedImports(nb)) {
+          for (const el of nb.elements) {
+            if (!el.isTypeOnly) {
+              hasValue = true;
+              const orig = el.propertyName ?? el.name;
+              syms.push(orig.text);
+            }
+          }
+        }
+      }
+      if (!hasValue) {
+        continue;
+      }
+      yield { spec: specNode.text, syms };
+    }
+    if (
+      isExportDeclaration(stmt) &&
+      !stmt.isTypeOnly &&
+      stmt.moduleSpecifier !== undefined &&
+      isStringLiteral(stmt.moduleSpecifier)
+    ) {
+      yield { spec: stmt.moduleSpecifier.text, syms: [] as string[] };
+    }
+  }
+}
+
 /** Analyzes all non-test TS/TSX files across all packages for handwritten AST clones, runtime import edges, co-imported symbols, and Newman-Girvan modularity Q. */
 export const analyzeTypeScriptCorpus = (
   repoRoot: string,
@@ -447,67 +495,14 @@ export const analyzeTypeScriptCorpus = (
       handwrittenFiles += 1;
     }
     const sf = getDefaultRepoScanContext(repoRoot).parseSourceFile(relPath);
-    for (const stmt of sf.statements) {
-      if (
-        isImportDeclaration(stmt) &&
-        (stmt.importClause === undefined || !stmt.importClause.isTypeOnly)
-      ) {
-        const clause = stmt.importClause;
-        const specNode = stmt.moduleSpecifier;
-        if (!isStringLiteral(specNode)) {
-          continue;
-        }
-        const syms: string[] = [];
-        let hasValue: boolean = clause === undefined;
-        if (clause !== undefined) {
-          if (clause.name !== undefined) {
-            hasValue = true;
-          }
-          const nb = clause.namedBindings;
-          if (nb !== undefined && isNamespaceImport(nb)) {
-            hasValue = true;
-          } else if (nb !== undefined && isNamedImports(nb)) {
-            for (const el of nb.elements) {
-              if (!el.isTypeOnly) {
-                hasValue = true;
-                const orig = el.propertyName ?? el.name;
-                syms.push(orig.text);
-              }
-            }
-          }
-        }
-        if (!hasValue) {
-          continue;
-        }
-        const target = resolveTsImport(
-          repoRoot,
-          relPath,
-          specNode.text,
-          fileSet
-        );
-        if (target !== undefined && target !== relPath) {
-          importEdges.push([relPath, target]);
-          if (syms.length > 0) {
-            const prev = importedSymbolsByTarget.get(target) ?? [];
-            prev.push(syms);
-            importedSymbolsByTarget.set(target, prev);
-          }
-        }
-      }
-      if (
-        isExportDeclaration(stmt) &&
-        !stmt.isTypeOnly &&
-        stmt.moduleSpecifier !== undefined &&
-        isStringLiteral(stmt.moduleSpecifier)
-      ) {
-        const target = resolveTsImport(
-          repoRoot,
-          relPath,
-          (stmt.moduleSpecifier as { readonly text: string }).text,
-          fileSet
-        );
-        if (target !== undefined && target !== relPath) {
-          importEdges.push([relPath, target]);
+    for (const { spec, syms } of runtimeImports(sf)) {
+      const target = resolveTsImport(repoRoot, relPath, spec, fileSet);
+      if (target !== undefined && target !== relPath) {
+        importEdges.push([relPath, target]);
+        if (syms.length) {
+          const prev = importedSymbolsByTarget.get(target) ?? [];
+          prev.push(syms);
+          importedSymbolsByTarget.set(target, prev);
         }
       }
     }

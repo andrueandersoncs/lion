@@ -1,0 +1,8 @@
+["lambda",["observations","reads"],
+ ["begin",
+  ["define","literal",["lambda",["pair"],
+    ["begin",
+     ["define","atom",["array/at","observations",["array/at","pair",0]]],
+     ["cond",[["array/at","pair",1],"atom"],["else",["array/make",["quote","not"],"atom"]]]]]],
+  ["array/make",["quote","not"],
+   ["array/concat",["array/make",["quote","and"]],["array/map","reads","literal"]]]]]

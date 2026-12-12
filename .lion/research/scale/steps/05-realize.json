@@ -1,0 +1,150 @@
+[
+ "begin",
+ [
+  "relation",
+  "application",
+  [
+   "method",
+   "paper",
+   "decision",
+   "limit"
+  ]
+ ],
+ [
+  "relation",
+  "realize_gap",
+  [
+   "item"
+  ]
+ ],
+ [
+  "rule",
+  [
+   "closed_obligation",
+   "?n",
+   "bounded",
+   "?p"
+  ],
+  [
+   "obligation",
+   "?n",
+   "?_"
+  ],
+  [
+   "application",
+   "?n",
+   "?p",
+   "?_",
+   "?_"
+  ],
+  [
+   "source",
+   "?p",
+   "?_",
+   "?_",
+   "?_",
+   "primary",
+   "?_"
+  ],
+  [
+   "basis_for",
+   "?idea",
+   "?p"
+  ]
+ ],
+ [
+  "rule",
+  [
+   "realize_gap",
+   "?n"
+  ],
+  [
+   "open_obligation",
+   "?n"
+  ]
+ ],
+ [
+  "rule",
+  [
+   "realize_gap",
+   "?n"
+  ],
+  [
+   "application",
+   "?n",
+   "?p",
+   "?_",
+   "?_"
+  ],
+  [
+   "not",
+   [
+    "obligation",
+    "?n",
+    "?_"
+   ]
+  ]
+ ],
+ [
+  "rule",
+  [
+   "realize_gap",
+   "?n"
+  ],
+  [
+   "application",
+   "?n",
+   "?p",
+   "?_",
+   "?_"
+  ],
+  [
+   "application",
+   "?n",
+   "?q",
+   "?_",
+   "?_"
+  ],
+  [
+   "not",
+   [
+    "=",
+    "?p",
+    "?q"
+   ]
+  ]
+ ],
+ [
+  "fact",
+  [
+   "obligation",
+   "counterexample-guided synthesis",
+   "Find primary evidence and bound the use of counterexample-guided synthesis"
+  ],
+  [
+   "obligation",
+   "abstraction refinement",
+   "Find primary evidence and bound the use of abstraction refinement"
+  ],
+  [
+   "obligation",
+   "incremental constraint solving",
+   "Find primary evidence and bound the use of incremental constraint solving"
+  ],
+  [
+   "obligation",
+   "program synthesis",
+   "Find primary evidence and bound the use of program synthesis"
+  ],
+  [
+   "obligation",
+   "bidirectional transformations",
+   "Find primary evidence and bound the use of bidirectional transformations"
+  ],
+  [
+   "obligation",
+   "proof-producing optimization",
+   "Find primary evidence and bound the use of proof-producing optimization"
+  ]
+ ]
+]

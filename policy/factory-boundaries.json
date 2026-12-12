@@ -23,6 +23,7 @@
   "yaml-frontmatter":"Parse YAML and markdown frontmatter."
  },
  "mixed": {
+  "plan-program":"Enumerates authorized expression productions and evaluates trusted predicates in isolated Lion sessions.",
   "plan-world":"Validates portable Factory inputs and records fingerprints.",
   "plan-dispatch":"Enumerates worker choices and checks the verified batch minima against dispatch.",
   "plan-studio":"Renders fixed local planning examples and checks submitted parameters.",

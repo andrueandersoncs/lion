@@ -1,0 +1,53 @@
+{
+ "title": "How Lion checks a proposed change",
+ "summary": "Six requested methods and the boundaries of their implementations.",
+ "views": [
+  {
+   "name": "Methods",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Where each idea applies",
+     "query": [
+      "query",
+      [
+       "application",
+       "?method",
+       "?source",
+       "?implementation",
+       "?limit"
+      ]
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Missing or ambiguous mappings",
+     "query": [
+      "query",
+      [
+       "realize_gap",
+       "?name"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Limits",
+   "blocks": [
+    {
+     "type": "trust",
+     "note": "These source excerpts explain the methods. Only the executable checks test the implementation."
+    }
+   ]
+  },
+  {
+   "name": "Sources",
+   "blocks": [
+    {
+     "type": "sources"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+learn useful lemmas that allow the synthesizer to prune large parts of the search space.

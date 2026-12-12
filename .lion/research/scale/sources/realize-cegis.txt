@@ -1,0 +1,1 @@
+The inductive synthesis procedure is forced to produce proposals that work for all the counterexample inputs discovered so far.

@@ -373,9 +373,27 @@
   "papers": [
    "query",
    [
-    "basis_for",
-    "?topic",
-    "?p"
+    "and",
+    [
+     "basis_for",
+     "?topic",
+     "?p"
+    ],
+    [
+     "in",
+     "?p",
+     [
+      "quote",
+      [
+       "modelchecking",
+       "provenance",
+       "inductive",
+       "bounds",
+       "discrete",
+       "por"
+      ]
+     ]
+    ]
    ]
   ],
   "support": [

@@ -1,0 +1,1 @@
+each compiler run is followed by a validation pass

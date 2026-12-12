@@ -5,6 +5,7 @@
 import { nameFunctions, readsOnlyArguments } from "@/logic/terms";
 import { createPlanner } from "@/modules/planning/make-true";
 import { planningModule } from "@/modules/planning/native";
+import { createRealizer } from "@/modules/planning/realize";
 import { runtimeFor, type Scope } from "@/modules/planning/runtime";
 import { module as aggregate } from "./aggregate.ts";
 import { module as array } from "./array.ts";
@@ -85,9 +86,11 @@ const planningScope: Scope = Object.freeze(
     Object.entries(base).filter(([k]) => !UNSAFE_STDLIB_NAMES.has(k))
   )
 );
-export const { makeTrue, verifyChange, approveChange } = createPlanner(
-  runtimeFor(planScope)
-);
+const runtime = runtimeFor(planScope);
+const planner = createPlanner(runtime);
+export const { makeTrue, verifyChange, approveChange } = planner;
+export const { realizeChange, verifyRealization, approveRealization } =
+  createRealizer(runtime, planner);
 nameFunctions(stdlib);
 
 readsOnlyArguments(pureStdlib);

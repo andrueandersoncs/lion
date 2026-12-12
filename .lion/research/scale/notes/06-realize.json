@@ -1,0 +1,86 @@
+{
+ "sources": [
+  {
+   "id": "realize-cegis",
+   "url": "https://people.csail.mit.edu/asolar/SynthesisCourse2020/Lecture10.htm",
+   "title": "Counterexample Guided Inductive Synthesis",
+   "publisher": "Armando Solar-Lezama",
+   "kind": "primary",
+   "published": null
+  },
+  {
+   "id": "realize-cegar",
+   "url": "https://www.cs.cmu.edu/~modelcheck/onr/pubs/abstraction03clarke.pdf",
+   "title": "Abstraction and Counterexample-Guided Refinement in Model Checking of Hybrid Systems",
+   "publisher": "Clarke et al.",
+   "kind": "primary",
+   "published": null
+  },
+  {
+   "id": "realize-conflict",
+   "url": "https://www.cs.utexas.edu/~isil/pldi18-neo.pdf",
+   "title": "Program Synthesis using Conflict-Driven Learning",
+   "publisher": "Feng et al.",
+   "kind": "primary",
+   "published": null
+  },
+  {
+   "id": "realize-incremental",
+   "url": "https://ofers.dds.technion.ac.il/publications/sat15.pdf",
+   "title": "Mining Backbone Literals In Incremental SAT",
+   "publisher": "Ivrii, Ryvchin and Strichman",
+   "kind": "primary",
+   "published": null
+  },
+  {
+   "id": "realize-putget",
+   "url": "https://www.cis.upenn.edu/~bcpierce/papers/lenses-full.pdf",
+   "title": "Combinators for Bi-Directional Tree Transformations",
+   "publisher": "Foster et al.",
+   "kind": "primary",
+   "published": null
+  }
+ ],
+ "claims": [
+  {
+   "id": "c-realize-cegis",
+   "source": "realize-cegis",
+   "quote": "The inductive synthesis procedure is forced to produce proposals that work for all the counterexample inputs discovered so far.",
+   "says": {
+    "topic": "cegis"
+   }
+  },
+  {
+   "id": "c-realize-cegar",
+   "source": "realize-cegar",
+   "quote": "the counterexample may be spurious.",
+   "says": {
+    "topic": "cegar"
+   }
+  },
+  {
+   "id": "c-realize-conflict",
+   "source": "realize-conflict",
+   "quote": "learn useful lemmas that allow the synthesizer to prune large parts of the search space.",
+   "says": {
+    "topic": "conflict"
+   }
+  },
+  {
+   "id": "c-realize-incremental",
+   "source": "realize-incremental",
+   "quote": "we can compute a set of literals that are logically implied by the next instance.",
+   "says": {
+    "topic": "incremental"
+   }
+  },
+  {
+   "id": "c-realize-putget",
+   "source": "realize-putget",
+   "quote": "then the abstract view obtained from c\u2032 is exactly a.",
+   "says": {
+    "topic": "putget"
+   }
+  }
+ ]
+}

@@ -164,7 +164,6 @@ export const planHole = (source: HoleProblem) => {
     "Invalid example contract"
   );
   const choices = candidates.map(({ value, cost }, i) => {
-    const filled = structuredClone(expression);
     const map = typeof value === "object" && value !== null ? value : undefined;
     requireCondition(
       map
@@ -172,40 +171,17 @@ export const planHole = (source: HoleProblem) => {
         : names.size === 1,
       "Expected a complete substitution"
     );
-    for (const hole of holes) {
+    const filled = fillHoles(expression, (name, schema) => {
       if (map) {
-        requireCondition(Object.hasOwn(map, hole.name), "Missing named hole");
+        requireCondition(Object.hasOwn(map, name), "Missing named hole");
       }
-      const literal = map ? map[hole.name] : value;
+      const literal = map ? map[name] : value;
       requireCondition(
-        scalar(literal) && typeof literal === hole.schema,
+        scalar(literal) && typeof literal === schema,
         "Wrong hole type"
       );
-      const path = hole.pointer
-        .split("/")
-        .slice(1)
-        .map((k) => k.replaceAll("~1", "/").replaceAll("~0", "~"));
-      const last = path.pop();
-      let target: unknown = filled;
-      for (const key of path) {
-        requireCondition(
-          target !== null &&
-            typeof target === "object" &&
-            Object.hasOwn(target, key),
-          "Invalid hole pointer"
-        );
-        target = Reflect.get(target, key);
-      }
-      requireCondition(
-        last !== undefined &&
-          target !== null &&
-          typeof target === "object" &&
-          Object.hasOwn(target, last) &&
-          Reflect.set(target, last, ["quote", literal]),
-        "Hole substitution failed"
-      );
-    }
-    requireCondition(extractHoles(filled).length === 0, "Remaining holes");
+      return ["quote", literal];
+    });
     const passed = cases.every(
       (c) =>
         createSession({
@@ -244,3 +220,37 @@ export const planHole = (source: HoleProblem) => {
         : null,
   };
 };
+
+export function fillHoles(
+  expression: unknown,
+  body: (name: string, schema: unknown) => unknown
+) {
+  const filled = structuredClone(expression);
+  for (const hole of extractHoles(expression)) {
+    const path = hole.pointer
+      .split("/")
+      .slice(1)
+      .map((k) => k.replaceAll("~1", "/").replaceAll("~0", "~"));
+    const last = path.pop();
+    let target: unknown = filled;
+    for (const key of path) {
+      requireCondition(
+        target !== null &&
+          typeof target === "object" &&
+          Object.hasOwn(target, key),
+        "Invalid hole pointer"
+      );
+      target = Reflect.get(target, key);
+    }
+    requireCondition(
+      last !== undefined &&
+        target !== null &&
+        typeof target === "object" &&
+        Object.hasOwn(target, last) &&
+        Reflect.set(target, last, body(hole.name, hole.schema)),
+      "Hole substitution failed"
+    );
+  }
+  requireCondition(extractHoles(filled).length === 0, "Remaining holes");
+  return filled;
+}

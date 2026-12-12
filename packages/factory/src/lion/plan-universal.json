@@ -1,0 +1,12 @@
+["begin",
+ ["relation","input_row",["id"]],
+ ["relation","accepted",["id"]],
+ ["relation","gap",["id"]],
+ ["rule",["gap","?i"],["input_row","?i"],["not",["accepted","?i"]]],
+ ["rule",["gap","?i"],["accepted","?i"],["not",["input_row","?i"]]],
+ ["define","claim",["proof/prove",["not",["gap","?i"]]]],
+ ["define","tree",["object/get","claim","proof",null]],
+ {"proved":["object/get","claim","proved"],"proof":"tree",
+  "valid":["and",["not",["object/get","claim","vacuous",false]],["proof/valid?","tree"]],
+  "control":["assuming",["retract",["accepted",0]],["find","?i",["gap","?i"]]]}
+]

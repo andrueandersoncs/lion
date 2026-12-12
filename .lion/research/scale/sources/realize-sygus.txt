@@ -1,0 +1,1 @@
+a syntactic template that constrains the space of allowed implementation.

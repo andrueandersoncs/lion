@@ -1,0 +1,27 @@
+{
+ "open": [
+  "find",
+  "?n",
+  [
+   "open_obligation",
+   "?n"
+  ]
+ ],
+ "bounded": [
+  "query",
+  [
+   "closed_obligation",
+   "?n",
+   "?state",
+   "?p"
+  ]
+ ],
+ "gaps": [
+  "find",
+  "?n",
+  [
+   "realize_gap",
+   "?n"
+  ]
+ ]
+}

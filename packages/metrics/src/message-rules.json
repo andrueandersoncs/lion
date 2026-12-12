@@ -5193,6 +5193,46 @@
         "Unsafe or inconsistent replay"
       ],
       "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Expected a Boolean result"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Expected a grounded predicate"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Expected observable ground relations"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Only a verified realization with matching approval can be replayed"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Realization inputs changed during inspection"
+      ],
+      "planning-replay"
     ]
   ]
 ]

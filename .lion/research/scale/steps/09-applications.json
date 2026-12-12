@@ -1,0 +1,183 @@
+[
+ "begin",
+ [
+  "rule",
+  [
+   "realize_gap",
+   "?n"
+  ],
+  [
+   "application",
+   "?n",
+   "?p",
+   "?d",
+   "?l"
+  ],
+  [
+   "application",
+   "?n",
+   "?p",
+   "?other",
+   "?l"
+  ],
+  [
+   "not",
+   [
+    "=",
+    "?d",
+    "?other"
+   ]
+  ]
+ ],
+ [
+  "rule",
+  [
+   "realize_gap",
+   "?n"
+  ],
+  [
+   "application",
+   "?n",
+   "?p",
+   "?d",
+   "?l"
+  ],
+  [
+   "application",
+   "?n",
+   "?p",
+   "?d",
+   "?other"
+  ],
+  [
+   "not",
+   [
+    "=",
+    "?l",
+    "?other"
+   ]
+  ]
+ ],
+ [
+  "fact",
+  [
+   "comprehensiveness_proof",
+   "realize",
+   "probes/realize.json"
+  ],
+  [
+   "application",
+   [
+    "quote",
+    "counterexample-guided synthesis"
+   ],
+   [
+    "quote",
+    "realize-cegis"
+   ],
+   [
+    "quote",
+    "Retry after concrete rejection with the same original goal."
+   ],
+   [
+    "quote",
+    "An unknown check terminates without learning."
+   ]
+  ],
+  [
+   "application",
+   [
+    "quote",
+    "abstraction refinement"
+   ],
+   [
+    "quote",
+    "realize-cegar"
+   ],
+   [
+    "quote",
+    "Strengthen the final goal with a negated read trace."
+   ],
+   [
+    "quote",
+    "The checker must be deterministic and observe only final facts."
+   ]
+  ],
+  [
+   "application",
+   [
+    "quote",
+    "incremental constraint solving"
+   ],
+   [
+    "quote",
+    "realize-incremental"
+   ],
+   [
+    "quote",
+    "Carry learned exclusions and cache successful inspections by read set."
+   ],
+   [
+    "quote",
+    "Rebuild the optimizer each round and recompute checks during verification."
+   ]
+  ],
+  [
+   "application",
+   [
+    "quote",
+    "program synthesis"
+   ],
+   [
+    "quote",
+    "realize-sygus"
+   ],
+   [
+    "quote",
+    "Compose priced expressions at typed holes under independent predicates."
+   ],
+   [
+    "quote",
+    "The integer grammar and Cartesian input domain are finite."
+   ]
+  ],
+  [
+   "application",
+   [
+    "quote",
+    "bidirectional transformations"
+   ],
+   [
+    "quote",
+    "realize-putget"
+   ],
+   [
+    "quote",
+    "Compare final observation projection against ordered execution."
+   ],
+   [
+    "quote",
+    "This checks the authorized projection under one revision."
+   ]
+  ],
+  [
+   "application",
+   [
+    "quote",
+    "proof-producing optimization"
+   ],
+   [
+    "quote",
+    "bounds"
+   ],
+   [
+    "quote",
+    "Replay the cheaper-family exclusions for each refined minimum."
+   ],
+   [
+    "quote",
+    "Bounds are relative to the declared edits and costs."
+   ]
+  ]
+ ]
+]

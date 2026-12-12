@@ -765,6 +765,416 @@
       "origin": "agent_inferred",
       "provenance": "The owner requested independent optimality verification at scale and real cross-subsystem Factory repairs. Representation, bounds and permission design are engineering choices.",
       "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-011",
+      "status": "active",
+      "title": "Learn from deterministic final-state requirements",
+      "anchors": [
+        {
+          "file": "packages/core/src/modules/planning/realize.ts",
+          "snippet": "function* drive("
+        }
+      ],
+      "implicit_choice": "Learn from deterministic final-state requirements",
+      "goal": "Find a minimum-cost authorized change that passes concrete verification without weakening its goal.",
+      "mechanical_verification": {
+        "method": "Run bun x vitest run packages/core/src/modules/tests/realize.test.ts packages/metrics/src/tests/realize-imports.test.ts packages/factory/src/tests/program-plan.test.ts packages/factory/src/tests/workflow-plan.test.ts and the scripts in .lion/proofs/realize/.",
+        "positive_checks": [
+          "A selective rejection excludes every matching completion and independent enumeration agrees."
+        ],
+        "negative_checks": [
+          "An unknown verdict, altered objective or forged read log cannot authorize replay."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "A selective rejection excludes every matching completion and independent enumeration agrees."
+        ],
+        "negative_indicators": [
+          "An unknown verdict, altered objective or forged read log cannot authorize replay."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Use read traces to exclude failing final assignments. Preserve every intermediate safety condition, positive price, input tie order and the shared prefix budget. Require a nonempty manifest, version, evidence and actual reads. Hide unchecked incumbents in the evidence.",
+          "tradeoffs": [
+            "Trusted host code can violate determinism or read undeclared state."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Reject only the failed sequence.",
+          "tradeoffs": [
+            "Many other paths yield exactly the same failure."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Prune matching prefixes.",
+          "tradeoffs": [
+            "An extension could repair a failed final state."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Use read traces to exclude failing final assignments. Preserve every intermediate safety condition, positive price, input tie order and the shared prefix budget. Require a nonempty manifest, version, evidence and actual reads. Hide unchecked incumbents in the evidence.",
+      "research_context": "The bounded method comparison in .lion/research/scale/realize/report.md connects the cited sources to this choice. Use read traces to exclude failing final assignments. Preserve every intermediate safety condition, positive price, input tie order and the shared prefix budget. Require a nonempty manifest, version, evidence and actual reads. Hide unchecked incumbents in the evidence. Trusted host code can violate determinism or read undeclared state. Recompute each concrete result on independent verification, pin external inputs and use closed Lion predicates with a mandatory failing example where possible.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c-realize-cegis"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c-realize-cegar"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c-realize-conflict"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c_bounds"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Trusted host code can violate determinism or read undeclared state.",
+          "techniques": [
+            "Recompute each concrete result on independent verification, pin external inputs and use closed Lion predicates with a mandatory failing example where possible."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The user requested verified concrete changes under explicit permissions. The interface, implementation limits and instrumentation are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-012",
+      "status": "active",
+      "title": "Reuse checks within a single search",
+      "anchors": [
+        {
+          "file": "packages/core/src/modules/planning/realize.ts",
+          "snippet": "function* inspectCandidate("
+        }
+      ],
+      "implicit_choice": "Reuse checks within a single search",
+      "goal": "Find a minimum-cost authorized change that passes concrete verification without weakening its goal.",
+      "mechanical_verification": {
+        "method": "Run bun x vitest run packages/core/src/modules/tests/realize.test.ts packages/metrics/src/tests/realize-imports.test.ts packages/factory/src/tests/program-plan.test.ts packages/factory/src/tests/workflow-plan.test.ts and the scripts in .lion/proofs/realize/.",
+        "positive_checks": [
+          "A stable pass runs once during two rounds."
+        ],
+        "negative_checks": [
+          "Verification reruns every inspection and detects a change while awaiting approval."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "A stable pass runs once during two rounds."
+        ],
+        "negative_indicators": [
+          "Verification reruns every inspection and detects a change while awaiting approval."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Reuse successful evidence for identical reads within one immutable request. Carry learned clauses forward. Rebuild the underlying minimum certificate in each round.",
+          "tradeoffs": [
+            "Rebuilding symbolic state increases worst case latency."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Restart with no evidence reuse.",
+          "tradeoffs": [
+            "Independent expensive checks would run needlessly."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Persist clauses across revisions.",
+          "tradeoffs": [
+            "A stale environment could invalidate the learned clauses."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Reuse successful evidence for identical reads within one immutable request. Carry learned clauses forward. Rebuild the underlying minimum certificate in each round.",
+      "research_context": "The bounded method comparison in .lion/research/scale/realize/report.md connects the cited sources to this choice. Reuse successful evidence for identical reads within one immutable request. Carry learned clauses forward. Rebuild the underlying minimum certificate in each round. Rebuilding symbolic state increases worst case latency. Cache passes only in the optimizer. Measure the number of inspections and count each round against the original budget.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c-realize-incremental"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c-realize-cegis"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Rebuilding symbolic state increases worst case latency.",
+          "techniques": [
+            "Cache passes only in the optimizer. Measure the number of inspections and count each round against the original budget."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The user requested verified concrete changes under explicit permissions. The interface, implementation limits and instrumentation are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-013",
+      "status": "active",
+      "title": "Require full Factory projection during search",
+      "anchors": [
+        {
+          "file": "packages/factory/src/plan-workflow.ts",
+          "snippet": "function workflow("
+        }
+      ],
+      "implicit_choice": "Require full Factory projection during search",
+      "goal": "Find a minimum-cost authorized change that passes concrete verification without weakening its goal.",
+      "mechanical_verification": {
+        "method": "Run bun x vitest run packages/core/src/modules/tests/realize.test.ts packages/metrics/src/tests/realize-imports.test.ts packages/factory/src/tests/program-plan.test.ts packages/factory/src/tests/workflow-plan.test.ts and the scripts in .lion/proofs/realize/.",
+        "positive_checks": [
+          "A valid alternative replaces a rejected foreman at the same cost."
+        ],
+        "negative_checks": [
+          "Stale permissions and unverified documents fail."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "A valid alternative replaces a rejected foreman at the same cost."
+        ],
+        "negative_indicators": [
+          "Stale permissions and unverified documents fail."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Use the complete OFS overlay as an acceptance condition and bind its result to the ordered patch. A confirmed nested foreman violation depends on one binding. Approval returns an isolated blueprint.",
+          "tradeoffs": [
+            "Fresh reads and the full verifier increase verification cost."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Stop at the first graph minimum.",
+          "tradeoffs": [
+            "A verifier rejection can hide another valid minimum."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Expand worker permissions on failure.",
+          "tradeoffs": [
+            "The caller loses control of assignments."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Use the complete OFS overlay as an acceptance condition and bind its result to the ordered patch. A confirmed nested foreman violation depends on one binding. Approval returns an isolated blueprint.",
+      "research_context": "The bounded method comparison in .lion/research/scale/realize/report.md connects the cited sources to this choice. Use the complete OFS overlay as an acceptance condition and bind its result to the ordered patch. A confirmed nested foreman violation depends on one binding. Approval returns an isolated blueprint. Fresh reads and the full verifier increase verification cost. Keep only the sound nested scope shortcut and compare input fingerprints and both projections before returning a document.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c-realize-putget"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c-realize-translation"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Fresh reads and the full verifier increase verification cost.",
+          "techniques": [
+            "Keep only the sound nested scope shortcut and compare input fingerprints and both projections before returning a document."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The user requested verified concrete changes under explicit permissions. The interface, implementation limits and instrumentation are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-014",
+      "status": "active",
+      "title": "Synthesize bounded executable expressions",
+      "anchors": [
+        {
+          "file": "packages/factory/src/plan-program.ts",
+          "snippet": "function synthesis("
+        }
+      ],
+      "implicit_choice": "Synthesize bounded executable expressions",
+      "goal": "Find a minimum-cost authorized change that passes concrete verification without weakening its goal.",
+      "mechanical_verification": {
+        "method": "Run bun x vitest run packages/core/src/modules/tests/realize.test.ts packages/metrics/src/tests/realize-imports.test.ts packages/factory/src/tests/program-plan.test.ts packages/factory/src/tests/workflow-plan.test.ts and the scripts in .lion/proofs/realize/.",
+        "positive_checks": [
+          "The generated lambda satisfies the independent balance property."
+        ],
+        "negative_checks": [
+          "A constant true property fails the rejection control."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "The generated lambda satisfies the independent balance property."
+        ],
+        "negative_indicators": [
+          "A constant true property fails the rejection control."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Authorize one priced production per typed hole in binary integer arithmetic. Check the complete Cartesian product of up to 256 declared inputs in isolated sessions with independent predicates, failing controls and a coverage proof.",
+          "tradeoffs": [
+            "Finite input coverage does not establish a universal integer identity."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Use only typed literal portfolios.",
+          "tradeoffs": [
+            "A literal cannot generate a new input-dependent term."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Infer the input domain from passing results.",
+          "tradeoffs": [
+            "Missing hard cases would silently weaken the goal."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Authorize one priced production per typed hole in binary integer arithmetic. Check the complete Cartesian product of up to 256 declared inputs in isolated sessions with independent predicates, failing controls and a coverage proof.",
+      "research_context": "The bounded method comparison in .lion/research/scale/realize/report.md connects the cited sources to this choice. Authorize one priced production per typed hole in binary integer arithmetic. Check the complete Cartesian product of up to 256 declared inputs in isolated sessions with independent predicates, failing controls and a coverage proof. Finite input coverage does not establish a universal integer identity. Publish the domain and output evidence and reject empty domains, successful negative controls and incomplete approval.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c-realize-sygus"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c-realize-cegis"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Finite input coverage does not establish a universal integer identity.",
+          "techniques": [
+            "Publish the domain and output evidence and reject empty domains, successful negative controls and incomplete approval."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The user requested verified concrete changes under explicit permissions. The interface, implementation limits and instrumentation are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-015",
+      "status": "active",
+      "title": "Measure actual Lion declaration extraction",
+      "anchors": [
+        {
+          "file": "packages/metrics/src/realize-imports.ts",
+          "snippet": "function domain("
+        }
+      ],
+      "implicit_choice": "Measure actual Lion declaration extraction",
+      "goal": "Find a minimum-cost authorized change that passes concrete verification without weakening its goal.",
+      "mechanical_verification": {
+        "method": "Run bun x vitest run packages/core/src/modules/tests/realize.test.ts packages/metrics/src/tests/realize-imports.test.ts packages/factory/src/tests/program-plan.test.ts packages/factory/src/tests/workflow-plan.test.ts and the scripts in .lion/proofs/realize/.",
+        "positive_checks": [
+          "The least acyclic subset agrees with enumeration of every authorized choice."
+        ],
+        "negative_checks": [
+          "Eager initializers and private dependencies without permission reject the extraction."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "The least acyclic subset agrees with enumeration of every authorized choice."
+        ],
+        "negative_indicators": [
+          "Eager initializers and private dependencies without permission reject the extraction."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Minimize the positive prices of six named roots with closure over lazy dependencies. Check the core runtime graph, type-inclusive cycles, unchanged declaration bodies, public export names and the actual compiler overlay. Bind exact formatted source to approval.",
+          "tradeoffs": [
+            "Static checks alone cannot prove runtime equivalence."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Delete edges in a component graph.",
+          "tradeoffs": [
+            "An absent edge says nothing about the concrete declarations."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Allow arbitrary module rewrites.",
+          "tradeoffs": [
+            "An unconstrained patch could remove behavior or change public names."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Minimize the positive prices of six named roots with closure over lazy dependencies. Check the core runtime graph, type-inclusive cycles, unchanged declaration bodies, public export names and the actual compiler overlay. Bind exact formatted source to approval.",
+      "research_context": "The bounded method comparison in .lion/research/scale/realize/report.md connects the cited sources to this choice. Minimize the positive prices of six named roots with closure over lazy dependencies. Check the core runtime graph, type-inclusive cycles, unchanged declaration bodies, public export names and the actual compiler overlay. Bind exact formatted source to approval. Static checks alone cannot prove runtime equivalence. Run a second graph algorithm on emitted JavaScript and the full local suite on the materialized candidate. Keep source writes outside the solver.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c-realize-translation"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c-realize-conflict"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "claim",
+          "id": "c_bounds"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Static checks alone cannot prove runtime equivalence.",
+          "techniques": [
+            "Run a second graph algorithm on emitted JavaScript and the full local suite on the materialized candidate. Keep source writes outside the solver."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The user requested verified concrete changes under explicit permissions. The interface, implementation limits and instrumentation are engineering choices.",
+      "reversibility": "trivial"
     }
   ]
 }
