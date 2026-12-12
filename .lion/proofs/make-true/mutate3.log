@@ -1,0 +1,22 @@
+CAUGHT  [diff L70] packages/factory/src/make-true.ts: flip === to !==
+CAUGHT  [diff L70] packages/factory/src/make-true.ts: flip === to !==
+CAUGHT  [diff L70] packages/factory/src/make-true.ts: flip || to &&
+CAUGHT  [diff L70] packages/factory/src/make-true.ts: flip || to &&
+CAUGHT  [diff L70] packages/factory/src/make-true.ts: flip < to <=
+CAUGHT  [diff L75] packages/factory/src/make-true.ts: flip && to ||
+CAUGHT  [diff L15] packages/factory/src/plan-dispatch.ts: flip === to !==
+CAUGHT  [diff L21] packages/factory/src/plan-dispatch.ts: flip === to !==
+CAUGHT  [diff L23] packages/factory/src/plan-dispatch.ts: flip === to !==
+CAUGHT  [diff L24] packages/factory/src/plan-dispatch.ts: flip !== to ===
+CAUGHT  [diff L71] packages/factory/src/plan-dispatch.ts: flip || to &&
+CAUGHT  [diff L58] packages/factory/src/plan-dispatch.ts: flip < to <=
+CAUGHT  [diff L37] packages/factory/src/plan-domains.ts: flip && to ||
+CAUGHT  [diff L36] packages/factory/src/plan-domains.ts: flip && to ||
+CAUGHT  [diff L37] packages/factory/src/plan-domains.ts: flip === to !==
+CAUGHT  [diff L38] packages/factory/src/plan-domains.ts: flip && to ||
+CAUGHT  [diff L38] packages/factory/src/plan-domains.ts: flip === to !==
+CAUGHT  [diff L38] packages/factory/src/plan-domains.ts: flip > to >=
+CAUGHT  [diff L45] packages/factory/src/plan-studio.ts: flip && to ||
+CAUGHT  [diff L45] packages/factory/src/plan-studio.ts: flip === to !==
+
+20 of 20 mutations caught (0 missed, 0 stale).
