@@ -3,6 +3,7 @@
  */
 
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
@@ -34,17 +35,20 @@ export const withCheckout = <A, E, R>(
   commit: string,
   use: (directory: string) => Effect.Effect<A, E, R>
 ): Effect.Effect<A, E, R> => {
-  const directory = join(REPOSITORY, "out/metrics", commit.slice(0, 12));
   return Effect.acquireUseRelease(
     Effect.sync(() => {
-      if (existsSync(directory)) {
-        removeCheckout(directory);
-      }
+      // Concurrent comparisons can target the same commit. Each acquisition
+      // must own its directory until its own finalizer runs.
+      const directory = join(
+        REPOSITORY,
+        "out/metrics",
+        `comparison-${randomUUID()}`
+      );
       git("worktree", "add", "--detach", directory, commit);
       return directory;
     }),
     use,
-    () => Effect.sync(() => removeCheckout(directory))
+    (directory) => Effect.sync(() => removeCheckout(directory))
   );
 };
 
