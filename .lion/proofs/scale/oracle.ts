@@ -1,11 +1,11 @@
 /** Every 3-bit objective × every safe-at-root mask × three cost profiles.
  * Then generate independent 4/5-action relational worlds and compare full
  * results with the original ordered Lion solver, including intermediate evidence. */
-import { strict as assert } from "node:assert/strict";
+import { strict as ensure } from "node:assert/strict";
 import { safeStdlib } from "../../../packages/core/src/modules/index.ts";
 import { Families } from "../../../packages/core/src/modules/planning/families.ts";
-import { optimize } from "../../../packages/core/src/modules/planning/optimize.ts";
 import { createPlanner } from "../../../packages/core/src/modules/planning/make-true.ts";
+import { optimize } from "../../../packages/core/src/modules/planning/optimize.ts";
 import { runtimeFor } from "../../../packages/core/src/modules/planning/runtime.ts";
 import type { MakeTrueProblem } from "../../../packages/core/src/modules/planning/world.ts";
 
@@ -14,17 +14,20 @@ const { makeTrue, exhaustive, verifyChange } = createPlanner(runtime);
 const tally = { worlds: 0, changed: 0, already: 0, impossible: 0 };
 const holds = (table: number, state: number) => (table & (1 << state)) !== 0;
 function expected(goal: number, safe: number, costs: number[]) {
-  let best = Infinity;
+  let best = Number.POSITIVE_INFINITY;
   let result: number[] | null = null;
   function run(state: number, path: number[], cost: number) {
-    if (!holds(safe, state)) return;
+    if (!holds(safe, state)) {
+      return;
+    }
     if (holds(goal, state) && cost < best) {
       result = path;
       best = cost;
     }
     for (const [i, price] of costs.entries()) {
-      if (!(state & (1 << i)))
+      if (!(state & (1 << i))) {
         run(state | (1 << i), [...path, i], cost + price);
+      }
     }
   }
   run(0, [], 0);
@@ -55,7 +58,7 @@ for (const costs of [
         safe: compile(safe),
       };
       const answer = optimize(runtime, domain);
-      assert.deepEqual(
+      ensure.deepEqual(
         answer.path,
         expected(goal, safe, costs),
         JSON.stringify({ goal, safe, costs })
@@ -71,12 +74,12 @@ for (const costs of [
     }
   }
 }
-assert.equal(tally.worlds, 256 * 128 * 3);
+ensure.equal(tally.worlds, 256 * 128 * 3);
 console.log(JSON.stringify(tally));
-const seed = 0x539df13;
+const seed = 0x5_39_df_13;
 let state = seed;
 const rand = (n: number) => {
-  state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+  state = (Math.imul(1_664_525, state) + 1_013_904_223) >>> 0;
   return Math.floor((n * state) / 2 ** 32);
 };
 const stats = {
@@ -110,8 +113,9 @@ for (let i = 0; i < 96; i++) {
       if (
         (name === "blocked" && mask === base) ||
         rand(100) > (name === "blocked" ? 35 : 15)
-      )
+      ) {
         continue;
+      }
       forms.push([
         "rule",
         [name, 1],
@@ -138,13 +142,13 @@ for (let i = 0; i < 96; i++) {
   };
   const q = makeTrue(input);
   const ref = exhaustive(input);
-  assert(q.coverage?.cuts);
-  assert.equal(verifyChange(input, q), true);
-  assert.equal(verifyChange(input, ref), true);
-  assert.notEqual(ref.status, "incomplete");
-  assert.equal(q.cost, ref.cost);
-  assert.equal(q.status, ref.status);
-  assert.deepEqual(q.witness, ref.witness);
+  ensure(q.coverage?.cuts);
+  ensure.equal(verifyChange(input, q), true);
+  ensure.equal(verifyChange(input, ref), true);
+  ensure.notEqual(ref.status, "incomplete");
+  ensure.equal(q.cost, ref.cost);
+  ensure.equal(q.status, ref.status);
+  ensure.deepEqual(q.witness, ref.witness);
   stats.worlds++;
   stats[ref.cost === null ? "impossible" : ref.cost ? "changed" : "already"]++;
   stats.prefixes += ref.visits.length;
