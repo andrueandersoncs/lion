@@ -1,0 +1,24 @@
+Code: packages/core/src, without tests
+                                main     now        change
+  code lines                  85,819  86,689  +870 (+1.0%)
+  functions                    7,523   7,613   +90 (+1.2%)
+  paths through functions     20,806  21,056  +250 (+1.2%)
+  nesting-weighted decisions  16,863  17,070  +207 (+1.2%)
+  tests of a value's kind        455     466   +11 (+2.4%)
+  hardest functions: inferReturnTypeForOperator (14) in evaluation/hole-kernel.ts, collectLogicVarTypes (14) in evaluation/incomplete-logic.ts, headAggregateOrderVar (14) in logic/asof-join.ts
+
+Semantics
+                                main    now       change
+  special forms                   31     31            0
+  library functions              210    210            0
+  kinds of error                  12     12            0
+  messages                       298    299   +1 (+0.3%)
+  grid: cells like plain code  2,338  2,356  +18 (+0.8%)
+  grid: exceptions                 2      2            0
+
+Exceptions: 2
+  aggregate of a list × rule head: refused, as documented: As a whole argument of a rule head, an aggregate combines one value from each of the rule's matches, not a list.
+  aggregate of a list × rule that invents: refused, as documented: As a whole argument of a rule head, an aggregate combines one value from each of the rule's matches, not a list, and a rule that invents values cannot aggregate.
+
+Grid cells that changed since main
+  absent → same: 18

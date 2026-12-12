@@ -1,0 +1,100 @@
+{
+  "induction": true,
+  "valid": true,
+  "root": true,
+  "firstPayment": true,
+  "lastPayment": true,
+  "edge": true,
+  "goal": true,
+  "bounded": true,
+  "counterexample": {
+    "depth": 1,
+    "phase": "property",
+    "proved": false,
+    "trace": [
+      {
+        "spent": 0,
+        "remaining": 1,
+        "bound": 1
+      },
+      {
+        "spent": 0,
+        "remaining": 0,
+        "bound": 1
+      }
+    ]
+  },
+  "worlds": 5,
+  "edges": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      1
+    ],
+    [
+      0,
+      2,
+      2
+    ],
+    [
+      1,
+      0,
+      1
+    ],
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      2,
+      0,
+      2
+    ],
+    [
+      2,
+      1,
+      4
+    ],
+    [
+      3,
+      0,
+      3
+    ],
+    [
+      4,
+      0,
+      4
+    ]
+  ],
+  "from": [
+    0
+  ],
+  "to": [
+    3,
+    4
+  ],
+  "projection": [
+    0,
+    1,
+    2,
+    3,
+    3
+  ],
+  "tooCheap": false,
+  "invalidSource": false,
+  "invalidGoal": false,
+  "underpaid": false,
+  "live": true,
+  "refines": true,
+  "orders": [
+    3,
+    4
+  ]
+}
+[exit status 0]

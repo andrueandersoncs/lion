@@ -1,0 +1,8 @@
+{"status":"optimal","cost":2,"visited":5,"steps":["Assign release role","Lift suspension"]}
+{"status":"incomplete","cost":2,"visited":4,"steps":["Assign release role","Lift suspension"]}
+{"status":"impossible","cost":null,"visited":2}
+{"status":"optimal","filled":["lambda",["n"],["number/add","n",["quote",2]]]}
+{"label":"positive margin","cost":3,"delta":{"added":[["profitable","year"],["revenue","year",120]],"removed":[["revenue","year",100]]}}
+{"label":"single node failure","cost":2,"delta":{"added":[["online","c"],["survives","a"]],"removed":[]}}
+{"label":"complete rollout","cost":128,"edits":128,"optimalityBytes":2977}
+[exit status 0]

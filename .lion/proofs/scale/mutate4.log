@@ -1,0 +1,23 @@
+CAUGHT  [diff L15] packages/core/src/modules/planning/check-cuts.ts: flip !== to ===
+CAUGHT  [diff L38] packages/core/src/modules/planning/check-cuts.ts: flip !== to ===
+CAUGHT  [diff L43] packages/core/src/modules/planning/check-cuts.ts: flip && to ||
+CAUGHT  [diff L38] packages/core/src/modules/planning/check-cuts.ts: flip && to ||
+CAUGHT  [diff L56] packages/core/src/modules/planning/check-cuts.ts: flip && to ||
+CAUGHT  [diff L43] packages/core/src/modules/planning/check-cuts.ts: flip && to ||
+CAUGHT  [diff L36] packages/core/src/modules/planning/families.ts: flip === to !==
+CAUGHT  [diff L37] packages/core/src/modules/planning/families.ts: flip <= to <
+CAUGHT  [diff L48] packages/core/src/modules/planning/families.ts: flip === to !==
+CAUGHT  [diff L64] packages/core/src/modules/planning/families.ts: flip !== to ===
+CAUGHT  [diff L57] packages/core/src/modules/planning/families.ts: flip < to <=
+CAUGHT  [diff L78] packages/core/src/modules/planning/families.ts: flip || to &&
+CAUGHT  [diff L28] packages/core/src/modules/planning/lineage.ts: flip || to &&
+CAUGHT  [diff L28] packages/core/src/modules/planning/lineage.ts: flip === to !==
+CAUGHT  [diff L28] packages/core/src/modules/planning/lineage.ts: flip === to !==
+CAUGHT  [diff L28] packages/core/src/modules/planning/lineage.ts: flip || to &&
+CAUGHT  [diff L44] packages/core/src/modules/planning/lineage.ts: flip && to ||
+CAUGHT  [diff L166] packages/core/src/modules/planning/make-true.ts: flip || to &&
+CAUGHT  [diff L166] packages/core/src/modules/planning/make-true.ts: flip === to !==
+CAUGHT  [diff L43] packages/core/src/modules/planning/lineage.ts: flip !== to ===
+
+20 of 20 mutations caught (0 missed, 0 stale).
+[exit status 0]
