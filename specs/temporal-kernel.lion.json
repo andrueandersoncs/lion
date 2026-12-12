@@ -238,6 +238,7 @@
     }
   ],
   "theorems": [
+    {"name": "refinementCountsValid agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["refinementCountsValid", 2, 1, 3, 2, 1], true], ["=", ["refinementCountsValid", 0, 0, 0, 0, 0], false], ["=", ["refinementCountsValid", 2, 1, 2, 2, 1], false], ["=", ["refinementCountsValid", 1, 2, 1, 1, 0], false]]},
     {
       "name": "checkSymbolicLivenessCertificate accepts all valid rankArity >= 1 certificates and rejects rankArity < 1 or proved:false",
       "goal": [

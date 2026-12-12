@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { hasSyntacticReflexiveTautology } from "../extract-ts-barrel.ts";
+import { hasSyntacticReflexiveTautology } from "../extract-grounding.ts";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 

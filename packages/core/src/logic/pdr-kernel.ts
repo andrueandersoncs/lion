@@ -3,6 +3,7 @@
  * Verified IC3/PDR Farkas-certificate guard, B-side partitioning predicate, and monotone Farkas weight accumulation kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] farkasWeightStep agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] isFarkasCert accepts non-empty Farkas certificates and rejects malformed or empty ones (proved: true, proof/valid?: true)
  * - [prove] isBSideSum accepts only non-empty sums over bPrefix-prefixed declared fields (proved: true, proof/valid?: true)
  * - [prove] farkasWeightStep preserves identity at zero weight or multiplier and is monotone for all non-negative integers (proved: true, proof/valid?: true)

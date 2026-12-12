@@ -40,6 +40,7 @@
     }
   ],
   "theorems": [
+    {"name": "effectiveExampleMs agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["effectiveExampleMs", 20, 8], 8], ["=", ["effectiveExampleMs", 8, 0], 8], ["=", ["effectiveExampleMs", 5, 9], 5]]},
     {
       "name": "effectiveExampleMs never exceeds wallMs and preserves hung wallMs above HARD_WALL_EXAMPLE_MS",
       "goal": [

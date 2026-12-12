@@ -20,7 +20,7 @@ import { measureSource } from "./code.ts";
 import {
   collectSpecGroundingSymbols,
   specTheoremCallsAnySymbol,
-} from "./extract-ts-barrel.ts";
+} from "./extract-grounding.ts";
 import { parseJsonWithTrailingCommas } from "./lockfile-workspace-versions.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";

@@ -3,6 +3,9 @@
  * Verified Farkas, Chvatal-Gomory tightening, and integer dichotomy soundness kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] tightenConstant agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] splitLowBound agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] splitHighBound agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] isFalseConstant soundness: 0 > 0 is false, 0 >= 0 and 0 = 0 are satisfiable, and negative constants falsify >= and > (proved: true, proof/valid?: true)
  * - [prove] Farkas multiplier soundness: negative multipliers are rejected for >= and > and accepted for = (proved: true, proof/valid?: true)
  * - [prove] combineRelation is commutative, associative, with = as identity and > absorbing (proved: true, proof/valid?: true)

@@ -694,6 +694,15 @@
     }
   ],
   "theorems": [
+    {"name": "compare agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["compare", ["quote", {"n": 1, "d": 2}], ["quote", {"n": 2, "d": 3}]], -1], ["=", ["compare", ["quote", {"n": 2, "d": 3}], ["quote", {"n": 1, "d": 2}]], 1], ["=", ["compare", ["quote", {"n": 1, "d": 2}], ["quote", {"n": 2, "d": 4}]], 0]]},
+    {"name": "floorDiv agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["floorDiv", -7, 3], -3], ["=", ["floorDiv", 7, -3], -3], ["=", ["floorDiv", -6, -2], 3], ["=", ["floorDiv", 7, 3], 2]]},
+    {"name": "isZero agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isZero", ["quote", {"n": 1, "d": 2}]], false], ["=", ["isZero", ["quote", {"n": 0, "d": 1}]], true]]},
+    {"name": "lcm agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["lcm", 4, 6], 12], ["=", ["lcm", -6, 4], 12], ["=", ["lcm", 0, 3], 0]]},
+    {"name": "ratioNormalized agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["ratioNormalized", -2, -4], ["quote", {"n": 1, "d": 2}]], ["=", ["ratioNormalized", 4, 6], ["quote", {"n": 2, "d": 3}]], ["=", ["ratioNormalized", 4, -6], ["quote", {"n": -2, "d": 3}]]]},
+    {"name": "isWhole agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isWhole", ["quote", {"n": 1, "d": 2}]], false], ["=", ["isWhole", ["quote", {"n": 0, "d": 1}]], true]]},
+    {"name": "subtract agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["subtract", ["quote", {"n": 1, "d": 2}], ["quote", {"n": 2, "d": 3}]], ["quote", {"n": -1, "d": 6}]], ["=", ["subtract", ["quote", {"n": 1, "d": 2}], ["quote", {"n": 1, "d": 2}]], ["quote", {"n": 0, "d": 1}]]]},
+    {"name": "multiply agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["multiply", ["quote", {"n": 1, "d": 2}], ["quote", {"n": 2, "d": 3}]], ["quote", {"n": 1, "d": 3}]], ["=", ["multiply", ["quote", {"n": 1, "d": 2}], ["quote", {"n": 1, "d": 2}]], ["quote", {"n": 1, "d": 4}]]]},
+    {"name": "floor agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["floor", ["quote", {"n": 1, "d": 2}]], 0], ["=", ["floor", ["quote", {"n": 7, "d": 2}]], 3], ["=", ["floor", ["quote", {"n": -7, "d": 2}]], -4]]},
     {
       "name": "negate is an involution for all integers n and denominators d >= 1",
       "goal": [

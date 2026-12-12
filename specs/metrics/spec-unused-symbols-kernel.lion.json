@@ -294,6 +294,7 @@
     }
   ],
   "theorems": [
+    {"name": "nextFixpointLiveCount agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["nextFixpointLiveCount", 2, 5], 3], ["=", ["nextFixpointLiveCount", 4, 4], 4]]},
     {
       "name": "importLocalBindingName resolves plain, aliased, and inline type-prefixed specifiers",
       "goal": [

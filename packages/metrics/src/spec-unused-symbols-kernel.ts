@@ -3,6 +3,7 @@
  * Formally verified pure decision kernel governing Lion spec import alias resolution, export local binding extraction, private type/interface header parsing, compiler-implicit helper recognition, and unused import / non-exported constant / non-exported helper function / non-exported class / private: type and interface classification.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] nextFixpointLiveCount agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] importLocalBindingName resolves plain, aliased, and inline type-prefixed specifiers (proved: true, proof/valid?: true)
  * - [prove] exportLocalBindingName resolves local left-hand bindings for plain, aliased, and type-prefixed exports (proved: true, proof/valid?: true)
  * - [prove] shouldFlagUnusedConstant never flags exported or referenced constants (proved: true, proof/valid?: true)

@@ -16,7 +16,7 @@ import { stdlib } from "@/modules";
 import { LionEnvironmentService } from "@/services/evaluation";
 
 const outcome = (program: unknown) =>
-  run(program, stdlib).pipe(
+  run(program, stdlib, { limits: { maxSteps: 500 } }).pipe(
     Effect.map((value) => ({ value })),
     Effect.catch((error) =>
       Effect.succeed({ failed: String((error as Error).message) })

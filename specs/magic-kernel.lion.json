@@ -290,6 +290,8 @@
     }
   ],
   "theorems": [
+    {"name": "adornedName agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["adornedName", ["quote", "p"], ["quote", [true, false]]], ["quote", "\u0000p^bf"]], ["=", ["adornedName", ["quote", "q"], ["quote", []]], ["quote", "\u0000q^"]]]},
+    {"name": "magicName agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["magicName", ["quote", "p"], ["quote", [false, true]]], ["quote", "\u0000magic^p^fb"]], ["=", ["magicName", ["quote", "q"], ["quote", []]], ["quote", "\u0000magic^q^"]]]},
     {
       "name": "originalName is an exact left-inverse of adornedName and magicName and preserves plain names",
       "kind": "prove",

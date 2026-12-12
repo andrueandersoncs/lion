@@ -3,6 +3,13 @@
  * Verified aggregate capability flags, median index symmetry, and deterministic tie-breaking selection orders for argMin, argMax, and shortest.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] lttbBucketOffset agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isLatticeAggregateKind agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isFanoutSensitiveAggregateKind agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isCountAggregateKind agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] prefersByKey agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] prefersShortest agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] lttbOutputLength agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] Median lower/upper indices are in bounds, symmetric around (len - 1), and coincide on odd lengths for all k >= 0 (proved: true, proof/valid?: true)
  * - [prove] prefersByKey is irreflexive and strictly asymmetric for both ascending and descending modes for all integer orders (proved: true, proof/valid?: true)
  * - [prove] prefersShortest is irreflexive and strictly asymmetric for all integer lengths and value orders (proved: true, proof/valid?: true)

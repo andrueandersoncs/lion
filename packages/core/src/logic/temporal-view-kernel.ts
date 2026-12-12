@@ -3,6 +3,7 @@
  * Verified temporal database view (as-of, since, tx-range) visibility and assertion/retraction weight kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] applyDatomAdded agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] visibleAsOf and visibleSince strictly partition all integer transaction ids (proved: true, proof/valid?: true)
  * - [prove] txInRange holds iff startTx <= tx <= endTx for finite bounds (proved: true, proof/valid?: true)
  */

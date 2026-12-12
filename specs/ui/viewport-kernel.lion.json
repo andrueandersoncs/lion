@@ -349,6 +349,8 @@
     }
   ],
   "theorems": [
+    {"name": "computeFitScale agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["computeFitScale", 10, 20, 40, 40, 1, 5], 2], ["=", ["computeFitScale", 0, 4, 10, 12, 1, 5], 1]]},
+    {"name": "computeCenteredPan agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["computeCenteredPan", 30, 100, 2], 20], ["=", ["computeCenteredPan", 20, 10, 1], -5]]},
     {
       "name": "clampNumber always stays within [minVal, maxVal] whenever minVal <= maxVal",
       "goal": [

@@ -3,6 +3,8 @@
  * Formally verified pure byte-range clamping kernel for storage adapters.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clampByteRangeEnd agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] clampByteRangeStart agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] clampByteRangeStart always stays within [0, size] for every non-negative size (proved: true, proof/valid?: true)
  * - [prove] clampByteRangeEnd always stays within [lo, size] whenever 0 <= lo <= size (proved: true, proof/valid?: true)
  */

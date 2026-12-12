@@ -3,6 +3,7 @@
  * Formally verified pure kernel for CLI architecture-as-code workflows: Reflexion edge classification, commutative declarative head detection, and snippet capping. Re-exports the single-source share contract from @lionlang/ui/artifact.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isDeclarativeCommutativeHead agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] classifyReflexionEdgeStatus detects every unmodeled static edge as divergent and every modeled static edge as convergent (proved: true, proof/valid?: true)
  * - [prove] isDeclarativeCommutativeHead never marks imperative forms (define, set!, begin, let) as reorderable (proved: true, proof/valid?: true)
  * - [prove] effectiveSnippetCap is always at least 20 for every integer input (proved: true, proof/valid?: true)

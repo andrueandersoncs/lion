@@ -389,6 +389,12 @@
     }
   ],
   "theorems": [
+    {"name": "litVar agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["litVar", -4], 4], ["=", ["litVar", 3], 3]]},
+    {"name": "isNonZeroInt agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isNonZeroInt", 1], true], ["=", ["isNonZeroInt", -2], true], ["=", ["isNonZeroInt", 0], false], ["=", ["isNonZeroInt", 0.5], false]]},
+    {"name": "isCnfClause agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isCnfClause", ["quote", [1, -2]]], true], ["=", ["isCnfClause", ["quote", [0]]], false], ["=", ["isCnfClause", ["quote", ["a"]]], false]]},
+    {"name": "isCnfMatrix agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isCnfMatrix", ["quote", [[1], [-2]]]], true], ["=", ["isCnfMatrix", ["quote", [[0]]]], false], ["=", ["isCnfMatrix", ["quote", [1]]], false]]},
+    {"name": "isValidHints agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isValidHints", ["quote", [[1]]], 1], true], ["=", ["isValidHints", ["quote", [[0]]], 1], false], ["=", ["isValidHints", ["quote", [[1]]], 2], false]]},
+    {"name": "litSign agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["litSign", 3], 1], ["=", ["litSign", -4], -1]]},
     {
       "name": "DIMACS literal algebra: litVar(-x) = litVar(x) and litSign(-x) = -litSign(x) for all nonzero integers x",
       "goal": [

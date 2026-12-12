@@ -311,6 +311,9 @@
     }
   ],
   "theorems": [
+    {"name": "isNonNegativeInt agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isNonNegativeInt", 0], true], ["=", ["isNonNegativeInt", 2], true], ["=", ["isNonNegativeInt", 0.5], false], ["=", ["isNonNegativeInt", -1], false]]},
+    {"name": "validateKeyColumns agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["validateKeyColumns", ["quote", ["a"]], ["quote", ["a"]]], ["quote", {"kind": "ok"}]], ["=", ["validateKeyColumns", ["quote", ["a"]], ["quote", []]], ["quote", {"kind": "empty"}]], ["=", ["validateKeyColumns", ["quote", ["a"]], ["quote", ["b"]]], ["quote", {"kind": "unknown", "column": "b"}]]]},
+    {"name": "useTopKSelection agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["useTopKSelection", 6, 3], false], ["=", ["useTopKSelection", 7, 3], true], ["=", ["useTopKSelection", 10, 0], false]]},
     {
       "name": "isNonNegativeInt accepts all integers n >= 0 and rejects all integers n < 0",
       "kind": "prove",

@@ -3,6 +3,7 @@
  * Verified comparison operator reversal and sign-negation evaluation for polynomial & SMT solvers.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] evaluateCmp agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] flipOp is an involution: flipOp(flipOp(op)) = op for all operators (proved: true, proof/valid?: true)
  * - [prove] flipOp preserves equality (proved: true, proof/valid?: true)
  * - [prove] Sign-negation equivalence: evaluateCmp(op, x) <=> evaluateCmp(flipOp(op), -x) for all op and all integers x (proved: true, proof/valid?: true)

@@ -3,6 +3,8 @@
  * Verified write-ahead journal range-filtering, copy-on-write fork partition, checkpoint capping, and optimistic-concurrency conflict kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] entryInRange agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] shouldReadOverlay agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] Forked WAL partition is exact and disjoint across parent and overlay for all revisions after >= 0, base >= 0, upTo >= after, r >= 0 (proved: true, proof/valid?: true)
  * - [prove] forkedCheckpointCap never exceeds baseRevision or atOrBeforeRevision and is exact below baseRevision (proved: true, proof/valid?: true)
  * - [prove] Adjacent journal ranges (a, b] and (b, c] partition (a, c] disjointly for all integers a <= b <= c and r (proved: true, proof/valid?: true)

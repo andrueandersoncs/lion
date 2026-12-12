@@ -172,6 +172,10 @@
     }
   ],
   "theorems": [
+    {"name": "boxInsideViewport agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["boxInsideViewport", 1, 2, 3, 4, 4, 6], true], ["=", ["boxInsideViewport", 1, 2, 3, 4, 3, 6], false], ["=", ["boxInsideViewport", -1, 0, 2, 2, 5, 5], false]]},
+    {"name": "boxesDisjoint agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["boxesDisjoint", 0, 0, 2, 2, 2, 0, 2, 2], true], ["=", ["boxesDisjoint", 0, 0, 2, 2, 1, 1, 2, 2], false], ["=", ["boxesDisjoint", 0, 0, 2, 2, 0, 2, 2, 2], true]]},
+    {"name": "diffEdgeStrokeDashoffset agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["diffEdgeStrokeDashoffset", ["quote", "add"], 50, 0.5], 25], ["=", ["diffEdgeStrokeDashoffset", ["quote", "del"], 50, 0], 0], ["=", ["diffEdgeStrokeDashoffset", ["quote", "add"], 50, 2], 0]]},
+    {"name": "diffChangeRank agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["diffChangeRank", ["quote", "same"]], 0], ["=", ["diffChangeRank", ["quote", "add"]], 2], ["=", ["diffChangeRank", ["quote", "del"]], 3]]},
     {
       "name": "clampDiffProgress always returns a value inside [0, 1]",
       "goal": [

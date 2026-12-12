@@ -3,6 +3,8 @@
  * Verified keyboard shortcut modifier matching and editable-target input-guard kernel for @lionlang/ui.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] expectedMetaModifier agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] matchesShortcutModifiers agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] mod maps strictly to meta on macOS and ctrl on non-macOS (proved: true, proof/valid?: true)
  * - [prove] unmodified plain keys are blocked inside editable controls unless allowInInput or escape (proved: true, proof/valid?: true)
  * - [prove] isEditableTagName accepts INPUT, TEXTAREA, SELECT and rejects DIV, BUTTON, SPAN (proved: true, proof/valid?: true)

@@ -3,6 +3,8 @@
  * Verified DPLL(T) proof-kernel checkers: canonical clause keys, constant-false constraint guard, forall-inst axiom membership, theory atom binding, and lemma shape validation.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clauseKey agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isValidDpllTLemmaShape agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] isFalseConstantConstraint soundness across all integers c for >, >=, =, and non-empty sums (proved: true, proof/valid?: true)
  * - [prove] clauseKey is permutation-invariant for pair clauses (proved: true, proof/valid?: true)
  * - [prove] checkAxiomMembership accepts declared axioms and rejects forged axioms (proved: true, proof/valid?: true)

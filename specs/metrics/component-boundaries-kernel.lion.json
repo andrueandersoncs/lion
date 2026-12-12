@@ -147,6 +147,10 @@
     }
   ],
   "theorems": [
+    {"name": "isGravityWell agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isGravityWell", 3, false, 3], true], ["=", ["isGravityWell", 2, false, 3], false], ["=", ["isGravityWell", 4, true, 3], false]]},
+    {"name": "isSetInclusionSubset agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isSetInclusionSubset", 4, 4, 0], true], ["=", ["isSetInclusionSubset", 3, 4, 0], false], ["=", ["isSetInclusionSubset", 4, 2, 1], false]]},
+    {"name": "qualifiesForSplitCluster agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["qualifiesForSplitCluster", 12, 0.3, 2], true], ["=", ["qualifiesForSplitCluster", 11, 0.5, 2], false], ["=", ["qualifiesForSplitCluster", 30, 0.2, 2], false], ["=", ["qualifiesForSplitCluster", 12, 0.4, 1], false]]},
+    {"name": "cnmModularityDelta agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["cnmModularityDelta", 0.5, 0.5, 0.25], 0.75], ["=", ["cnmModularityDelta", 0.25, 0.5, 0.5], 0]]},
     {
       "name": "isGravityWell never flags any exposed facade regardless of external caller fan-in",
       "goal": [

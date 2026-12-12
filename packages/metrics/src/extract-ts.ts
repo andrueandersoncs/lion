@@ -20,11 +20,10 @@ import { measureSource } from "./code.ts";
 import { checkSpecStubFalsifiability } from "./extract-falsifiability.ts";
 import {
   collectSpecGroundingSymbols,
-  definitionsForSpec,
   hasSyntacticReflexiveTautology,
   specTheoremCallsAnySymbol,
-  specTierOf,
-} from "./extract-ts-barrel.ts";
+} from "./extract-grounding.ts";
+import { definitionsForSpec, specTierOf } from "./extract-ts-barrel.ts";
 import {
   emitModuleRaw as emitStage0Raw,
   type LionModuleSpec,
@@ -462,7 +461,6 @@ const checkConstantStubFalsifiability = (
     lion,
     spec,
     specRelPath,
-    repoRoot,
     collectDependencyDefinitions(spec, repoRoot, new Set([specRelPath]))
   );
 

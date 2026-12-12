@@ -42,6 +42,25 @@ const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const FACTORY_DIR = join(REPO_ROOT, "factory");
 const REPO_INTENT_DB = join(FACTORY_DIR, "intent", "intent-db.json");
 
+const commitSample = (cwd: string | undefined) => {
+  if (!cwd) {
+    throw new Error("Missing isolated worktree");
+  }
+  writeFileSync(join(cwd, "solution.txt"), "verified sample");
+  for (const args of [
+    ["add", "solution.txt"],
+    ["commit", "-qm", "implement sample"],
+  ]) {
+    const result = spawnSync("git", args, {
+      cwd,
+      encoding: "utf8",
+      env: buildSanitizedGitEnv(),
+    });
+    if (result.status !== 0) {
+      throw new Error(result.stderr);
+    }
+  }
+};
 const initTempGitRepo = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "lion-factory-psival-"));
   const run = (args: readonly string[]) => {
@@ -384,16 +403,25 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
         harness: createMockHarness((req) => {
           seenTaskIds.push(req.taskId);
           callCount += 1;
+          if (req.attempt === 1) {
+            commitSample(req.repoRoot);
+          }
           return { ok: true, output: "done", totalTokens: 1200 };
         }),
         repoRoot: repo,
         rollouts: 2,
         suiteSlug: "lion-factory-bench",
         verifyTask: async () => ({
-          ok: callCount % 2 === 0,
+          ok: true,
           output: "world check",
         }),
       });
+      expect(callCount).toBe(8);
+      expect(
+        report.results
+          .filter((r) => r.rolloutIndex === 0)
+          .every((r) => !r.verifiedByWorld)
+      ).toBe(true);
       expect(seenTaskIds.every((id) => !id.startsWith("bench:"))).toBe(true);
       expect(report.summaryByConfig.length).toBe(2);
       for (const summary of report.summaryByConfig) {
@@ -550,6 +578,13 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
       automationRuns: {},
       healthMetrics: {
         outcomes: {
+          terminalTasks: 3,
+          independentCompletionRate: 2 / 3,
+          tasksWithFailures: 1,
+          recoveredTasks: 0,
+          recoveryRate: 0,
+          humanInterventions: 1,
+          interventionRate: 1 / 3,
           verifiedUnreverted: 2,
           retries: 1,
           verificationRejections: 1,

@@ -3,6 +3,8 @@
  * Verified dimensional-analysis unit-exponent group algebra: canonical normalization, unit multiplication/division, integer powers, and canonical unit equality.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] multiplyUnits agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] powerUnit agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] Unit exponent multiplication and division cancel identically for all integers ea, eb (proved: true, proof/valid?: true)
  * - [prove] Unit exponent addition is commutative with 0 identity and scaling satisfies 0-annihilation and 1-identity (proved: true, proof/valid?: true)
  * - [prove] normalizeUnit strips zero exponents and sorts keys, multiplyUnits cancels m/s * s = m, and powerUnit(u, 0) is dimensionless (proved: true, proof/valid?: true)

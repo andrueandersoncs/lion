@@ -3,6 +3,9 @@
  * Verified exact-rational redundancy, consistency, cohesion, locality, modularity, coverage-gap and partition-residual kernel for @lionlang/metrics.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clampedModularity agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] coverageCompletenessGap agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] partitionResidual agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] redundancyRatio is total and bounded in [0, 1] for all integers (proved: true, proof/valid?: true)
  * - [prove] consistencyRatio is total and bounded in [0, 1] for all integers (proved: true, proof/valid?: true)
  * - [prove] componentCohesion is total and bounded in [0, 1] for all integers (proved: true, proof/valid?: true)

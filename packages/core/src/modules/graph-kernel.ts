@@ -3,6 +3,8 @@
  * Verified binary-heap indexing, cyclic SCC characterization, deterministic route comparison, and PageRank base-mass conservation kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] prefersRoute agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] roundMicro agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] Binary heap parent/child bijection and strict sift-up descent hold for all non-negative integers i and at >= 1 (proved: true, proof/valid?: true)
  * - [prove] isCyclicScc characterizes cyclic SCCs exactly and prefersRoute is irreflexive and strictly asymmetric (proved: true, proof/valid?: true)
  * - [prove] PageRank base mass is non-negative and conserves total teleport + dangling mass (1 - d + d * m) for damping = 0.85 (proved: true, proof/valid?: true)

@@ -423,12 +423,7 @@ export const MUTATIONS: readonly Mutation[] = [
     find: "candidateLevel(vars.get(FROM) as number | undefined);",
     name: "a candidate has the level of the rows it used, not one above",
     replace: "  (vars.get(FROM) as number | undefined) ?? 0;",
-    tests: [
-      "src/logic/tests/weights.test.ts",
-      "src/logic/tests/maintained.test.ts",
-      "src/logic/tests/components.test.ts",
-      "src/logic/tests/existentials.test.ts",
-    ],
+    tests: ["src/logic/tests/fold-witness.test.ts"],
   },
   {
     file: "packages/core/src/logic/weights.ts",
@@ -483,6 +478,7 @@ export const MUTATIONS: readonly Mutation[] = [
     name: "a group whose candidates changed is not combined again",
     replace: "  fold.since = Math.min(fold.since, level);",
     tests: [
+      "src/logic/tests/fold-witness.test.ts",
       "src/logic/tests/weights.test.ts",
       "src/logic/tests/maintained.test.ts",
       "src/logic/tests/components.test.ts",
@@ -508,6 +504,7 @@ export const MUTATIONS: readonly Mutation[] = [
     name: "a running total ignores how many candidates a value lost or gained",
     replace: "      kept.total = sum(kept.total, value as LionNumber);",
     tests: [
+      "src/logic/tests/fold-witness.test.ts",
       "src/logic/tests/weights.test.ts",
       "src/logic/tests/maintained.test.ts",
       "src/logic/tests/components.test.ts",
@@ -859,13 +856,7 @@ export const MUTATIONS: readonly Mutation[] = [
     find: "at === level ? [vars] : []",
     name: "why explains a row by an answer above the level it is held from",
     replace: "at >= level ? [vars] : []",
-    tests: [
-      "src/logic/tests/weights.test.ts",
-      "src/logic/tests/aggregates.test.ts",
-      "src/logic/tests/asking.test.ts",
-      "src/logic/tests/maintained.test.ts",
-      "src/logic/tests/why-not.test.ts",
-    ],
+    tests: ["src/logic/tests/why-witness.test.ts"],
   },
   {
     file: "packages/core/src/logic/weights.ts",
@@ -2155,7 +2146,7 @@ export const MUTATIONS: readonly Mutation[] = [
     file: "packages/core/src/logic/fit.ts",
     find: "  const again = at.open.has(named);",
     replace: "  const again = false && at.open.has(named);",
-    tests: ["src/logic/tests/schemas.test.ts"],
+    tests: ["src/logic/tests/schema-cycle.test.ts"],
   },
   {
     name: "a schema that names itself never fits a part of the value",
@@ -3730,14 +3721,7 @@ export const MUTATIONS: readonly Mutation[] = [
     file: "packages/core/src/logic/model.ts",
     find: "all.sort((a, b) => compareAnswers(rule, a, b)),",
     replace: "all,",
-    tests: [
-      "src/logic/tests/weights.test.ts",
-      "src/logic/tests/aggregates.test.ts",
-      "src/logic/tests/asking.test.ts",
-      "src/logic/tests/maintained.test.ts",
-      "src/logic/tests/why-not.test.ts",
-      "src/logic/tests/existentials.test.ts",
-    ],
+    tests: ["src/logic/tests/justification.test.ts"],
   },
   {
     name: "why tells a fact that does not hold as nothing",
@@ -3772,7 +3756,7 @@ export const MUTATIONS: readonly Mutation[] = [
     file: "packages/core/src/logic/explain.ts",
     find: "if (telling.told.has(key)) {",
     replace: "    if (telling.looking.has(key)) {",
-    tests: ["src/logic/tests/why-not.test.ts"],
+    tests: ["src/logic/tests/why-witness.test.ts"],
   },
   {
     name: "why tells the ways of an absent fact in the order rows were added",
@@ -4274,14 +4258,14 @@ export const MUTATIONS: readonly Mutation[] = [
     file: "packages/core/src/modules/lib/continuations.ts",
     find: "if (resumed) {",
     replace: "          if (false) {",
-    tests: ["src/modules/tests/continuations.test.ts"],
+    tests: ["src/modules/tests/resumption.test.ts"],
   },
   {
     name: "a resumed continuation tells its shifts to the first reset",
     file: "packages/core/src/modules/lib/continuations.ts",
     find: "prompt.target = next;",
     replace: "          void next;",
-    tests: ["src/modules/tests/continuations.test.ts"],
+    tests: ["src/modules/tests/resumption.test.ts"],
   },
   {
     name: "strict-boolean-guard fails to warn when eager boolean/and wraps a guard and repo/read",
@@ -4393,7 +4377,7 @@ export const MUTATIONS: readonly Mutation[] = [
     find: 'if (\n      isFormulaSat(guard, definitions, localSorts, [\n        pGeBase,\n        cmp(arg, ">=", pLinear),\n      ])\n    ) {',
     replace:
       'if (false && isFormulaSat(guard, definitions, localSorts, [pGeBase, cmp(arg, ">=", pLinear)])) {',
-    tests: ["src/logic/tests/induction.test.ts"],
+    tests: ["src/logic/tests/termination-witness.test.ts"],
   },
   {
     name: "structural induction drops the induction hypothesis on sub-values",
@@ -4775,7 +4759,7 @@ export const MUTATIONS: readonly Mutation[] = [
     file: "packages/core/src/logic/pull.ts",
     find: "if (\n      !shouldRecursePull(\n        frame.depth + 1,\n        nextMaxDepth,\n        frame.ancestors.has(tKey)\n      )\n    ) {\n      continue;\n    }",
     replace: "    if (false) {\n      continue;\n    }",
-    tests: ["src/logic/tests/datomic.test.ts"],
+    tests: ["src/logic/tests/termination-witness.test.ts"],
   },
   {
     name: "datomic: applyPullRefSpec ignores pull :limit clamping",

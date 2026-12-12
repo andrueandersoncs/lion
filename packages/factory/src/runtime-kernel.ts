@@ -3,6 +3,9 @@
  * Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] A recurring regression takes priority over a new high-severity finding, then maintenance. (proved: true, proof/valid?: true)
+ * - [prove] Only a distinct, current, independently accepted and unreverted commit earns credit. (proved: true, proof/valid?: true)
+ * - [prove] isProtectedPath agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] acceptRollout rejects any missing evidence and accepts the complete witness (proved: true, proof/valid?: true)
  * - [prove] canDispatchStage never permits unapproved required gates, stale head SHAs, or exhausted retry budgets (proved: true, proof/valid?: true)
  * - [prove] canMergeOrDismiss holds iff explicit human approval, passing review, and verified trace all hold (proved: true, proof/valid?: true)
@@ -29,6 +32,21 @@ export type StageExecutionMode = "inline" | "child_run";
 export type ReviewVerdict = "approved" | "changes_requested";
 
 export type RiskTier = "low" | "high";
+
+/** A recurring regression takes priority over a new high-severity finding, then maintenance. */
+export const findingPriority = (regressed: boolean, urgent: boolean): number => {
+  if (regressed) {
+    return 0;
+  }
+  if (urgent) {
+    return 1;
+  }
+  return 2;
+};
+
+/** Only a distinct, current, independently accepted and unreverted commit earns credit. */
+export const verifiedLanding = (base: string, head: string, merged: string, verified: string, accepted: string, passed: boolean, reverted: boolean): boolean =>
+  passed && !(reverted) && (head !== "") && (head !== base) && (head === merged) && (head === verified) && (head === accepted);
 
 /** Accept a candidate only after successful execution, an independent behavioral check and applicable passing scores. */
 export const acceptRollout = (worker: boolean, world: boolean, scores: boolean): boolean =>

@@ -24,7 +24,7 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "typescript";
-import { testsPass } from "./mutation-runner.ts";
+import { pairedTests } from "./mutation-runner.ts";
 
 export interface Mutation {
   /** The file to break, from the repository root. */
@@ -693,7 +693,7 @@ export const applyReanchorsToMutationsSpec = (
 export const check = async (
   mutation: Mutation,
   root: string,
-  passes: Passes = testsPass
+  passes: Passes = pairedTests()
 ): Promise<Verdict> => {
   const path = join(root, mutation.file);
   const original = readFileSync(path, "utf8");
@@ -789,7 +789,7 @@ export const checkAll = async (
   mutations: readonly Mutation[],
   roots: readonly string[],
   done: (mutation: Mutation, verdict: Verdict) => void = () => undefined,
-  passes: Passes = testsPass
+  passes?: Passes
 ): Promise<Verdict[]> => {
   const verdicts = [] as Verdict[];
   let next = 0;

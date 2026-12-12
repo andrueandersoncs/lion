@@ -3,6 +3,7 @@
  * Verified ProofEnvelope canonical JSON key-sorting and fail-closed verification verdict kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] sortCanonicalValue agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] sortCanonicalValue produces identical sorted keys and values regardless of input key insertion order for all integers (proved: true, proof/valid?: true)
  * - [prove] selectEnvelopeHashMode routes v2 to single-pass, v1 to legacy compat, and fails closed on all other versions (proved: true, proof/valid?: true)
  * - [prove] envelopeIsValid and envelopeFailureReason agree across all fail-closed hash/signature/proof combinations (proved: true, proof/valid?: true)

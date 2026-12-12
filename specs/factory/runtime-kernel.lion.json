@@ -12,6 +12,8 @@
     "RiskTier": "\"low\" | \"high\""
   },
   "functions": [
+    {"name":"findingPriority","doc":"A recurring regression takes priority over a new high-severity finding, then maintenance.","params":[["regressed","boolean"],["urgent","boolean"]],"returns":"number","body":["cond",["regressed",0],["urgent",1],["else",2]],"export":true},
+    {"name":"verifiedLanding","doc":"Only a distinct, current, independently accepted and unreverted commit earns credit.","params":[["base","string"],["head","string"],["merged","string"],["verified","string"],["accepted","string"],["passed","boolean"],["reverted","boolean"]],"returns":"boolean","body":["and","passed",["not","reverted"],["not",["value/equals?","head",["quote",""]]],["not",["value/equals?","head","base"]],["value/equals?","head","merged"],["value/equals?","head","verified"],["value/equals?","head","accepted"]],"export":true},
     {
       "name": "acceptRollout",
       "export": true,
@@ -569,6 +571,9 @@
     }
   ],
   "theorems": [
+    {"name":"A recurring regression takes priority over a new high-severity finding, then maintenance.","goal":["and",["value/equals?",["findingPriority",true,true],0],["value/equals?",["findingPriority",true,false],0],["value/equals?",["findingPriority",false,true],1],["value/equals?",["findingPriority",false,false],2]]},
+    {"name":"Only a distinct, current, independently accepted and unreverted commit earns credit.","goal":["and",["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","land"],["quote","land"],["quote","land"],true,false],true],["value/equals?",["verifiedLanding",["quote","land"],["quote","land"],["quote","land"],["quote","land"],["quote","land"],true,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","other"],["quote","land"],["quote","land"],["quote","land"],true,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","other"],["quote","land"],["quote","land"],true,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","land"],["quote","other"],["quote","land"],true,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","land"],["quote","land"],["quote","other"],true,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","land"],["quote","land"],["quote","land"],false,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","land"],["quote","land"],["quote","land"],true,true],false],["value/equals?",["verifiedLanding",["quote","base"],["quote",""],["quote",""],["quote",""],["quote",""],true,false],false]]},
+    {"name": "isProtectedPath agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isProtectedPath", ["quote", "specs/factory/runtime-kernel.lion.json"]], true], ["=", ["isProtectedPath", ["quote", ""]], true], ["=", ["isProtectedPath", ["quote", "docs/notes.md"]], false]]},
     {
       "name": "acceptRollout rejects any missing evidence and accepts the complete witness",
       "goal": ["forall", [["?a", "value/boolean?"], ["?b", "value/boolean?"], ["?c", "value/boolean?"]], ["=", ["acceptRollout", "?a", "?b", "?c"], ["not", ["or", ["=", "?a", false], ["=", "?b", false], ["=", "?c", false]]]]]

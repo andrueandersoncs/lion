@@ -266,6 +266,8 @@
     }
   ],
   "theorems": [
+    {"name": "multiplyUnits agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["multiplyUnits", ["quote", {"m": 1}], ["quote", {"m": 1}], -1], ["quote", {}]], ["=", ["multiplyUnits", ["quote", {"m": 1}], ["quote", {"s": 1}], -1], ["quote", {"m": 1, "s": -1}]]]},
+    {"name": "powerUnit agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["powerUnit", ["quote", {"m": 1}], 2], ["quote", {"m": 2}]], ["=", ["powerUnit", ["quote", {"s": -1}], 0], ["quote", {}]]]},
     {
       "name": "Unit exponent multiplication and division cancel identically for all integers ea, eb",
       "kind": "prove",

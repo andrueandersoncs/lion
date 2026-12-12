@@ -25,6 +25,17 @@ for(const pkg of Object.keys(read('package.json').dependencies)){
   }
 }
 const factory=await import('@lionlang/factory')
+const {evalLion}=await import('@lionlang/core')
+const programs='node_modules/@lionlang/factory/dist/lion/'
+const adjudication=await evalLion(read(programs+'improvement-model.json'))
+assert(adjudication.safetyValid && adjudication.liveValid && adjudication.refinementValid)
+assert.equal(adjudication.bug.proved,false)
+assert.equal(adjudication.bug.depth,2)
+const scheduling=read(programs+'improvement.json')
+const selected=await evalLion([...scheduling,['fact',['finding',1,0],['finding',2,1],['requires',1,2]],{selected:['find','?i',['dispatch','?i']],why:['proof/valid?',['why',['dispatch',2]]],after:['assuming',['retract',['finding',2,1]],['find','?i',['dispatch','?i']]]}])
+assert.deepEqual(selected.selected,[2])
+assert.deepEqual(selected.after,[1])
+assert.equal(selected.why,true)
 const report=await factory.verifyFactoryTree('factory')
 assert(report.ok && report.obligations.some(o=>o.applicable))
 assert(report.obligations.filter(o=>o.applicable).every(o=>o.proved && o.valid && !o.vacuous))
@@ -42,7 +53,6 @@ try{
     const body=await res.text()
     assert(body.length>0,route)
     if(route==='/inspect/workflow.json'){
-      const {evalLion}=await import('@lionlang/core')
       const workflow=await evalLion(JSON.parse(body))
       assert(workflow.handoffReachableFromVerify && workflow.transitions.length>0)
       assert(workflow.reachableWithoutDirectHandoff.includes('implement'))

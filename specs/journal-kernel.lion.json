@@ -213,6 +213,8 @@
     }
   ],
   "theorems": [
+    {"name": "entryInRange agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["entryInRange", 1, 1, 4], false], ["=", ["entryInRange", 2, 1, 2], true], ["=", ["entryInRange", 3, 1, 2], false], ["=", ["entryInRange", 5, 3, null], true]]},
+    {"name": "shouldReadOverlay agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldReadOverlay", 2, null], true], ["=", ["shouldReadOverlay", 2, 2], false], ["=", ["shouldReadOverlay", 2, 3], true]]},
     {
       "name": "Forked WAL partition is exact and disjoint across parent and overlay for all revisions after >= 0, base >= 0, upTo >= after, r >= 0",
       "kind": "prove",

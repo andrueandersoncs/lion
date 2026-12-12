@@ -48,6 +48,8 @@
     }
   ],
   "theorems": [
+    {"name": "clampByteRangeEnd agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampByteRangeEnd", 6, 2, true, 1], 2], ["=", ["clampByteRangeEnd", 6, 2, true, 4], 4], ["=", ["clampByteRangeEnd", 6, 2, false, 0], 6]]},
+    {"name": "clampByteRangeStart agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampByteRangeStart", 10, -3], 7], ["=", ["clampByteRangeStart", 10, 14], 10], ["=", ["clampByteRangeStart", 10, -11], 0]]},
     {
       "name": "clampByteRangeStart always stays within [0, size] for every non-negative size",
       "goal": [

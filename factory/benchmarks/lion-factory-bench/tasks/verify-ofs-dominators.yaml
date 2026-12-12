@@ -7,4 +7,4 @@ successCriteria: >-
   All OFS verification obligations pass proof/valid? non-vacuously on factory/
   and counterfactual PR diffs detect secret leaks and bypassed gates.
 startingRepoRefs:
-  - github.com:andrueandersoncs/lion@cae0a752099e396040e45cf13961258c46f135f0
+  - local:lion@6ec7c1246de50669fd6e45b5c70ab4413da21ff6

@@ -3,6 +3,8 @@
  * Verified namespace qualification and exported member classification kernel for @lionlang/typesafe-ai.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isKnownTypesafeMember agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isNetworkTypesafeMember agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] qualifyTypesafeBinding formats namespace/member deterministically (proved: true, proof/valid?: true)
  * - [prove] every network TypeSafe member is also a known TypeSafe member (proved: true, proof/valid?: true)
  * - [prove] pure prompt builders (noul, choice, score) are never classified as network calls (proved: true, proof/valid?: true)

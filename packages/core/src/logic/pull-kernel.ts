@@ -3,6 +3,9 @@
  * Verified declarative pull-projection cycle-guard, recursion-depth, and result-limit kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clampPullLimit agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] shouldRecursePull agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isReverseRefName agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] shouldRecursePull always halts on previously visited entities to guarantee cycle safety (proved: true, proof/valid?: true)
  * - [prove] shouldRecursePull never exceeds a non-negative maxDepth bound (proved: true, proof/valid?: true)
  * - [prove] clampPullLimit always returns a count within [0, count] for non-negative count (proved: true, proof/valid?: true)

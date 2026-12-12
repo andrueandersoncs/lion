@@ -312,6 +312,7 @@
     }
   ],
   "theorems": [
+    {"name": "computePaginationMaxSlots agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["computePaginationMaxSlots", 1], 7], ["=", ["computePaginationMaxSlots", -1], 5], ["=", ["computePaginationMaxSlots", 3], 11]]},
     {
       "name": "clampPageSize always returns a value within [5, 100] for every integer input",
       "goal": [

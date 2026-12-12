@@ -3,6 +3,10 @@
  * Verified WCAG 2.1 contrast thresholds, touch-target floor, and responsive grid-fit invariants for @lionlang/ui/verify.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] meetsTouchTargetFloor agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] meetsWcagContrast agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] responsiveGridFits agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] responsiveMinWidthRequired agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] wcagContrastThreshold is strictly monotonic from AA to AAA for both normal and large text (proved: true, proof/valid?: true)
  * - [prove] AAA contrast always implies AA contrast for any ratio (proved: true, proof/valid?: true)
  * - [prove] meetsTouchTargetFloor rejects any control narrower or shorter than minTarget (proved: true, proof/valid?: true)

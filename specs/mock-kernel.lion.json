@@ -27,6 +27,8 @@
     }
   ],
   "theorems": [
+    {"name": "mockAllowed agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["mockAllowed", true], true], ["=", ["mockAllowed", false], false], ["=", ["mockAllowed", 1], false], ["=", ["mockAllowed", ["quote", "true"]], false]]},
+    {"name": "virtualClockAdvance agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["virtualClockAdvance", 5, 3], 5], ["=", ["virtualClockAdvance", 3, 5], 5], ["=", ["virtualClockAdvance", 3, 3], 3]]},
     {
       "name": "mockAllowed is always false outside testMode",
       "goal": [

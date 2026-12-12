@@ -151,9 +151,6 @@
       "isAssociativeWindowBuiltin",
       "windowLevelSize"
     ],
-    "packages/core/src/modules/lib/continuations.ts": [
-      "LionPromptService"
-    ],
     "packages/core/src/modules/string.ts": [
       "findCatastrophicRegexIssue",
       "normalizeText"

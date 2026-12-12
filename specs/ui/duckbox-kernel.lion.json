@@ -228,6 +228,7 @@
     }
   ],
   "theorems": [
+    {"name": "computeElisionPlan agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["computeElisionPlan", 10, 3], ["quote", {"head": 2, "tail": 1, "hidden": 7, "elided": true}]], ["=", ["computeElisionPlan", 2, 4], ["quote", {"head": 2, "tail": 0, "hidden": 0, "elided": false}]]]},
     {
       "name": "resolveOutputFormat enforces unconditional json on non-TTY pipes unless explicit format given",
       "goal": [

@@ -467,6 +467,7 @@ export const createFactoryOrchestrator = (options: {
       const rt = await ensureRuntime(task);
       const gateName = task.gate?.gateName ?? "proof_architecture_signoff";
       await rt.approveGate(taskId, gateName, task.headSha, input.decision);
+      task.intervened = true;
       task.gate = {
         decidedAt: new Date().toISOString(),
         decision: input.decision,

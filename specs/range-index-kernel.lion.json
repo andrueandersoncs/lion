@@ -345,6 +345,11 @@
     }
   ],
   "theorems": [
+    {"name": "clampRangeEnd agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampRangeEnd", 3, 1, 7], 3], ["=", ["clampRangeEnd", 1, 6, 4], 4], ["=", ["clampRangeEnd", 1, 2, 3], 2]]},
+    {"name": "clampRangeStart agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampRangeStart", -1, 3], 0], ["=", ["clampRangeStart", 5, 3], 3], ["=", ["clampRangeStart", 2, 3], 2]]},
+    {"name": "isInclusiveRangeOp agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isInclusiveRangeOp", ["quote", "number/greaterThanOrEqualTo"]], true], ["=", ["isInclusiveRangeOp", ["quote", "number/lessThanOrEqualTo"]], true], ["=", ["isInclusiveRangeOp", ["quote", "number/lessThan"]], false]]},
+    {"name": "normalizeComparisonOp agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["normalizeComparisonOp", ["quote", "number/equals?"]], ["quote", "="]], ["=", ["normalizeComparisonOp", ["quote", "number/lessThan"]], ["quote", "<"]], ["=", ["normalizeComparisonOp", ["quote", ">"]], ["quote", ">"]], ["=", ["normalizeComparisonOp", ["quote", "foo"]], null]]},
+    {"name": "shouldUseKeyedRange agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldUseKeyedRange", 2, 3], true], ["=", ["shouldUseKeyedRange", 3, 3], false], ["=", ["shouldUseKeyedRange", -1, 2], false]]},
     {
       "name": "invertMonotoneOp flips iff decreasing, rejects zero-factor and right-hand division, and linear preimage inversion is an exact equivalence",
       "goal": [

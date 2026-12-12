@@ -3,6 +3,7 @@
  * Verified TLA+ symbolic liveness and refinement accounting proof-kernel checkers.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] refinementCountsValid agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] checkSymbolicLivenessCertificate accepts all valid rankArity >= 1 certificates and rejects rankArity < 1 or proved:false (proved: true, proof/valid?: true)
  * - [prove] checkSymbolicLivenessCertificate rejects any failing subproof (nonNeg, nonIncrease, decrease, or enabled) (proved: true, proof/valid?: true)
  * - [prove] refinementCountsValid enforces non-vacuous checkedStates >= initialChecked >= 1 and abstract + stuttering = transitions for all integers (proved: true, proof/valid?: true)

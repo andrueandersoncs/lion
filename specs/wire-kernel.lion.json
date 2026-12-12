@@ -540,6 +540,8 @@
     }
   ],
   "theorems": [
+    {"name": "isWireTaggedKeys agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isWireTaggedKeys", ["quote", ["$lion/rational"]]], true], ["=", ["isWireTaggedKeys", ["quote", ["$lion/rational", "x"]]], false], ["=", ["isWireTaggedKeys", ["quote", ["x"]]], false]]},
+    {"name": "wrapWireRecord agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["wrapWireRecord", ["quote", {"a": 1}]], ["quote", {"a": 1}]], ["=", ["wrapWireRecord", ["quote", {"$lion/dag": 3}]], ["quote", {"$lion/escaped": {"$lion/dag": 3}}]]]},
     {
       "name": "wrapWireRecord + classifyWireKeys bijection: tagged user objects wrap to escaped while plain objects stay plain",
       "goal": [

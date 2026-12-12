@@ -337,6 +337,7 @@
     }
   ],
   "theorems": [
+    {"name": "clampChunkBounds agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampChunkBounds", 0, 0], ["quote", {"target": 2, "minChunk": 1}]], ["=", ["clampChunkBounds", 7, 10], ["quote", {"target": 7, "minChunk": 6}]]]},
     {
       "name": "clampChunkBounds always enforces target >= 2 and 1 <= minChunk < target for all integers",
       "goal": [

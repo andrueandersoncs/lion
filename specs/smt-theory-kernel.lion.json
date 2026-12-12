@@ -1212,6 +1212,8 @@
     }
   ],
   "theorems": [
+    {"name": "substituteBoundVars agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["substituteBoundVars", ["quote", ["f", "x", "y"]], ["quote", ["x"]], ["quote", {"x": 2, "y": 3}]], ["quote", ["f", 2, "y"]]], ["=", ["substituteBoundVars", ["quote", ["quote", "x"]], ["quote", ["x"]], ["quote", {"x": 2}]], ["quote", ["quote", "x"]]]]},
+    {"name": "occursStrictlyInside agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["occursStrictlyInside", ["quote", "a"], ["quote", ["f", "a"]]], true], ["=", ["occursStrictlyInside", ["quote", "a"], ["quote", ["a", "b"]]], false], ["=", ["occursStrictlyInside", ["quote", "x"], ["quote", "x"]], false]]},
     {
       "name": "McCarthy Read-over-Write row-same and row-other soundness and tamper rejection",
       "goal": [

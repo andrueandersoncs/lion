@@ -309,6 +309,16 @@
     }
   ],
   "theorems": [
+    {"name": "canAdvanceChunkKey agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["canAdvanceChunkKey", 4, 4], true], ["=", ["canAdvanceChunkKey", 5, 4], false]]},
+    {"name": "clampProjectionMaxAttempts agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampProjectionMaxAttempts", 0], 1], ["=", ["clampProjectionMaxAttempts", 3], 3], ["=", ["clampProjectionMaxAttempts", -5], 1]]},
+    {"name": "clampProjectionMaxEntities agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampProjectionMaxEntities", 0], 1], ["=", ["clampProjectionMaxEntities", 3], 3], ["=", ["clampProjectionMaxEntities", -5], 1]]},
+    {"name": "clampProjectionQueueCap agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampProjectionQueueCap", 0], 1], ["=", ["clampProjectionQueueCap", 3], 3], ["=", ["clampProjectionQueueCap", -5], 1]]},
+    {"name": "computeProjectionBackoffMs agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["computeProjectionBackoffMs", 1, 50, 300], 50], ["=", ["computeProjectionBackoffMs", 2, 50, 300], 100], ["=", ["computeProjectionBackoffMs", 2, 50, 75], 75]]},
+    {"name": "computeProjectionLag agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["computeProjectionLag", 20, 8], 12], ["=", ["computeProjectionLag", 8, 20], 0]]},
+    {"name": "isDeliveryGenerationCurrent agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isDeliveryGenerationCurrent", 2, 2], true], ["=", ["isDeliveryGenerationCurrent", 3, 2], false]]},
+    {"name": "isWalEntryInWatermarkWindow agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isWalEntryInWatermarkWindow", 1, 1, 2], false], ["=", ["isWalEntryInWatermarkWindow", 2, 1, 2], true], ["=", ["isWalEntryInWatermarkWindow", 3, 1, 2], false]]},
+    {"name": "resolveExhaustedFailureStatus agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["resolveExhaustedFailureStatus", ["quote", "running"], 2, 2, false], ["quote", "error"]], ["=", ["resolveExhaustedFailureStatus", ["quote", "stopped"], 2, 2, false], ["quote", "stopped"]], ["=", ["resolveExhaustedFailureStatus", ["quote", "running"], 1, 2, false], ["quote", "running"]], ["=", ["resolveExhaustedFailureStatus", ["quote", "running"], 2, 2, true], ["quote", "running"]]]},
+    {"name": "shouldInspectWalChunk agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldInspectWalChunk", 3, 3, true], false], ["=", ["shouldInspectWalChunk", 4, 3, true], true], ["=", ["shouldInspectWalChunk", 4, 3, false], false]]},
     {
       "name": "clampProjectionMaxEntities stays within [1, 1000] and is idempotent",
       "goal": [

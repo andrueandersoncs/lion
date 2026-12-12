@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { findComplexFunctions } from "./code.ts";
 import { loadDecisionLedger } from "./decision-schema.ts";
-import { hasSyntacticReflexiveTautology } from "./extract-ts-barrel.ts";
+import { hasSyntacticReflexiveTautology } from "./extract-grounding.ts";
 
 const GENERATED_SPEC_RE = /^\/\/ Generated from (specs\/[^\s]+\.lion\.json)/;
 const GENERATED_DOCS_RE = /^<!-- Generated from Lion docs-model\//;

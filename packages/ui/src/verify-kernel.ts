@@ -3,6 +3,10 @@
  * Formally verified pure decision kernel for @lionlang/ui/verify: fail-closed hard-pass gating, interaction-flow bundle soundness, rubric threshold monotonicity, and multi-column grid row width bounds.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] computeHardPass agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] gridRowRequiredWidth agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isFlowBundleAllProved agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isRubricScorePassing agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] computeHardPass is fail-closed whenever any violation exists or layout or flow fails (proved: true, proof/valid?: true)
  * - [prove] isFlowBundleAllProved rejects any failed invariant, failed BMC, or failed liveness obligation (proved: true, proof/valid?: true)
  * - [prove] isRubricScorePassing is monotonic in score for any fixed threshold (proved: true, proof/valid?: true)

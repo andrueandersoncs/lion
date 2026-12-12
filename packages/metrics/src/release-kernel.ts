@@ -3,6 +3,7 @@
  * Verified decision kernel for npm release manifest validation (unresolved workspace:/catalog: specifiers and stale internal @lionlang/* versions), semver bumping, and registry propagation status.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] findPackedManifestDrift agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] isUnresolvedProtocolSpec flags workspace: and catalog: specifiers and accepts semver ranges (proved: true, proof/valid?: true)
  * - [prove] classifyDepSpecDrift detects unresolved protocol specifiers and stale internal workspace versions (proved: true, proof/valid?: true)
  * - [prove] bumpSemver computes exact major, minor, and patch increments (proved: true, proof/valid?: true)

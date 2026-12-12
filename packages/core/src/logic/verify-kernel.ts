@@ -3,6 +3,8 @@
  * Verified kernel for graduated 5-state verification verdicts (failed=0, incomplete=1, assumed=2, fuzzed=3, proven=4) and --require proven policy gating.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] classifyVerdictCode agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] meetsRequireProven agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] selectReleaseCertHashMode routes v2 to sha256, v1 to legacy-v1, and fails closed on all other versions (proved: true, proof/valid?: true)
  * - [prove] a failure always yields verdict code 0 and never satisfies --require proven (proved: true, proof/valid?: true)
  * - [prove] a fuzzed verdict (code 3) or incomplete verdict (code 1) never satisfies --require proven (proved: true, proof/valid?: true)

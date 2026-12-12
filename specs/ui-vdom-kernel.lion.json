@@ -169,6 +169,7 @@
     }
   ],
   "theorems": [
+    {"name": "canReuseDomNode agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["canReuseDomNode", ["quote", "p"], ["quote", "html"], ["quote", "1"], ["quote", "p"], ["quote", "html"], ["quote", "1"]], true], ["=", ["canReuseDomNode", ["quote", "p"], ["quote", "html"], ["quote", "1"], ["quote", "p"], ["quote", "html"], ["quote", "2"]], false], ["=", ["canReuseDomNode", ["quote", "p"], ["quote", "html"], ["quote", "1"], ["quote", "q"], ["quote", "html"], ["quote", "1"]], false]]},
     {
       "name": "reconcileOp always reuses an existing DOM node when (tag, ns, key) match",
       "goal": [

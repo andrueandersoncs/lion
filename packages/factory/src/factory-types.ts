@@ -32,6 +32,13 @@ export interface FactoryHealthMetrics {
   readonly maxConcurrentWorkers: number;
   readonly mergedCount: number;
   readonly outcomes: {
+    readonly terminalTasks: number;
+    readonly independentCompletionRate: number | null;
+    readonly tasksWithFailures: number;
+    readonly recoveredTasks: number;
+    readonly recoveryRate: number | null;
+    readonly humanInterventions: number;
+    readonly interventionRate: number | null;
     readonly verifiedUnreverted: number;
     readonly retries: number;
     readonly verificationRejections: number;
@@ -100,6 +107,7 @@ export interface LiveFactoryTask {
   readonly createdAt: string;
   envelopeHash: string | null;
   failureKind?: "infra_transient" | "task_failed" | undefined;
+  readonly findingKey?: string;
   gate: LiveGateState | null;
   gitDiff: string;
   gitDiffStat?: string;
@@ -107,6 +115,7 @@ export interface LiveFactoryTask {
   readonly goal: string;
   headSha: string;
   readonly id: string;
+  intervened?: boolean;
   mergeAuthorized: boolean;
   mergedAt: string | null;
   mergedSha: string | null;
@@ -134,6 +143,7 @@ export interface LiveFactoryTask {
 
 export interface CreateFactoryTaskInput {
   readonly autoStart?: boolean;
+  readonly findingKey?: string;
   readonly goal: string;
   readonly initialWorker?: string;
   readonly recordIntent?: boolean;

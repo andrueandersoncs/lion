@@ -3,6 +3,10 @@
  * Formally verified pure predicates for detecting unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-block forward-referenced local identifiers in Lion module specs before they silently compile into JS string literals.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isAsciiDigitCode agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isAsciiUpperCode agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isScreamingConstCharCode agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] extractDottedBaseName agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] shouldFlagUnresolvedConstant never flags symbols in scope or known builtins (proved: true, proof/valid?: true)
  * - [prove] shouldFlagUnresolvedConstant always flags unresolved non-builtin screaming constants (proved: true, proof/valid?: true)
  * - [prove] isAsciiUpperCode and isAsciiDigitCode are strictly disjoint and imply isScreamingConstCharCode (proved: true, proof/valid?: true)

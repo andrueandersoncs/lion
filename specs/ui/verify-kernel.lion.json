@@ -69,6 +69,10 @@
     }
   ],
   "theorems": [
+    {"name": "computeHardPass agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["computeHardPass", 0, true, true], true], ["=", ["computeHardPass", 1, true, true], false], ["=", ["computeHardPass", 0, false, true], false], ["=", ["computeHardPass", 0, true, false], false]]},
+    {"name": "gridRowRequiredWidth agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["gridRowRequiredWidth", 3, 50, 4], 158], ["=", ["gridRowRequiredWidth", 1, 20, 4], 20]]},
+    {"name": "isFlowBundleAllProved agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isFlowBundleAllProved", true, true, true, true, 0], true], ["=", ["isFlowBundleAllProved", false, false, true, true, 0], true], ["=", ["isFlowBundleAllProved", true, false, true, true, 0], false], ["=", ["isFlowBundleAllProved", true, true, true, false, 0], false], ["=", ["isFlowBundleAllProved", true, true, true, true, 1], false]]},
+    {"name": "isRubricScorePassing agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isRubricScorePassing", 0.8, 0.8], true], ["=", ["isRubricScorePassing", 0.7, 0.8], false]]},
     {
       "name": "computeHardPass is fail-closed whenever any violation exists or layout or flow fails",
       "goal": [

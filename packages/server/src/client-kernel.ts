@@ -3,6 +3,10 @@
  * Formally verified pure OCC retry, HTTP status classification, and attempt-budget kernel for @lionlang/cli LionClient.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clampMaxOccRetries agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] totalOccAttemptsBudget agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isOccConflictError agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] shouldRetryOccConflict agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] clampMaxOccRetries is always non-negative and idempotent (proved: true, proof/valid?: true)
  * - [prove] shouldRetryOccConflict never retries when attempt exceeds clamped maxRetries (proved: true, proof/valid?: true)
  * - [prove] shouldRetryOccConflict never retries non-409 non-ConflictError responses (proved: true, proof/valid?: true)

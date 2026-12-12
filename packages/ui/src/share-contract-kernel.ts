@@ -3,6 +3,7 @@
  * Single-source verified cross-runtime contract for zero-server #deflate-raw share fragments (format version, 16 KiB URL budget, and strict enum allowlist shared by @lionlang/cli, @lionlang/ui, and the compiled static viewer).
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isShareableFormatVersion agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] exceedsShareUrlBudget strictly enforces the 16384-byte URL fragment ceiling (proved: true, proof/valid?: true)
  * - [prove] exceedsShareUrlBudget accepts all byte lengths at or below 16384 (proved: true, proof/valid?: true)
  * - [prove] isShareableFormatVersion accepts only SHARE_LINK_FORMAT (1) (proved: true, proof/valid?: true)

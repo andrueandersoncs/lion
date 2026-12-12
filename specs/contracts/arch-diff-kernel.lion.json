@@ -72,6 +72,8 @@
     }
   ],
   "theorems": [
+    {"name": "normalizeCompatStrategy agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["normalizeCompatStrategy", ["quote", " full "]], ["quote", "FULL"]], ["=", ["normalizeCompatStrategy", ["quote", "None"]], ["quote", "NONE"]], ["=", ["normalizeCompatStrategy", ["quote", "invalid"]], ["quote", "BACKWARD"]]]},
+    {"name": "classifyArchImpactKind agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["classifyArchImpactKind", ["quote", "message_removed"]], ["quote", "message_removed"]], ["=", ["classifyArchImpactKind", ["quote", "add"]], ["quote", "non_breaking"]]]},
     {
       "name": "BACKWARD and FORWARD compatibility are strictly asymmetric whenever Old <= New differs from New <= Old",
       "goal": [

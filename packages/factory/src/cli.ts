@@ -147,7 +147,8 @@ export const runFactoryCli = async (
           t.slug,
           holdout
             ? join(holdout, arg1, "acceptance", `${t.slug}.test.ts`)
-            : undefined
+            : undefined,
+          t.startingRefSha
         ),
       ])
     );
@@ -157,11 +158,18 @@ export const runFactoryCli = async (
           evaluatorSha,
           suite: arg1,
           configurations: suite.configurations.map((c) => c.name),
-          tasks: suite.tasks.map((t) => [t.slug, t.startingRefSha]),
+          tasks: suite.tasks.map((t) => [
+            t.slug,
+            t.startingRefSha,
+            verifiers.get(t.slug)?.digest,
+          ]),
           rollouts: 3,
         })
       );
       return 0;
+    }
+    for (const verifier of verifiers.values()) {
+      verifier.calibrate();
     }
     const report = await runFactoryBenchmarkSuite({
       factoryDir,
@@ -170,6 +178,10 @@ export const runFactoryCli = async (
       repoRoot,
       rollouts: 3,
       suiteSlug: arg1,
+      evaluatorSha,
+      acceptanceDigests: Object.fromEntries(
+        [...verifiers].map(([name, v]) => [name, v.digest])
+      ),
       verifyTask: (cwd, task) => {
         const head = runGitSync(cwd, ["rev-parse", "HEAD"]).stdout.trim();
         if (!head || head === task.startingRefSha) {

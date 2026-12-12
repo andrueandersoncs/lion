@@ -3,6 +3,8 @@
  * Verified magic-sets adornment encoding and mangled-relation name bijection kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] adornedName agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] magicName agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] originalName is an exact left-inverse of adornedName and magicName and preserves plain names (proved: true, proof/valid?: true)
  * - [prove] factsOf is an exact left-inverse of factsName and rejects non-fact names (proved: true, proof/valid?: true)
  * - [prove] adornmentKey encodes bound/free flags as b/f preserving length (proved: true, proof/valid?: true)

@@ -47,6 +47,8 @@
     }
   ],
   "theorems": [
+    {"name": "nextRlimitUsed agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["nextRlimitUsed", 3, 4], 7], ["=", ["nextRlimitUsed", 3, 0], 3]]},
+    {"name": "isValidRlimit agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isValidRlimit", 0], false], ["=", ["isValidRlimit", 5], true]]},
     {
       "name": "rlimitExceeded holds iff used > limit for all integers",
       "goal": [

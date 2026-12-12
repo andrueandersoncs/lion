@@ -95,6 +95,7 @@
     }
   ],
   "theorems": [
+    {"name": "isShareableFormatVersion agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isShareableFormatVersion", 1], true], ["=", ["isShareableFormatVersion", 2], false]]},
     {
       "name": "exceedsShareUrlBudget strictly enforces the 16384-byte URL fragment ceiling",
       "goal": [

@@ -42,13 +42,17 @@ export interface LoadedBenchmarkSuite {
 }
 
 export interface BenchmarkRunOutcome {
+  readonly acceptanceDigest: string | null;
   readonly baseSha: string;
+  readonly candidateSha: string;
   readonly configName: string;
   readonly counterexample?: string;
   readonly durationMs: number;
+  readonly evaluatorSha: string | null;
   readonly modelId?: string;
   readonly ok: boolean;
   readonly outputPreview: string;
+  readonly promptBytes: number;
   readonly rolloutIndex: number;
   readonly scores: readonly StageScoreRecord[];
   readonly stage: string;
@@ -196,7 +200,25 @@ export const assertPinnedRefs = (
   suite: LoadedBenchmarkSuite
 ): void => {
   for (const task of suite.tasks) {
-    const check = runGitSync(repoRoot, ["cat-file", "-t", task.startingRefSha]);
+    const pinned = () =>
+      runGitSync(repoRoot, ["cat-file", "-t", task.startingRefSha]);
+    let check = pinned();
+    if (!check.ok && /^[a-f0-9]{40}$/.test(task.startingRefSha)) {
+      const fixture = join(
+        repoRoot,
+        "factory/benchmarks",
+        requireSegment(suite.slug),
+        "controls",
+        `${task.startingRefSha}.bundle`
+      );
+      if (existsSync(fixture)) {
+        const imported = runGitSync(repoRoot, ["bundle", "unbundle", fixture]);
+        if (!imported.ok) {
+          throw new Error(`Invalid benchmark fixture ${imported.stderr}`);
+        }
+        check = pinned();
+      }
+    }
     if (!check.ok || check.stdout.trim() !== "commit") {
       throw new Error(`Missing pinned commit ${task.startingRefSha}`);
     }
@@ -207,6 +229,8 @@ export const assertPinnedRefs = (
 export const runFactoryBenchmarkSuite = async (options: {
   readonly factoryDir: string;
   readonly harness?: WorkerHarness;
+  readonly evaluatorSha?: string;
+  readonly acceptanceDigests?: Readonly<Record<string, string>>;
   readonly holdoutDir?: string;
   readonly intentDbPath?: string;
   readonly repoRoot: string;
@@ -275,23 +299,51 @@ export const runFactoryBenchmarkSuite = async (options: {
           const t0 = Date.now();
 
           try {
+            const prompt = `${task.title}\n\n${task.prompt}\n\nSuccess criteria:\n${task.successCriteria}`;
             const runOut = await harness.executeStage({
               attempt: rolloutIdx,
               headSha: baseSha,
               ...(modelId === undefined ? {} : { modelId }),
-              prompt: `${task.title}\n\n${task.prompt}\n\nSuccess criteria:\n${task.successCriteria}`,
+              prompt,
               repoRoot: cwd,
               scopeWorker: "foreman",
               stage: suite.stage,
               taskId: opaqueId,
               worker,
             });
-            const worldCheck = await options
+            const candidateSha = runGitSync(cwd, [
+              "rev-parse",
+              "HEAD",
+            ]).stdout.trim();
+            const graded = await options
               .verifyTask(cwd, task)
               .catch((error: unknown) => ({
                 ok: false,
                 output: String(error),
               }));
+            const patch = runGitSync(cwd, ["diff", baseSha, candidateSha]);
+            const status = runGitSync(cwd, ["status", "--porcelain"]);
+            const unchanged =
+              runGitSync(cwd, ["rev-parse", "HEAD"]).stdout.trim() ===
+              candidateSha;
+            const worldCheck =
+              unchanged &&
+              status.ok &&
+              !status.stdout.trim() &&
+              candidateSha !== baseSha &&
+              patch.ok &&
+              patch.stdout.trim() &&
+              runGitSync(cwd, [
+                "merge-base",
+                "--is-ancestor",
+                baseSha,
+                candidateSha,
+              ]).ok
+                ? graded
+                : {
+                    ok: false,
+                    output: "No clean, changed descendant of the pinned commit",
+                  };
             const rolloutOk =
               runOut.ok && runOut.exitCode === 0 && worldCheck.ok;
             const durationMs = Date.now() - t0;
@@ -304,10 +356,10 @@ export const runFactoryBenchmarkSuite = async (options: {
               createdAt: nowIso,
               envelopeHash: null,
               gate: null,
-              gitDiff: "",
+              gitDiff: patch.stdout,
               gitStatus: "",
               goal: task.prompt,
-              headSha: runOut.nextHeadSha,
+              headSha: candidateSha,
               id: opaqueId,
               mergeAuthorized: false,
               mergedAt: null,
@@ -321,7 +373,7 @@ export const runFactoryBenchmarkSuite = async (options: {
                   executionMode: runOut.executionMode,
                   exitCode: runOut.exitCode,
                   finishedAt: nowIso,
-                  headSha: runOut.nextHeadSha,
+                  headSha: candidateSha,
                   ...(modelId === undefined ? {} : { modelId }),
                   ok: rolloutOk,
                   output: runOut.output,
@@ -359,6 +411,10 @@ export const runFactoryBenchmarkSuite = async (options: {
               scores.length > 0 && scores.every((s) => s.passed)
             );
             results.push({
+              candidateSha,
+              evaluatorSha: options.evaluatorSha ?? null,
+              acceptanceDigest: options.acceptanceDigests?.[task.slug] ?? null,
+              promptBytes: Buffer.byteLength(prompt),
               configName: cfg.name,
               durationMs,
               ...(modelId === undefined ? {} : { modelId }),
@@ -477,6 +533,10 @@ export const runFactoryBenchmarkSuite = async (options: {
     samples: results.map(
       ({
         baseSha,
+        candidateSha,
+        evaluatorSha,
+        acceptanceDigest,
+        promptBytes,
         configName,
         durationMs,
         ok,
@@ -486,6 +546,10 @@ export const runFactoryBenchmarkSuite = async (options: {
         verifiedByWorld,
       }) => ({
         baseSha,
+        candidateSha,
+        evaluatorSha,
+        acceptanceDigest,
+        promptBytes,
         configName,
         durationMs,
         ok,

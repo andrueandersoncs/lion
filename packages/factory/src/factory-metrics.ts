@@ -27,6 +27,7 @@ import {
   isCircuitBreakerOpen,
   isTreeShaVerificationFresh,
   type RiskTier,
+  verifiedLanding,
 } from "./runtime-kernel.ts";
 
 const DEFAULT_SHADOW_TOKEN_BUDGET = 400_000;
@@ -62,7 +63,7 @@ export const computeFactoryHealthMetrics = (params: {
   let humanEscalations = 0;
   let actionableEscalations = 0;
   let scoutEnqueuedCount = 0;
-  let scoutLandedCount = 0;
+
   let totalTokens = 0;
   let wastedTokens = 0;
   let totalStageRuns = 0;
@@ -101,11 +102,8 @@ export const computeFactoryHealthMetrics = (params: {
         actionableEscalations += 1;
       }
     }
-    if (t.sourceAutomation !== undefined && t.sourceAutomation.length > 0) {
+    if (t.sourceAutomation === "health-scout") {
       scoutEnqueuedCount += 1;
-      if (t.mergedAt !== null || t.status === "completed") {
-        scoutLandedCount += 1;
-      }
     }
     if ((t.changedFiles?.length ?? 0) > 0) {
       changedFileCounts.push(t.changedFiles?.length ?? 0);
@@ -172,23 +170,54 @@ export const computeFactoryHealthMetrics = (params: {
     consecutiveReverts,
     failureThreshold
   );
-  const verifiedUnreverted = tasks.filter((t) => {
+  const terminal = tasks.filter(
+    (t) => t.status === "failed" || t.status === "completed"
+  );
+  const accepted = terminal.filter((t) => {
     const last = t.stageRuns.findLast((r) => r.stage === "verify");
     return (
+      t.status === "completed" &&
       t.mergedAt &&
-      t.mergedSha === t.headSha &&
-      t.mergedSha !== t.baseSha &&
-      !t.revertedAt &&
-      last?.ok === true &&
-      last.headSha === t.mergedSha &&
-      last.acceptedSha === t.mergedSha
+      verifiedLanding(
+        t.baseSha,
+        t.headSha,
+        t.mergedSha ?? "",
+        last?.headSha ?? "",
+        last?.acceptedSha ?? "",
+        last?.ok === true,
+        Boolean(t.revertedAt)
+      )
     );
-  }).length;
+  });
+  const scoutLandedCount = accepted.filter(
+    (t) => t.sourceAutomation === "health-scout"
+  ).length;
+  const verifiedUnreverted = accepted.length;
+  const neededRecovery = (t: LiveFactoryTask) =>
+    t.stageRuns.some((r) => r.ok === false);
+  const tasksWithFailures = terminal.filter(neededRecovery).length;
+  const recoveredTasks = accepted.filter(neededRecovery).length;
+  const humanInterventions = terminal.filter(
+    (t) =>
+      t.intervened ||
+      (t.gate && !t.gate.autoApproved && t.gate.decision !== "pending")
+  ).length;
   const runs = tasks.flatMap((t) => t.stageRuns);
   const missingUsage = runs.filter(
     (r) => !Number.isSafeInteger(r.totalTokens) || (r.totalTokens ?? -1) < 0
   ).length;
   const outcomes = {
+    terminalTasks: terminal.length,
+    independentCompletionRate: terminal.length
+      ? verifiedUnreverted / terminal.length
+      : null,
+    tasksWithFailures,
+    recoveredTasks,
+    recoveryRate: tasksWithFailures ? recoveredTasks / tasksWithFailures : null,
+    humanInterventions,
+    interventionRate: terminal.length
+      ? humanInterventions / terminal.length
+      : null,
     verifiedUnreverted,
     missingUsage,
     retries: tasks.reduce(
@@ -365,6 +394,7 @@ export const buildInitialFactoryTask = (params: {
     mergedSha: null,
     proposedActs: [],
     revision: 0,
+    ...(params.input.findingKey ? { findingKey: params.input.findingKey } : {}),
     ...(params.input.sourceAutomation === undefined
       ? {}
       : { sourceAutomation: params.input.sourceAutomation }),

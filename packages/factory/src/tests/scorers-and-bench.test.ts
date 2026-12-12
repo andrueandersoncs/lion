@@ -30,6 +30,25 @@ const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const FACTORY_DIR = join(REPO_ROOT, "factory");
 const INTENT_DB_PATH = join(FACTORY_DIR, "intent", "intent-db.json");
 
+const commitSample = (cwd: string | undefined) => {
+  if (!cwd) {
+    throw new Error("Missing isolated worktree");
+  }
+  writeFileSync(join(cwd, "solution.txt"), "verified sample");
+  for (const args of [
+    ["add", "solution.txt"],
+    ["commit", "-qm", "implement sample"],
+  ]) {
+    const result = spawnSync("git", args, {
+      cwd,
+      encoding: "utf8",
+      env: buildSanitizedGitEnv(),
+    });
+    if (result.status !== 0) {
+      throw new Error(result.stderr);
+    }
+  }
+};
 const initTempRepo = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "lion-factory-bench-test-"));
   const run = (args: readonly string[]) => {
@@ -181,14 +200,17 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
 
         const tempRepo = initTempRepo();
         try {
-          const harness = createMockHarness((req) => ({
-            capturedIntentExcerpts: [],
-            executionMode: "child_run",
-            exitCode: req.modelId === "gemini-4-neon-high" ? 0 : 1,
-            nextHeadSha: req.headSha,
-            ok: req.modelId === "gemini-4-neon-high",
-            output: `model=${req.modelId ?? "default"}`,
-          }));
+          const harness = createMockHarness((req) => {
+            commitSample(req.repoRoot);
+            return {
+              capturedIntentExcerpts: [],
+              executionMode: "child_run",
+              exitCode: req.modelId === "gemini-4-neon-high" ? 0 : 1,
+              nextHeadSha: req.headSha,
+              ok: req.modelId === "gemini-4-neon-high",
+              output: `model=${req.modelId ?? "default"}`,
+            };
+          });
           const fixtures = join(tempRepo, "factory");
           cpSync(FACTORY_DIR, fixtures, { recursive: true });
           const taskDir = join(fixtures, "benchmarks/lion-factory-bench/tasks");

@@ -86,6 +86,10 @@
     }
   ],
   "theorems": [
+    {"name": "meetsTouchTargetFloor agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["meetsTouchTargetFloor", 44, 44, 44], true], ["=", ["meetsTouchTargetFloor", 43, 44, 44], false], ["=", ["meetsTouchTargetFloor", 44, 43, 44], false]]},
+    {"name": "meetsWcagContrast agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["meetsWcagContrast", 4.5, ["quote", "AA"], false], true], ["=", ["meetsWcagContrast", 4.5, ["quote", "AAA"], false], false], ["=", ["meetsWcagContrast", 3, ["quote", "AA"], true], true], ["=", ["meetsWcagContrast", 3, ["quote", "AA"], false], false]]},
+    {"name": "responsiveGridFits agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["responsiveGridFits", 2, 80, 4, 6, 176], true], ["=", ["responsiveGridFits", 2, 80, 4, 6, 175], false]]},
+    {"name": "responsiveMinWidthRequired agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["responsiveMinWidthRequired", 2, 80, 4, 6], 176], ["=", ["responsiveMinWidthRequired", 1, 20, 4, 3], 26]]},
     {
       "name": "wcagContrastThreshold is strictly monotonic from AA to AAA for both normal and large text",
       "goal": [

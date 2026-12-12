@@ -1,6 +1,6 @@
 /** Enumerate verification surfaces independently from the checks which certify them. */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { evalLion } from "@lionlang/core";
 import { BENCHMARKS } from "./src/benchmarks.ts";
@@ -11,6 +11,18 @@ import { walkWholeRepoInventory } from "./src/quality-inventory.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
 const dispositions = {
+  factoryModule: [
+    "keep",
+    "Factory TypeScript module boundary",
+    "Match live inventory with one explicit rationale, with an extraction target for generated modules.",
+    "A host module may contain policy still to migrate.",
+  ],
+  consumerUse: [
+    "strengthen",
+    "Lion capability exercised in Factory",
+    "Trace production use to a runnable integration test.",
+    "Presence alone does not show that a test is discriminating.",
+  ],
   mutation: [
     "strengthen",
     "Seeded fault in the mutation catalog",
@@ -20,7 +32,7 @@ const dispositions = {
   theorem: [
     "strengthen",
     "Exact stated formula over spec implementations",
-    "Extraction checks stubs collectively. Mutate each referenced definition separately before inferring behavioral coverage.",
+    "Require an executable proof for every exported definition and refute its typed replacements separately.",
     "More formulas can repeat the same behavior.",
   ],
   exemption: [
@@ -167,7 +179,72 @@ const inventory = () => {
       walk(`${path}/${key}`, v);
     }
   };
-  for (const { path } of walkWholeRepoInventory(REPOSITORY).files) {
+  const paths = walkWholeRepoInventory(REPOSITORY).files.map((f) => f.path);
+  const factory = "packages/factory/src/";
+  const read = (p: string) => readFileSync(join(REPOSITORY, p), "utf8");
+  if (existsSync(join(REPOSITORY, "policy/per-function-stub-baseline.json"))) {
+    throw new Error("Per-function proof exemptions are forbidden");
+  }
+  const boundaries = JSON.parse(
+    read("policy/factory-boundaries.json")
+  ) as Record<"compiled" | "host" | "mixed", Record<string, string>> & {
+    capabilities: Record<string, [string, string]>;
+  };
+  const actual = new Set(
+    paths.filter(
+      (path) =>
+        path.startsWith(factory) &&
+        path.endsWith(".ts") &&
+        !path.includes("/tests/")
+    )
+  );
+  for (const kind of ["compiled", "host", "mixed"] as const) {
+    for (const [name, reason] of Object.entries(boundaries[kind])) {
+      const path = `${factory + name}.ts`;
+      if (
+        !(reason.trim() && actual.delete(path)) ||
+        read(path).startsWith("// Generated from") !== (kind === "compiled")
+      ) {
+        throw new Error(`Invalid Factory boundary ${path}`);
+      }
+      add("factoryModule", path, `${kind} ${reason}`, read(path));
+    }
+  }
+  if (actual.size) {
+    throw new Error(`Unclassified Factory modules: ${[...actual].join(", ")}`);
+  }
+  const required = [
+    "datalog",
+    "why",
+    "assuming",
+    "temporal",
+    "smt",
+    "stateMachines",
+    "certificates",
+    "graph",
+    "reactiveUi",
+    "selfHosted",
+  ];
+  for (const [name, pair] of Object.entries(boundaries.capabilities)) {
+    if (
+      !required.includes(name) ||
+      pair.length !== 2 ||
+      !pair[1].startsWith("tests/") ||
+      !pair.every((path) => paths.includes(factory + path))
+    ) {
+      throw new Error(`Ungrounded Factory capability ${name}`);
+    }
+    add(
+      "consumerUse",
+      factory + pair[0],
+      `${name} ${pair[1]}`,
+      pair.map((path) => read(factory + path))
+    );
+  }
+  if (Object.keys(boundaries.capabilities).length !== required.length) {
+    throw new Error("Missing Factory exercise");
+  }
+  for (const path of paths) {
     if (/^factory\/benchmarks\/[^/]+\/tasks\/[^/]+\.yaml$/.test(path)) {
       const yaml = readFileSync(join(REPOSITORY, path), "utf8");
       add("task", path, yaml.split("\n")[0] ?? path, yaml);
@@ -185,15 +262,6 @@ const inventory = () => {
     if (path.startsWith("specs/")) {
       for (const [index, t] of (value.theorems ?? []).entries()) {
         add("theorem", `${path}#/theorems/${index}`, t.name, t.goal ?? t);
-      }
-    }
-    if (path === "policy/per-function-stub-baseline.json") {
-      for (const [spec, names] of Object.entries(
-        value.functions as Record<string, string[]>
-      )) {
-        for (const fn of names) {
-          add("exemption", spec, fn, [spec, fn]);
-        }
       }
     }
     walk(`${path}#`, value);

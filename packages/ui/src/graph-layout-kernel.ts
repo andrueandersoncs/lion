@@ -3,6 +3,10 @@
  * Formally verified pure kernel for zero-movement Before/After graph diff scrubbing, external-node bundling threshold, nested group header clearance, bounding-box disjointness, viewport containment, and SVG strokeDashoffset edge draw-in.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] boxInsideViewport agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] boxesDisjoint agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] diffEdgeStrokeDashoffset agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] diffChangeRank agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] clampDiffProgress always returns a value inside [0, 1] (proved: true, proof/valid?: true)
  * - [prove] shouldBundleExternalCount is true whenever threshold >= 2 and count >= threshold (proved: true, proof/valid?: true)
  * - [prove] shouldBundleExternalCount is false whenever count < threshold (proved: true, proof/valid?: true)

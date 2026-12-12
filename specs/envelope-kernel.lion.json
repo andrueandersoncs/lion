@@ -243,6 +243,7 @@
     }
   ],
   "theorems": [
+    {"name": "sortCanonicalValue agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["sortCanonicalValue", ["quote", [2, 1]]], ["quote", [2, 1]]], ["=", ["sortCanonicalValue", ["quote", {"b": 3, "a": 4}]], ["quote", {"a": 4, "b": 3}]], ["=", ["object/keys", ["sortCanonicalValue", ["quote", {"b": 1, "a": 2}]]], ["quote", ["a", "b"]]]]},
     {
       "name": "sortCanonicalValue produces identical sorted keys and values regardless of input key insertion order for all integers",
       "goal": [

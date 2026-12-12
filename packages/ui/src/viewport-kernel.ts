@@ -3,6 +3,8 @@
  * Single-source formally verified pure 2D pan/zoom camera, coordinate transform, fit-to-bounds, and bounding-box geometry kernel shared by @lionlang/ui and @lionlang/repl.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] computeFitScale agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] computeCenteredPan agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] clampNumber always stays within [minVal, maxVal] whenever minVal <= maxVal (proved: true, proof/valid?: true)
  * - [prove] clampZoom always stays within [minZoom, maxZoom] whenever minZoom <= maxZoom (proved: true, proof/valid?: true)
  * - [prove] screenToWorldCoord is the exact inverse of worldToScreenCoord at positive scale (proved: true, proof/valid?: true)

@@ -47,7 +47,7 @@
     "packages/core/src/modules/graph.ts": 915,
     "packages/metrics/src/benchmarks.ts": 841,
     "packages/metrics/src/extract-batch.ts": 1074,
-    "packages/metrics/src/extract-ts-barrel.ts": 996,
+    "packages/metrics/src/extract-ts-barrel.ts": 885,
     "packages/metrics/src/extract-ts-core.ts": 1671,
     "packages/metrics/src/extract-ts-stmts.ts": 867,
     "packages/metrics/src/extract-ts.ts": 638,

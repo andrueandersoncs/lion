@@ -3,6 +3,14 @@
  * Verified ontology profiling, foreign-key confidence, relation search scoring, answerability coverage, and filter-operator flip kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] answerabilityCoverage agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] containmentRatio agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] distinctRatio agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] fkConfidence agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] flipFilterOp agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isColumnUnique agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isSmallDenseValue agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] shouldSkipSelfRef agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] fkConfidence stays within [0, containment] <= 1 and named targets always score >= unnamed targets for all containment in [0, 1] (proved: true, proof/valid?: true)
  * - [prove] scoreRelationParts is non-negative, returns 0 on zero matches even when certified, and adds exactly +2 when certified on positive matches (proved: true, proof/valid?: true)
  * - [prove] isColumnUnique holds for all single-column keys and for all non-key columns iff nonNull >= 2 and distinctCount === nonNull (proved: true, proof/valid?: true)

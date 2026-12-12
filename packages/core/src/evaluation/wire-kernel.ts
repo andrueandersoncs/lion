@@ -3,6 +3,8 @@
  * Verified JSON wire-codec tag classification, escaping bijection, and arbitrary-precision rational-pair validation kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isWireTaggedKeys agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] wrapWireRecord agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] wrapWireRecord + classifyWireKeys bijection: tagged user objects wrap to escaped while plain objects stay plain (proved: true, proof/valid?: true)
  * - [prove] isValidIntegerText accepts valid decimal integers and rejects empty, sign-only, decimal, and non-digit strings (proved: true, proof/valid?: true)
  * - [prove] validateRationalPair enforces digit budget for all maxDigits >= 2 and rejects zero denominators or malformed pairs (proved: true, proof/valid?: true)

@@ -3,6 +3,8 @@
  * Formally verified directional schema-compatibility and baseline-graph blast-radius impact classification kernel (BACKWARD = Old <= New, FORWARD = New <= Old, FULL = both, explicit unknown handling).
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] normalizeCompatStrategy agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] classifyArchImpactKind agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] BACKWARD and FORWARD compatibility are strictly asymmetric whenever Old <= New differs from New <= Old (proved: true, proof/valid?: true)
  * - [prove] Unparseable schemas surface explicitly as unknown for BACKWARD, FORWARD, and FULL instead of silently compatible (proved: true, proof/valid?: true)
  * - [prove] isBreakingArchImpact flags all four breaking impact categories and excludes non_breaking (proved: true, proof/valid?: true)

@@ -3,6 +3,7 @@
  * Verified stage/level arithmetic, half-open answer-interval intersection, and internal-relation classification kernel for incremental Datalog maintenance.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] intervalHoldsAt agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] Stage boundaries partition non-negative levels cleanly and nextStageStart strictly advances every level into stage + 1 (proved: true, proof/valid?: true)
  * - [prove] Half-open answer interval intersection holds at level t iff both input intervals hold at t for all integers (proved: true, proof/valid?: true)
  * - [prove] candidateLevel strictly increases non-negative from levels and isHiddenRelation separates internal from user relations (proved: true, proof/valid?: true)

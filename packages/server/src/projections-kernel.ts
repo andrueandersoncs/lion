@@ -3,6 +3,16 @@
  * Formally verified kernel for watermark-gated durable reactive projections: bounded retry/DLQ/batch caps, monotone bounded exponential backoff, chunk-safe WAL cursor predicates, dual generation-fencing and stop-preservation async delivery guards, materialized snapshot freshness, and lag calculation.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] canAdvanceChunkKey agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] clampProjectionMaxAttempts agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] clampProjectionMaxEntities agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] clampProjectionQueueCap agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] computeProjectionBackoffMs agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] computeProjectionLag agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isDeliveryGenerationCurrent agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isWalEntryInWatermarkWindow agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] resolveExhaustedFailureStatus agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] shouldInspectWalChunk agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] clampProjectionMaxEntities stays within [1, 1000] and is idempotent (proved: true, proof/valid?: true)
  * - [prove] clampProjectionMaxAttempts stays within [1, 20] and is idempotent (proved: true, proof/valid?: true)
  * - [prove] clampProjectionQueueCap stays within [1, 10000] and is idempotent (proved: true, proof/valid?: true)

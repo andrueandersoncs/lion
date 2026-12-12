@@ -181,6 +181,7 @@
     }
   ],
   "theorems": [
+    {"name": "farkasWeightStep agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["farkasWeightStep", 3, 4, 2], 11], ["=", ["farkasWeightStep", 2, 3, 0], 2]]},
     {
       "name": "isFarkasCert accepts non-empty Farkas certificates and rejects malformed or empty ones",
       "kind": "prove",

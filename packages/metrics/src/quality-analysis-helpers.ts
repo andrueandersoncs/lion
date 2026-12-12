@@ -29,6 +29,9 @@ export const walkRepoFiles = (repoRoot: string, relDir: string): string[] => {
     if (cur === undefined) {
       continue;
     }
+    if (cur !== repoRoot && existsSync(join(cur, ".git"))) {
+      continue;
+    }
     for (const entry of readdirSync(cur, { withFileTypes: true })) {
       if (SKIP_DIRS.has(entry.name)) {
         continue;

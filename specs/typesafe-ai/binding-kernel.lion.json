@@ -126,6 +126,8 @@
     }
   ],
   "theorems": [
+    {"name": "isKnownTypesafeMember agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isKnownTypesafeMember", ["quote", "models"]], true], ["=", ["isKnownTypesafeMember", ["quote", "choice"]], true], ["=", ["isKnownTypesafeMember", ["quote", "missing"]], false]]},
+    {"name": "isNetworkTypesafeMember agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isNetworkTypesafeMember", ["quote", "system-one"]], true], ["=", ["isNetworkTypesafeMember", ["quote", "models"]], true], ["=", ["isNetworkTypesafeMember", ["quote", "score"]], false]]},
     {
       "name": "qualifyTypesafeBinding formats namespace/member deterministically",
       "goal": [

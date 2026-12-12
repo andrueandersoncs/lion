@@ -105,7 +105,6 @@ const readArchLayerInfo = (
 
 const readMatchingBaselines = (
   repoRoot: string,
-  queryLower: string,
   normalizedQuery: string
 ): readonly string[] => {
   const lines: string[] = [];
@@ -120,17 +119,6 @@ const readMatchingBaselines = (
       lines.push(
         `file-size baseline: ${normalizedQuery} <= ${exact} lines (shrink-only; new-file ceiling ${parsed.ceiling ?? 600})`
       );
-    }
-  }
-  const stubPath = join(repoRoot, "policy", "per-function-stub-baseline.json");
-  if (existsSync(stubPath)) {
-    const parsed = JSON.parse(readFileSync(stubPath, "utf8")) as {
-      readonly functions?: Readonly<Record<string, readonly string[]>>;
-    };
-    for (const [spec, fns] of Object.entries(parsed.functions ?? {})) {
-      if (spec.toLowerCase().includes(queryLower)) {
-        lines.push(`per-fn stub baseline (${spec}): ${fns.join(", ")}`);
-      }
     }
   }
   return lines.slice(0, 8);
@@ -249,11 +237,7 @@ export const buildTaskContext = (
   const stem = stemOf(normalizedQuery);
   const owningSpecs = findOwningSpecs(repoRoot, queryLower, normalizedQuery);
   const layerInfo = readArchLayerInfo(repoRoot, normalizedQuery);
-  const baselines = readMatchingBaselines(
-    repoRoot,
-    queryLower,
-    normalizedQuery
-  );
+  const baselines = readMatchingBaselines(repoRoot, normalizedQuery);
   const policyInvariants = readMatchingPolicies(repoRoot, queryLower, stem);
   const decisions = readMatchingDecisions(
     repoRoot,

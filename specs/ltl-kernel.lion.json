@@ -144,6 +144,7 @@
     }
   ],
   "theorems": [
+    {"name": "isValidProductEdgeIndices agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isValidProductEdgeIndices", 0, 0, 1, 2, 1], true], ["=", ["isValidProductEdgeIndices", -1, 0, 0, 1, 1], false], ["=", ["isValidProductEdgeIndices", 0, 1, 0, 1, 1], false], ["=", ["isValidProductEdgeIndices", 0, 0, 1, 1, 1], false]]},
     {
       "name": "De Morgan duality is an involution: dualOp(dualOp(op, true), true) = op and dualOp(op, false) = op",
       "goal": [

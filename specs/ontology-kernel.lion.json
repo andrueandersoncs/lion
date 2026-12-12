@@ -439,6 +439,14 @@
     }
   ],
   "theorems": [
+    {"name": "answerabilityCoverage agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["answerabilityCoverage", 0, 0], 1], ["=", ["answerabilityCoverage", 2, 4], 0.5], ["=", ["answerabilityCoverage", 0, 2], 0]]},
+    {"name": "containmentRatio agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["containmentRatio", 1, 2, 2], 0.5], ["=", ["containmentRatio", 0, 0, 3], 0], ["=", ["containmentRatio", 0, 4, 0], 0]]},
+    {"name": "distinctRatio agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["distinctRatio", 1, 4], 0.25], ["=", ["distinctRatio", 0, 0], 0], ["=", ["distinctRatio", 3, 3], 1]]},
+    {"name": "fkConfidence agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["fkConfidence", 1, false], 0.9], ["=", ["fkConfidence", 0.5, true], 0.5], ["=", ["fkConfidence", 0, false], 0]]},
+    {"name": "flipFilterOp agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["flipFilterOp", ["quote", "<"]], ["quote", ">"]], ["=", ["flipFilterOp", ["quote", ">"]], ["quote", "<"]], ["=", ["flipFilterOp", ["quote", "<="]], ["quote", ">="]], ["=", ["flipFilterOp", ["quote", ">="]], ["quote", "<="]], ["=", ["flipFilterOp", ["quote", "="]], ["quote", "="]]]},
+    {"name": "isColumnUnique agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isColumnUnique", 1, true, 0, 0], true], ["=", ["isColumnUnique", 2, true, 4, 3], false], ["=", ["isColumnUnique", 2, false, 3, 3], true], ["=", ["isColumnUnique", 1, false, 1, 1], false]]},
+    {"name": "isSmallDenseValue agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isSmallDenseValue", 0], true], ["=", ["isSmallDenseValue", 16], true], ["=", ["isSmallDenseValue", 17], false], ["=", ["isSmallDenseValue", 0.5], false], ["=", ["isSmallDenseValue", ["quote", "3"]], false]]},
+    {"name": "shouldSkipSelfRef agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldSkipSelfRef", ["quote", "p"], ["quote", "x"], ["quote", "p"], ["quote", "x"], true], true], ["=", ["shouldSkipSelfRef", ["quote", "p"], ["quote", "x"], ["quote", "q"], ["quote", "x"], false], false], ["=", ["shouldSkipSelfRef", ["quote", "p"], ["quote", "x"], ["quote", "p"], ["quote", "y"], true], false]]},
     {
       "name": "fkConfidence stays within [0, containment] <= 1 and named targets always score >= unnamed targets for all containment in [0, 1]",
       "kind": "prove",

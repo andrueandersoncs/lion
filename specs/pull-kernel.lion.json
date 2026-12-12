@@ -121,6 +121,9 @@
     }
   ],
   "theorems": [
+    {"name": "clampPullLimit agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampPullLimit", 5, 3], 3], ["=", ["clampPullLimit", 2, 4], 2], ["=", ["clampPullLimit", 5, -1], 5], ["=", ["clampPullLimit", -1, 2], 0]]},
+    {"name": "shouldRecursePull agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldRecursePull", 3, -1, false], true], ["=", ["shouldRecursePull", 1, 2, false], true], ["=", ["shouldRecursePull", 2, 2, false], false], ["=", ["shouldRecursePull", 1, 2, true], false]]},
+    {"name": "isReverseRefName agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isReverseRefName", ["quote", "_id"]], true], ["=", ["isReverseRefName", ["quote", "_"]], false], ["=", ["isReverseRefName", ["quote", "id"]], false]]},
     {
       "name": "shouldRecursePull always halts on previously visited entities to guarantee cycle safety",
       "goal": [

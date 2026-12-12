@@ -47,6 +47,8 @@ const EXTRA = [
 const evaluate = (facts: World, forms: readonly Form[], goalDirected = true) =>
   run(["begin", ...setup(facts), ...EXTRA, ...forms], stdlib, {
     database: new LogicDatabase({ goalDirected }),
+    // A broken recursion guard must reach the assertion, not exhaust the host heap.
+    limits: { maxSteps: 100_000 },
   });
 
 const numeric = (a: number, b: number) => a - b;

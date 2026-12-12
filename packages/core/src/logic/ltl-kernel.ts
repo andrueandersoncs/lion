@@ -3,6 +3,7 @@
  * Verified LTL De Morgan / temporal duality laws and product-graph certificate bounds checker.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isValidProductEdgeIndices agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] De Morgan duality is an involution: dualOp(dualOp(op, true), true) = op and dualOp(op, false) = op (proved: true, proof/valid?: true)
  * - [prove] LTL temporal duality (U <-> R) is an involution and flips operator under negation (proved: true, proof/valid?: true)
  * - [prove] isValidProductEdgeIndices enforces 0 <= from, to < stateCount and 0 <= actIdx < actionCount for all integers (proved: true, proof/valid?: true)

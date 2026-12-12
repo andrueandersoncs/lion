@@ -3,6 +3,8 @@
  * Verified kernel for hash-consed SMT term arena deduplication bounds and deterministic rlimit solver budgets.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] nextRlimitUsed agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isValidRlimit agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] rlimitExceeded holds iff used > limit for all integers (proved: true, proof/valid?: true)
  * - [prove] nextRlimitUsed is monotonic for all non-negative step costs (proved: true, proof/valid?: true)
  * - [prove] arenaNextSize never shrinks and grows by at most 1, staying invariant on duplicate intern (proved: true, proof/valid?: true)

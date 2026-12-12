@@ -282,6 +282,9 @@
                 "quote",
                 {
                   "text": [
+                    "When scheduling is enabled, the six-hour health scout checks a clean Lion checkout, Factory obligations, intent evidence and the public capability corpus. It records raw measurements, the selected hypothesis and the task in `.lion/factory/improvement.jsonl`. A dirty checkout or an incomplete detector produces an unavailable observation. The resource proof admits at most one repair per scout run, subject to the worker limit, cooldown, circuit breaker and existing review gates.",
+                    "To follow a repair, match the finding key and task ID to the accepted merge SHA. A later descendant can show that the detector stayed clear or fired again. Same-commit, unreachable and explicitly reverted outcomes are separate. This evidence concerns the measured behavior. An independent reversal or a changed evaluator can affect it. Compare passed tasks and implementation bytes separately and only compare matching corpora.",
+                    "Use `bun run packages/factory/src/cli.ts bench default --dry-run` to check local pins and acceptance digests before using a model. The suite lives at `~/.lion-holdout-bench/default`. Each task needs one `startingRepoRefs` entry ending in a full commit and a matching `acceptance/<slug>.test.ts`. Keep identifying samples private. A rehearsal with known defects measures the evaluator. It does not establish blind model performance.",
                     "Installed consumers can run `lion-factory validate factory` or `lion-factory intent-verify factory/intent/intent-db.json`. In the Lion repository, use the `@lionlang/factory` CLI to verify `factory/`, diff semantic blast radius across two factory trees, inspect `factory/intent/intent-db.json`, or start the local operational console:"
                   ]
                 }

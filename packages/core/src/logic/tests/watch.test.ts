@@ -39,6 +39,34 @@ const sorted = (answers: readonly unknown[]) => answers.map(key).sort();
 
 describe("a watched query", () => {
   it.effect.prop(
+    "a redundant direct edge is silent until its alternative is gone",
+    { reverse: element([true, false]) },
+    ({ reverse }) =>
+      Effect.gen(function* () {
+        const [a, b, c] = reverse ? ["c", "b", "a"] : ["a", "b", "c"];
+        const database = new LogicDatabase();
+        yield* run(
+          [
+            "begin",
+            ...SETUP.slice(1),
+            ["fact", ["edge", a, b], ["edge", b, c]],
+          ],
+          stdlib,
+          { database }
+        );
+        const calls: Watched[] = [];
+        yield* watch(QUERY, stdlib, database, (row) => calls.push(row));
+        for (const op of ["fact", "retract"]) {
+          yield* run([op, ["edge", a, c]], stdlib, { database });
+          expect(calls).toEqual([]);
+        }
+        yield* run(["retract", ["edge", b, c]], stdlib, { database });
+        expect(calls).toHaveLength(1);
+        expect(calls[0]?.removed).toContainEqual([a, c]);
+      }),
+    { arbitrary: { runs: 4 } }
+  );
+  it.effect.prop(
     "is told after each change exactly the answers that came and went",
     { changes: Arbitrary.array(change, { maxLength: 8 }) },
     ({ changes }) =>

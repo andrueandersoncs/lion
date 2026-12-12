@@ -204,6 +204,7 @@
     }
   ],
   "theorems": [
+    {"name": "intervalHoldsAt agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["intervalHoldsAt", 2, 5, 2], true], ["=", ["intervalHoldsAt", 2, 5, 1], false], ["=", ["intervalHoldsAt", 2, 5, 5], false]]},
     {
       "name": "Stage boundaries partition non-negative levels cleanly and nextStageStart strictly advances every level into stage + 1",
       "kind": "prove",

@@ -3,6 +3,7 @@
  * Self-hosted Pure Lion Core -> TypeScript compiler written in Lion, proved in Lion, and verified via Stage-1 === Stage-2 bootstrap fixed point.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] emitModuleRaw preserves distinct module origins and descriptions exactly (proved: true, proof/valid?: true)
  * - [prove] stripOuterParens removes matching outer parens and preserves split expressions like (a) + (b) (proved: true, proof/valid?: true)
  * - [prove] isValidIdent accepts valid identifiers and rejects empty strings or leading digits (proved: true, proof/valid?: true)
  * - [prove] tableConstName converts camelCase function names to UPPER_SNAKE_TABLE (proved: true, proof/valid?: true)

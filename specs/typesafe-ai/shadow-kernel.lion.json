@@ -76,6 +76,9 @@
     }
   ],
   "theorems": [
+    {"name": "meetsGraduationGate agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["meetsGraduationGate", 30, 30, 970, 970], true], ["=", ["meetsGraduationGate", 29, 30, 990, 970], false], ["=", ["meetsGraduationGate", 50, 30, 969, 970], false]]},
+    {"name": "shouldAbstainConfidence agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldAbstainConfidence", 950, 950], false], ["=", ["shouldAbstainConfidence", 949, 950], true]]},
+    {"name": "shouldDemoteOnDrift agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldDemoteOnDrift", 10, 10, 2, 1], true], ["=", ["shouldDemoteOnDrift", 10, 10, 1, 1], false], ["=", ["shouldDemoteOnDrift", 9, 10, 2, 1], false]]},
     {
       "name": "clampAuditRatePermille always stays within [100, 1000]",
       "goal": [

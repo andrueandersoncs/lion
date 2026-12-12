@@ -45,6 +45,21 @@ export const runLocalHealthScout = async (options: {
   const findings: ScoutFinding[] = [];
 
   const ofs = await verifyFactoryTree(factoryDir);
+  if (
+    !ofs.obligations.some((o) => o.applicable) ||
+    ofs.obligations.some(
+      (o) => o.applicable && (!(o.valid && o.proved) || o.vacuous)
+    ) ||
+    !(ofs.ok || ofs.violations.length)
+  ) {
+    findings.push({
+      findingKey: "ofs:proofs",
+      goal: "Repair the failing Factory proof obligations and verify their non-vacuous certificates.",
+      severity: "high",
+      source: "ofs",
+      title: "Restore Factory proof evidence",
+    });
+  }
   for (const v of ofs.violations) {
     findings.push({
       findingKey: `ofs:${v.code}:${v.subject}`,
@@ -56,9 +71,30 @@ export const runLocalHealthScout = async (options: {
     });
   }
 
+  if (options.intentDbPath !== undefined && !existsSync(options.intentDbPath)) {
+    findings.push({
+      findingKey: "intent:missing",
+      goal: "Restore the recorded intent database from its source and verify the complete evidence.",
+      severity: "high",
+      source: "intent",
+      title: "Missing intent database",
+    });
+  }
   if (options.intentDbPath !== undefined && existsSync(options.intentDbPath)) {
     const handle = await openIntentDatabase(options.intentDbPath);
     const report = await handle.verify();
+    if (
+      !report.obligations.length ||
+      report.obligations.some((o) => !(o.valid && o.proved) || o.vacuous)
+    ) {
+      findings.push({
+        findingKey: "intent:proofs",
+        goal: "Restore the complete set of non-vacuous intent certificates.",
+        severity: "high",
+        source: "intent",
+        title: "Intent proof failure",
+      });
+    }
     for (const c of report.conflicts) {
       findings.push({
         findingKey: `intent:conflict:${c.topic}:${c.id1}:${c.id2}`,
@@ -100,25 +136,26 @@ export const runLocalHealthScout = async (options: {
         encoding: "utf8",
         env: buildSanitizedGitEnv(),
       });
-      if (sRes.status === 0 && sRes.stdout.trim().length > 0) {
-        try {
-          const parsed = JSON.parse(sRes.stdout) as {
-            readonly total?: number;
-            readonly withinDefaultCeiling?: boolean;
-          };
-          if (parsed.withinDefaultCeiling === false) {
-            findings.push({
-              findingKey: "metrics:surface:ceiling",
-              goal: `Reduce CLI flag and configuration surface area (currently total=${String(parsed.total ?? "?")}) by baking in defaults.`,
-              severity: "medium",
-              source: "metrics",
-              targetPaths: ["packages/metrics/surface.ts"],
-              title: "Reduce CLI/config surface sprawl",
-            });
-          }
-        } catch {
-          // Ignore malformed output.
+      if (sRes.status !== 0 || !sRes.stdout.trim()) {
+        throw new Error("Surface detector unavailable");
+      }
+      try {
+        const parsed = JSON.parse(sRes.stdout) as {
+          readonly total?: number;
+          readonly withinDefaultCeiling?: boolean;
+        };
+        if (parsed.withinDefaultCeiling === false) {
+          findings.push({
+            findingKey: "metrics:surface:ceiling",
+            goal: `Reduce CLI flag and configuration surface area (currently total=${String(parsed.total ?? "?")}) by baking in defaults.`,
+            severity: "medium",
+            source: "metrics",
+            targetPaths: ["packages/metrics/surface.ts"],
+            title: "Reduce CLI/config surface sprawl",
+          });
         }
+      } catch {
+        throw new Error("Incomplete repository detector report");
       }
     }
     const variantsScript = join(repoRoot, "packages/metrics/variants.ts");
@@ -128,26 +165,27 @@ export const runLocalHealthScout = async (options: {
         encoding: "utf8",
         env: buildSanitizedGitEnv(),
       });
-      if (vRes.status === 0 && vRes.stdout.trim().length > 0) {
-        try {
-          const parsed = JSON.parse(vRes.stdout) as {
-            readonly warned?: readonly unknown[];
-          };
-          const warnedCount = Array.isArray(parsed.warned)
-            ? parsed.warned.length
-            : 0;
-          if (warnedCount > 0) {
-            findings.push({
-              findingKey: `metrics:variants:${warnedCount}`,
-              goal: `Resolve ${warnedCount} Datalog lint warning(s) reported by packages/metrics/variants.ts.`,
-              severity: "medium",
-              source: "metrics",
-              title: `Resolve ${warnedCount} Lion Datalog variant warning(s)`,
-            });
-          }
-        } catch {
-          // Ignore malformed output.
+      if (vRes.status !== 0 || !vRes.stdout.trim()) {
+        throw new Error("Variants detector unavailable");
+      }
+      try {
+        const parsed = JSON.parse(vRes.stdout) as {
+          readonly warned?: readonly unknown[];
+        };
+        const warnedCount = Array.isArray(parsed.warned)
+          ? parsed.warned.length
+          : 0;
+        if (warnedCount > 0) {
+          findings.push({
+            findingKey: `metrics:variants:${warnedCount}`,
+            goal: `Resolve ${warnedCount} Datalog lint warning(s) reported by packages/metrics/variants.ts.`,
+            severity: "medium",
+            source: "metrics",
+            title: `Resolve ${warnedCount} Lion Datalog variant warning(s)`,
+          });
         }
+      } catch {
+        throw new Error("Incomplete repository detector report");
       }
     }
   }
@@ -197,4 +235,23 @@ export const runLocalHealthScout = async (options: {
     healthy: findings.length === 0,
     skippedCircuitBreaker,
   };
+};
+
+export const checkRemedy = async (cwd: string, key: string) => {
+  const report = await runLocalHealthScout({
+    factoryDir: join(cwd, "factory"),
+    intentDbPath: join(cwd, "factory/intent/intent-db.json"),
+    enqueue: false,
+  });
+  if (!report.healthy) {
+    return {
+      ok: false,
+      output:
+        "Remedy for " +
+        key +
+        " rejected: " +
+        report.findings.map((f) => f.findingKey).join(", "),
+    };
+  }
+  return { ok: true };
 };

@@ -3,6 +3,8 @@
  * Verified decision kernel governing Stage-1 compiler self-refresh during extract --bootstrap, 3-stage fixed-point pass criteria, and content-addressed per-spec verification cache with Salsa-style early-cutoff backdating.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] canAttemptStage0Recovery agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] canSkipVerificationViaEarlyCutoff agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] read-only --check mode never refreshes on-disk lion-compiler.ts (proved: true, proof/valid?: true)
  * - [prove] write mode refreshes lion-compiler.ts iff on-disk content differs from verified Stage-0 output (proved: true, proof/valid?: true)
  * - [prove] bootstrapPassed requires selfFixedPoint, allSpecsMatchStage0, and positive specCount (proved: true, proof/valid?: true)

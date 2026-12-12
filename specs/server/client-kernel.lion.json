@@ -59,6 +59,10 @@
     }
   ],
   "theorems": [
+    {"name": "clampMaxOccRetries agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampMaxOccRetries", -1], 0], ["=", ["clampMaxOccRetries", 3], 3]]},
+    {"name": "totalOccAttemptsBudget agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["totalOccAttemptsBudget", -3], 1], ["=", ["totalOccAttemptsBudget", 2], 3]]},
+    {"name": "isOccConflictError agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isOccConflictError", 409, false], true], ["=", ["isOccConflictError", 400, false], false], ["=", ["isOccConflictError", 400, true], true]]},
+    {"name": "shouldRetryOccConflict agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldRetryOccConflict", 409, false, 2, 2], true], ["=", ["shouldRetryOccConflict", 409, false, 3, 2], false], ["=", ["shouldRetryOccConflict", 404, false, 1, 2], false], ["=", ["shouldRetryOccConflict", 400, true, 1, 2], true]]},
     {
       "name": "clampMaxOccRetries is always non-negative and idempotent",
       "goal": [

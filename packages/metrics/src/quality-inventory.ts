@@ -115,6 +115,9 @@ export const walkWholeRepoInventory = (
     }
     const full = join(repoRoot, name);
     if (entry.isDirectory()) {
+      if (existsSync(join(full, ".git"))) {
+        continue;
+      }
       topDirs.push(name);
       stack.push([full, name]);
     } else {
@@ -125,7 +128,12 @@ export const walkWholeRepoInventory = (
   const pkgsDir = join(repoRoot, "packages");
   if (existsSync(pkgsDir)) {
     for (const pe of readdirSync(pkgsDir, { withFileTypes: true })) {
-      if (pe.isDirectory() && !INVENTORY_SKIP_DIRS.has(pe.name)) {
+      if (
+        pe.isDirectory() &&
+        !INVENTORY_SKIP_DIRS.has(pe.name) &&
+        existsSync(join(pkgsDir, pe.name, "package.json")) &&
+        !existsSync(join(pkgsDir, pe.name, ".git"))
+      ) {
         packages.push(pe.name);
       }
     }
@@ -144,6 +152,9 @@ export const walkWholeRepoInventory = (
       }
       const full = join(dirPath, name);
       if (entry.isDirectory()) {
+        if (existsSync(join(full, ".git"))) {
+          continue;
+        }
         stack.push([full, topDir]);
       } else {
         const relPath = relative(repoRoot, full).replaceAll("\\", "/");

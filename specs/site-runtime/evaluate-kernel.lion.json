@@ -55,6 +55,8 @@
     }
   ],
   "theorems": [
+    {"name": "canAppendLogLine agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["canAppendLogLine", 2, 2], false], ["=", ["canAppendLogLine", 1, 2], true]]},
+    {"name": "shouldRenderInline agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldRenderInline", 3, 4, 7], true], ["=", ["shouldRenderInline", 3, 4, 6], false]]},
     {
       "name": "overflowCharCount is always non-negative and positive iff shouldTruncateOutput holds",
       "goal": [

@@ -1,0 +1,16 @@
+[
+  "begin",
+  ["relation","finding",["id","priority"]],
+  ["relation","pending",["id"]],
+  ["relation","requires",["id","prerequisite"]],
+  ["relation","blocked",["id"]],
+  ["relation","ready",["id","priority"]],
+  ["relation","outranked",["id"]],
+  ["relation","dispatch",["id"]],
+  ["rule",["blocked","?i"],["pending","?i"]],
+  ["rule",["blocked","?i"],["requires","?i","?j"],["finding","?j","?p"]],
+  ["rule",["ready","?i","?p"],["finding","?i","?p"],["not",["blocked","?i"]]],
+  ["rule",["outranked","?i"],["ready","?i","?p"],["ready","?j","?q"],["number/lessThan","?q","?p"]],
+  ["rule",["outranked","?i"],["ready","?i","?p"],["ready","?j","?p"],["number/lessThan","?j","?i"]],
+  ["rule",["dispatch","?i"],["ready","?i","?p"],["not",["outranked","?i"]]]
+]

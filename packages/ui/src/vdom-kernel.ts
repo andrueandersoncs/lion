@@ -3,6 +3,7 @@
  * Verified Virtual DOM reconciliation, input focus-preservation, URL safety, and HTML void-tag decision kernel for @lionlang/ui.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] canReuseDomNode agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] reconcileOp always reuses an existing DOM node when (tag, ns, key) match (proved: true, proof/valid?: true)
  * - [prove] reconcileOp replaces when tag, namespace, or key differs and mounts when absent (proved: true, proof/valid?: true)
  * - [prove] shouldSyncInputValue never clobbers a focused text input and always syncs range sliders when value changes (proved: true, proof/valid?: true)

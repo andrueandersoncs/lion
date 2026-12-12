@@ -3,6 +3,7 @@
  * Formally verified core typed-hole membrane kernel: canonical func/hole classification, expected-type normalization, operator argument/return type inference, starter-literal defaults, opt-in preview gating, bounded membrane budgets, completion percentage, and fail-closed proof blocking.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] canLowerSubexpression agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] classifyExplicitHoleKind preserves Strata pending and conflict prefixes (proved: true, proof/valid?: true)
  * - [prove] normalizeExpectedType and defaultLiteralForType form a deterministic closed mapping (proved: true, proof/valid?: true)
  * - [prove] inferExpectedTypeForOperator and inferReturnTypeForOperator distinguish comparison predicates from arithmetic (proved: true, proof/valid?: true)

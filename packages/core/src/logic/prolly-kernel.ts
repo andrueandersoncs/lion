@@ -3,6 +3,7 @@
  * Verified content-defined Prolly-tree chunk-bound clamping, boundary decision, and key-comparison kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clampChunkBounds agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] clampChunkBounds always enforces target >= 2 and 1 <= minChunk < target for all integers (proved: true, proof/valid?: true)
  * - [prove] shouldSplitChunk never splits below minChunk and always splits at or above 4 * target for all integers (proved: true, proof/valid?: true)
  * - [prove] compareKeys is reflexive and antisymmetric on string keys (proved: true, proof/valid?: true)

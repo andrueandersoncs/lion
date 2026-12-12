@@ -79,9 +79,14 @@ export const copyWorkingTree = (
   }
   const run = (command: string, args: readonly string[]) =>
     execFileSync(command, args, { cwd: directory, stdio: "pipe" });
-  run("bun", ["install"]);
-  for (const each of build) {
-    run("bunx", ["turbo", "build", `--filter=${each}`]);
+  try {
+    run("bun", ["install", "--frozen-lockfile", "--ignore-scripts"]);
+    for (const each of build) {
+      run("bunx", ["turbo", "build", `--filter=${each}`]);
+    }
+    return directory;
+  } catch (error) {
+    removeCheckout(directory);
+    throw error;
   }
-  return directory;
 };

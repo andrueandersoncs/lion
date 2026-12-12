@@ -103,6 +103,7 @@ export const COMPILER_FILES: ReadonlySet<string> = new Set([
   "packages/metrics/src/code.ts",
   "packages/metrics/src/extract-falsifiability.ts",
   "packages/metrics/src/extract-ts-barrel.ts",
+  "packages/metrics/src/extract-grounding.ts",
   "packages/metrics/src/extract-ts-core.ts",
   "packages/metrics/src/extract-ts-stmts.ts",
   "packages/metrics/src/extract-ts.ts",
@@ -115,7 +116,6 @@ export const COMPILER_FILES: ReadonlySet<string> = new Set([
   "packages/metrics/src/spec-unused-symbols.ts",
   "packages/metrics/src/spec-unresolved-constant-kernel.ts",
   "packages/metrics/src/spec-unresolved-constants.ts",
-  "policy/per-function-stub-baseline.json",
 ]);
 
 export const EXTRACT_VERIFY_CACHE_VERSION = 1;

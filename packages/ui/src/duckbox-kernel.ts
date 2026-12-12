@@ -3,6 +3,7 @@
  * Formally verified pure kernel for DuckDB-inspired DuckBox TTY table rendering, non-TTY pipe JSON safety, middle-elision conservation, large-number footer gating, query-stats timing-heat folding, and monotonic progress bars.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] computeElisionPlan agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] resolveOutputFormat enforces unconditional json on non-TTY pipes unless explicit format given (proved: true, proof/valid?: true)
  * - [prove] resolveColorEnabled forbids ANSI escape output on non-TTY pipes and when NO_COLOR is set (proved: true, proof/valid?: true)
  * - [prove] computeElisionPlan conserves head + tail + hidden === total across elided and unelided tables (proved: true, proof/valid?: true)

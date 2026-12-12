@@ -25868,6 +25868,7 @@
     }
   ],
   "theorems": [
+    {"name": "emitModuleRaw preserves distinct module origins and descriptions exactly", "kind": "prove", "goal": ["and", ["value/equals?", ["emitModuleRaw", ["quote", {"module": "demo", "description": "sample", "functions": [], "target": "demo.ts"}], ["quote", "specs/demo.lion.json"], ["quote", []]], ["quote", "// Generated from specs/demo.lion.json by `bun run extract`. Do not edit by hand.\n/**\n * sample\n *\n * Formally verified in Lion (`proof/valid?` = true):\n */\n"]], ["value/equals?", ["emitModuleRaw", ["quote", {"module": "other", "description": "second example", "functions": [], "target": "other.ts"}], ["quote", "specs/other.lion.json"], ["quote", []]], ["quote", "// Generated from specs/other.lion.json by `bun run extract`. Do not edit by hand.\n/**\n * second example\n *\n * Formally verified in Lion (`proof/valid?` = true):\n */\n"]]]},
     {
       "name": "stripOuterParens removes matching outer parens and preserves split expressions like (a) + (b)",
       "goal": [

@@ -3,6 +3,9 @@
  * Formally verified pure kernel for project-scoped settled vocabulary lexicons: <=2000-token budgeting, 3-tier recency-decayed degradation, project-over-tool default silencing, and cited-decision gating for lifting rejected names.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clampLexiconBudget agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] compareLexiconPriority agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] fitsLexiconBudget agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] clampLexiconBudget always returns an integer in [0, 2000] (proved: true, proof/valid?: true)
  * - [prove] estimateLexiconTokens is non-negative and monotone with 4 chars per token (proved: true, proof/valid?: true)
  * - [prove] fitsLexiconBudget never admits tokens above maxTokens or negative budgets (proved: true, proof/valid?: true)

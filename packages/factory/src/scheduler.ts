@@ -16,6 +16,7 @@ import type {
   FactoryOrchestrator,
   LiveFactoryTask,
 } from "./factory-types.ts";
+import { runImprovement } from "./improvement.ts";
 import { parseFrontmatterMarkdown } from "./yaml-frontmatter.ts";
 
 export interface ScheduledAutomation {
@@ -192,6 +193,7 @@ export const createFactoryScheduler = (options: {
   readonly factoryDir: string;
   readonly orchestrator: FactoryOrchestrator;
   readonly stateFile: string;
+  readonly intentDbPath?: string;
 }): FactoryScheduler => {
   const autoStart = options.autoStart !== false;
   const factoryDir = resolve(options.factoryDir);
@@ -227,7 +229,8 @@ export const createFactoryScheduler = (options: {
     }
   };
 
-  const tick = async (now = new Date()): Promise<readonly string[]> => {
+  const busy = new Set<string>();
+  const runTick = async (now = new Date()): Promise<readonly string[]> => {
     if (options.orchestrator.getMetrics().circuitBreakerOpen) {
       return [];
     }
@@ -242,25 +245,57 @@ export const createFactoryScheduler = (options: {
       if (!matchesCronExpression(sched.cron, now)) {
         continue;
       }
+      if (sched.automationName === "health-scout") {
+        await runImprovement({
+          factoryDir,
+          log: join(dirname(stateFile), "improvement.jsonl"),
+          now,
+          autoStart,
+          scheduler,
+          orchestrator: options.orchestrator,
+          ...(options.intentDbPath
+            ? { intentDbPath: options.intentDbPath }
+            : {}),
+          cooling: (name) =>
+            now.getTime() -
+              (state.scoutLastSeenMs[name] ?? Number.NEGATIVE_INFINITY) <
+            cooldownMs,
+        });
+      } else {
+        await options.orchestrator.createTask({
+          autoStart,
+          goal:
+            sched.prompt.length > 0
+              ? sched.prompt
+              : `Execute scheduled automation ${sched.displayName}.`,
+          ...(sched.worker === undefined
+            ? {}
+            : { initialWorker: sched.worker }),
+          recordIntent: false,
+          sourceAutomation: sched.automationName,
+          title: sched.displayName,
+        });
+      }
       state.lastFiredMinute[key] = stamp;
       saveState();
-      await options.orchestrator.createTask({
-        autoStart,
-        goal:
-          sched.prompt.length > 0
-            ? sched.prompt
-            : `Execute scheduled automation ${sched.displayName}.`,
-        ...(sched.worker === undefined ? {} : { initialWorker: sched.worker }),
-        recordIntent: false,
-        sourceAutomation: sched.automationName,
-        title: sched.displayName,
-      });
       fired.push(sched.automationName);
     }
     return fired;
   };
 
-  return {
+  let ticking = false;
+  const tick = async (now = new Date()) => {
+    if (ticking) {
+      return [];
+    }
+    ticking = true;
+    try {
+      return await runTick(now);
+    } finally {
+      ticking = false;
+    }
+  };
+  const scheduler: FactoryScheduler = {
     enqueueScoutFinding: async (findingKey, input, now = new Date()) => {
       if (options.orchestrator.getMetrics().circuitBreakerOpen) {
         return { deduplicated: false, skippedCircuitBreaker: true };
@@ -268,16 +303,24 @@ export const createFactoryScheduler = (options: {
       const normKey = findingKey.trim();
       const lastMs = state.scoutLastSeenMs[normKey];
       const nowMs = now.getTime();
-      if (lastMs !== undefined && nowMs - lastMs < cooldownMs) {
+      if (
+        busy.has(normKey) ||
+        (lastMs !== undefined && nowMs - lastMs < cooldownMs)
+      ) {
         return { deduplicated: true };
       }
-      state.scoutLastSeenMs[normKey] = nowMs;
-      saveState();
-      const task = await options.orchestrator.createTask({
-        ...input,
-        sourceAutomation: input.sourceAutomation ?? "health-scout",
-      });
-      return { deduplicated: false, task };
+      busy.add(normKey);
+      try {
+        const task = await options.orchestrator.createTask({
+          ...input,
+          sourceAutomation: input.sourceAutomation ?? "health-scout",
+        });
+        state.scoutLastSeenMs[normKey] = nowMs;
+        saveState();
+        return { deduplicated: false, task };
+      } finally {
+        busy.delete(normKey);
+      }
     },
 
     listSchedules: () => parseAutomationSchedules(factoryDir),
@@ -301,4 +344,5 @@ export const createFactoryScheduler = (options: {
 
     tick,
   };
+  return scheduler;
 };

@@ -291,6 +291,7 @@
     }
   ],
   "theorems": [
+    {"name": "isRecord agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isRecord", ["quote", {}]], true], ["=", ["isRecord", 1], false]]},
     {
       "name": "isUiKind accepts core UI kinds and rejects unknown tag names",
       "goal": [

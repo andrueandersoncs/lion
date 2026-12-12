@@ -543,6 +543,8 @@
     }
   ],
   "theorems": [
+    {"name": "clauseKey agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clauseKey", ["quote", [3, -2, 1]]], ["quote", "-2,1,3"]], ["=", ["clauseKey", ["quote", []]], ["quote", ""]], ["=", ["clauseKey", ["quote", [2, 1]]], ["quote", "1,2"]]]},
+    {"name": "isValidDpllTLemmaShape agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isValidDpllTLemmaShape", ["quote", {"clause": [-1, 2]}]], true], ["=", ["isValidDpllTLemmaShape", ["quote", {"clause": [1.5]}]], false], ["=", ["isValidDpllTLemmaShape", ["quote", {}]], false]]},
     {
       "name": "isFalseConstantConstraint soundness across all integers c for >, >=, =, and non-empty sums",
       "goal": [

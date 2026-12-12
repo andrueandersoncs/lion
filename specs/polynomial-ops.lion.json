@@ -149,6 +149,7 @@
     }
   ],
   "theorems": [
+    {"name": "evaluateCmp agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["evaluateCmp", ["quote", "="], 0], true], ["=", ["evaluateCmp", ["quote", "!="], 0], false], ["=", ["evaluateCmp", ["quote", ">"], 1], true], ["=", ["evaluateCmp", ["quote", ">"], 0], false], ["=", ["evaluateCmp", ["quote", "<="], -1], true]]},
     {
       "name": "flipOp is an involution: flipOp(flipOp(op)) = op for all operators",
       "goal": [

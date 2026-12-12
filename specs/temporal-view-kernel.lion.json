@@ -107,6 +107,7 @@
     }
   ],
   "theorems": [
+    {"name": "applyDatomAdded agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["applyDatomAdded", true], true], ["=", ["applyDatomAdded", false], false]]},
     {
       "name": "visibleAsOf and visibleSince strictly partition all integer transaction ids",
       "goal": [

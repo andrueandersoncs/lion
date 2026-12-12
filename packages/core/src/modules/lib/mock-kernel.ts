@@ -3,6 +3,8 @@
  * Verified kernel for test-only contract mock gating, monotonic VirtualClock advancement, and single-step shared-interface write limits.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] mockAllowed agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] virtualClockAdvance agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] mockAllowed is always false outside testMode (proved: true, proof/valid?: true)
  * - [prove] virtualClockAdvance never moves time backwards (proved: true, proof/valid?: true)
  */

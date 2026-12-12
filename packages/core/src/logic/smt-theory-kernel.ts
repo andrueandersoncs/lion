@@ -3,6 +3,8 @@
  * Verified SMT theory axiom proof-kernel checkers: ADT (disjointness/injectivity/acyclicity), McCarthy Array Read-over-Write, Array Extensionality, and bounded Forall Instantiation.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] substituteBoundVars agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] occursStrictlyInside agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] McCarthy Read-over-Write row-same and row-other soundness and tamper rejection (proved: true, proof/valid?: true)
  * - [prove] ADT disjointness, injectivity, and acyclicity soundness and false-claim rejection (proved: true, proof/valid?: true)
  * - [prove] Array extensionality rejects empty witness or invalid readOp and accepts valid witnesses (proved: true, proof/valid?: true)

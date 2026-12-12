@@ -3,6 +3,12 @@
  * Verified SAT literal algebra, CNF/RUP certificate shape validation, and unit-propagation clause classification kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] litVar agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isNonZeroInt agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isCnfClause agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isCnfMatrix agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isValidHints agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] litSign agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] DIMACS literal algebra: litVar(-x) = litVar(x) and litSign(-x) = -litSign(x) for all nonzero integers x (proved: true, proof/valid?: true)
  * - [prove] classifyClauseStatus soundness for all non-negative unassigned counts (proved: true, proof/valid?: true)
  * - [prove] isValidRupShape requires kind='rup', valid nonzero clauses, and final empty clause [] (proved: true, proof/valid?: true)

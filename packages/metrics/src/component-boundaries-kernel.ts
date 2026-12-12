@@ -3,6 +3,10 @@
  * Formally verified pure kernel for component-level file_exposed surface enforcement, shrink-only set-inclusion component cycle baselining, gravity-well fan-in thresholds (>= 3), and Clauset-Newman-Moore split-cluster modularity criteria (Q >= 0.30).
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isGravityWell agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isSetInclusionSubset agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] qualifiesForSplitCluster agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] cnmModularityDelta agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] isGravityWell never flags any exposed facade regardless of external caller fan-in (proved: true, proof/valid?: true)
  * - [prove] isGravityWell never flags a file with external fan-in below threshold (proved: true, proof/valid?: true)
  * - [prove] isSurfaceViolation enforces closed exposes surfaces strictly on cross-component reach-ins (proved: true, proof/valid?: true)

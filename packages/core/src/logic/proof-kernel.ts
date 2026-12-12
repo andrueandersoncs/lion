@@ -3,6 +3,10 @@
  * Verified structural proof-kernel checkers for trivial, lemma, cases, induction, rule-header, and absent proof records.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] verifyInductionCase agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isValidInductionBasis agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] verifyCasesProof agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] unwrapInnerProof agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] isExistentialUnknown accepts well-formed some unknowns and rejects concrete values or malformed arrays (proved: true, proof/valid?: true)
  * - [prove] isAbsentProofRecord rejects forged { check: true }, bare { absent }, empty { absent, because: [] }, and { vacuous: true } (proved: true, proof/valid?: true)
  * - [prove] verifyFiniteExhaustionProof accepts all positive checkedCases >= 1 and rejects checkedCases <= 0, vacuous: true, or invalid sub-certificates (proved: true, proof/valid?: true)

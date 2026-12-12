@@ -40,6 +40,7 @@ import {
   isTokenBudgetWarning,
   parseFailClosedReviewVerdict,
 } from "./runtime-kernel.ts";
+import { checkRemedy } from "./scout.ts";
 import {
   parseFrontmatterMarkdown,
   parseYamlMapping,
@@ -331,6 +332,12 @@ export const createTaskStreamingHarness = (params: {
       if (req.stage === "verify" && acpRes.ok) {
         try {
           accepted = params.verifyCandidate(cwd, task.headSha);
+          if (accepted.ok && task.findingKey) {
+            const check = await checkRemedy(cwd, task.findingKey);
+            if (!check.ok) {
+              accepted = check;
+            }
+          }
         } catch (error) {
           accepted = { ok: false, output: String(error) };
         }

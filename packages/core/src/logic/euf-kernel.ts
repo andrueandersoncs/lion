@@ -3,6 +3,7 @@
  * Verified canonical term-ID formatting, equality key encoding, and congruence certificate structural predicates.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] eqKey agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] appTermId produces canonical fn(args) strings for 0, 1, and 2 arguments (proved: true, proof/valid?: true)
  * - [prove] eqKey is reflexive-deterministic and preserves order distinction between (a, b) and (b, a) (proved: true, proof/valid?: true)
  * - [prove] isStringPair accepts valid 2-string tuples and rejects wrong arity or non-string entries (proved: true, proof/valid?: true)

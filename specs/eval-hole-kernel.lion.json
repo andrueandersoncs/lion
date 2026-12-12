@@ -831,6 +831,7 @@
     }
   ],
   "theorems": [
+    {"name": "canLowerSubexpression agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["canLowerSubexpression", 0, 1], true], ["=", ["canLowerSubexpression", 1, 1], false], ["=", ["canLowerSubexpression", -1, 1], false], ["=", ["canLowerSubexpression", 0, 0], false]]},
     {
       "name": "classifyExplicitHoleKind preserves Strata pending and conflict prefixes",
       "goal": [

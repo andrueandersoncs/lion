@@ -168,6 +168,8 @@
     }
   ],
   "theorems": [
+    {"name": "isValidSnapshotInterval agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isValidSnapshotInterval", 0], false], ["=", ["isValidSnapshotInterval", 1], true], ["=", ["isValidSnapshotInterval", -1], false]]},
+    {"name": "shouldEmitEventSnapshot agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldEmitEventSnapshot", 0, 2], false], ["=", ["shouldEmitEventSnapshot", 4, 2], true], ["=", ["shouldEmitEventSnapshot", 3, 2], false], ["=", ["shouldEmitEventSnapshot", 3, 0], false]]},
     {
       "name": "Cartesian transition gate rejects every markov and linear op while permitting pure deterministic ops",
       "goal": [

@@ -71,6 +71,7 @@
     }
   ],
   "theorems": [
+    {"name": "isDeclarativeCommutativeHead agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isDeclarativeCommutativeHead", ["quote", "schema"]], true], ["=", ["isDeclarativeCommutativeHead", ["quote", "rule"]], true], ["=", ["isDeclarativeCommutativeHead", ["quote", "set!"]], false], ["=", ["isDeclarativeCommutativeHead", ["quote", "find"]], false]]},
     {
       "name": "classifyReflexionEdgeStatus detects every unmodeled static edge as divergent and every modeled static edge as convergent",
       "goal": [

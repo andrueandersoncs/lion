@@ -601,6 +601,13 @@
     }
   ],
   "theorems": [
+    {"name": "lttbBucketOffset agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["lttbBucketOffset", 0, 12, 4], 1], ["=", ["lttbBucketOffset", 1, 12, 4], 6], ["=", ["lttbBucketOffset", 2, 12, 4], 11]]},
+    {"name": "isLatticeAggregateKind agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isLatticeAggregateKind", ["quote", "min"]], true], ["=", ["isLatticeAggregateKind", ["quote", "union"]], true], ["=", ["isLatticeAggregateKind", ["quote", "count"]], false]]},
+    {"name": "isFanoutSensitiveAggregateKind agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isFanoutSensitiveAggregateKind", ["quote", "count"]], true], ["=", ["isFanoutSensitiveAggregateKind", ["quote", "min"]], false]]},
+    {"name": "isCountAggregateKind agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isCountAggregateKind", ["quote", "countUnique"]], true], ["=", ["isCountAggregateKind", ["quote", "count"]], true], ["=", ["isCountAggregateKind", ["quote", "min"]], false]]},
+    {"name": "prefersByKey agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["prefersByKey", true, 1, 1], true], ["=", ["prefersByKey", false, -1, 1], true], ["=", ["prefersByKey", true, -1, -1], false], ["=", ["prefersByKey", false, 0, -1], true], ["=", ["prefersByKey", false, 0, 0], false]]},
+    {"name": "prefersShortest agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["prefersShortest", 1, 2, 1], true], ["=", ["prefersShortest", 2, 1, -1], false], ["=", ["prefersShortest", 1, 1, -1], true], ["=", ["prefersShortest", 1, 1, 0], false]]},
+    {"name": "lttbOutputLength agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["lttbOutputLength", 5, 3], 3], ["=", ["lttbOutputLength", 3, 5], 3]]},
     {
       "name": "Median lower/upper indices are in bounds, symmetric around (len - 1), and coincide on odd lengths for all k >= 0",
       "kind": "prove",

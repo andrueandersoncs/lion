@@ -3,6 +3,8 @@
  * Verified capability-mediated EventSourcing transition determinism gate, coupled recoverKeepLog rollback semantics, versioned event schema guard, and periodic snapshot cadence kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isValidSnapshotInterval agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] shouldEmitEventSnapshot agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] Cartesian transition gate rejects every markov and linear op while permitting pure deterministic ops (proved: true, proof/valid?: true)
  * - [prove] Coupled rollback restores event state iff keepLog is false so recoverKeepLog preserves state-log consistency (proved: true, proof/valid?: true)
  * - [prove] Versioned event schema guard admits iff minVersion <= version <= maxVersion for all integers (proved: true, proof/valid?: true)

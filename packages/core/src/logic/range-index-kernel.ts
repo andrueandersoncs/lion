@@ -3,6 +3,11 @@
  * Verified ordered range-index comparison classification, canonical comparison-op normalization/flipping, interval boundary matching, and window clamping kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clampRangeEnd agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] clampRangeStart agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isInclusiveRangeOp agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] normalizeComparisonOp agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] shouldUseKeyedRange agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] invertMonotoneOp flips iff decreasing, rejects zero-factor and right-hand division, and linear preimage inversion is an exact equivalence (proved: true, proof/valid?: true)
  * - [prove] isRangeContradictoryCmp detects empty intervals and shouldUseKeyedRange never selects ranges larger than the equality bucket (proved: true, proof/valid?: true)
  * - [prove] clampRangeStart and clampRangeEnd always keep start and end within [0, length] for non-negative length (proved: true, proof/valid?: true)

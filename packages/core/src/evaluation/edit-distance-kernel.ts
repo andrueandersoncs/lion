@@ -3,6 +3,8 @@
  * Verified bounded Optimal String Alignment (OSA) edit distance, length/row-min pruning cutoff, and deterministic nearest-name selection kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] bareSuggestionMaxEdits agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] exceedsEditLimit agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] exceedsEditLimit is symmetric and false for equal lengths, and bareSuggestionMaxEdits is bounded in [1, 2] and monotone (proved: true, proof/valid?: true)
  * - [prove] editCellCost and osaCellCost obey match <= mismatch <= match + 1 and transposition never increases cost (proved: true, proof/valid?: true)
  * - [prove] editDistance satisfies identity, symmetry, adjacent transposition, row-min cutoff, and nearestNameInSorted deterministic selection (proved: true, proof/valid?: true)

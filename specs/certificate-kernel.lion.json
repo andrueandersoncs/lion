@@ -250,6 +250,9 @@
     }
   ],
   "theorems": [
+    {"name": "tightenConstant agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["tightenConstant", ["quote", ">"], 8, 2], 3], ["=", ["tightenConstant", ["quote", ">="], 8, 2], 4], ["=", ["tightenConstant", ["quote", ">"], -2, 2], -2]]},
+    {"name": "splitLowBound agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["splitLowBound", 3], 3], ["=", ["splitLowBound", -5], -5]]},
+    {"name": "splitHighBound agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["splitHighBound", 3], -4], ["=", ["splitHighBound", -5], 4]]},
     {
       "name": "isFalseConstant soundness: 0 > 0 is false, 0 >= 0 and 0 = 0 are satisfiable, and negative constants falsify >= and >",
       "goal": [

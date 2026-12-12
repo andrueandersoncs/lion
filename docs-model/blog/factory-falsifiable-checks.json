@@ -1,0 +1,54 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "factory-falsifiable-checks",
+      "2026-12-12",
+      "What would make this Lion check fail?",
+      "Lion checks every verified export against replacement implementations. The local Factory records independent outcomes and follows repairs across commits.",
+      [
+        "quote",
+        [
+          "factory",
+          "testing",
+          "proofs"
+        ]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "A theorem can pass while a function always returns false. Lion now tests the exported functions individually against constants, compatible argument projections and Boolean negation. The 97 previous exemptions are gone. A failing evaluator cannot count as a counterexample."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Try a negative control"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Run `bun run extract --check` in Lion, then `bunx vitest run packages/metrics/src/tests/trust.test.ts`. The test pairs a strong predicate with an uncovered sibling. It checks that the sibling needs its own evidence even when the rest of the module rejects a constant replacement."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Follow a repair"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Run `bunx vitest run packages/factory/src/tests/improvement.test.ts` to inspect how the Factory uses Lion rules and worker limits to choose a finding. A defect injected into the model bypasses acceptance in two steps. Later observations distinguish an accepted change from a detector that stays clear on a descendant commit."
+            ]
+          }
+        ]
+      ]
+    ]
+  ]
+]

@@ -8,6 +8,7 @@ triggers:
       name: every-6h-utc
       cron: "0 */6 * * *"
 ---
-Run Lion's local health detectors (`bun run scoreboard`, `packages/metrics/variants.ts`,
-`packages/factory/src/cli.ts validate factory`, and `intent-verify`), and enqueue
-deduplicated, scoped tasks for any invariant failure, uncovered intent, or regression.
+Observe the current Lion commit, Factory proofs, intent evidence and public
+capability cases. Record the measurements and later outcomes of landed
+repairs. Use Lion to choose an eligible finding, explain why it is next, and
+propose one falsifiable repair within the available worker capacity.

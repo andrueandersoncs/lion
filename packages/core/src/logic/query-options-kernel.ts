@@ -3,6 +3,9 @@
  * Verified option-count, assertion-mode, and relation-key validation kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isNonNegativeInt agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] validateKeyColumns agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] useTopKSelection agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] isNonNegativeInt accepts all integers n >= 0 and rejects all integers n < 0 (proved: true, proof/valid?: true)
  * - [prove] isValidAssert accepts null, some, none and rejects other values (proved: true, proof/valid?: true)
  * - [prove] validateKeyColumns rejects empty, unknown, and duplicate keys and accepts valid unique subsets (proved: true, proof/valid?: true)

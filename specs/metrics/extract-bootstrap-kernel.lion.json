@@ -315,6 +315,8 @@
     }
   ],
   "theorems": [
+    {"name": "canAttemptStage0Recovery agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["canAttemptStage0Recovery", false, false], true], ["=", ["canAttemptStage0Recovery", false, true], false], ["=", ["canAttemptStage0Recovery", true, false], false], ["=", ["canAttemptStage0Recovery", true, true], false]]},
+    {"name": "canSkipVerificationViaEarlyCutoff agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "hit"], true, true], true], ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "hit"], true, false], true], ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "hit"], false, true], true], ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "hit"], false, false], true], ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "early_cutoff_candidate"], true, true], true], ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "early_cutoff_candidate"], true, false], false], ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "early_cutoff_candidate"], false, true], false], ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "early_cutoff_candidate"], false, false], false], ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "miss"], true, true], false], ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "miss"], true, false], false], ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "miss"], false, true], false], ["=", ["canSkipVerificationViaEarlyCutoff", ["quote", "miss"], false, false], false]]},
     {
       "name": "read-only --check mode never refreshes on-disk lion-compiler.ts",
       "goal": [

@@ -121,6 +121,9 @@
     }
   ],
   "theorems": [
+    {"name": "clampedModularity agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampedModularity", -2], 0], ["=", ["clampedModularity", 0.5], 0.5], ["=", ["clampedModularity", 3], 1]]},
+    {"name": "coverageCompletenessGap agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["coverageCompletenessGap", 9, 6, 3, 2, 5, 3], 6], ["=", ["coverageCompletenessGap", 4, 4, 2, 2, 1, 1], 0]]},
+    {"name": "partitionResidual agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["partitionResidual", 11, 4, 5], 2], ["=", ["partitionResidual", 4, 3, 1], 0], ["=", ["partitionResidual", 2, 2, 1], -1]]},
     {
       "name": "redundancyRatio is total and bounded in [0, 1] for all integers",
       "goal": [

@@ -1,0 +1,58 @@
+{
+ "compiled": {
+  "inspector-kernel": "Inspector routes, asset and proxy eligibility.",
+  "intent-kernel": "Intent polarity, supersession, redaction and confidence.",
+  "ofs-spec-kernel": "Factory paths, YAML field domains, auth and reference checks.",
+  "runtime-kernel": "Dispatch, verdicts, admission, risk, verified outcomes and finding priority."
+ },
+ "host": {
+  "acceptance":"Snapshot held cases, clone candidates and inspect process results.",
+  "acp-client":"Stream ACP JSON-RPC over child process pipes.",
+  "cli":"Parse process arguments and start the local server.",
+  "factory-exec":"Manage worktrees, signing keys, prompt dispatch and verification.",
+  "harness":"Launch workers with an explicit environment and execution mode.",
+  "index":"Public package exports.",
+  "factory-types":"TypeScript types for runtime storage and host adapters.",
+  "inspector":"Serve the private graph bundle and bridge HTTP.",
+  "ofs-loader":"Read and classify Factory files without following symlinks.",
+  "studio-html":"Render the browser shell and embed assets.",
+  "studio-http":"Validate requests and persist delivery identities.",
+  "studio-server":"Manage HTTP lifecycle, routes and live events.",
+  "studio-types":"TypeScript types for the HTTP and view boundary.",
+  "verified-merge":"Serialize Git rebase, exact commit checks and landing.",
+  "yaml-frontmatter":"Parse YAML and markdown frontmatter."
+ },
+ "mixed": {
+  "bench-runner":"Combines isolated checkouts with cohort aggregation. Rollout acceptance and Pass^k use the runtime kernel.",
+  "evidence":"Materializes required proof names and validates nonempty obligations from the evaluator.",
+  "factory-metrics":"Aggregates host usage counters. Landing credit, budget and risk decisions use the runtime kernel.",
+  "factory-orchestrator":"Drives asynchronous transitions and persistence from the Lion reconciler.",
+  "factory-prompts":"Renders instructions and filters available context for ACP.",
+  "improvement":"Reads repository and execution evidence. Lion ranks, schedules, explains and checks worker capacity.",
+  "intent-db":"Persists Lion facts, tracks revisions and checks intent proofs.",
+  "intent-extract":"Normalizes session formats and applies the intent kernel.",
+  "ofs-emit":"Converts platform documents to typed Lion facts.",
+  "ofs-verifier":"Constructs proof reports and diffs over the Lion policy database.",
+  "runtime":"Commits and replays stage transitions using the journal, temporal queries and Lion rules.",
+  "runtime-trace":"Encodes transition constraints and asks Lion to check them.",
+  "scheduler":"Parses UTC cron and persists delivery and cooldown state. Improvement selection uses Lion.",
+  "scorers":"Maps stage evidence and intent proof reports to OFS results.",
+  "scout":"Converts detector observations into candidate findings.",
+  "studio-snapshot":"Joins disk inventory and proof reports for Studio.",
+  "studio-ui":"Binds Lion UI declarations to live state and verifies the rendered tree.",
+  "studio-ui-tabs-vm":"Formats per-tab metrics and telemetry for the Lion UI.",
+  "studio-ui-vm":"Maps task, gate and worker state into view data."
+ },
+ "capabilities": {
+  "datalog":["lion/improvement.json","tests/improvement.test.ts"],
+  "why":["improvement.ts","tests/improvement.test.ts"],
+  "assuming":["improvement.ts","tests/improvement.test.ts"],
+  "temporal":["runtime.ts","tests/runtime-trace.test.ts"],
+  "smt":["improvement.ts","tests/improvement.test.ts"],
+  "stateMachines":["lion/improvement-model.json","tests/improvement.test.ts"],
+  "certificates":["ofs-verifier.ts","tests/ofs-verifier.test.ts"],
+  "graph":["inspector.ts","tests/studio.test.ts"],
+  "reactiveUi":["lion/factory-ui.json","tests/studio.test.ts"],
+  "selfHosted":["runtime-kernel.ts","tests/improvement.test.ts"]
+ }
+}

@@ -7,13 +7,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { verifyAndExtractSpec } from "../extract-ts.ts";
 import {
   collectSpecGroundingSymbols,
   hasSyntacticReflexiveTautology,
-  type LionModuleSpec,
   specTheoremCallsAnySymbol,
-} from "../extract-ts-barrel.ts";
+} from "../extract-grounding.ts";
+import { verifyAndExtractSpec } from "../extract-ts.ts";
+import type { LionModuleSpec } from "../extract-ts-barrel.ts";
 import { load } from "../lion.ts";
 import {
   collectNonVacuousProofAtoms,

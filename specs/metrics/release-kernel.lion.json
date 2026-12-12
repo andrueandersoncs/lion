@@ -247,6 +247,7 @@
     }
   ],
   "theorems": [
+    {"name": "findPackedManifestDrift agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["findPackedManifestDrift", ["quote", "demo"], ["quote", "1"], ["quote", "1"], ["quote", {}], ["quote", {}]], ["quote", []]], ["=", ["findPackedManifestDrift", ["quote", "demo"], ["quote", "1"], ["quote", "2"], ["quote", {}], ["quote", {}]], ["quote", ["demo: packed version 2 != expected 1"]]]]},
     {
       "name": "isUnresolvedProtocolSpec flags workspace: and catalog: specifiers and accepts semver ranges",
       "goal": [

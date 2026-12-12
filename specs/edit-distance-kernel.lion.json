@@ -1082,6 +1082,8 @@
     }
   ],
   "theorems": [
+    {"name": "bareSuggestionMaxEdits agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["bareSuggestionMaxEdits", 4], 1], ["=", ["bareSuggestionMaxEdits", 5], 2], ["=", ["bareSuggestionMaxEdits", 0], 1]]},
+    {"name": "exceedsEditLimit agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["exceedsEditLimit", 1, 3, 2], false], ["=", ["exceedsEditLimit", 3, 1, 1], true], ["=", ["exceedsEditLimit", 4, 4, 0], false]]},
     {
       "name": "exceedsEditLimit is symmetric and false for equal lengths, and bareSuggestionMaxEdits is bounded in [1, 2] and monotone",
       "kind": "prove",

@@ -3,6 +3,7 @@
  * Verified pure JSON-serializable UI node types, guards, and child normalization kernel for @lionlang/ui.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isRecord agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] isUiKind accepts core UI kinds and rejects unknown tag names (proved: true, proof/valid?: true)
  * - [prove] isUiNode and isPropsRecord partition UI nodes from plain props records cleanly (proved: true, proof/valid?: true)
  * - [prove] normalizeChildren flattens nested arrays and filters out null and false (proved: true, proof/valid?: true)

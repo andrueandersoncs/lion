@@ -369,6 +369,10 @@
     }
   ],
   "theorems": [
+    {"name": "isAsciiDigitCode agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isAsciiDigitCode", 47], false], ["=", ["isAsciiDigitCode", 48], true], ["=", ["isAsciiDigitCode", 57], true], ["=", ["isAsciiDigitCode", 58], false], ["=", ["isAsciiDigitCode", 64], false], ["=", ["isAsciiDigitCode", 65], false], ["=", ["isAsciiDigitCode", 90], false], ["=", ["isAsciiDigitCode", 91], false], ["=", ["isAsciiDigitCode", 95], false], ["=", ["isAsciiDigitCode", 97], false]]},
+    {"name": "isAsciiUpperCode agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isAsciiUpperCode", 47], false], ["=", ["isAsciiUpperCode", 48], false], ["=", ["isAsciiUpperCode", 57], false], ["=", ["isAsciiUpperCode", 58], false], ["=", ["isAsciiUpperCode", 64], false], ["=", ["isAsciiUpperCode", 65], true], ["=", ["isAsciiUpperCode", 90], true], ["=", ["isAsciiUpperCode", 91], false], ["=", ["isAsciiUpperCode", 95], false], ["=", ["isAsciiUpperCode", 97], false]]},
+    {"name": "isScreamingConstCharCode agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isScreamingConstCharCode", 47], false], ["=", ["isScreamingConstCharCode", 48], true], ["=", ["isScreamingConstCharCode", 57], true], ["=", ["isScreamingConstCharCode", 58], false], ["=", ["isScreamingConstCharCode", 64], false], ["=", ["isScreamingConstCharCode", 65], true], ["=", ["isScreamingConstCharCode", 90], true], ["=", ["isScreamingConstCharCode", 91], false], ["=", ["isScreamingConstCharCode", 95], true], ["=", ["isScreamingConstCharCode", 97], false]]},
+    {"name": "extractDottedBaseName agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["extractDottedBaseName", ["quote", "foo.bar"]], ["quote", "foo"]], ["=", ["extractDottedBaseName", ["quote", "a.b.c"]], ["quote", "a"]], ["=", ["extractDottedBaseName", ["quote", "a"]], ["quote", "a"]]]},
     {
       "name": "shouldFlagUnresolvedConstant never flags symbols in scope or known builtins",
       "kind": "prove",

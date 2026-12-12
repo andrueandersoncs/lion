@@ -3,6 +3,15 @@
  * Verified exact arbitrary-precision integer & rational arithmetic kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] compare agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] floorDiv agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isZero agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] lcm agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] ratioNormalized agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isWhole agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] subtract agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] multiply agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] floor agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] negate is an involution for all integers n and denominators d >= 1 (proved: true, proof/valid?: true)
  * - [prove] ZERO is both left and right additive identity on all integers (proved: true, proof/valid?: true)
  * - [prove] add is commutative on all integers (proved: true, proof/valid?: true)

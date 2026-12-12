@@ -196,6 +196,8 @@
     }
   ],
   "theorems": [
+    {"name": "prefersRoute agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["prefersRoute", -1, 1], true], ["=", ["prefersRoute", 0, -1], true], ["=", ["prefersRoute", 0, 0], false], ["=", ["prefersRoute", 1, -1], false]]},
+    {"name": "roundMicro agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["roundMicro", 1.0000001], 1], ["=", ["roundMicro", 2.0000009], 2.000001]]},
     {
       "name": "Binary heap parent/child bijection and strict sift-up descent hold for all non-negative integers i and at >= 1",
       "kind": "prove",

@@ -127,6 +127,9 @@
     }
   ],
   "theorems": [
+    {"name": "clampLexiconBudget agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampLexiconBudget", -1], 0], ["=", ["clampLexiconBudget", 2.7], 2], ["=", ["clampLexiconBudget", 2001], 2000]]},
+    {"name": "compareLexiconPriority agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["compareLexiconPriority", true, 1, false, 2], -1], ["=", ["compareLexiconPriority", false, 5, true, 1], 1], ["=", ["compareLexiconPriority", true, 6, true, 6], 0], ["=", ["compareLexiconPriority", false, 9, false, 1], -1]]},
+    {"name": "fitsLexiconBudget agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["fitsLexiconBudget", 1, 1], true], ["=", ["fitsLexiconBudget", 2, 1], false], ["=", ["fitsLexiconBudget", -1, 2], false]]},
     {
       "name": "clampLexiconBudget always returns an integer in [0, 2000]",
       "goal": [

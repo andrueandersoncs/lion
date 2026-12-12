@@ -3,6 +3,13 @@
  * Formally verified pure decision kernel for paired alternating median benchmark regression confirmation (30-100 runs), AB/BA alternation schedule, cross-version BWC fixture compatibility, declarative API lifecycle transition rules, and cooperative maxMs budget validation.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isBwcFixtureCompatible agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isConfirmedRegression agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isValidMaxMsBudget agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] shouldTriggerConfirmation agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] computeConfirmationRunCount agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] classifyPairedVerdict agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] isApiLifecycleState agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] clampConfirmationRuns always stays within [30, 100] over all integers (proved: true, proof/valid?: true)
  * - [prove] isConfirmedRegression rejects any confirmation run count below 30 (proved: true, proof/valid?: true)
  * - [prove] shouldTriggerConfirmation never fires when initialRatio is below thresholdRatio (proved: true, proof/valid?: true)

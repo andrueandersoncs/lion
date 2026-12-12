@@ -58,6 +58,10 @@
     }
   ],
   "theorems": [
+    {"name": "clampStaticBm25Limit agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["clampStaticBm25Limit", 0], 1], ["=", ["clampStaticBm25Limit", 15], 15], ["=", ["clampStaticBm25Limit", 101], 100]]},
+    {"name": "maxFuzzyEditsForTokenLength agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["maxFuzzyEditsForTokenLength", 3], 0], ["=", ["maxFuzzyEditsForTokenLength", 4], 1], ["=", ["maxFuzzyEditsForTokenLength", 7], 2]]},
+    {"name": "shouldAcceptFuzzyEdit agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldAcceptFuzzyEdit", 1, 3], false], ["=", ["shouldAcceptFuzzyEdit", 1, 4], true], ["=", ["shouldAcceptFuzzyEdit", 2, 6], false], ["=", ["shouldAcceptFuzzyEdit", 2, 7], true], ["=", ["shouldAcceptFuzzyEdit", -1, 7], false]]},
+    {"name": "staticBm25BundleSavingsKb agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["staticBm25BundleSavingsKb", 7, 5], 2], ["=", ["staticBm25BundleSavingsKb", 5, 7], 0]]},
     {
       "name": "clampStaticBm25Limit always stays within [1, 100]",
       "goal": [

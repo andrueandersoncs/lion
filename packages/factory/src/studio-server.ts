@@ -126,9 +126,7 @@ export const startFactoryStudioServer = async (options: {
     "utf8"
   );
 
-  const runtimeDir = resolve(
-    options.runtimeDir ?? join(repoRoot, ".lion", "factory")
-  );
+  const runtimeDir = runtimeDirResolved;
   const orchestrator = createFactoryOrchestrator({
     ...(options.verifyCandidate
       ? { verifyCandidate: options.verifyCandidate }
@@ -148,8 +146,8 @@ export const startFactoryStudioServer = async (options: {
     runtimeDir,
   });
   const scheduler = createFactoryScheduler({
-    factoryDir,
     orchestrator,
+    ...snapshotOpts,
     stateFile: join(runtimeDir, "scheduler-state.json"),
   });
   if (options.autoResume === true) {

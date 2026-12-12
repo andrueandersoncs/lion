@@ -3,6 +3,7 @@
  * Formally verified pure pagination math and compact ellipsis slot-windowing kernel for @lionlang/ui.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] computePaginationMaxSlots agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] clampPageSize always returns a value within [5, 100] for every integer input (proved: true, proof/valid?: true)
  * - [prove] clampPage always returns a page within [1, max(1, totalPages)] for every integer input (proved: true, proof/valid?: true)
  * - [prove] computeTotalPages returns 1 for non-positive inputs and exact ceiling >= 1 across representative totals and canonical page sizes (proved: true, proof/valid?: true)

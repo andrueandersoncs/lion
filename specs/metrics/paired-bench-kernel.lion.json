@@ -255,6 +255,13 @@
     }
   ],
   "theorems": [
+    {"name": "isBwcFixtureCompatible agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isBwcFixtureCompatible", 2, 2, true, true], true], ["=", ["isBwcFixtureCompatible", 3, 2, true, true], false], ["=", ["isBwcFixtureCompatible", 2, 2, true, false], false], ["=", ["isBwcFixtureCompatible", 1, 2, false, true], false]]},
+    {"name": "isConfirmedRegression agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isConfirmedRegression", 1.5, 1.5, 30], true], ["=", ["isConfirmedRegression", 1.5, 1.5, 29], false], ["=", ["isConfirmedRegression", 1, 1, 40], false], ["=", ["isConfirmedRegression", 1.2, 1.5, 45], false]]},
+    {"name": "isValidMaxMsBudget agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isValidMaxMsBudget", 0], false], ["=", ["isValidMaxMsBudget", 1], true], ["=", ["isValidMaxMsBudget", -1], false]]},
+    {"name": "shouldTriggerConfirmation agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["shouldTriggerConfirmation", 1, 1], false], ["=", ["shouldTriggerConfirmation", 1.4, 1.5], false], ["=", ["shouldTriggerConfirmation", 1.5, 1.5], true]]},
+    {"name": "computeConfirmationRunCount agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["computeConfirmationRunCount", 0, 1, 50], 100], ["=", ["computeConfirmationRunCount", 1, 1, 50], 50], ["=", ["computeConfirmationRunCount", 10, 10, 50], 30]]},
+    {"name": "classifyPairedVerdict agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["classifyPairedVerdict", 2, 2, 1.2, 30, true], ["quote", "confirmed-regression"]], ["=", ["classifyPairedVerdict", 2, 1, 1.2, 30, true], ["quote", "false-alarm"]]]},
+    {"name": "isApiLifecycleState agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isApiLifecycleState", ["quote", "stable"]], true], ["=", ["isApiLifecycleState", ["quote", "removed"]], true], ["=", ["isApiLifecycleState", ["quote", "missing"]], false]]},
     {
       "name": "clampConfirmationRuns always stays within [30, 100] over all integers",
       "goal": [

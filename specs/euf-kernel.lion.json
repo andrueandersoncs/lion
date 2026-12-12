@@ -95,6 +95,7 @@
     }
   ],
   "theorems": [
+    {"name": "eqKey agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["eqKey", ["quote", "x"], ["quote", "y"]], ["quote", "x\u0000y"]], ["=", ["eqKey", ["quote", "y"], ["quote", "x"]], ["quote", "y\u0000x"]]]},
     {
       "name": "appTermId produces canonical fn(args) strings for 0, 1, and 2 arguments",
       "goal": [

@@ -3,6 +3,9 @@
  * Verified Understudy shadow-graduation gating, calibrated abstention, continuous drift-audit demotion, and audit-rate clamping kernel for @lionlang/typesafe-ai.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] meetsGraduationGate agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] shouldAbstainConfidence agrees with its boundary and decision cases (proved: true, proof/valid?: true)
+ * - [prove] shouldDemoteOnDrift agrees with its boundary and decision cases (proved: true, proof/valid?: true)
  * - [prove] clampAuditRatePermille always stays within [100, 1000] (proved: true, proof/valid?: true)
  * - [prove] meetsGraduationGate rejects any candidate below minSamples or below thresholdPermille (proved: true, proof/valid?: true)
  * - [prove] shouldDemoteOnDrift never ignores excess disagreements once audit window is reached (proved: true, proof/valid?: true)
