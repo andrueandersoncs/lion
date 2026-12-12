@@ -8,6 +8,7 @@ import { evalLion } from "@lionlang/core";
 import { runGitSync } from "./factory-exec.ts";
 import type { FactoryOrchestrator, LiveFactoryTask } from "./factory-types.ts";
 import { buildWorkerEnv } from "./harness.ts";
+import { planDispatch } from "./plan-dispatch.ts";
 import {
   activeRepair,
   findingPriority,
@@ -49,15 +50,22 @@ export const chooseFinding = async (
     ),
   ]);
   const base = [...rules, ["fact", ...facts]];
+  const planned = planDispatch(base, rows, running, limit);
   const selected = (await evalLion([
     ...base,
     ["find", "?i", ["dispatch", "?i"]],
   ])) as number[];
-  if (!selected.length) {
+  if (!(selected.length || planned)) {
     return null;
   }
-  const id = selected[0];
-  if (selected.length !== 1 || id === undefined || !rows[id]) {
+  const id = planned?.id;
+  if (
+    !planned ||
+    selected[0] !== id ||
+    selected.length !== 1 ||
+    id === undefined ||
+    !rows[id]
+  ) {
     throw new Error("Invalid dispatch set");
   }
   const claim = ["dispatch", id];
@@ -113,6 +121,7 @@ export const chooseFinding = async (
   }
   return {
     id,
+    plan: planned,
     provenance: result.provenance,
     alternative: rows[result.without[0] ?? -1]?.findingKey ?? null,
   };
@@ -467,6 +476,11 @@ export const runImprovement = async (options: {
           finding.goal +
           "\nHypothesis: " +
           hypothesis +
+          "\nVerified dispatch plan " +
+          recommendation.plan.digest +
+          " at cost " +
+          recommendation.plan.cost +
+          "." +
           "\nVerify with the unchanged local Factory and capability corpus. Add a failing property before the repair.",
         recordIntent: false,
         title: finding.title,

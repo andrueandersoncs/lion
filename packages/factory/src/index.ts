@@ -72,6 +72,12 @@ export {
   shouldSupersedeIntent,
 } from "./intent-kernel.ts";
 export {
+  approveChange,
+  type ChangeProposal,
+  makeTrue,
+  verifyChange,
+} from "./make-true.ts";
+export {
   collectFactoryFacts,
   type LoadedFactoryTree,
   loadFactoryDatabase,
@@ -99,6 +105,13 @@ export {
   verifyFactoryEnvelope,
   verifyFactoryTree,
 } from "./ofs-verifier.ts";
+export {
+  type HoleProblem,
+  type LionImports,
+  lionImportProblem,
+  planHole,
+} from "./plan-domains.ts";
+export type { AllowedChange, Atom, MakeTrueProblem } from "./plan-world.ts";
 export {
   type FactoryRuntime,
   type FactoryStagePolicy,

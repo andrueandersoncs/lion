@@ -88,6 +88,7 @@
       "name": "@lionlang/examples",
       "dependencies": {
         "@lionlang/core": "workspace:*",
+        "@lionlang/factory": "workspace:*",
         "@lionlang/typesafe-ai": "workspace:*",
         "effect": "catalog:",
       },
@@ -102,6 +103,9 @@
     "packages/factory": {
       "name": "@lionlang/factory",
       "version": "0.1.0",
+      "bin": {
+        "lion-factory": "./dist/cli.mjs",
+      },
       "dependencies": {
         "@lionlang/core": "workspace:*",
         "@lionlang/store": "workspace:*",

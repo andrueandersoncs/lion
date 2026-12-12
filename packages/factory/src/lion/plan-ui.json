@@ -1,0 +1,7 @@
+["lambda",["status","hasCandidate","cost"],
+ ["cond",
+  [["=","status","optimal"],["cond",[["=","cost",0],"Already true"],["else","Minimum cost verified"]]],
+  [["=","status","impossible"],"No safe plan in this set"],
+  ["hasCandidate","Candidate found · search unfinished"],
+  ["else","Budget exhausted"]
+ ]]

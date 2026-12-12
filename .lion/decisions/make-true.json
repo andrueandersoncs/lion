@@ -1,0 +1,302 @@
+{
+  "area": "make-true",
+  "phase": "implemented",
+  "decisions": [
+    {
+      "id": "DEC-MAKE-TRUE-001",
+      "status": "active",
+      "title": "Bound the domain and count evaluated prefixes",
+      "anchors": [
+        {
+          "file": "packages/factory/src/make-true.ts",
+          "snippet": "export const makeTrue"
+        }
+      ],
+      "implicit_choice": "Bound the domain and count evaluated prefixes",
+      "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "positive_checks": [
+          "The permutation oracle agrees on optimum cost and tie order."
+        ],
+        "negative_checks": [
+          "Budget four cannot certify the deployment optimum."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "The permutation oracle agrees on optimum cost and tie order."
+        ],
+        "negative_indicators": [
+          "Budget four cannot certify the deployment optimum."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Order single-use edits by declaration and minimize positive integral cost over at most 48 edits and 2048 visited prefixes. Preserve a possible incumbent when the budget expires.",
+          "tradeoffs": [
+            "Large domains can exhaust the budget."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Enumerate unordered subsets.",
+          "tradeoffs": [
+            "Different orders can violate different invariants."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Add a new core form.",
+          "tradeoffs": [
+            "Premature semantics would constrain plain programs and database views."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Order single-use edits by declaration and minimize positive integral cost over at most 48 edits and 2048 visited prefixes. Preserve a possible incumbent when the budget expires.",
+      "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_psival_fail_closed_tree_sha",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Large domains can exhaust the budget.",
+          "techniques": [
+            "Separate incomplete results from exhausted search. Bound path depth and retained evidence."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-002",
+      "status": "active",
+      "title": "Reconstruct evidence before replay",
+      "anchors": [
+        {
+          "file": "packages/factory/src/make-true.ts",
+          "snippet": "export const approveChange"
+        }
+      ],
+      "implicit_choice": "Reconstruct evidence before replay",
+      "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "positive_checks": [
+          "An exact approval returns a fresh snapshot."
+        ],
+        "negative_checks": [
+          "Altered visits, stale inputs and wrong approvals all fail."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "An exact approval returns a fresh snapshot."
+        ],
+        "negative_indicators": [
+          "Altered visits, stale inputs and wrong approvals all fail."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Bind the full JSON input and revision to the proposal. Require a matching digest and an independently rechecked optimal result to produce an isolated snapshot. Studio accepts only bounded choices for a fixed policy.",
+          "tradeoffs": [
+            "A fresh traversal and repeated session construction increase latency."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Trust the submitted trace.",
+          "tradeoffs": [
+            "A cheaper alternative could disappear."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Apply the winning edits directly.",
+          "tradeoffs": [
+            "The source may have changed or lost authority."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Bind the full JSON input and revision to the proposal. Require a matching digest and an independently rechecked optimal result to produce an isolated snapshot. Studio accepts only bounded choices for a fixed policy.",
+      "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_psival_fail_closed_tree_sha",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "A fresh traversal and repeated session construction increase latency.",
+          "techniques": [
+            "Cap search and check exact visits with an iterative traversal. Keep program submission outside the HTTP surface."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-003",
+      "status": "active",
+      "title": "Choose the next ready Factory repair by a checked cost minimum",
+      "anchors": [
+        {
+          "file": "packages/factory/src/plan-dispatch.ts",
+          "snippet": "export const planDispatch"
+        }
+      ],
+      "implicit_choice": "Choose the next ready Factory repair by a checked cost minimum",
+      "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "positive_checks": [
+          "A cheaper finding after the first 48 wins."
+        ],
+        "negative_checks": [
+          "A full worker pool admits no task."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "A cheaper finding after the first 48 wins."
+        ],
+        "negative_indicators": [
+          "A full worker pool admits no task."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Partition the single-worker reservation domain, rank with priority plus one, verify each optimum, and cross-check against the existing dispatch and capacity rules.",
+          "tradeoffs": [
+            "More work per observation than a single dispatch query."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Truncate after 48 findings.",
+          "tradeoffs": [
+            "A higher priority task can be skipped."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Use model confidence as cost.",
+          "tradeoffs": [
+            "Confidence cannot establish readiness or capacity."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Partition the single-worker reservation domain, rank with priority plus one, verify each optimum, and cross-check against the existing dispatch and capacity rules.",
+      "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_psival_fail_closed_tree_sha",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "More work per observation than a single dispatch query.",
+          "techniques": [
+            "Enumerate eligible assignments only and compare minima across disjoint batches."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-MAKE-TRUE-004",
+      "status": "active",
+      "title": "Scope program synthesis to independently checkable contracts",
+      "anchors": [
+        {
+          "file": "packages/factory/src/plan-domains.ts",
+          "snippet": "export const planHole"
+        }
+      ],
+      "implicit_choice": "Scope program synthesis to independently checkable contracts",
+      "goal": "Produce a checkable safe sequence for a declared goal and use the same search inside Lion Software Factory.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/factory/src/tests/make-true.test.ts and bun run verify.",
+        "positive_checks": [
+          "Typed cases determine a replacement and required paths survive a cut."
+        ],
+        "negative_checks": [
+          "Incompatible types and an empty contract fail closed."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "Typed cases determine a replacement and required paths survive a cut."
+        ],
+        "negative_indicators": [
+          "Incompatible types and an empty contract fail closed."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Evaluate typed literal candidates on explicit cases. For Lion core model only reroutable imports in the selected component graph and preserve declared reachability.",
+          "tradeoffs": [
+            "Passing examples or graph predicates cannot certify application behavior."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Generate arbitrary source edits.",
+          "tradeoffs": [
+            "The search domain cannot be exhausted."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Estimate behavior from import counts.",
+          "tradeoffs": [
+            "Counts can improve while a required path disappears."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Evaluate typed literal candidates on explicit cases. For Lion core model only reroutable imports in the selected component graph and preserve declared reachability.",
+      "research_context": "The repository finding rf_psival_fail_closed_tree_sha documents stale verification. Rebuild derived results against the current world before acting, and reject missing evidence.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_psival_fail_closed_tree_sha",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Passing examples or graph predicates cannot certify application behavior.",
+          "techniques": [
+            "Publish the exact problem, run the packaged consumer against live imports, and retain separate acceptance checks."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
+      "reversibility": "trivial"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+import { evalLionSync } from "@lionlang/core";
+import { makeTrue, verifyChange } from "./make-true.ts";
+import {
+  digest,
+  type MakeTrueProblem,
+  requireCondition,
+} from "./plan-world.ts";
+
+// A single reservation satisfies the goal. Disjoint batches therefore compose by minimum,
+// in source order on ties. No candidate is silently dropped at the planner's action bound.
+export const planDispatch = (
+  base: unknown[],
+  rows: readonly { priority: number; findingKey: string }[],
+  running: number,
+  limit: number
+) => {
+  const ready = new Set(
+    evalLionSync([...base, ["find", "?i", ["ready", "?i", "?p"]]]) as number[]
+  );
+  const actions = rows.flatMap((r, i) =>
+    ready.has(i)
+      ? [
+          {
+            id: r.findingKey,
+            cost: r.priority + 1,
+            edit: ["fact", ["reserve", i]] as const,
+          },
+        ]
+      : []
+  );
+  const program = [
+    ...base,
+    ["relation", "reserve", ["id"]],
+    ["relation", "scheduled", ["slots"]],
+    ["rule", ["scheduled", 1], ["reserve", "?i"], ["ready", "?i", "?p"]],
+  ];
+  const revision = digest({ rows, running, limit });
+  const batches: string[] = [];
+  let best: { id: number; cost: number } | undefined;
+  for (let i = 0; i < actions.length; i += 48) {
+    const batch = actions.slice(i, i + 48);
+    const problem: MakeTrueProblem = {
+      revision,
+      program,
+      actions: batch,
+      budget: batch.length + 1,
+      preserve: [],
+      goal: ["scheduled", 1],
+    };
+    const q = makeTrue(problem);
+    const step = q.witness?.steps[0];
+    const id = step?.action.edit[1][1];
+    requireCondition(
+      q.status === "optimal" &&
+        typeof id === "number" &&
+        q.cost !== null &&
+        verifyChange(problem, q),
+      "Unverified reservation"
+    );
+    batches.push(q.digest);
+    if (!best || q.cost < best.cost) {
+      best = { id, cost: q.cost };
+    }
+  }
+  return best
+    ? { ...best, eligible: actions.length, batches, digest: digest(batches) }
+    : null;
+};

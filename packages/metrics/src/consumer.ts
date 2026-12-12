@@ -4,6 +4,8 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { collectDeclaredWorkspaceVersions } from "./lockfile-workspace-versions.ts";
+import { analyzeTypeScriptCorpus } from "./quality-analysis.ts";
+import { listNonTestPackageTs } from "./quality-inventory.ts";
 import type { PublicPackageInfo } from "./release.ts";
 import { findPackedManifestDrift } from "./release-kernel.ts";
 
@@ -27,6 +29,22 @@ for(const pkg of Object.keys(read('package.json').dependencies)){
 const factory=await import('@lionlang/factory')
 const {evalLion}=await import('@lionlang/core')
 const programs='node_modules/@lionlang/factory/dist/lion/'
+const p=read(programs+'deployment.json')
+const q=factory.makeTrue(p)
+assert.equal(q.status,'optimal')
+assert.equal(q.cost,2)
+assert(factory.verifyChange(p,q))
+assert(!factory.verifyChange({...p,revision:'different'},q))
+assert.throws(()=>factory.approveChange(p,q,'wrong'))
+const after=factory.approveChange(p,q,q.digest)
+assert.deepEqual(await evalLion([...after,['query',p.goal]]),[{}])
+const scope=factory.lionImportProblem({edges:read('core-imports.json'),components:['errors','logic'],removable:[['errors','logic'],['logic','errors']],retain:[['logic','errors']],budget:4})
+const repair=factory.makeTrue(scope)
+assert(factory.verifyChange(scope,repair))
+assert.equal(repair.status,'optimal')
+const graph=factory.approveChange(scope,repair,repair.digest)
+assert.deepEqual(await evalLion([...graph,['query',['cycle',1]]]),[])
+assert.deepEqual(await evalLion([...graph,['query',['reaches','logic','errors']]]),[{}])
 const adjudication=await evalLion(read(programs+'improvement-model.json'))
 assert(adjudication.safetyValid && adjudication.liveValid && adjudication.refinementValid)
 assert.equal(adjudication.bug.proved,false)
@@ -47,7 +65,7 @@ assert.equal((await factory.verifyFactoryTree('broken')).ok,false)
 assert((await factory.diffFactoryTrees('factory','broken')).gainedViolations.length>0)
 const server=await factory.startFactoryStudioServer({factoryDir:'factory',repoRoot:process.cwd(),port:0,autoResume:false,enableScheduler:false,autonomyMode:'manual'})
 try{
-  for(const route of ['/','/assets/styles.css','/assets/live-shell.js','/api/ops/ui','/inspect/workflow.json','/inspect/']){
+  for(const route of ['/','/assets/styles.css','/assets/live-shell.js','/api/ops/ui','/inspect/workflow.json','/inspect/','/plan/']){
     const res=await fetch(new URL(route,server.url))
     assert.equal(res.status,200,route)
     const body=await res.text()
@@ -103,6 +121,13 @@ export const verifyConsumer = (
     recursive: true,
     filter: (p) => !p.includes("/.lion"),
   });
+  const files = listNonTestPackageTs(root).filter((f) =>
+    f.startsWith("packages/core/src/")
+  );
+  writeFileSync(
+    join(dir, "core-imports.json"),
+    JSON.stringify(analyzeTypeScriptCorpus(root, files).importEdges)
+  );
   writeFileSync(join(dir, "consumer.mjs"), exercise);
   writeFileSync(join(dir, "addition.json"), '["number/add",40,2]');
   for (const runtime of ["node", "bun"]) {

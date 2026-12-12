@@ -1,0 +1,8 @@
+["begin",
+ ["relation","result",["id","passed"]],
+ ["relation","choose",["id"]],
+ ["relation","matches",["id"]],
+ ["relation","violates",["id"]],
+ ["rule",["matches",1],["choose","?i"],["result","?i",true]],
+ ["rule",["violates",1],["choose","?i"],["result","?i",false]]
+]

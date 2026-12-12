@@ -23,6 +23,11 @@
   "yaml-frontmatter":"Parse YAML and markdown frontmatter."
  },
  "mixed": {
+  "make-true":"Lion searches ordered edits. A separate host traversal checks coverage, costs and replay.",
+  "plan-world":"Isolates Lion sessions and validates ground edits, probes and proof witnesses.",
+  "plan-dispatch":"Enumerates worker choices and checks the verified batch minima against dispatch.",
+  "plan-studio":"Renders fixed local planning examples and checks submitted parameters.",
+  "plan-domains":"Grounds Lion import constraints and typed hole candidates in finite planning problems.",
   "bench-runner":"Combines isolated checkouts with cohort aggregation. Rollout acceptance and Pass^k use the runtime kernel.",
   "evidence":"Materializes required proof names and validates nonempty obligations from the evaluator.",
   "factory-metrics":"Aggregates host usage counters. Landing credit, budget and risk decisions use the runtime kernel.",

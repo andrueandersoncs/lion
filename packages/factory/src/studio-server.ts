@@ -1,9 +1,8 @@
 import { inspectorProgram, serveInspector } from "./inspector.ts";
+import { servePlan } from "./plan-studio.ts";
 /**
  * Local loopback HTTP + SSE server (`127.0.0.1`) for the Lion Software Factory console.
- * Serves the 3-tab operational `@lionlang/ui` console (`Runs`, `Guardrails`, `Factory`)
- * over `/api/ops/*`, live config hot-reload, real HMAC/token-verified `/api/webhooks/:name`,
- * automation triggers (`/api/automations/:name/trigger`), and task lifecycle endpoints.
+ * Serves Studio, planning, authenticated webhooks and task lifecycle endpoints.
  */
 
 import { readFileSync } from "node:fs";
@@ -261,7 +260,10 @@ export const startFactoryStudioServer = async (options: {
         );
         return;
       }
-      if (rejectBrowserCsrfIfMissingHeader(req, res, url.pathname)) {
+      if (
+        rejectBrowserCsrfIfMissingHeader(req, res, url.pathname) ||
+        servePlan(req, res, url)
+      ) {
         return;
       }
       if (

@@ -1,0 +1,7 @@
+["begin",
+ ["relation","required",["parent","action"]],
+ ["relation","visited",["parent","action"]],
+ ["relation","missing",["parent","action"]],
+ ["rule",["missing","?p","?a"],["required","?p","?a"],["not",["visited","?p","?a"]]],
+ ["rule",["missing","?p","?a"],["visited","?p","?a"],["not",["required","?p","?a"]]]
+]

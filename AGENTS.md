@@ -93,6 +93,7 @@ turbo test --filter=@lionlang/<pkg>                    # package tests (or typec
 
 - Use conventional commits; for `@lionlang/core` changes, include measured complexity & speed deltas vs the prior commit.
 - Every exported verified function needs an executable theorem that rejects its typed replacements. Errors, vacuous goals, missing assertions and unverified work never earn credit. Run `bun run packages/metrics/integrity.ts` to compare disk inventory and the Factory host boundaries in `policy/factory-boundaries.json`.
+- Run `bun packages/examples/make-true.ts` after building Factory. Studio’s `/plan/` previews bounded changes. Verify each returned plan against a fresh revision and facts. Treat unfinished search as unknown. Only an explicitly approved optimum can produce a new snapshot.
 - The local Factory health scout selects a scoped repair from live evidence. Read `.lion/factory/improvement.jsonl` for observed commits, hypotheses, allocations and later outcomes. Treat a missing sample as unknown. Keep private cases outside the checkout.
 - Edit `specs/*.lion.json`, never generated `.ts` files (`bun run extract --changed` regenerates targets; verify with `bun run extract --check`).
 - Edit `docs-model/` (never generated `README.md`, `AGENTS.md`, `CLAUDE.md`, `guidelines/*.md`, or `docs/*.html`) and run `bun run docs`.

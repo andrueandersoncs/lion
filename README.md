@@ -89,6 +89,10 @@ bun add --dev @lionlang/cli
 | `lion dis` | Manage Distributed Index Space branches, commits, diffs, CALM merges, deep audits, and GC |
 | `lion explain` | Print static DP cost-based EXPLAIN plans for Lion queries without executing them |
 
+## Make this true
+
+After the workspace build, run `bun packages/examples/make-true.ts` or open **Make this true** in Factory Studio. Allow Bo to deploy without ever granting publishing access. Lion searches ordered edits, checks the cheapest safe sequence, and reports unfinished search separately. The example also fills a typed hole against a finite contract.
+
 ## Workspace Packages
 
 ```text

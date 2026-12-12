@@ -1,0 +1,12 @@
+["begin",
+ ["relation","imports",["from","to"]],
+ ["relation","reaches",["from","to"]],
+ ["relation","cycle",["id"]],
+ ["relation","scope",["id"]],
+ ["relation","acyclic",["id"]],
+ ["fact",["scope",1]],
+ ["rule",["reaches","?a","?b"],["imports","?a","?b"]],
+ ["rule",["reaches","?a","?c"],["reaches","?a","?b"],["imports","?b","?c"]],
+ ["rule",["cycle",1],["reaches","?a","?a"]],
+ ["rule",["acyclic","?s"],["scope","?s"],["not",["cycle","?s"]]]
+]
