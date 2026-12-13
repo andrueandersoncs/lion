@@ -29,9 +29,9 @@ export interface Decision {
   benefit: number;
   calibration: {
     pairs: number;
-    tokenDelta: number;
-    msDelta: number;
-    passDelta: number;
+    totalTokenDelta: number;
+    totalMsDelta: number;
+    netPasses: number;
   } | null;
   check: string;
   compute: number;

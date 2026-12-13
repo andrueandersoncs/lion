@@ -284,9 +284,9 @@ it.prop(
       expect(learned.evidence).toHaveLength(2);
       expect(choose(learned, "property").calibration).toEqual({
         pairs: 2,
-        tokenDelta: 0,
-        msDelta: 0,
-        passDelta: effect === "gain" ? 1 : effect === "harm" ? -1 : 0,
+        totalTokenDelta: 0,
+        totalMsDelta: 0,
+        netPasses: effect === "gain" ? 2 : effect === "harm" ? -2 : 0,
       });
       expect(choose(learned, "property")).toMatchObject(
         effect === "gain"
@@ -518,6 +518,14 @@ it.prop(
       ],
     ];
     const faults = [
+      [
+        '["array/map","choices","explain"]',
+        '["array/concat",["array/map","choices","explain"],["array/map","choices","explain"]]',
+      ],
+      ['"cost":["object/get","item","cost"]', '"cost":0'],
+      ['"action":["object/get","item","action"]', '"action":""'],
+      ['"check":["object/get","item","check"]', '"check":""'],
+      ['"counterfactual":"other"', '"counterfactual":null'],
       ['["array/includes?","chosen","id"]', "false"],
       [
         '["number/add",["cond",["required",1],["else",0]],["cond",["extra",1],["else",0]]]',
@@ -583,6 +591,46 @@ it.prop(
       expect(
         learn(train, { ...blind, method: { ...blind.method, candidate } })
       ).toBe("inconclusive");
+    }
+  },
+  { arbitrary: { runs: 2 } }
+);
+
+it.prop(
+  "retains exact comparable totals even when the mean cannot be written as JSON",
+  { n: Schema.Int },
+  ({ n }) => {
+    const directory = mkdtempSync(join(tmpdir(), "lion-totals-"));
+    try {
+      const task = subject("edit");
+      const model = `m${n}`;
+      const plan = () =>
+        engineeringPlan("implement", task, undefined, { model, directory });
+      const first = plan();
+      for (let i = 1; i <= 7; i++) {
+        const row = pairFor(first, i % 2 === 1 ? "train" : "holdout", "gain");
+        recordExperiment(directory, {
+          ...row,
+          subject: hash(i),
+          test: hash([i]),
+          method: {
+            ...row.method,
+            passed: i === 1,
+            tokens: 100 + Number(i === 1),
+            ms: 100 - Number(i === 1),
+          },
+        });
+        if (i === 3 || i === 7) {
+          expect(choose(plan(), "property").calibration).toEqual({
+            pairs: i,
+            netPasses: 1,
+            totalTokenDelta: 1,
+            totalMsDelta: -1,
+          });
+        }
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
     }
   },
   { arbitrary: { runs: 2 } }

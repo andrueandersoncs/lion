@@ -43,14 +43,18 @@ const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const FACTORY_DIR = join(REPO_ROOT, "factory");
 const INTENT_DB_PATH = join(FACTORY_DIR, "intent", "intent-db.json");
 
-const commitSample = (cwd: string | undefined, content = "verified sample") => {
+const commitSample = (
+  cwd: string | undefined,
+  content = "verified sample",
+  message = "implement sample"
+) => {
   if (!cwd) {
     throw new Error("Missing isolated worktree");
   }
   writeFileSync(join(cwd, "solution.txt"), content);
   for (const args of [
     ["add", "solution.txt"],
-    ["commit", "-qm", "implement sample"],
+    ["commit", "-qm", message],
   ]) {
     const result = spawnSync("git", args, {
       cwd,
@@ -520,7 +524,7 @@ it.prop(
         verifiedByWorld: true,
         scores: [],
       };
-      const tasks = ["a", "b"].map((slug) => ({
+      const tasks = ["a", "b", "c"].map((slug) => ({
         slug,
         prompt: String(n),
         title: slug,
@@ -552,10 +556,10 @@ it.prop(
         avgTokens: null,
         tokensPerVerifiedTask: null,
         passAt1: 0,
-        passAtK: 0.5,
+        passAtK: 1 / 3,
         recoveredTasks: 1,
         passPowK: 0,
-        passRate: 0.25,
+        passRate: 1 / 6,
       });
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -629,10 +633,15 @@ it.effect.prop(
           verifyTask: async () => ({ ok: false, output: "no report" }),
         };
         let dispatches = 0;
+        let sameTree = false;
         const harness = {
           executeStage: (req: StageRunRequest) => {
             dispatches++;
-            commitSample(req.repoRoot, String(dispatches));
+            commitSample(
+              req.repoRoot,
+              sameTree ? "same" : String(dispatches),
+              `sample ${dispatches}`
+            );
             return Promise.resolve({
               modelId: "fixed",
               totalTokens: 100,
@@ -659,6 +668,27 @@ it.effect.prop(
         const [pair] = readExperiments(join(repoRoot, ".lion/factory"));
         expect(pair?.control.completed).toBe(false);
         expect(pair?.method.completed).toBe(false);
+        sameTree = true;
+        await runFactoryBenchmarkSuite({
+          ...shared,
+          harness,
+          verifyTask: () =>
+            Promise.resolve(
+              dispatches % 2 === 0
+                ? { ok: true }
+                : { ok: false, failedAssertions: 1 }
+            ),
+        });
+        const duplicate = readExperiments(join(repoRoot, ".lion/factory")).at(
+          -1
+        );
+        expect(duplicate?.method.candidate).not.toBe(
+          duplicate?.control.candidate
+        );
+        expect(duplicate?.method.completed && duplicate.control.completed).toBe(
+          false
+        );
+        sameTree = false;
         const file = join(suite, "tasks/check.yaml");
         const original = readFileSync(file, "utf8");
         for (const invalid of ["string", "[42]", "[' ']"]) {
@@ -675,6 +705,11 @@ it.effect.prop(
         await runFactoryBenchmarkSuite({
           ...shared,
           ablate: "structure",
+          verifyTask: () =>
+            Promise.resolve({
+              ok: !seen.at(-1),
+              failedAssertions: seen.at(-1) ? 1 : 0,
+            }),
           harness: {
             executeStage: (req) => {
               seen.push(req.prompt.includes("- structure —"));
@@ -683,6 +718,24 @@ it.effect.prop(
           },
         });
         expect(seen).toEqual([false, true]);
+        const holdoutDir = join(repoRoot, "blind");
+        cpSync(suite, join(holdoutDir, "probe"), { recursive: true });
+        const blindFile = join(holdoutDir, "probe/tasks/check.yaml");
+        writeFileSync(
+          blindFile,
+          readFileSync(file, "utf8").replace("recursive", "recursive blind")
+        );
+        await runFactoryBenchmarkSuite({
+          ...shared,
+          holdoutDir,
+          ablate: "structure",
+          acceptanceDigests: { check: hash([seed]) },
+          harness,
+          verifyTask: () => Promise.resolve({ ok: true }),
+        });
+        expect(
+          readExperiments(join(repoRoot, ".lion/factory")).at(-1)?.predicted
+        ).toBe(false);
         expect(
           readExperiments(join(repoRoot, ".lion/factory")).at(-1)
         ).toMatchObject({

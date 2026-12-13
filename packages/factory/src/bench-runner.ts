@@ -235,19 +235,32 @@ const ablation = async (input: {
     task.targetPaths ?? [],
     DEFAULT_MAX_AUTO_FILES
   );
+  const directives = await practiceIntents(intent);
   const plan = engineeringPlan(stage, subject, intent, {
     model,
     directory: input.directory,
-    directives: await practiceIntents(intent),
+    directives,
   });
   const target = plan.decisions.find((d) => d.id === id);
-  if (!(target && (target.mandatory || target.extra))) {
+  // A suspension changes live work. Allow explicit replication where the original plan selected it.
+  if (
+    !(
+      target &&
+      (target.mandatory ||
+        target.extra ||
+        engineeringPlan(stage, subject, intent, {
+          model,
+          directives,
+        }).best.ids.includes(id))
+    )
+  ) {
     throw new Error(
       "Expected a required practice or selected optional check in the benchmark stage"
     );
   }
   const first = (index + Number(holdout)) % 2 === 0 ? "control" : "method";
   const arms: Partial<Record<"control" | "method", Experiment["method"]>> = {};
+  const trees = new Set<string>();
   const variant = (n: number) =>
     n === 0 ? first : first === "control" ? "method" : "control";
   return {
@@ -262,7 +275,11 @@ const ablation = async (input: {
           return { ...d, depth: Number(d.mandatory) + Number(extra), extra };
         }),
       }),
-    observe: (n: number, arm: Experiment["method"]) => {
+    observe: (n: number, arm: Experiment["method"], cwd: string) => {
+      const tree = runGitSync(cwd, ["rev-parse", `${arm.candidate}^{tree}`]);
+      if (tree.ok && tree.stdout.trim()) {
+        trees.add(tree.stdout.trim());
+      }
       arms[variant(n)] = arm;
     },
     pair: (): Experiment => {
@@ -281,8 +298,14 @@ const ablation = async (input: {
         base: task.startingRefSha,
         split: holdout ? "holdout" : "train",
         first,
-        control: arms.control,
-        method: arms.method,
+        control: {
+          ...arms.control,
+          completed: arms.control.completed && trees.size === 2,
+        },
+        method: {
+          ...arms.method,
+          completed: arms.method.completed && trees.size === 2,
+        },
       };
     },
   };
@@ -495,24 +518,28 @@ export const runFactoryBenchmarkSuite = async (options: {
               worldCheck.ok,
               scores.length > 0 && scores.every((s) => s.passed)
             );
-            trial?.observe(rolloutIdx, {
-              candidate: candidateSha,
-              prompt: hash(prompt),
-              bytes: Buffer.byteLength(prompt),
-              passed: ok,
-              completed:
-                (worldCheck.ok ||
-                  ("failedAssertions" in worldCheck &&
-                    typeof worldCheck.failedAssertions === "number" &&
-                    Number.isSafeInteger(worldCheck.failedAssertions) &&
-                    worldCheck.failedAssertions > 0)) &&
-                runOut.ok &&
-                runOut.exitCode === 0 &&
-                runOut.modelId === modelId &&
-                !runOut.faultKind,
-              ms: durationMs,
-              tokens: tokens === 0 ? null : tokens,
-            });
+            trial?.observe(
+              rolloutIdx,
+              {
+                candidate: candidateSha,
+                prompt: hash(prompt),
+                bytes: Buffer.byteLength(prompt),
+                passed: ok,
+                completed:
+                  (worldCheck.ok ||
+                    ("failedAssertions" in worldCheck &&
+                      typeof worldCheck.failedAssertions === "number" &&
+                      Number.isSafeInteger(worldCheck.failedAssertions) &&
+                      worldCheck.failedAssertions > 0)) &&
+                  runOut.ok &&
+                  runOut.exitCode === 0 &&
+                  runOut.modelId === modelId &&
+                  !runOut.faultKind,
+                ms: durationMs,
+                tokens: tokens === 0 ? null : tokens,
+              },
+              cwd
+            );
             results.push({
               candidateSha,
               evaluatorSha: options.evaluatorSha ?? null,
