@@ -1,33 +1,22 @@
-/**
- * Shared generators, evaluator handle, and shard definitions for the parallel
- * interop grid test files (`grid.test.ts`, `grid-shard-2.test.ts`,
- * `grid-shard-3.test.ts`, `grid-shard-4.test.ts`, and `grid-meta.test.ts`).
- */
-import { join } from "node:path";
-import { expect } from "@effect/vitest";
+/** Shared evaluator and generated interop properties. */
+import { readdirSync } from "node:fs";
+import { basename, join } from "node:path";
+import { expect, it } from "@effect/vitest";
 import { Arbitrary, Effect } from "effect";
-import {
-  type Cell,
-  partitionExpressions,
-  runGrid,
-  runGridFor,
-} from "../grid.ts";
-import {
-  EXPRESSIONS,
-  type Expression,
-  KNOWN,
-  POSITIONS,
-  type World,
-} from "../grid-cases.ts";
+import { type Cell, partitionExpressions, rowOf, runGrid } from "../grid.ts";
+import { EXPRESSIONS, KNOWN, POSITIONS, type World } from "../grid-cases.ts";
 import { load } from "../lion.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { loadScaledTimeout, scaledTestTimeout } from "../timeout.ts";
 import { between } from "./generators.ts";
 
-export const GRID_SHARDS = 4;
-export const EXPRESSION_SHARDS = partitionExpressions(EXPRESSIONS, GRID_SHARDS);
+// Use the actual worker files. A missing file must redistribute its rows.
+const workers = readdirSync(import.meta.dirname)
+  .filter((name) => /^grid-shard-\d+\.test\.ts$/.test(name))
+  .sort();
+const rows = partitionExpressions(EXPRESSIONS, workers.length);
 
-export const SHARD_OPTIONS = {
+const SHARD_OPTIONS = {
   timeout: loadScaledTimeout(scaledTestTimeout(180_000)),
   arbitrary: { runs: 100 },
 };
@@ -59,12 +48,6 @@ export const gridOf = (facts: World) =>
     (evaluator) => runGrid(evaluator, facts)
   );
 
-export const gridSliceOf = (expressions: readonly Expression[], facts: World) =>
-  Effect.flatMap(
-    Effect.promise(() => lion),
-    (evaluator) => runGridFor(evaluator, expressions, facts)
-  );
-
 export const isKnown = ({ expression, position }: Cell) =>
   KNOWN.some(
     (known) => known.expression === expression && known.position === position
@@ -87,18 +70,33 @@ export const assertSkippedExactness = (cells: readonly Cell[]): void => {
   }
 };
 
-export const assertGridShard = (shardIndex: number, facts: World) =>
-  Effect.gen(function* () {
-    const slice = EXPRESSION_SHARDS[shardIndex] ?? [];
-    const cells = yield* gridSliceOf(slice, facts);
-    expect(cells).toHaveLength(slice.length * POSITIONS.length);
-    assertSkippedExactness(cells);
-    expect(
-      cells.filter(
-        (cell) =>
-          cell.verdict !== "same" &&
-          cell.verdict !== "skipped" &&
-          !isKnown(cell)
-      )
-    ).toEqual([]);
-  });
+/** Each independent expression gets its own counterexample and time budget.
+ * Keep all 100 worlds and all positions even as the catalog grows. */
+export const registerGridShard = (file: string) => {
+  const slice = rows[workers.indexOf(basename(file))];
+  if (!slice?.length) {
+    throw new Error(`No interop expressions assigned to ${file}`);
+  }
+  for (const expression of slice) {
+    it.effect.prop(
+      `agrees with plain code in every applicable position for ${expression.name}`,
+      { facts: world },
+      ({ facts }) =>
+        Effect.gen(function* () {
+          const evaluator = yield* Effect.promise(() => lion);
+          const cells = yield* rowOf(evaluator, expression, facts);
+          expect(cells).toHaveLength(POSITIONS.length);
+          assertSkippedExactness(cells);
+          expect(
+            cells.filter(
+              (cell) =>
+                cell.verdict !== "same" &&
+                cell.verdict !== "skipped" &&
+                !isKnown(cell)
+            )
+          ).toEqual([]);
+        }),
+      SHARD_OPTIONS
+    );
+  }
+};
