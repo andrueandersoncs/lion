@@ -49,7 +49,7 @@
           "id": "two-track-datalog-plus-agy",
           "summary": "Two-track local enforcement: deterministic Datalog schema/anchor policy (`bun run policy`) plus clean-context headless `agy` auditor (`gemini-4-hydrogen-low`) with diff-first JSON output and deterministic verbatim grounding.",
           "tradeoffs": [
-            "Adds 4-15s latency on cold non-trivial diffs and requires online `agy` CLI access for uncached audits.",
+            "Adds model latency on cold non-trivial diffs, including 49 seconds for the 346434-byte incident replay and requires online `agy` CLI access for uncached audits.",
             "Smaller audit models (`gemini-4-hydrogen-low`) can occasionally emit false-positive blockers on subtle refactors.",
             "Without an external PR approval gate, long-term efficacy relies on calibrated auditor recall plus terse chat receipts."
           ]
@@ -90,7 +90,7 @@
       ],
       "mitigations": [
         {
-          "tradeoff": "Adds 4-15s latency on cold non-trivial diffs and requires online `agy` CLI access for uncached audits.",
+          "tradeoff": "Adds model latency on cold non-trivial diffs, including 49 seconds for the 346434-byte incident replay and requires online `agy` CLI access for uncached audits.",
           "techniques": [
             "Cache verdicts by SHA-256 content hash `(diffHash, decisionsHash, intent, model, promptVersion)` in `git-common-dir` to eliminate repeat cold latency.",
             "Keep Track 1 (`bun run policy`) 100% offline and deterministic (< 200ms) so structural, anchor, and research-ref checks never block on network access."
@@ -222,7 +222,7 @@
         },
         {
           "file": "packages/metrics/src/decision-audit.ts",
-          "snippet": "export const AUDIT_PROMPT_VERSION = \"v6\";"
+          "snippet": "export const AUDIT_PROMPT_VERSION = \"v7\";"
         },
         {
           "file": "packages/metrics/src/policy/decision-protocol.ts",

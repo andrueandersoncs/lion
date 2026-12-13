@@ -4,7 +4,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import type { webcrypto } from "node:crypto";
+import { randomUUID, type webcrypto } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import {
@@ -91,8 +91,8 @@ export const runGitSync = (
     env: buildSanitizedGitEnv(),
   });
   return {
-    ok: res.status === 0,
-    stderr: res.stderr ?? "",
+    ok: res.status === 0 && res.error === undefined,
+    stderr: res.error?.message ?? res.stderr ?? "",
     stdout: res.stdout ?? "",
   };
 };
@@ -123,48 +123,52 @@ export const refreshTaskGitState = (
   task: LiveFactoryTask,
   repoRoot: string
 ): void => {
-  const cwd =
-    task.worktreePath !== null && existsSync(task.worktreePath)
-      ? task.worktreePath
-      : repoRoot;
-  const rev = runGitSync(cwd, ["rev-parse", "HEAD"]);
-  if (rev.ok && rev.stdout.trim().length === 40) {
-    task.headSha = rev.stdout.trim();
-  }
-  const tree = runGitSync(cwd, ["rev-parse", "HEAD^{tree}"]);
-  if (tree.ok && tree.stdout.trim().length === 40) {
-    task.treeSha = tree.stdout.trim();
-  }
-  const st = runGitSync(cwd, ["status", "--short"]);
-  task.gitStatus = st.ok ? st.stdout.trim() : "Git status unavailable";
-  const diff = runGitSync(cwd, ["diff", task.baseSha]);
-  const wtDiff = runGitSync(cwd, ["diff"]);
-  const combined = diff.stdout.trim() || wtDiff.stdout.trim();
-  task.gitDiff = combined.slice(0, 24_000);
-  const diffStat = runGitSync(cwd, ["diff", "--stat", task.baseSha]);
-  task.gitDiffStat = diffStat.ok ? diffStat.stdout.trim() : "";
-  const nameDiff = runGitSync(cwd, [
-    "diff",
-    "--no-renames",
-    "--name-only",
-    "-z",
-    task.baseSha,
-  ]);
-  const untracked = runGitSync(cwd, [
-    "ls-files",
-    "--others",
-    "--exclude-standard",
-    "-z",
-  ]);
-  task.changedFiles =
-    nameDiff.ok && untracked.ok
-      ? [
-          ...new Set(
-            (nameDiff.stdout + untracked.stdout).split("\0").filter(Boolean)
-          ),
-        ].sort()
-      : [];
+  const cwd = task.worktreePath ?? repoRoot;
+  const git = (...args: string[]) => {
+    const result = runGitSync(cwd, args);
+    if (!result.ok) {
+      throw new Error(
+        `Unable to refresh task Git state (${args.join(" ")}): ${result.stderr}`
+      );
+    }
+    return result.stdout;
+  };
+  const headSha = git("rev-parse", "HEAD").trim();
+  const treeSha = git("rev-parse", "HEAD^{tree}").trim();
+  const gitStatus = git("status", "--short").trim();
+  const diff = (...flags: string[]) =>
+    git(
+      "diff",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--no-color",
+      "--no-renames",
+      ...flags,
+      task.baseSha,
+      "--"
+    );
+  const gitDiff = diff();
+  const gitDiffStat = diff("--stat").trim();
+  const names =
+    diff("--name-only", "-z") +
+    git("ls-files", "--others", "--exclude-standard", "-z");
+  const changedFiles = [...new Set(names.split("\0").filter(Boolean))].sort();
+  Object.assign(task, {
+    headSha,
+    treeSha,
+    gitStatus,
+    gitDiff,
+    gitDiffStat,
+    changedFiles,
+  });
 };
+
+export const reviewAcknowledged = (
+  messages: string,
+  receipt: string
+): boolean =>
+  messages.split(/\r?\n/).some((line) => line.trim() === receipt) &&
+  parseFailClosedReviewVerdict(true, messages) === "approved";
 
 const loadWorkerDeclaredSecrets = (
   factoryDir: string,
@@ -251,6 +255,19 @@ export const createTaskStreamingHarness = (
   } = params;
   return {
     executeStage: async (req: StageRunRequest): Promise<StageRunResult> => {
+      const reviewing = req.stage === "review";
+      if (reviewing && task.worktreePath && existsSync(task.worktreePath)) {
+        refreshTaskGitState(task, repoRoot);
+        if (
+          task.headSha !== req.headSha ||
+          task.gitStatus ||
+          /^(Binary files |GIT binary patch$)/m.test(task.gitDiff)
+        ) {
+          throw new Error(
+            "Review requires the complete committed text diff at the requested head"
+          );
+        }
+      }
       const limits = workerLimits(params, req);
       const executionMode = executionModeForStage(req.worker, req.scopeWorker);
       const { readOnly, ...settings } = await workerAcp(req, factoryDir);
@@ -299,7 +316,8 @@ export const createTaskStreamingHarness = (
         ...(settings.modelId ? { model: settings.modelId } : {}),
         previous: params.previous?.() ?? [],
       });
-      const assembledPrompt = `${prompt}\nDelivery key: ${req.idempotencyKey}`;
+      const receipt = reviewing ? `RECEIVED ${randomUUID()}` : "";
+      const assembledPrompt = `${prompt}\nDelivery key: ${req.idempotencyKey}${reviewing ? `\nBefore your verdict copy the following receipt on its own line to acknowledge the complete input:\n${receipt}` : ""}`;
       if (revision !== methodRevision(task, intentDbPath)) {
         throw new Error("Intent changed during prompt assembly");
       }
@@ -387,7 +405,7 @@ export const createTaskStreamingHarness = (
       });
       activeSessions.delete(task.id);
 
-      let output = logBuf.length > 0 ? logBuf : acpRes.output;
+      let output = acpRes.output;
       refreshTaskGitState(task, repoRoot);
       let accepted: ReturnType<CandidateVerifier> | undefined;
       if (req.stage === "verify" && acpRes.ok) {
@@ -409,10 +427,16 @@ export const createTaskStreamingHarness = (
           "\n[controller acceptance] " +
           (accepted.output ?? String(accepted.ok));
       }
-      const verdict =
-        req.stage === "review"
-          ? parseFailClosedReviewVerdict(acpRes.ok, output)
-          : undefined;
+      const verdict = reviewing
+        ? acpRes.ok &&
+          task.headSha === req.headSha &&
+          !task.gitStatus &&
+          task.gitDiff === promptCtx.gitDiff &&
+          revision === methodRevision(task, intentDbPath) &&
+          reviewAcknowledged(messages.join(""), receipt)
+          ? ("approved" as const)
+          : ("changes_requested" as const)
+        : undefined;
       const requestedNextStage =
         req.stage === "triage" && /NEXT_STAGE:\s*end\b/i.test(output)
           ? "end"

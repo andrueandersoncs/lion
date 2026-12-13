@@ -442,9 +442,10 @@ export const loadDecisionLedger = (
     const parsed = JSON.parse(
       readFileSync(join(dir, file), "utf8")
     ) as DecisionLedgerFile;
-    if (Array.isArray(parsed.decisions)) {
-      records.push(...parsed.decisions);
+    if (!Array.isArray(parsed.decisions)) {
+      throw new Error(`Missing decisions array in ${file}`);
     }
+    records.push(...parsed.decisions);
   }
   return records;
 };

@@ -64,8 +64,7 @@ const normalizeStatement = (raw: string): string =>
     .replaceAll(WRAPPER_TAG_RE, " ")
     .replaceAll(LOCAL_HOME_RE, "~")
     .replaceAll(/\s+/g, " ")
-    .trim()
-    .slice(0, 220);
+    .trim();
 
 const detectTopic = (text: string): string => {
   const low = text.toLowerCase();
@@ -394,6 +393,7 @@ export const scanLocalAgentTranscripts = (options: {
 }): {
   readonly candidates: readonly ExtractedIntentCandidate[];
   readonly sessions: readonly AgentSessionMeta[];
+  readonly scope: "sample";
 } => {
   const limit = options.maxFilesPerSource ?? 15;
   const filter = (options.repoFilter ?? "lion").toLowerCase();
@@ -421,7 +421,7 @@ export const scanLocalAgentTranscripts = (options: {
         cwd: extracted.session.cwd.replaceAll(LOCAL_HOME_RE, "~"),
         sourcePath: `${tool}:${sessionId}`,
       });
-      for (const c of extracted.candidates.slice(0, 6)) {
+      for (const c of extracted.candidates) {
         candidates.push({ ...c, sourceFile: `${tool}:${sessionId}` });
       }
     }
@@ -482,5 +482,5 @@ export const scanLocalAgentTranscripts = (options: {
     }
   }
 
-  return { candidates, sessions };
+  return { candidates, sessions, scope: "sample" };
 };

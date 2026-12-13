@@ -202,7 +202,21 @@ export const collectDecisionProtocolAtoms = (
           ["quote", anchor.file],
           ["quote", "anchored file does not exist"],
         ]);
-      } else if (!content.includes(anchor.snippet)) {
+      } else if (content.includes(anchor.snippet)) {
+        atoms.push([
+          "evidence_anchor",
+          ["quote", anchor.file],
+          ["quote", anchor.snippet],
+        ]);
+        if (!anchor.file.startsWith("packages/factory/src/")) {
+          continue;
+        }
+        atoms.push([
+          "factory_limit_anchor",
+          ["quote", anchor.file],
+          ["quote", anchor.snippet],
+        ]);
+      } else {
         atoms.push([
           "decision_anchor_problem",
           ["quote", record.id],
@@ -211,12 +225,6 @@ export const collectDecisionProtocolAtoms = (
             "quote",
             `verbatim snippet not found: ${anchor.snippet.slice(0, 60)}`,
           ],
-        ]);
-      } else if (anchor.file.startsWith("packages/factory/src/")) {
-        atoms.push([
-          "factory_limit_anchor",
-          ["quote", anchor.file],
-          ["quote", anchor.snippet],
         ]);
       }
     }

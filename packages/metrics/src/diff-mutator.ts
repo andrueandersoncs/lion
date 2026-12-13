@@ -292,8 +292,20 @@ export const collectChangedDiffMutations = (
 ): readonly Mutation[] => {
   const baseRef = options?.baseRef ?? "main";
   const limit = options?.limit ?? 25;
-  const diffRes = gitExec(repoRoot, ["diff", "-U0", baseRef]);
-  const diffText = diffRes.ok ? diffRes.stdout : "";
+  const diffRes = gitExec(repoRoot, [
+    "diff",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-color",
+    "--no-renames",
+    "-U0",
+    baseRef,
+    "--",
+  ]);
+  if (!diffRes.ok) {
+    throw new Error(`Mutation inventory failed: ${diffRes.stderr}`);
+  }
+  const diffText = diffRes.stdout;
   const changedByFile = parseUnifiedDiffChangedLines(diffText);
   const changedTestFiles = [...changedByFile.keys()].filter((p) =>
     p.endsWith(".test.ts")

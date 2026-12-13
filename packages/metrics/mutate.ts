@@ -306,6 +306,14 @@ const main = async (options: MutateCliOptions) => {
     process.exitCode = 1;
     return;
   }
+  for (const value of [options.jobs, options.limit]) {
+    if (
+      value !== undefined &&
+      (!Number.isSafeInteger(Number(value)) || Number(value) < 1)
+    ) {
+      throw new Error("Mutation jobs and limit must be positive integers");
+    }
+  }
   const own = ownMutation(options);
   const chosen =
     own === undefined
@@ -320,7 +328,7 @@ const main = async (options: MutateCliOptions) => {
               : { inFilter: options.inFiles }),
             ...(options.limit === undefined
               ? {}
-              : { limit: Math.max(1, Number(options.limit) || 25) }),
+              : { limit: Number(options.limit) }),
           })
         : MUTATIONS.filter((__p0) => {
             const file = __p0.file;
@@ -334,6 +342,11 @@ const main = async (options: MutateCliOptions) => {
             );
           })
       : [own];
+  if (options.changed && !own) {
+    console.log(
+      `Diff-scoped sample: ${chosen.length} selected, limit ${options.limit ?? 25}, up to 6 per file.`
+    );
+  }
   if (options.changed && chosen.length === 0) {
     console.log("No eligible diff-scoped mutations found.");
     return;

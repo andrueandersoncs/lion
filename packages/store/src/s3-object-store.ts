@@ -205,14 +205,21 @@ const parseListObjectsV2Xml = (
       keys.push(decodeXmlEntities(raw));
     }
   }
-  const truncated = /<IsTruncated>\s*true\s*<\/IsTruncated>/i.test(xml);
-  const tokenMatch =
-    /<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/.exec(xml);
-  const nextToken =
-    truncated && tokenMatch?.[1] !== undefined
-      ? decodeXmlEntities(tokenMatch[1])
-      : undefined;
-  return nextToken === undefined ? { keys } : { keys, nextToken };
+  const state = /<IsTruncated>\s*(true|false)\s*<\/IsTruncated>/i
+    .exec(xml)?.[1]
+    ?.toLowerCase();
+  if (!(state && /<\/ListBucketResult>\s*$/.test(xml))) {
+    throw new Error("Incomplete S3 ListObjectsV2 page");
+  }
+  if (state === "false") {
+    return { keys };
+  }
+  const token =
+    /<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/.exec(xml)?.[1];
+  if (!token?.trim()) {
+    throw new Error("Truncated S3 listing lacks a continuation token");
+  }
+  return { keys, nextToken: decodeXmlEntities(token) };
 };
 
 /** AWS S3 / Cloudflare R2 / MinIO `ObjectStore` implementation backed by pure WebCrypto SigV4 signing. */

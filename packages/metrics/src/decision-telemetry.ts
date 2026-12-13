@@ -12,6 +12,12 @@ export interface AuditTelemetryEntry {
   readonly blockerCount: number;
   readonly branch: string;
   readonly cacheHit: boolean;
+  readonly coverage?: {
+    readonly bytes: number;
+    readonly files: number;
+    readonly parts: number;
+    readonly promptVersion: string;
+  };
   readonly decisionsHash: string;
   readonly diffHash: string;
   readonly droppedCount: number;
@@ -63,7 +69,7 @@ export const readTelemetry = (
     try {
       entries.push(JSON.parse(line) as AuditTelemetryEntry);
     } catch {
-      // Ignore partial/corrupt line
+      throw new Error(`Invalid audit telemetry in ${logPath}`);
     }
   }
   return entries;

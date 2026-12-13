@@ -73,7 +73,7 @@ bun run packages/metrics/integrity.ts [--json]          # inventory verification
 bun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run  # inspect pins without invoking workers
 bun run extract [--changed|--check|--bootstrap]        # verify specs & regenerate changed TS
 bun run policy [--changed|--files <csv>] && bun run docs # repo policy invariants & docs-model rebuild
-bun run decisions:audit [--base main] && bun run decisions:stats # clean-context decision audit & telemetry
+bun run decisions:audit [--base main] && bun run decisions:stats # full tracked patch, review receipts and current protocol statistics
 bun run release <status|verify [--attest <dir>]>       # release status & tarball verification
 bun run scoreboard                                     # unified language health scoreboard
 lion [--incomplete] <file> && lion holes --live <file> # evaluate or inspect typed holes

@@ -349,14 +349,6 @@
           "snippet": "maxRetries: 3"
         },
         {
-          "file": "packages/factory/src/factory-prompts.ts",
-          "snippet": "MAX_MANDATORY_INTENTS_IN_PROMPT = 32"
-        },
-        {
-          "file": "packages/factory/src/factory-prompts.ts",
-          "snippet": "MAX_REVIEW_DIFF_CHARS = 16_000"
-        },
-        {
           "file": "packages/factory/src/factory-types.ts",
           "snippet": "DEFAULT_MAX_AUTO_FILES = 12"
         },
@@ -393,7 +385,7 @@
           "snippet": "setTimeout(() => {\n        scheduled = undefined;\n        rev += 1;\n        for (const [res, { state, tab }] of streams) {\n          push(res, state, tab).catch(() => res.end());\n        }\n      }, 80)"
         }
       ],
-      "implicit_choice": "Keep existing concurrency, escalation, retry, prompt, token, HTTP, history and scheduler bounds. Record the expressions where each applies. They are separate from worker deadlines. The default token budget remains opt-in, and shadow accounting alone cannot stop a stage.",
+      "implicit_choice": "Keep existing concurrency, escalation, retry, preview, token, HTTP, history and scheduler bounds. Record the expressions where each applies. They are separate from worker deadlines. The default token budget remains opt-in, and shadow accounting alone cannot stop a stage.",
       "goal": "Make concurrency, retries, token accounting, evidence size and background service choices auditable without changing task admission or persisted semantics.",
       "mechanical_verification": {
         "method": "Run bun run policy and bunx vitest run packages/metrics/src/tests/factory-limits.test.ts packages/factory/src/tests/worker-clock.test.ts packages/factory/src/tests/scorers-and-bench.test.ts. Check the pre-change source against the new collector.",
@@ -436,7 +428,7 @@
         }
       ],
       "chosen_option": "selected",
-      "chosen": "Keep existing concurrency, escalation, retry, prompt, token, HTTP, history and scheduler bounds. Record the expressions where each applies. They are separate from worker deadlines. The default token budget remains opt-in, and shadow accounting alone cannot stop a stage.",
+      "chosen": "Keep existing concurrency, escalation, retry, preview, token, HTTP, history and scheduler bounds. Record the expressions where each applies. They are separate from worker deadlines. The default token budget remains opt-in, and shadow accounting alone cannot stop a stage.",
       "research_refs": [
         {
           "database": ".lion/research/scale/model.json",

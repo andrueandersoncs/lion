@@ -90,10 +90,10 @@ export const gitExec = (
     maxBuffer: options.maxBuffer ?? 16_777_216,
   });
   const rawOut = res.stdout ?? "";
-  const rawErr = res.stderr ?? "";
+  const rawErr = res.error?.message ?? res.stderr ?? "";
   const shouldTrim = options.trim !== false;
   return {
-    ok: res.status === 0,
+    ok: res.status === 0 && res.error === undefined,
     status: res.status ?? 1,
     stderr: shouldTrim ? rawErr.trim() : rawErr,
     stdout: shouldTrim ? rawOut.trim() : rawOut,

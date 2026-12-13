@@ -65,7 +65,7 @@ const loadEffectiveSkillsText = (
       const skillFile = join(sharedDir, slug, "SKILL.md");
       if (existsSync(skillFile)) {
         skills.set(slug, {
-          body: readBodyIfExists(skillFile).slice(0, 1200),
+          body: readBodyIfExists(skillFile),
           origin: "factory",
         });
       }
@@ -77,7 +77,7 @@ const loadEffectiveSkillsText = (
       const skillFile = join(workerDir, slug, "SKILL.md");
       if (existsSync(skillFile)) {
         skills.set(slug, {
-          body: readBodyIfExists(skillFile).slice(0, 1600),
+          body: readBodyIfExists(skillFile),
           origin: `worker:${worker}`,
         });
       }
@@ -90,10 +90,6 @@ const loadEffectiveSkillsText = (
     .map(([slug, info]) => `### Skill: ${slug} (${info.origin})\n${info.body}`)
     .join("\n\n");
 };
-
-const MAX_MANDATORY_INTENTS_IN_PROMPT = 32;
-const MAX_REVIEW_DIFF_CHARS = 16_000;
-const PRIOR_OUTPUT_TAIL_CHARS = 2000;
 
 const loadMandatoryIntentsText = async (
   intentDbPath: string | undefined
@@ -120,14 +116,9 @@ const loadMandatoryIntentsText = async (
   const mandatory = rows.filter(
     (r) => r.pol === "must" || r.pol === "must_not"
   );
-  const lines = mandatory
-    .slice(0, MAX_MANDATORY_INTENTS_IN_PROMPT)
-    .map((r) => `- [${r.pol.toUpperCase()} | ${r.scope}] ${r.id} ${r.stmt}`);
-  if (mandatory.length > MAX_MANDATORY_INTENTS_IN_PROMPT) {
-    lines.push(
-      `- [WARNING] ${mandatory.length - MAX_MANDATORY_INTENTS_IN_PROMPT} additional mandatory intents exist in factory/intent/intent-db.json; consolidate or supersede obsolete intents.`
-    );
-  }
+  const lines = mandatory.map(
+    (r) => `- [${r.pol.toUpperCase()} | ${r.scope}] ${r.id} ${r.stmt}`
+  );
   return lines.join("\n");
 };
 
@@ -203,16 +194,7 @@ export const prepareStagePrompt = async (
 
   // Clean-context adversarial review: strip author spec/implement rationale, supply ONLY git diff + goal.
   if (ctx.stage === "review") {
-    const trimmedDiff = ctx.gitDiff.trim();
-    const diffWasTruncated = trimmedDiff.length > MAX_REVIEW_DIFF_CHARS;
-    const diffSnippet =
-      trimmedDiff.length > 0
-        ? `${trimmedDiff.slice(0, MAX_REVIEW_DIFF_CHARS)}${
-            diffWasTruncated
-              ? `\n\n[TRUNCATED: ${trimmedDiff.length - MAX_REVIEW_DIFF_CHARS} additional chars omitted — run \`git diff ${ctx.baseSha}..HEAD\` to inspect remaining changes]`
-              : ""
-          }`
-        : "(No uncommitted or committed diff yet — audit current branch state and state VERDICT: APPROVED or VERDICT: CHANGES_REQUESTED.)";
+    const diffSnippet = ctx.gitDiff || "(No changes in the Git patch.)";
     const statBlock =
       ctx.diffStat !== undefined && ctx.diffStat.trim().length > 0
         ? `### Changed Files Manifest (\`git diff --stat\`)\n${ctx.diffStat.trim()}\n\n`
@@ -231,13 +213,8 @@ export const prepareStagePrompt = async (
     }
     if (ctx.priorOutputs.length > 0) {
       const prior = ctx.priorOutputs
-        .slice(-3)
         .map((p) => {
-          const tail =
-            p.output.length > PRIOR_OUTPUT_TAIL_CHARS
-              ? `[...earlier output omitted...]\n${p.output.slice(-PRIOR_OUTPUT_TAIL_CHARS)}`
-              : p.output;
-          return `### Prior Stage: ${p.stage} (${p.worker})\n${tail}`;
+          return `### Prior Stage: ${p.stage} (${p.worker})\n${p.output}`;
         })
         .join("\n\n");
       sections.push(`## Prior Stage Outputs\n${prior}`);

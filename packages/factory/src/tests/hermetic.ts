@@ -61,7 +61,7 @@ process.stdin.on("data", (d) => {
         }
       }
       const reply = text.includes("Stage: review")
-        ? "Clean-context ACP review complete (model=" + model + ").\\nVERDICT: APPROVED"
+        ? text.split("\\n").at(-1)+"\\nClean-context ACP review complete (model=" + model + ").\\nVERDICT: APPROVED"
         : "ACP stage completed (model=" + model + ").";
       send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-test-0001", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply } } } });
       send({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn", usage: { totalTokens: 1450 } } });

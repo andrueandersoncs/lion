@@ -24,6 +24,7 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "typescript";
+import { requireCoverage } from "./coverage.ts";
 import { pairedTests } from "./mutation-runner.ts";
 
 export interface Mutation {
@@ -124,10 +125,8 @@ const TS_PARSEABLE_FILE_RE = /\.(?:[cm]?ts|[cm]?js|tsx|jsx)$/;
 
 export const mutated = (
   text: string,
-  __p1: Pick<Mutation, "find" | "replace">
+  { find, replace }: Pick<Mutation, "find" | "replace">
 ): string | undefined => {
-  const find = __p1.find;
-  const replace = __p1.replace;
   const first = text.indexOf(find);
   if (find === "" || first === -1 || text.indexOf(find, first + 1) !== -1) {
     return undefined;
@@ -764,18 +763,11 @@ export const summarizeMutationVerdicts = (
   verdicts: readonly Verdict[],
   ignoreStale = false
 ): MutationVerdictSummary => {
-  let caught = 0;
-  let missed = 0;
-  let stale = 0;
+  const counts = { caught: 0, missed: 0, stale: 0 };
   for (const verdict of verdicts) {
-    if (verdict === "caught") {
-      caught += 1;
-    } else if (verdict === "missed") {
-      missed += 1;
-    } else {
-      stale += 1;
-    }
+    counts[verdict]++;
   }
+  const { caught, missed, stale } = counts;
   return {
     caught,
     missed,
@@ -791,6 +783,7 @@ export const checkAll = async (
   done: (mutation: Mutation, verdict: Verdict) => void = () => undefined,
   passes?: Passes
 ): Promise<Verdict[]> => {
+  const completed: string[] = [];
   const verdicts = [] as Verdict[];
   let next = 0;
   const work = async (root: string) => {
@@ -800,9 +793,15 @@ export const checkAll = async (
       const mutation = mutations[at] as Mutation;
       const verdict = await check(mutation, root, passes);
       verdicts[at] = verdict;
+      completed[at] = mutation.name;
       done(mutation, verdict);
     }
   };
   await Promise.all(roots.map(work));
+  requireCoverage(
+    "Mutation verdicts",
+    mutations.map((m) => m.name),
+    completed
+  );
   return verdicts;
 };

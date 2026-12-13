@@ -10,9 +10,12 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { requireCoverage } from "./src/coverage.ts";
 import {
+  AUDIT_PROMPT_VERSION,
   aggregateTelemetryStats,
   DEFAULT_AUDIT_MODEL,
+  filterAuditDiff,
   readTelemetry,
   resolveGitCommonDir,
   runDecisionAudit,
@@ -63,31 +66,50 @@ const model = args.option("model");
 const gitDiff = (gitArgs: readonly string[]): string => {
   const res = spawnSync("git", gitArgs, {
     cwd: REPOSITORY,
-    encoding: "utf8",
     env: cleanGitEnv(),
     maxBuffer: 16 * 1024 * 1024,
   });
+  if (res.error) {
+    throw res.error;
+  }
   if (res.status !== 0) {
     throw new Error(`git ${gitArgs.join(" ")} failed: ${res.stderr}`);
   }
-  return String(res.stdout ?? "");
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+    res.stdout
+  );
 };
 
 const pct = (value: number | undefined): string =>
   value === undefined ? "n/a" : `${(value * 100).toFixed(1)}%`;
 
+const currentStats = (path: string) => {
+  const rows = readTelemetry(path);
+  const current = rows.filter(
+    (row) => row.coverage?.promptVersion === AUDIT_PROMPT_VERSION
+  );
+  return {
+    ...aggregateTelemetryStats(current),
+    excludedLegacyRuns: rows.length - current.length,
+  };
+};
 if (args.flag("stats")) {
   const logPath = join(
     resolveGitCommonDir(REPOSITORY),
     "lion-decision-audit.jsonl"
   );
-  const stats = aggregateTelemetryStats(readTelemetry(logPath));
+  const stats = currentStats(logPath);
   if (asJson) {
     console.log(JSON.stringify(stats, null, 2));
   } else {
     console.log(
       table([
         ["Metric", "Value", "Healthy Band"],
+        [
+          "Excluded previous protocol runs",
+          String(stats.excludedLegacyRuns),
+          "—",
+        ],
         ["Total audit runs", String(stats.totalAuditRuns), "—"],
         ["Unique audited diffs", String(stats.uniqueDiffs), "Review at >= 20"],
         ["Cache hit rate", pct(stats.cacheHitRate), "65%–85%"],
@@ -146,7 +168,10 @@ if (args.flag("bench")) {
     const categoryMatched =
       c.expected_categories.length === 0 ||
       res.blockers.some((b) => c.expected_categories.includes(b.category));
-    const passed = actualOutcome === c.expected_outcome && categoryMatched;
+    const passed =
+      !(res.skippedReason || res.droppedFindings.length) &&
+      actualOutcome === c.expected_outcome &&
+      categoryMatched;
     return {
       actualBlockers: res.blockers.length,
       actualCategories: [...new Set(res.blockers.map((b) => b.category))],
@@ -208,7 +233,7 @@ if (args.flag("bench")) {
       `\nSummary: ${summary.passed}/${summary.total} passed | Omission recall: ${pct(omission.rate)} (${omission.hits}/${omission.total}) | Laundering recall: ${pct(laundering.rate)} (${laundering.hits}/${laundering.total}) | Clean FP rate: ${pct(fpRate)}`
     );
   }
-  process.exit(0);
+  process.exit(results.length > 0 && summary.passed === summary.total ? 0 : 1);
 }
 
 if (args.flag("replay")) {
@@ -232,7 +257,14 @@ if (args.flag("replay")) {
     });
 
   const rows = commits.map((commit) => {
-    const rawDiff = gitDiff(["show", "--format=", commit.sha]);
+    const rawDiff = gitDiff([
+      "-c",
+      "core.quotePath=false",
+      "show",
+      "--no-renames",
+      "--format=",
+      commit.sha,
+    ]);
     const res = runDecisionAudit({
       decisions: [],
       intent: commit.subject,
@@ -293,10 +325,44 @@ if (args.flag("replay")) {
 // Default mode: audit current diff (or --commit <sha>)
 const commitSha = args.option("commit");
 const baseRef = args.option("base") ?? "HEAD";
-const rawDiff =
-  commitSha === undefined
-    ? gitDiff(["diff", baseRef])
-    : gitDiff(["show", "--format=", commitSha]);
+const readPatch = (names = false) => {
+  if (
+    !names &&
+    commitSha === undefined &&
+    gitDiff(["ls-files", "--others", "--exclude-standard", "-z"])
+  ) {
+    throw new Error(
+      "Untracked files are outside the Git patch. Stage intended changes or audit an explicit commit."
+    );
+  }
+
+  const action =
+    commitSha === undefined
+      ? ["diff"]
+      : ["show", "--format=", "--diff-merges=first-parent"];
+  return gitDiff([
+    "-c",
+    "core.quotePath=false",
+    ...action,
+    "--no-relative",
+    "--ignore-submodules=none",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-color",
+    "--no-renames",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+    ...(names ? ["--name-only", "-z"] : []),
+    commitSha ?? baseRef,
+    "--",
+  ]);
+};
+const rawDiff = readPatch();
+requireCoverage(
+  "Git patch",
+  readPatch(true).split("\0").filter(Boolean),
+  filterAuditDiff(rawDiff, "all").files
+);
 
 const decisions = loadDecisionLedger(REPOSITORY);
 const schemaIssues = validateDecisionRecords(decisions);
@@ -308,6 +374,17 @@ const result = runDecisionAudit({
   model,
   noCache,
   rawDiff,
+  checkFresh: () => {
+    if (
+      rawDiff !== readPatch() ||
+      JSON.stringify(decisions) !==
+        JSON.stringify(loadDecisionLedger(REPOSITORY))
+    ) {
+      throw new Error(
+        "Audit inputs changed during review. Rerun on a stable snapshot."
+      );
+    }
+  },
   recordTelemetry: true,
   repoRoot: REPOSITORY,
 });
@@ -316,7 +393,7 @@ const telemetryLogPath = join(
   resolveGitCommonDir(REPOSITORY),
   "lion-decision-audit.jsonl"
 );
-const liveStats = aggregateTelemetryStats(readTelemetry(telemetryLogPath));
+const liveStats = currentStats(telemetryLogPath);
 const phase3ReviewDue =
   liveStats.reviewDue &&
   readDecisionProtocolPhase(REPOSITORY) === "phase-2-20-task-trial";
@@ -337,7 +414,7 @@ if (asJson) {
     }
   }
   console.log(
-    `Decision audit (${result.model}, ${result.cacheHit ? "cache-hit" : `${(result.durationMs / 1000).toFixed(1)}s`}, ${result.filesAudited.length} file(s)): ${result.blockers.length} blocker(s), ${result.warnings.length} warning(s), ${result.droppedFindings.length} ungrounded dropped.`
+    `Decision audit (${result.model}, ${result.cacheHit ? "cache-hit" : `${(result.durationMs / 1000).toFixed(1)}s`}, ${result.filesAudited.length} file(s), ${result.coverage.length} acknowledged part(s), ${Buffer.byteLength(rawDiff)} bytes): ${result.blockers.length} blocker(s), ${result.warnings.length} warning(s), ${result.droppedFindings.length} ungrounded dropped.`
   );
   for (const b of result.blockers) {
     console.error(
@@ -359,4 +436,10 @@ if (asJson) {
   }
 }
 
-process.exit(schemaIssues.length > 0 || result.blockers.length > 0 ? 1 : 0);
+process.exit(
+  schemaIssues.length > 0 ||
+    result.blockers.length > 0 ||
+    result.droppedFindings.length > 0
+    ? 1
+    : 0
+);

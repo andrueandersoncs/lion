@@ -1,0 +1,11 @@
+[
+  "begin",
+  ["relation","evidence_selection",["file","expression"],{"certified":true,"key":["file","expression"],"description":"Potentially lossy selection at an evidence boundary."}],
+  ["relation","evidence_anchor",["file","expression"],{"certified":true,"key":["file","expression"],"description":"Verbatim expression justified in an active decision."}],
+  ["relation","missing_evidence_as_empty",["file","expression"],{"certified":true,"key":["file","expression"],"description":"A failed command becomes an empty inventory."}],
+  ["fact",
+    ["policy_hint","unowned-evidence-selection","Remove the limit in {subject} ({detail}) or show how incomplete results stay out of approvals and bind that expression to an active decision."],
+    ["policy_hint","missing-evidence-as-empty","Propagate the failed inventory in {subject} ({detail})."]],
+  ["rule",["policy_violation","unowned-evidence-selection","?file","?site"],["evidence_selection","?file","?site"],["not",["evidence_anchor","?file","?site"]]],
+  ["rule",["policy_violation","missing-evidence-as-empty","?file","?site"],["missing_evidence_as_empty","?file","?site"]]
+]

@@ -2,7 +2,6 @@
  * Multi-spec discovery, 3-way merge spec selection, content-addressed per-spec verification cache with Salsa-style early-cutoff backdating (.cache/extract-verify), atomic batch extraction, and 3-stage bootstrap fixed-point orchestration for `bun run extract`. Kept separate from `extract-ts.ts` (and outside `COMPILER_FILES`) so edits to batch/merge orchestration do not force re-verifying all 150+ specs.
  */
 
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -27,7 +26,7 @@ import {
   type LionModuleSpec,
   type TheoremVerificationSummary,
 } from "./extract-ts-core.ts";
-import { gitEnvForCwd, writeFileAtomic } from "./git-env.ts";
+import { gitEnvForCwd, gitExec, writeFileAtomic } from "./git-env.ts";
 import type { Lion } from "./lion.ts";
 import { classifyMergeFiles, type MergeFileSets } from "./merge-file-sets.ts";
 import { CORE, REPOSITORY } from "./sources.ts";
@@ -142,30 +141,28 @@ const SKIPPED_CORE_HASH_DIRS: ReadonlySet<string> = new Set([
 export const listSpecFiles = (repoRoot: string): readonly string[] =>
   listSpecFilesRecursive(repoRoot);
 
-const gitLinesSafe = (repoRoot: string, args: readonly string[]): string[] => {
-  try {
-    return execFileSync("git", args, {
-      cwd: repoRoot,
-      encoding: "utf8",
-      env: gitEnvForCwd(repoRoot),
-    })
-      .split("\n")
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
-  } catch (_err) {
-    return [];
+const gitLines = (repoRoot: string, args: readonly string[]): string[] => {
+  const result = gitExec(repoRoot, args, { env: gitEnvForCwd(repoRoot) });
+  if (!result.ok) {
+    if (args[0] === "rev-parse" && result.status === 1 && !result.stderr) {
+      return [];
+    }
+    throw new Error(
+      `Cannot inventory changed specs: git ${args.join(" ")}: ${result.stderr}`
+    );
   }
+  return result.stdout.split("\n").filter(Boolean);
 };
 
 const gitChangedFiles = (repoRoot: string): Set<string> =>
   new Set([
-    ...gitLinesSafe(repoRoot, ["diff", "--name-only", "HEAD"]),
-    ...gitLinesSafe(repoRoot, ["diff", "--cached", "--name-only"]),
-    ...gitLinesSafe(repoRoot, ["ls-files", "--others", "--exclude-standard"]),
+    ...gitLines(repoRoot, ["diff", "--name-only", "HEAD"]),
+    ...gitLines(repoRoot, ["diff", "--cached", "--name-only"]),
+    ...gitLines(repoRoot, ["ls-files", "--others", "--exclude-standard"]),
   ]);
 
 const detectLiveMergeSets = (repoRoot: string): MergeFileSets | undefined => {
-  const mergeHead = gitLinesSafe(repoRoot, [
+  const mergeHead = gitLines(repoRoot, [
     "rev-parse",
     "--verify",
     "-q",
@@ -174,30 +171,26 @@ const detectLiveMergeSets = (repoRoot: string): MergeFileSets | undefined => {
   if (mergeHead === undefined || mergeHead.length === 0) {
     return undefined;
   }
-  const mergeBase = gitLinesSafe(repoRoot, [
-    "merge-base",
-    "HEAD",
-    mergeHead,
-  ])[0];
+  const mergeBase = gitLines(repoRoot, ["merge-base", "HEAD", mergeHead])[0];
   if (mergeBase === undefined || mergeBase.length === 0) {
     return undefined;
   }
   return classifyMergeFiles({
-    headToWt: gitLinesSafe(repoRoot, ["diff", "--name-only", "HEAD"]),
-    mergeBaseToHead: gitLinesSafe(repoRoot, [
+    headToWt: gitLines(repoRoot, ["diff", "--name-only", "HEAD"]),
+    mergeBaseToHead: gitLines(repoRoot, [
       "diff",
       "--name-only",
       mergeBase,
       "HEAD",
     ]),
-    mergeBaseToMergeHead: gitLinesSafe(repoRoot, [
+    mergeBaseToMergeHead: gitLines(repoRoot, [
       "diff",
       "--name-only",
       mergeBase,
       mergeHead,
     ]),
-    mergeHeadToWt: gitLinesSafe(repoRoot, ["diff", "--name-only", mergeHead]),
-    untracked: gitLinesSafe(repoRoot, [
+    mergeHeadToWt: gitLines(repoRoot, ["diff", "--name-only", mergeHead]),
+    untracked: gitLines(repoRoot, [
       "ls-files",
       "--others",
       "--exclude-standard",
