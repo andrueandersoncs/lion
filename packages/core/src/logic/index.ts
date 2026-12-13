@@ -48,6 +48,7 @@ export {
   listenDatabase,
   mergeOption,
   relationBindings,
+  relationMetadataOptions,
   writtenRules,
 } from "./database.ts";
 export type {
@@ -172,6 +173,7 @@ export {
   ObjectStoreBlockStore,
   ObjectStoreJournalStore,
   openObjectStoreJournal,
+  probeObjectStoreConditionalWrites,
   readJsonObject,
   sliceByteRange,
   writeJsonObject,

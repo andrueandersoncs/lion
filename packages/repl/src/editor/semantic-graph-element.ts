@@ -50,7 +50,6 @@ export interface SemanticGraphState {
   ) => Promise<
     Readonly<Record<string, { readonly x: number; readonly y: number }>>
   >;
-  readonly narrow: boolean;
   readonly onConstraint: (message: string) => void;
   readonly onDelete: (id: string) => void;
   readonly onEdit: (id: string) => void;
@@ -189,20 +188,19 @@ export class LionSemanticGraphElement extends HTMLElement {
   private edgesGroup!: SVGGElement;
   private nodesHost!: HTMLElement;
   private controlsEl!: HTMLElement;
-  private initialized = false;
+  private readonly resize = new ResizeObserver(() => this.revealSelection());
 
   connectedCallback(): void {
-    if (!this.initialized) {
+    if (!this.paneEl) {
       this.setupDom();
-      this.initialized = true;
     }
+    this.resize.observe(this.paneEl);
     window.addEventListener("keydown", this.onWindowKeyDown);
-    if (this.state) {
-      this.syncLayoutAndRender();
-    }
+    this.syncLayoutAndRender();
   }
 
   disconnectedCallback(): void {
+    this.resize.disconnect();
     window.removeEventListener("keydown", this.onWindowKeyDown);
   }
 
@@ -211,13 +209,28 @@ export class LionSemanticGraphElement extends HTMLElement {
   }
 
   set graphState(next: SemanticGraphState | null) {
+    const selected = next?.selectedId !== this.state?.selectedId;
     this.state = next;
-    if (!this.initialized && this.isConnected) {
-      this.setupDom();
-      this.initialized = true;
-    }
-    if (this.initialized && next) {
+    if (this.paneEl && next) {
       this.syncLayoutAndRender();
+      if (selected) {
+        this.revealSelection();
+      }
+    }
+  }
+  private revealSelection() {
+    const box = this.nodesHost
+      .querySelector(".graph-node-selected")
+      ?.getBoundingClientRect();
+    const pane = this.paneEl.getBoundingClientRect();
+    if (
+      box &&
+      (box.top < pane.top ||
+        box.bottom > pane.bottom ||
+        box.left < pane.left ||
+        box.right > pane.right)
+    ) {
+      this.fitView(true);
     }
   }
 
@@ -332,61 +345,49 @@ export class LionSemanticGraphElement extends HTMLElement {
 
   private adjustZoom(factor: number): void {
     const rect = this.paneEl.getBoundingClientRect();
-    const cx = rect.width / 2;
-    const cy = rect.height / 2;
-    this.viewport.zoomBy(factor, cx, cy);
+    this.viewport.zoomBy(factor, rect.width / 2, rect.height / 2);
     this.applyTransform();
   }
 
-  private fitView(): void {
+  private fitView(follow = false): void {
     const st = this.state;
     if (!st) {
       return;
     }
     const visible = getVisibleSemanticNodes(st.projection.nodes, this.unfolded);
-    if (visible.length === 0) {
+    const { width: viewW, height: viewH } = this.paneEl.getBoundingClientRect();
+    if (!(visible.length && viewW && viewH)) {
       return;
     }
-    const rect = this.paneEl.getBoundingClientRect();
-    const viewW = Math.max(320, rect.width || 960);
-    const viewH = Math.max(240, rect.height || 560);
-
+    const selected = follow
+      ? this.nodesHost.querySelector<HTMLElement>(".graph-node-selected")
+      : null;
+    const active = selected && visible.find((n) => n.id === st.selectedId);
+    const list = active ? [active] : visible;
     const childrenByParent = this.groupChildren(visible);
-    const focusSingle = st.narrow || visible.length > 40;
-    const focusId =
-      st.selectedId ?? st.projection.rootId ?? visible[0]?.id ?? null;
-    const targets =
-      focusSingle && focusId
-        ? visible.filter((n) => n.id === focusId)
-        : visible;
-    const list = targets.length > 0 ? targets : visible;
-
     let minX = Number.POSITIVE_INFINITY;
     let minY = Number.POSITIVE_INFINITY;
     let maxX = Number.NEGATIVE_INFINITY;
     let maxY = Number.NEGATIVE_INFINITY;
     for (const [idx, node] of list.entries()) {
       const pos = this.positionFor(node, idx);
-      const h = getGraphNodeLayoutHeight(
-        childrenByParent.get(node.id)?.length ?? 0
-      );
+      const h =
+        selected?.offsetHeight ??
+        getGraphNodeLayoutHeight(childrenByParent.get(node.id)?.length ?? 0);
       minX = Math.min(minX, pos.x);
       minY = Math.min(minY, pos.y);
       maxX = Math.max(maxX, pos.x + GRAPH_NODE_WIDTH);
       maxY = Math.max(maxY, pos.y + h);
     }
 
-    const pad = st.narrow ? 36 : 72;
+    const pad = selected ? 12 : 36;
     const contentW = Math.max(GRAPH_NODE_WIDTH, maxX - minX);
     const contentH = Math.max(GRAPH_NODE_HEIGHT, maxY - minY);
-    const minZoom = st.narrow ? 0.92 : 0.5;
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
+
     this.viewport.fitContent(contentW, contentH, viewW, viewH, {
-      centerX: cx,
-      centerY: cy,
+      centerX: (minX + maxX) / 2,
+      centerY: (minY + maxY) / 2,
       maxScale: 1.05,
-      minScale: minZoom,
       padX: pad * 2,
       padY: pad * 2,
       round: true,
@@ -580,7 +581,7 @@ export class LionSemanticGraphElement extends HTMLElement {
             this.unfolded
           );
           this.renderGraph(curVisible, this.groupChildren(curVisible));
-          this.fitView();
+          this.fitView(true);
         })
         .catch((err: unknown) => {
           st.onConstraint(
@@ -1219,13 +1220,10 @@ export class LionSemanticGraphElement extends HTMLElement {
       : undefined;
 
     if (literalKind) {
-      const section = el(
-        "section",
-        "graph-node-summary graph-literal-summary",
-        {
-          ...(presentationLabel ? { "aria-label": presentationLabel } : {}),
-        }
-      );
+      const section = el("div", "graph-node-summary graph-literal-summary", {
+        role: "group",
+        ...(presentationLabel ? { "aria-label": presentationLabel } : {}),
+      });
       section.append(this.buildMarkSpan(presentation?.mark ?? literalKind));
       const col = el("div", "graph-literal-col");
       col.append(this.buildLiteralField(semantic, literalKind, st));
@@ -1243,7 +1241,8 @@ export class LionSemanticGraphElement extends HTMLElement {
     }
 
     if (presentation) {
-      const section = el("section", "graph-node-summary", {
+      const section = el("div", "graph-node-summary", {
+        role: "group",
         ...(presentationLabel
           ? { "aria-label": presentationLabel, title: presentationLabel }
           : {}),

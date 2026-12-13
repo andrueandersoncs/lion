@@ -1,0 +1,416 @@
+{
+  "area": "audit-storage",
+  "phase": "implemented",
+  "decisions": [
+    {
+      "id": "DEC-AUDIT-STORAGE-001",
+      "status": "active",
+      "title": "Publish committed state in one step",
+      "anchors": [
+        {
+          "file": "packages/core/src/logic/journal.ts",
+          "snippet": "private persistAndPublish("
+        },
+        {
+          "file": "packages/core/src/logic/journal.ts",
+          "snippet": "const candidate = copyOf(database, [], \"clone\");"
+        },
+        {
+          "file": "packages/server/src/session.ts",
+          "snippet": "const { database, revision } = target;"
+        }
+      ],
+      "implicit_choice": "Stage each item on a private database, require atomic group append, then publish database, revision and receipts together.",
+      "goal": "Reads must never observe a write awaiting acknowledgement or return an answer tagged with another snapshot's revision.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/core/src/logic/tests/storage-publication.test.ts packages/core/src/logic/tests/chaos.test.ts packages/core/src/logic/tests/durability-failpoints.test.ts packages/store/src/tests/ packages/server/src/tests/projections.test.ts and bun run packages/metrics/mutate.ts --in packages/core/src/logic/journal.ts,packages/core/src/logic/object-store.ts.",
+        "positive_checks": [
+          "Paused single and batch commits leave direct database and journal queries at the previous state. Success fires one notification and unsubscribe survives publication."
+        ],
+        "negative_checks": [
+          "A failed append emits no delta. An adapter missing atomic batch support gets no durable prefix. A durable but failed write blocks reuse of its revision."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "Paused single and batch commits leave direct database and journal queries at the previous state. Success fires one notification and unsubscribe survives publication."
+        ],
+        "negative_indicators": [
+          "A failed append emits no delta. An adapter missing atomic batch support gets no durable prefix. A durable but failed write blocks reuse of its revision."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Stage each item on a private database, require atomic group append, then publish database, revision and receipts together.",
+          "tradeoffs": [
+            "Each item copies live data. Holding a database reference across commits retains its previous snapshot."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Block reads while writes are pending.",
+          "tradeoffs": [
+            "Storage delays would also suspend query traffic and raw database readers bypass the lock."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Replay committed entries after every error.",
+          "tradeoffs": [
+            "Rollback leaves speculative values visible before acknowledgement and cannot undo a durable batch prefix."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Stage each item on a private database, require atomic group append, then publish database, revision and receipts together.",
+      "research_context": "The direct-read failure in dirty.mjs and the replay finding both require considering every reader of the transaction state. Stores that fail after durable publication differ from evaluation failures. A writer must check its head before reusing a revision. The watcher and listener tests exercise observers outside the database query API.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_dis_merge_snapshot_replay",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Each item copies live data. Holding a database reference across commits retains its previous snapshot.",
+          "techniques": [
+            "Use the journal getter for the current snapshot. Transfer listeners on publication and let already running reads finish against their captured revision. Keep append-only stores usable for a single changed item."
+          ]
+        }
+      ],
+      "origin": "human_prompt",
+      "provenance": "The user approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" The concrete mechanism is an engineering choice under that approval.",
+      "reversibility": "breaking_semantics_or_wire"
+    },
+    {
+      "id": "DEC-AUDIT-STORAGE-002",
+      "status": "active",
+      "title": "Version the published WAL chain and record receipt-only commits",
+      "anchors": [
+        {
+          "file": "packages/core/src/logic/object-store.ts",
+          "snippet": "readonly walEpoch?: number;"
+        },
+        {
+          "file": "packages/core/src/logic/object-store.ts",
+          "snippet": "readonly previousEpoch?: number;"
+        },
+        {
+          "file": "packages/core/src/logic/journal.ts",
+          "snippet": "readonly receiptProgramWire?: string;"
+        },
+        {
+          "file": "packages/server/src/projections-wal.ts",
+          "snippet": "objectStoreJournal.readRange(cursor.lastSeq, watermark, visit)"
+        }
+      ],
+      "implicit_choice": "Link version 2 epoch-qualified WAL batches from the manifest, replay null for receipt-only entries, check continuity and rebuild from covering checkpoints.",
+      "goal": "Readers, projections and replacement writers agree on one committed sequence through retries, checkpoints and failed manifest updates.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/core/src/logic/tests/storage-publication.test.ts packages/core/src/logic/tests/chaos.test.ts packages/core/src/logic/tests/durability-failpoints.test.ts packages/store/src/tests/ packages/server/src/tests/projections.test.ts and bun run packages/metrics/mutate.ts --in packages/core/src/logic/journal.ts,packages/core/src/logic/object-store.ts.",
+        "positive_checks": [
+          "Legacy revision-only keys can be read and extended through multiple takeovers. Reopened journals recover no-op receipts. Repeated strong reads equal a freshly opened journal across generated compaction, collection and erasure schedules."
+        ],
+        "negative_checks": [
+          "An unpublished WAL cannot change a cursor or expose data. A sequence gap or unavailable historical revision fails explicitly. A stale retry cannot recreate a deleted row."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "Legacy revision-only keys can be read and extended through multiple takeovers. Reopened journals recover no-op receipts. Repeated strong reads equal a freshly opened journal across generated compaction, collection and erasure schedules."
+        ],
+        "negative_indicators": [
+          "An unpublished WAL cannot change a cursor or expose data. A sequence gap or unavailable historical revision fails explicitly. A stale retry cannot recreate a deleted row."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Link version 2 epoch-qualified WAL batches from the manifest, replay null for receipt-only entries, check continuity and rebuild from covering checkpoints.",
+          "tradeoffs": [
+            "A keyed no-op advances the journal revision. Readers running older code cannot distinguish unpublished v2 batches and must be upgraded together with writers."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Keep reading all WAL keys under a numeric cap.",
+          "tradeoffs": [
+            "A previous epoch's abandoned batch can share a revision with the new writer."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Delete a conflicting WAL before retry.",
+          "tradeoffs": [
+            "A concurrent writer could publish a reference to the deleted object."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Link version 2 epoch-qualified WAL batches from the manifest, replay null for receipt-only entries, check continuity and rebuild from covering checkpoints.",
+      "research_context": "The snapshot replay finding motivates reconstructing all state from a single base, including receipts. The chaos suite and storage-publication properties distinguish a durable WAL PUT from a manifest acknowledgement. The projection probe separately inserted a second unpublished chunk at the same revision and previously delivered both.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_dis_merge_snapshot_replay",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "A keyed no-op advances the journal revision. Readers running older code cannot distinguish unpublished v2 batches and must be upgraded together with writers.",
+          "techniques": [
+            "Drain old processes first. Deploy readers and writers together. Absence of a WAL epoch selects the legacy revision key. Check the manifest chain rather than listing files. Use changed to detect data mutations. Keep existing no-op receipts where present and never infer an absent historical receipt."
+          ]
+        }
+      ],
+      "origin": "human_prompt",
+      "provenance": "The user approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" The concrete mechanism is an engineering choice under that approval.",
+      "reversibility": "breaking_semantics_or_wire"
+    },
+    {
+      "id": "DEC-AUDIT-STORAGE-003",
+      "status": "active",
+      "title": "Separate physical erasure from ordinary checkpoints",
+      "anchors": [
+        {
+          "file": "packages/core/src/logic/journal.ts",
+          "snippet": "readonly retiredReceipts?: readonly string[];"
+        },
+        {
+          "file": "packages/core/src/logic/object-store.ts",
+          "snippet": "const replaceMemoryJournal = Symbol(\"replaceMemoryJournal\");"
+        },
+        {
+          "file": "packages/core/src/logic/database-tx.ts",
+          "snippet": "const { meta: _, ...header } = rec;"
+        }
+      ],
+      "implicit_choice": "Require atomic history replacement and retain audit data, transaction sequence and digests of retired receipt keys.",
+      "goal": "Remove matching facts, replayable history, related metadata and receipt payloads from the managed store while preserving permanent audit records.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/core/src/logic/tests/storage-publication.test.ts packages/core/src/logic/tests/chaos.test.ts packages/core/src/logic/tests/durability-failpoints.test.ts packages/store/src/tests/ packages/server/src/tests/projections.test.ts and bun run packages/metrics/mutate.ts --in packages/core/src/logic/journal.ts,packages/core/src/logic/object-store.ts.",
+        "positive_checks": [
+          "Reopening and compacting again preserves excision records. Lagging replicas drop erased rows and receipts. Byte scans of every remaining object find no removed test token."
+        ],
+        "negative_checks": [
+          "Unsupported adapters, shared blocks, pins and stale writers cannot publish an erasure. Retired request keys cannot reinsert old data."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "Reopening and compacting again preserves excision records. Lagging replicas drop erased rows and receipts. Byte scans of every remaining object find no removed test token."
+        ],
+        "negative_indicators": [
+          "Unsupported adapters, shared blocks, pins and stale writers cannot publish an erasure. Retired request keys cannot reinsert old data."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Require atomic history replacement and retain audit data, transaction sequence and digests of retired receipt keys.",
+          "tradeoffs": [
+            "Physical replacement is limited to the memory journal and exclusive unpinned memory object journals. Receipts from earlier revisions are invalidated wholesale."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Only checkpoint the current facts.",
+          "tradeoffs": [
+            "Logs, stale checkpoints and content-addressed blocks can retain the removed values."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Delete each remote object sequentially.",
+          "tradeoffs": [
+            "A network error or writer takeover can leave a partially erased store and shared clones may lose their data."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Require atomic history replacement and retain audit data, transaction sequence and digests of retired receipt keys.",
+      "research_context": "The fail-closed evidence principle applies to claims of deletion. Retained history can include copies in transaction metadata, receipts and nested return values, so matching only fact tuples in live state is insufficient. Atomic memory replacement checks the manifest and allocation immediately before replacing stored objects. It offers no guarantee for independent copies, backups or old process memory.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_psival_fail_closed_tree_sha",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Physical replacement is limited to the memory journal and exclusive unpinned memory object journals. Receipts from earlier revisions are invalidated wholesale.",
+          "techniques": [
+            "Reject unsupported stores before changing live state. Preserve historical receipt key digests so retries fail explicitly. Retain audit records through every subsequent checkpoint and require new keys for new intent."
+          ]
+        }
+      ],
+      "origin": "human_prompt",
+      "provenance": "The user approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" The concrete mechanism is an engineering choice under that approval.",
+      "reversibility": "breaking_semantics_or_wire"
+    },
+    {
+      "id": "DEC-AUDIT-STORAGE-004",
+      "status": "active",
+      "title": "Resolve storage schemes before acquiring write ownership",
+      "anchors": [
+        {
+          "file": "packages/store/src/fs-object-store.ts",
+          "snippet": "await link(tmp, target);"
+        },
+        {
+          "file": "packages/store/src/storage.ts",
+          "snippet": "const s3Store = ("
+        },
+        {
+          "file": "packages/store/src/storage.ts",
+          "snippet": "yield* probeObjectStoreConditionalWrites("
+        }
+      ],
+      "implicit_choice": "Link a closed temporary file for create-only writes, dispatch explicit supported schemes and probe conditional writes on writable open.",
+      "goal": "Publish complete immutable objects and ensure a remote storage specification never silently targets local disk.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/core/src/logic/tests/storage-publication.test.ts packages/core/src/logic/tests/chaos.test.ts packages/core/src/logic/tests/durability-failpoints.test.ts packages/store/src/tests/ packages/server/src/tests/projections.test.ts and bun run packages/metrics/mutate.ts --in packages/core/src/logic/journal.ts,packages/core/src/logic/object-store.ts.",
+        "positive_checks": [
+          "Two racing writers leave one complete payload. Signed requests reach the mock S3 bucket prefix. Replica initialization performs no probe or writer claim."
+        ],
+        "negative_checks": [
+          "Interruption cannot expose an incomplete final file. Unknown schemes and an endpoint ignoring conditional creation fail before a writer claim."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "Two racing writers leave one complete payload. Signed requests reach the mock S3 bucket prefix. Replica initialization performs no probe or writer claim."
+        ],
+        "negative_indicators": [
+          "Interruption cannot expose an incomplete final file. Unknown schemes and an endpoint ignoring conditional creation fail before a writer claim."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Link a closed temporary file for create-only writes, dispatch explicit supported schemes and probe conditional writes on writable open.",
+          "tradeoffs": [
+            "Filesystems without hard links reject conditional creation. Writable startup incurs two conditional writes and scratch cleanup."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Use exclusive create directly on the target.",
+          "tradeoffs": [
+            "The target becomes visible at zero bytes."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Treat every unrecognized URI as a local path.",
+          "tradeoffs": [
+            "A misspelled remote URL silently creates a private local journal."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Link a closed temporary file for create-only writes, dispatch explicit supported schemes and probe conditional writes on writable open.",
+      "research_context": "The single canonical representation principle applies to URI dispatch. The filesystem audit saw a final path at zero bytes for a 16 MiB payload. The signed local S3 fixture can obey or deliberately ignore the condition so the negative check fails on actual behavior. These checks measure visibility, not media survival across power loss.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_one_canonical_form_no_aliases",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Filesystems without hard links reject conditional creation. Writable startup incurs two conditional writes and scratch cleanup.",
+          "techniques": [
+            "Place the temporary file alongside its destination and remove it on success or error. Fail unsupported CAS explicitly. Read AWS credentials from options or the environment and let replicas open without write access."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The user requested \"fix everything you found, methodically, comprehensively, with proof of comprehensiveness\". The concrete mechanism follows the reproduced failure and the audit acceptance test.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-AUDIT-STORAGE-005",
+      "status": "active",
+      "title": "Keep published journal records isolated across repeated checkpoints",
+      "anchors": [
+        {
+          "file": "packages/core/src/logic/object-store.ts",
+          "snippet": "const checkpointKey = "
+        },
+        {
+          "file": "packages/core/src/logic/journal.ts",
+          "snippet": "entry: structuredClone(entry),"
+        }
+      ],
+      "implicit_choice": "Allocate unique checkpoints with create-only writes, bind publication and collection to one manifest generation and detach memory records at both API boundaries.",
+      "goal": "Only successful manifest publication can change recovered checkpoint history. Acknowledgements, range reads and receipts must not alias retained data.",
+      "mechanical_verification": {
+        "method": "Run bunx vitest run packages/core/src/logic/tests/checkpoint-publication.test.ts packages/core/src/logic/tests/durability-failpoints.test.ts packages/core/src/logic/tests/object-store.test.ts",
+        "positive_checks": [
+          "A repeated checkpoint selects the latest successfully published state. Prior clone pins remain readable after collection."
+        ],
+        "negative_checks": [
+          "Failed compaction, collection racing an upload and mutation of returned nested arrays cannot replace committed state."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "A repeated checkpoint selects the latest successfully published state. Prior clone pins remain readable after collection."
+        ],
+        "negative_indicators": [
+          "Failed compaction, collection racing an upload and mutation of returned nested arrays cannot replace committed state."
+        ]
+      },
+      "options": [
+        {
+          "id": "selected",
+          "summary": "Allocate unique checkpoints with create-only writes, bind publication and collection to one manifest generation and detach memory records at both API boundaries.",
+          "tradeoffs": [
+            "A concurrent manifest change can reject checkpoint publication. Repeated compaction allocates additional objects until collection. Defensive copying costs memory proportional to the affected wire data."
+          ]
+        },
+        {
+          "id": "alternative",
+          "summary": "Overwrite the checkpoint file for a given revision.",
+          "tradeoffs": [
+            "A failed metadata update replaces data already referenced by a manifest."
+          ]
+        },
+        {
+          "id": "other",
+          "summary": "Synchronize writers with one process-local lock and return references directly.",
+          "tradeoffs": [
+            "Other processes and mutable aliases held by readers bypass the lock."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Allocate unique checkpoints with create-only writes, bind publication and collection to one manifest generation and detach memory records at both API boundaries.",
+      "research_context": "The review reproduced a retained transaction history shrinking to zero through a failed same-revision checkpoint. It also reproduced a returned program changing the recovered database. The snapshot replay finding applies at both boundaries because replay requires stable inputs. Fault injection covers publication failures, interrupted collection, old clone pins, hostile acknowledgement edits and metadata edits.",
+      "research_refs": [
+        {
+          "database": ".lion/research/model.json",
+          "id": "rf_dis_merge_snapshot_replay",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "A concurrent manifest change can reject checkpoint publication. Repeated compaction allocates additional objects until collection. Defensive copying costs memory proportional to the affected wire data.",
+          "techniques": [
+            "Retry compaction against the current manifest. Collect obsolete and abandoned checkpoint paths after the grace period. Resolve pins against the recorded historical manifest, including older formats. Copy only requested records on reads."
+          ]
+        }
+      ],
+      "origin": "human_prompt",
+      "provenance": "The user approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" The concrete mechanism is an engineering choice under that approval.",
+      "reversibility": "breaking_semantics_or_wire"
+    }
+  ]
+}

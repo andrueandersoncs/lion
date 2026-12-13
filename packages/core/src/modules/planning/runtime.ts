@@ -3,6 +3,7 @@ import { Cause, Effect, Exit } from "effect";
 import { run } from "@/evaluation/evaluate";
 import type { DatabasePermissions, ExecutionMeter } from "@/evaluation/sandbox";
 import { copyOf, LogicDatabase } from "@/logic/database";
+import { sortCanonicalValue } from "@/logic/envelope-kernel";
 import { partialViews, planningInvariants } from "@/logic/planning-view";
 import { saveDatabase } from "@/logic/snapshot-write";
 import { isPlainObject } from "@/logic/terms";
@@ -45,7 +46,8 @@ export const plainCopy = <T>(input: T): T => {
   requireCondition(equal(copy, input), "Expected plain JSON data");
   return copy;
 };
-export const digest = (data: unknown) => sha256Utf8(JSON.stringify(data));
+export const digest = (data: unknown) =>
+  sha256Utf8(JSON.stringify(sortCanonicalValue(data)));
 const sync = <T, E>(effect: Effect.Effect<T, E>) => {
   const result = Effect.runSyncExit(effect);
   if (Exit.isSuccess(result)) {
@@ -90,9 +92,12 @@ export const snapshotOf = (
       }
     }
   }
-  return sync(
-    saveDatabase(view, { isBound: (name) => Object.hasOwn(stdlib, name) })
-  );
+  const options = {
+    preserveHistory: true,
+    isBound: (name: string) => Object.hasOwn(stdlib, name),
+  };
+  const snapshot = sync(saveDatabase(view, options));
+  return snapshot;
 };
 export const runtimeFor = (getScope: () => Scope, meter?: ExecutionMeter) => {
   const limits = meter?.limits;

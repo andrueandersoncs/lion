@@ -557,3 +557,38 @@ describe("@lionlang/ui/ssr and unified static compileToHtml properties", () => {
     { arbitrary: { runs: 15 } }
   );
 });
+
+it.prop(
+  "a proof card reports the outcome independently from the replay verdict",
+  {
+    outcome: pick([
+      [{ proved: true }, "proved"],
+      [{ proved: false }, "refuted"],
+      [{ holds: true }, "holds"],
+      [{ holds: false }, "counterexample"],
+      [{ refines: true }, "refines"],
+      [{ refines: false }, "counterexample"],
+      [{ satisfiable: false }, "unsat"],
+      [{ satisfiable: true }, "sat"],
+      [{ kind: "optimize", status: "optimal" }, "optimal"],
+      [{ min: 1, max: 2 }, "bounds"],
+    ] as const),
+  },
+  ({ outcome: [data, label] }) => {
+    for (const [valid, status] of [
+      [true, "verified"],
+      [false, "rejected"],
+      [undefined, "unchecked"],
+      ["true", "unchecked"],
+    ] as const) {
+      const html = renderUiToHtml({
+        $ui: "proof",
+        props: { data, valid },
+        children: [],
+      });
+      expect(html).toContain(`data-proof-status="${status}"`);
+      expect(html).toContain(`${label} · ${status}`);
+      expect(html.includes("is-ok")).toBe(valid === true);
+    }
+  }
+);

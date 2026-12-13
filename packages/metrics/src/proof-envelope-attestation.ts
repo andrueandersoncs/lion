@@ -1,5 +1,5 @@
 /**
- * Signed Ed25519 ProofEnvelope and lion check-certificate attestation helpers using ephemeral or env-provided keys (zero committed private keys) for release, policy, and quality runs.
+ * Signed Ed25519 ProofEnvelope and summary attestation helpers using ephemeral or env-provided keys (zero committed private keys) for release, policy, and quality runs.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -10,13 +10,13 @@ import {
   createReleaseCertificate,
   type EnvelopeVerification,
   generateSigningKeyPair,
+  isPlainObject,
   type LogicDatabase,
   type ProofEnvelope,
   type PublicKeyJwk,
   type SigningKeyPair,
   sha256Hex,
   verifyProofEnvelope,
-  verifyReleaseCertificate,
 } from "@lionlang/core/logic";
 import { Effect } from "effect";
 import {
@@ -54,6 +54,7 @@ export interface SignedAttestationInput {
 }
 
 export interface CertificateCheckResult {
+  readonly attested: number;
   readonly checked: number;
   readonly failures: readonly string[];
   readonly valid: boolean;
@@ -151,7 +152,7 @@ export const resolveAttestationKeyPair = (
   }));
 };
 
-/** Constructs a SHA-256 content-addressed release-certificate entry suitable for lion check-certificate replay. */
+/** Constructs a SHA-256 content-addressed release-certificate entry suitable for summary replay. */
 export const buildAttestationCertEntry = (
   name: string,
   payload: unknown,
@@ -167,7 +168,86 @@ export const buildAttestationCertEntry = (
   }));
 };
 
-/** Signs an Ed25519 ProofEnvelope and a lion check-certificate release certificate, verifies both offline, and gates via kernel-proved decideAttestationGate. */
+const summaryNames = {
+  release: "release-verify",
+  policy: "policy-invariants",
+  quality: "quality-6-cell-proof",
+};
+const summaryPassed = (
+  kind: SignedAttestationInput["kind"],
+  result: unknown
+) => {
+  if (!isPlainObject(result)) {
+    return false;
+  }
+  if (kind === "quality") {
+    return (
+      result.allProofsHold === true &&
+      typeof result.metricCount === "number" &&
+      result.metricCount > 0
+    );
+  }
+  if (result.ok !== true) {
+    return false;
+  }
+  if (kind === "policy") {
+    return (
+      result.violationCount === 0 &&
+      typeof result.factCount === "number" &&
+      result.factCount > 0
+    );
+  }
+  const pkgs = result.packages;
+  return (
+    result.lockDriftCount === 0 &&
+    result.tarballErrorCount === 0 &&
+    Array.isArray(pkgs) &&
+    pkgs.length > 0 &&
+    pkgs.every(
+      (p) =>
+        isPlainObject(p) &&
+        typeof p.name === "string" &&
+        p.name.trim() &&
+        typeof p.version === "string" &&
+        p.version.trim()
+    ) &&
+    new Set(pkgs.map((p) => p.name)).size === pkgs.length
+  );
+};
+// A signature authenticates the report. These records count as attestations only.
+// Keep the separate proof-certificate verifier exclusively for replayable proofs.
+const checkSummary = (
+  kind: SignedAttestationInput["kind"],
+  cert: unknown,
+  text: string
+): CertificateCheckResult => {
+  const expected = createReleaseCertificate(text, []).artifactHash;
+  const entries =
+    isPlainObject(cert) &&
+    cert.kind === "lion-summary-attestation" &&
+    cert.version === 1 &&
+    cert.artifactHash === expected
+      ? cert.entries
+      : null;
+  const entry =
+    Array.isArray(entries) && entries.length === 1 ? entries[0] : null;
+  const valid =
+    isPlainObject(entry) &&
+    entry.name === summaryNames[kind] &&
+    entry.codeHash === expected &&
+    entry.interfaceHash === expected &&
+    entry.verdict === "attested" &&
+    !("proof" in entry) &&
+    summaryPassed(kind, JSON.parse(text));
+  return {
+    attested: valid ? 1 : 0,
+    checked: 0,
+    valid,
+    failures: valid ? [] : ["Missing or failed summary check"],
+  };
+};
+
+/** Signs an Ed25519 ProofEnvelope and a summary release certificate, verifies both offline, and gates via kernel-proved decideAttestationGate. */
 export const createAndVerifyAttestationBundle = (
   input: SignedAttestationInput
 ): Effect.Effect<SignedAttestationBundle, unknown> => {
@@ -189,18 +269,24 @@ export const createAndVerifyAttestationBundle = (
       query: input.query,
       result: input.result,
     });
-    const certificate = createReleaseCertificate(artifactText, input.entries);
+    const certificate = {
+      ...createReleaseCertificate(artifactText, input.entries),
+      kind: "lion-summary-attestation",
+      version: 1,
+    };
     const envelopeVerification = yield* verifyProofEnvelope(
       envelope,
       resolvedKey.keyPair.publicKeyJwk
     );
-    const certVerification = verifyReleaseCertificate(
+    const certVerification = checkSummary(
+      input.kind,
       certificate,
       artifactText
     );
     const gateVerdict = decideAttestationGate(
       envelopeVerification.valid,
-      certVerification.valid,
+      certVerification.valid &&
+        canonicalSortedJson(input.result) === artifactText,
       true,
       envelope.algorithm === "Ed25519"
     );
@@ -219,39 +305,55 @@ export const createAndVerifyAttestationBundle = (
   });
 };
 
-/** Writes public-only ProofEnvelope, release certificate, and canonical artifact files to outDir and independently verifies them via @lionlang/cli checkCertificateFile (lion check-certificate). */
+/** Writes public-only ProofEnvelope, release certificate, and canonical artifact files to outDir and rechecks the persisted summary. */
 export const writeAndCheckAttestationBundle = (
   outDir: string,
   basename: string,
   bundle: SignedAttestationBundle
-): WrittenAttestationFiles => {
-  if (!shouldPersistKeyMaterial(false)) {
-    throw new Error("Refused to persist key material");
-  }
-  mkdirSync(outDir, { recursive: true });
-  const artifactPath = join(outDir, `${basename}.artifact.json`);
-  const certificatePath = join(outDir, `${basename}.certificate.json`);
-  const envelopePath = join(outDir, `${basename}.envelope.json`);
-  writeFileSync(artifactPath, bundle.artifactText, "utf8");
-  writeFileSync(
-    certificatePath,
-    `${JSON.stringify(bundle.certificate, null, 2)}\n`,
-    "utf8"
-  );
-  writeFileSync(
-    envelopePath,
-    `${JSON.stringify(bundle.envelope, null, 2)}\n`,
-    "utf8"
-  );
-  const checkCertificate = verifyReleaseCertificate(
-    JSON.parse(readFileSync(certificatePath, "utf8")),
-    readFileSync(artifactPath, "utf8")
-  );
-  return {
-    artifactPath,
-    certificatePath,
-    checkCertificate,
-    envelopePath,
-    ok: bundle.ok && checkCertificate.valid,
-  };
-};
+): Effect.Effect<WrittenAttestationFiles, unknown> =>
+  Effect.gen(function* () {
+    if (!shouldPersistKeyMaterial(false)) {
+      throw new Error("Refused to persist key material");
+    }
+    mkdirSync(outDir, { recursive: true });
+    const artifactPath = join(outDir, `${basename}.artifact.json`);
+    const certificatePath = join(outDir, `${basename}.certificate.json`);
+    const envelopePath = join(outDir, `${basename}.envelope.json`);
+    writeFileSync(artifactPath, bundle.artifactText, "utf8");
+    writeFileSync(
+      certificatePath,
+      `${JSON.stringify(bundle.certificate, null, 2)}\n`,
+      "utf8"
+    );
+    writeFileSync(
+      envelopePath,
+      `${JSON.stringify(bundle.envelope, null, 2)}\n`,
+      "utf8"
+    );
+    const persisted = JSON.parse(
+      readFileSync(envelopePath, "utf8")
+    ) as ProofEnvelope;
+    const signature = yield* verifyProofEnvelope(
+      persisted,
+      bundle.publicKeyJwk
+    );
+    const artifact = readFileSync(artifactPath, "utf8");
+    const checkCertificate = checkSummary(
+      bundle.kind,
+      JSON.parse(readFileSync(certificatePath, "utf8")),
+      artifact
+    );
+    return {
+      artifactPath,
+      certificatePath,
+      checkCertificate,
+      envelopePath,
+      ok:
+        bundle.ok &&
+        checkCertificate.valid &&
+        persisted.algorithm === "Ed25519" &&
+        signature.valid &&
+        canonicalSortedJson(persisted.payload.result) === artifact &&
+        artifact === bundle.artifactText,
+    };
+  });

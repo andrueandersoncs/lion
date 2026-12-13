@@ -2,7 +2,7 @@
  * Pure UiNode proof and why tree lowering for @lionlang/ui.
  */
 
-import { classifyProofBadge } from "./proof-inspect.ts";
+import { summarizeProofStatus } from "./proof-inspect.ts";
 import { str } from "./render-rich.ts";
 import { isRecord, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h } from "./vdom.ts";
@@ -93,7 +93,8 @@ export const lowerWhyTree = (data: unknown, depth = 0): DomVNode => {
     h("code", { className: "lion-ui-why-atom" }, formatAtom(atom)),
     planTrigger(
       atom,
-      depth === 0 || "fact" in rec || "absent" in rec || "undecided" in rec
+      depth === 0 || "fact" in rec || "absent" in rec || "undecided" in rec,
+      depth === 0 ? rec : undefined
     ),
     rec.assumed === true
       ? h(
@@ -201,11 +202,6 @@ export const lowerWhy = (
     h("div", { className: "lion-ui-why-panel" }, title, tree)
   );
 };
-const proofBadge = (
-  props: Readonly<Record<string, unknown>>,
-  data: Record<string, unknown> | null
-): readonly [label: string, tone: string] =>
-  classifyProofBadge(data, props.valid);
 const summarizeProofKind = (
   data: Record<string, unknown> | null
 ): string | undefined => {
@@ -334,7 +330,7 @@ const describeLemma = (
   if (kind === "sos") {
     return [kind, "sum-of-squares polynomial certificate"];
   }
-  return [kind, str(cert.summary, str(cert.formula, "verified theory lemma"))];
+  return [kind, str(cert.summary, str(cert.formula, "theory lemma"))];
 };
 
 const lowerTheoryLemmas = (
@@ -589,13 +585,13 @@ export const lowerProof = (
   key: string
 ): DomVNode => {
   const data = isRecord(node.props.data) ? node.props.data : null;
-  const [badgeText, badgeTone] = proofBadge(node.props, data);
+  const { text, tone, status } = summarizeProofStatus(data, node.props.valid);
   return h(
     "div",
     {
       className,
       dataset: {
-        proofStatus: badgeTone === "is-ok" ? "verified" : "unverified",
+        proofStatus: status,
         uiKey: key,
         uiKind: node.$ui,
       },
@@ -609,7 +605,7 @@ export const lowerProof = (
         { className: "lion-ui-proof-title" },
         str(node.props.title, "Formal proof")
       ),
-      h("span", { className: badgeClass(badgeTone) }, badgeText)
+      h("span", { className: badgeClass(tone) }, text)
     ),
     ...lowerProofPrimary(data),
     lowerTheoryLemmas(data),

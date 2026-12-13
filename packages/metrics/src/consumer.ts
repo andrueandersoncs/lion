@@ -1,6 +1,12 @@
 /** Exercise only the public artifacts available to a new application. */
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { collectDeclaredWorkspaceVersions } from "./lockfile-workspace-versions.ts";
@@ -54,6 +60,8 @@ const selected=await evalLion([...scheduling,['fact',['finding',1,0],['finding',
 assert.deepEqual(selected.selected,[2])
 assert.deepEqual(selected.after,[1])
 assert.equal(selected.why,true)
+assert(factory.isProtectedPath('specs/proof-kernel.lion.json'))
+assert.equal((await factory.loadStagePoliciesFromFactory()).find(p=>p.stage==='review').routes.success,'verify')
 const report=await factory.verifyFactoryTree('factory')
 assert(report.ok && report.obligations.some(o=>o.applicable))
 assert(report.obligations.filter(o=>o.applicable).every(o=>o.proved && o.valid && !o.vacuous))
@@ -130,6 +138,66 @@ export const verifyConsumer = (
   );
   writeFileSync(join(dir, "consumer.mjs"), exercise);
   writeFileSync(join(dir, "addition.json"), '["number/add",40,2]');
+  // Exercise the exact published CLI and flag spellings in the reference.
+  const cli = "node_modules/@lionlang/cli/dist/bin.mjs";
+  const reference = JSON.parse(
+    readFileSync(join(root, "docs-model/pages/reference/cli.json"), "utf8")
+  );
+  const signatures = new Map<string, Set<string>>();
+  JSON.stringify(reference, (_, value: unknown) => {
+    if (typeof value !== "string") {
+      return value;
+    }
+    const match = /^`?lion(?: ([a-z]+))? (?:\[|<|\(|>)/.exec(value);
+    if (!match) {
+      return value;
+    }
+    const cmd = match[1] ?? "";
+    const flags = signatures.get(cmd) ?? new Set<string>();
+    for (const f of value.match(/--[a-z-]+/g) ?? []) {
+      flags.add(f);
+    }
+    signatures.set(cmd, flags);
+    return value;
+  });
+  for (const cmd of [
+    "",
+    "check",
+    "fmt",
+    "diff",
+    "schema",
+    "worker",
+    "inspect",
+    "bundle",
+    "holes",
+    "ingest",
+    "mcp",
+    "explain",
+    "dis",
+  ]) {
+    if (!signatures.has(cmd)) {
+      errors.push(`Missing CLI reference for ${cmd || "evaluation"}`);
+    }
+    const help = spawnSync(
+      "bun",
+      [
+        cli,
+        ...(cmd === "dis" ? ["dis", "branches"] : cmd ? [cmd] : []),
+        "--help",
+      ],
+      { cwd: dir, encoding: "utf8" }
+    );
+    if (help.status !== 0) {
+      errors.push(`Missing command ${cmd}`);
+    }
+    const published = new Set(help.stdout?.match(/--[a-z-]+/g) ?? []);
+    for (const flag of signatures.get(cmd) ?? []) {
+      if (!published.has(flag)) {
+        errors.push(`Undocumented implementation gap ${cmd} ${flag}`);
+      }
+    }
+  }
+  console.log("Checked CLI reference against packed commands", signatures.size);
   for (const runtime of ["node", "bun"]) {
     check(runtime, ["consumer.mjs"], /"modules":\d+/);
     check(

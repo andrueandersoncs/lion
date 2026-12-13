@@ -6,6 +6,7 @@ import { verifyProof } from "@lionlang/core/logic";
 import {
   inspectProofCertificate,
   type ProofInspection,
+  summarizeProofStatus,
 } from "@lionlang/ui/proof-inspect";
 import { isRecord, type UiNode } from "@lionlang/ui/types";
 import { ui } from "./ui-helpers";
@@ -43,11 +44,7 @@ export const buildProofResultUi = (
   traceStep = 0
 ): UiNode => {
   const verdictTone =
-    inspection.verdict === "proved" || inspection.verdict === "unsat"
-      ? "ok"
-      : inspection.verdict === "counterexample"
-        ? "error"
-        : "accent";
+    inspection.verdict === "counterexample" ? "error" : "accent";
   const clampedStep =
     inspection.trace.length > 0
       ? Math.max(0, Math.min(inspection.trace.length - 1, traceStep))
@@ -61,18 +58,14 @@ export const buildProofResultUi = (
     ),
     ui("badge", { id: "proof-kind", tone: "muted" }, inspection.kind),
   ];
-  if (inspection.kernelValid !== undefined) {
-    headerBadges.push(
-      ui(
-        "badge",
-        {
-          id: "proof-kernel-valid",
-          tone: inspection.kernelValid ? "ok" : "error",
-        },
-        inspection.kernelValid ? "kernel valid" : "kernel INVALID"
-      )
-    );
-  }
+  const replay = summarizeProofStatus(null, inspection.kernelValid);
+  headerBadges.push(
+    ui(
+      "badge",
+      { id: "proof-kernel-valid", tone: replay.tone.slice(3) },
+      replay.status
+    )
+  );
   if (inspection.k !== undefined) {
     headerBadges.push(
       ui("badge", { id: "proof-k", tone: "accent" }, `k = ${inspection.k}`)
@@ -128,7 +121,7 @@ export const buildProofResultUi = (
           detail: lemma.detail,
           index: String(lemma.index + 1),
           kind: lemma.kind,
-          status: lemma.valid ? "valid" : "invalid",
+          status: summarizeProofStatus(null, lemma.valid).status,
         })),
         title: `Theory Lemmas (${inspection.lemmas.length})`,
       })
@@ -147,7 +140,7 @@ export const buildProofResultUi = (
         rows: inspection.substeps.map((sub) => ({
           kind: sub.kind,
           label: sub.label,
-          status: sub.valid ? "valid" : "invalid",
+          status: summarizeProofStatus(null, sub.valid).status,
         })),
         title: `Induction / BMC Sub-Proofs (${inspection.substeps.length})`,
       })

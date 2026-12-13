@@ -897,3 +897,27 @@ describe("@lionlang/core typed-hole live incomplete evaluation", () => {
     { arbitrary: { runs: 16 } }
   );
 });
+
+it.effect.prop(
+  "complete preview exposes its lexical bindings exactly once, matching ordinary evaluation",
+  { key: smallInt },
+  ({ key }) =>
+    Effect.gen(function* () {
+      const program = [
+        "begin",
+        ["define", "current", key],
+        ["relation", "recorded", ["id"]],
+        ["fact", ["recorded", key]],
+        ["query", ["recorded", "current"]],
+      ];
+      const captured: unknown[] = [];
+      const preview = yield* runIncomplete(program, stdlib, {
+        onTopEnvironment: (scope) =>
+          captured.push(scope.bindings.get("current")),
+      });
+      expect(preview.complete).toBe(true);
+      expect(preview.partialResult).toEqual(yield* run(program, stdlib));
+      expect(captured).toEqual([key]);
+    }),
+  { arbitrary: { runs: 5 } }
+);

@@ -329,6 +329,21 @@ describe("ObjectStoreJournalStore (SlateDB manifest, fencing, GC, clones) and SW
   );
 
   it.effect.prop(
+    "negative offsets discard a nonempty prefix and preserve the entire requested suffix",
+    {
+      prefix: Arbitrary.array(smallInt, { minLength: 1, maxLength: 48 }),
+      suffix: Arbitrary.array(smallInt, { minLength: 1, maxLength: 48 }),
+    },
+    ({ prefix, suffix }) =>
+      Effect.gen(function* () {
+        const bytes = Uint8Array.from([...prefix, ...suffix]);
+        expect(yield* sliceByteRange(bytes, -suffix.length)).toEqual(
+          Uint8Array.from(suffix)
+        );
+      })
+  );
+
+  it.effect.prop(
     "sliceByteRange, MemoryObjectStore.getRange, and readObjectRange (native + fallback) agree on all valid ranges and reject invalid ranges",
     {
       bytes: Arbitrary.array(

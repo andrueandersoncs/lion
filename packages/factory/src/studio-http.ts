@@ -161,3 +161,96 @@ export const buildFactoryTelemetry = (
     webhookDeliveries: { ...webhookDeliveries },
   };
 };
+
+/** Keep server-side drafts for refresh/reconnect, releasing disconnected clients after inactivity. */
+export const createUiSessions = <T extends object>(
+  initial: () => T,
+  render: (state: T, tab: string | null, rev: number) => Promise<unknown>
+) => {
+  const sessions = new Map<string, T>();
+  const streams = new Map<ServerResponse, { state: T; tab: string | null }>();
+  const expirations = new Map<string, NodeJS.Timeout>();
+  let rev = 1;
+  const expireLater = (key: string, state: T) => {
+    clearTimeout(expirations.get(key));
+    expirations.set(
+      key,
+      setTimeout(
+        () => {
+          if (![...streams.values()].some((item) => item.state === state)) {
+            sessions.delete(key);
+          }
+          expirations.delete(key);
+        },
+        30 * 60 * 1000
+      ).unref()
+    );
+  };
+  const getState = (url: URL) => {
+    const key = url.searchParams.get("client");
+    if (!key) {
+      return initial();
+    }
+    const state = sessions.get(key) ?? initial();
+    sessions.set(key, state);
+    expireLater(key, state);
+    return state;
+  };
+  const push = async (res: ServerResponse, state: T, tab: string | null) => {
+    const payload = await render(state, tab, rev);
+    if (!res.destroyed) {
+      res.write(`event: ui\ndata: ${JSON.stringify(payload)}\n\n`);
+    }
+  };
+  let scheduled: NodeJS.Timeout | undefined;
+  return {
+    broadcast: () => {
+      if (scheduled || !streams.size) {
+        return;
+      }
+      scheduled = setTimeout(() => {
+        scheduled = undefined;
+        rev += 1;
+        for (const [res, { state, tab }] of streams) {
+          push(res, state, tab).catch(() => res.end());
+        }
+      }, 80);
+    },
+    close: () => {
+      clearTimeout(scheduled);
+      for (const timer of expirations.values()) {
+        clearTimeout(timer);
+      }
+      for (const res of streams.keys()) {
+        res.end();
+      }
+      streams.clear();
+      sessions.clear();
+    },
+    get: (url: URL) => render(getState(url), url.searchParams.get("tab"), rev),
+    open: async (url: URL, res: ServerResponse) => {
+      const tab = url.searchParams.get("tab");
+      const key = url.searchParams.get("client");
+      const state = getState(url);
+      streams.set(res, { state, tab });
+      res.on("close", () => {
+        streams.delete(res);
+        if (key && sessions.has(key)) {
+          expireLater(key, state);
+        }
+      });
+      await push(res, state, tab);
+    },
+    getState,
+    update: (state: T) => {
+      rev += 1;
+      for (const [res, client] of streams) {
+        if (client.state === state) {
+          client.tab = null;
+          push(res, state, client.tab).catch(() => res.end());
+        }
+      }
+      return render(state, null, rev);
+    },
+  };
+};

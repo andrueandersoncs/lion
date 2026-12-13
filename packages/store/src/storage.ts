@@ -11,9 +11,11 @@ import {
   type ObjectStore,
   ObjectStoreJournalStore,
   openObjectStoreJournal,
+  probeObjectStoreConditionalWrites,
 } from "@lionlang/core/logic";
 import { Effect } from "effect";
 import { FsObjectStore } from "./fs-object-store.ts";
+import { S3ObjectStore, type S3ObjectStoreOptions } from "./s3-object-store.ts";
 import { SqlObjectStore, type SqlStorageDriver } from "./sql-object-store.ts";
 import { toLogicError } from "./storage-helpers.ts";
 
@@ -39,13 +41,16 @@ export interface OpenedObjectStore {
   readonly prefix: string;
 }
 
-export type OpenObjectStoreOptions = Record<string, never>;
+export interface OpenObjectStoreOptions {
+  /** The URI supplies bucket and prefix. Omit to use AWS credentials and region from the environment. */
+  readonly s3?: Omit<S3ObjectStoreOptions, "bucket" | "prefix">;
+}
 
 export interface OpenedStore extends OpenedObjectStore {
   readonly journalStore: ObjectStoreJournalStore;
 }
 
-export interface OpenStoreOptions {
+export interface OpenStoreOptions extends OpenObjectStoreOptions {
   readonly replica?: boolean;
 }
 
@@ -114,10 +119,52 @@ const openNativeSqlite = async (dbPath: string): Promise<RawSqliteDb> => {
   return db;
 };
 
-/** Parses a `--store` specification into a concrete `ObjectStore` + prefix (`sqlite://`, `file://`, or local path). */
+const uriScheme = /^[A-Za-z][A-Za-z0-9+.-]*:/u;
+const drivePath = /^[A-Za-z]:[\\/](?![\\/])/u;
+const s3Path = /^s3:\/\/([a-z0-9][a-z0-9.-]*[a-z0-9])(?:\/([^?#]*))?$/u;
+
+const s3Store = (
+  spec: string,
+  options: OpenObjectStoreOptions
+): S3ObjectStore => {
+  const match = s3Path.exec(spec);
+  const bucket = match?.[1];
+  const prefix = decodeURIComponent(match?.[2] ?? "");
+  if (
+    !bucket ||
+    bucket.includes("..") ||
+    prefix.includes("\\") ||
+    prefix.startsWith("/") ||
+    prefix.split("/").includes(".")
+  ) {
+    throw new Error("Expected s3://bucket/prefix.");
+  }
+  const credentials = options.s3 ?? {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID ?? "",
+    region: process.env.AWS_REGION ?? process.env.AWS_DEFAULT_REGION ?? "",
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY ?? "",
+    ...(process.env.AWS_SESSION_TOKEN
+      ? { sessionToken: process.env.AWS_SESSION_TOKEN }
+      : {}),
+  };
+  if (
+    !(
+      credentials.accessKeyId &&
+      credentials.secretAccessKey &&
+      credentials.region
+    )
+  ) {
+    throw new Error(
+      "S3 requires an access key ID, secret access key and region."
+    );
+  }
+  return new S3ObjectStore({ ...credentials, bucket, prefix });
+};
+
+/** Open a scoped adapter for `sqlite://`, `s3://`, `file://` or a local path. */
 export const openObjectStoreFromSpec = (
   spec: string,
-  _options: OpenObjectStoreOptions = {}
+  options: OpenObjectStoreOptions = {}
 ): Effect.Effect<OpenedObjectStore, LogicError> =>
   Effect.gen(function* () {
     if (spec.startsWith("sqlite://")) {
@@ -136,8 +183,27 @@ export const openObjectStoreFromSpec = (
         prefix: "",
       };
     }
-    const dir = spec.startsWith("file://") ? fileURLToPath(spec) : spec;
-    return { objectStore: new FsObjectStore(dir), prefix: "" };
+    const objectStore = yield* Effect.try({
+      catch: (error) => toLogicError("Invalid storage spec", error),
+      try: () => {
+        if (spec.startsWith("s3://")) {
+          return s3Store(spec, options);
+        }
+        if (spec.startsWith("file://")) {
+          return new FsObjectStore(fileURLToPath(spec));
+        }
+        if (
+          !spec.trim() ||
+          (uriScheme.test(spec.trimStart()) && !drivePath.test(spec))
+        ) {
+          throw new Error(
+            "Expected a local path, file://, sqlite:// or s3:// URL."
+          );
+        }
+        return new FsObjectStore(spec);
+      },
+    });
+    return { objectStore, prefix: "" };
   });
 
 /** Parses a `--store` specification into a concrete `ObjectStoreJournalStore`. */
@@ -146,9 +212,27 @@ export const openStoreFromSpec = (
   options: OpenStoreOptions = {}
 ): Effect.Effect<OpenedStore, LogicError> =>
   Effect.gen(function* () {
-    const opened = yield* openObjectStoreFromSpec(spec);
-    const journalStore = options.replica
-      ? new ObjectStoreJournalStore(opened.objectStore, opened.prefix)
-      : yield* openObjectStoreJournal(opened.objectStore, opened.prefix);
+    const opened = yield* openObjectStoreFromSpec(spec, options);
+    const { objectStore, prefix } = opened;
+    if (options.replica) {
+      return {
+        ...opened,
+        journalStore: new ObjectStoreJournalStore(objectStore, prefix),
+      };
+    }
+    const journalStore = yield* Effect.gen(function* () {
+      const probe = yield* probeObjectStoreConditionalWrites(
+        objectStore,
+        prefix
+      );
+      if (!probe.supported) {
+        return yield* Effect.fail(
+          new LogicError({
+            message: "This store does not enforce conditional writes.",
+          })
+        );
+      }
+      return yield* openObjectStoreJournal(objectStore, prefix);
+    }).pipe(Effect.onError(() => Effect.sync(() => opened.close?.())));
     return { ...opened, journalStore };
   });

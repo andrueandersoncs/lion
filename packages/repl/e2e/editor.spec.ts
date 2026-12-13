@@ -111,11 +111,25 @@ test("graph keyboard navigation replaces the detached outline", async ({
   ).toBeVisible();
 });
 
-test("selecting a graph node preserves the camera", async ({ page }) => {
+test("selecting an already visible graph node preserves the camera", async ({
+  page,
+}) => {
   await gotoEditor(page);
   const viewport = page.getByTestId("graph-viewport");
   await expect(viewport).toBeVisible();
   await page.waitForTimeout(700);
+  await page.getByRole("button", { name: "Fit view" }).click();
+  const bounds = await page
+    .locator('.graph-node[aria-label="primitive: 1"]')
+    .boundingBox();
+  const pane = await page.getByTestId("graph-pane").boundingBox();
+  if (!(bounds && pane)) {
+    throw new Error("missing graph geometry");
+  }
+  expect(bounds.x).toBeGreaterThanOrEqual(pane.x);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(pane.x + pane.width);
+  expect(bounds.y).toBeGreaterThanOrEqual(pane.y);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(pane.y + pane.height);
   const cameraBeforeSelection = await viewport.evaluate(
     (element) => getComputedStyle(element).transform
   );
@@ -328,6 +342,9 @@ test("fallback import preserves text and download saves current bytes", async ({
 
 test("runtime failures stay separate from valid analysis", async ({ page }) => {
   await gotoEditor(page);
+  await page
+    .getByRole("checkbox", { name: "Opt-in typed hole preview" })
+    .uncheck();
   await page.locator('input[type="file"]').setInputFiles({
     name: "runtime-failure.json",
     mimeType: "application/json",
@@ -461,4 +478,128 @@ test("partial-hypergraph portals, glued wires, and swimlanes maintain accessible
   await expect(
     page.locator('.graph-swimlane-badge[data-swimlane="logic"]').first()
   ).toBeVisible();
+});
+
+test("the selection stays in its pane across resize, keyboard navigation, denial and sandbox replay", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  const program = [
+    "begin",
+    ["relation", "stage", ["task", "status"], { key: ["task"] }],
+    ["relation", "ready", ["task"]],
+    ["fact", ["stage", "task-1", "pending"], ["stage", "task-2", "approved"]],
+    ["rule", ["ready", "?t"], ["stage", "?t", "approved"]],
+    ["query", ["ready", "task-1"]],
+  ];
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "denied.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(program)),
+  });
+  const dock = page.locator(".evaluation-dock");
+  await expect(dock.locator(".lion-ui-why-trigger")).toContainText("absent");
+  const unobstructed = () =>
+    expect
+      .poll(() =>
+        page.evaluate(() => {
+          const selected = document
+            .querySelector(".graph-node-selected")
+            ?.getBoundingClientRect();
+          const pane = document
+            .querySelector(".graph-pane")
+            ?.getBoundingClientRect();
+          const output = document
+            .querySelector(".evaluation-dock")
+            ?.getBoundingClientRect();
+          return (
+            !!selected &&
+            !!pane &&
+            !!output &&
+            selected.left >= pane.left &&
+            selected.right <= pane.right &&
+            selected.top >= pane.top &&
+            selected.bottom <= pane.bottom &&
+            (selected.right <= output.left || selected.bottom <= output.top)
+          );
+        })
+      )
+      .toBe(true);
+  await unobstructed();
+  const initial = page.viewportSize();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await unobstructed();
+  }
+  if (initial) {
+    await page.setViewportSize(initial);
+  }
+  const plan = dock
+    .locator(".evaluation-dock-header")
+    .getByRole("button", { name: "Make this true" });
+  await plan.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Make this true" });
+  await expect(dialog.getByLabel("Desired outcome")).toHaveValue(
+    '["ready","task-1"]'
+  );
+  await dialog
+    .getByRole("button", { name: /Allow missing fact/ })
+    .press("Enter");
+  await dialog.getByRole("button", { name: "Make this true" }).press("Enter");
+  await expect(dialog).toContainText("Verified minimum");
+  await dialog
+    .getByRole("button", { name: "Approve and replay in sandbox" })
+    .press("Enter");
+  await expect(dialog).toContainText("Replayed in isolation.");
+  await page.keyboard.press("Escape");
+  await expect(plan).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(dock.locator(".evaluation-dock-summary")).toBeFocused();
+  await expect(dock.locator(".evaluation-dock-body")).toHaveCount(0);
+  await unobstructed();
+  const search = page.getByRole("searchbox");
+  await search.fill("/4");
+  await search.press("Enter");
+  await unobstructed();
+});
+
+test("a joined result beyond row 100 opens its own grounded plan", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  const rows = Array.from({ length: 102 }, (_, n) => ["item", n]);
+  const program = [
+    "begin",
+    ["relation", "item", ["id"]],
+    ["fact", ...rows],
+    ["query", ["and", ["item", "?id"], ["item", "?id"]]],
+  ];
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "joined.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(program)),
+  });
+  const answers = page.locator(".repl-derivations .lion-ui-why-trigger");
+  await expect(answers).toHaveCount(102);
+  await answers.last().press("Enter");
+  await page
+    .locator(".repl-derivations .lion-ui-why.is-trigger")
+    .last()
+    .locator(".depth-0 [data-plan-goal]")
+    .first()
+    .press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Make this true" });
+  await expect(dialog.getByLabel("Desired outcome")).toHaveValue(
+    '["and",["item",101],["item",101]]'
+  );
+  await dialog.getByRole("button", { name: "Make this true" }).press("Enter");
+  await expect(dialog).toContainText("Already true");
+  // Close and move immediately, before the browser dispatches its close event.
+  await dialog.evaluate((el: HTMLDialogElement) => {
+    el.close();
+    document.querySelector<HTMLInputElement>("#graph-search-input")?.focus();
+  });
+  await expect(page.locator("dialog.lion-planner")).toHaveCount(0);
+  await expect(page.getByRole("searchbox")).toBeFocused();
 });

@@ -2,6 +2,7 @@ import {
   DEFAULT_MAX_MEMBRANES,
   defaultLiteralForType,
   fillHoleAtPointer,
+  type IncompleteEvalOptions,
   type IncompleteEvalReport,
   readJson,
   runIncomplete,
@@ -196,9 +197,16 @@ export const evaluateWithTypedHolePreview = async (
   ast: unknown,
   env: Record<string, unknown>,
   invalidPointers: Readonly<Record<string, string>> = {},
-  maxMembranes = DEFAULT_MAX_MEMBRANES
+  maxMembranes = DEFAULT_MAX_MEMBRANES,
+  capture: Pick<IncompleteEvalOptions, "database" | "onTopEnvironment"> = {}
 ): Promise<TypedHolePreviewReport> =>
-  Effect.runPromise(runIncomplete(ast, env, { invalidPointers, maxMembranes }));
+  Effect.runPromise(
+    runIncomplete(ast, env, {
+      invalidPointers,
+      maxMembranes,
+      ...capture,
+    })
+  );
 
 export const buildTypedHolePreviewUi = (
   report: TypedHolePreviewReport,

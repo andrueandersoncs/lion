@@ -29,6 +29,7 @@ import {
 import {
   buildFactoryTelemetry,
   createPersistentDeliveryStore,
+  createUiSessions,
   parseJsonBody,
   readRawBody,
   rejectBrowserCsrfIfMissingHeader,
@@ -93,8 +94,6 @@ export const startFactoryStudioServer = async (options: {
   };
 
   let cachedConfig = await loadFactoryConfigSnapshot(snapshotOpts);
-  const uiState = createInitialUiState(cachedConfig);
-  let uiRev = 1;
   const runtimeDirResolved = resolve(
     options.runtimeDir ?? join(repoRoot, ".lion", "factory")
   );
@@ -155,42 +154,23 @@ export const startFactoryStudioServer = async (options: {
     scheduler.start();
   }
 
-  const buildLivePayload = async (tabOverride?: string) => {
-    const tabCandidate = (tabOverride ?? "") as FactoryUiTab;
-    if (VALID_TABS.has(tabCandidate)) {
-      uiState.activeTab = tabCandidate;
+  const ui = createUiSessions(
+    () => createInitialUiState(cachedConfig),
+    async (state, tab, rev) => {
+      const activeTab = VALID_TABS.has(tab as FactoryUiTab)
+        ? (tab as FactoryUiTab)
+        : state.activeTab;
+      const tree = await evaluateFactoryUiTree(
+        cachedConfig,
+        orchestrator.listTasks(),
+        { ...state, activeTab },
+        buildTelemetry()
+      );
+      return { activeTab, rev, tree };
     }
-    const tree = await evaluateFactoryUiTree(
-      cachedConfig,
-      orchestrator.listTasks(),
-      uiState,
-      buildTelemetry()
-    );
-    return { activeTab: uiState.activeTab, rev: uiRev, tree };
-  };
-
-  const uiSseClients = new Set<ServerResponse>();
+  );
   const taskSseClients = new Set<ServerResponse>();
-  let pushScheduled = false;
-
-  const broadcastUiUpdate = (): void => {
-    if (pushScheduled || uiSseClients.size === 0) {
-      return;
-    }
-    pushScheduled = true;
-    setTimeout(() => {
-      pushScheduled = false;
-      uiRev += 1;
-      buildLivePayload()
-        .then((payload) => {
-          const frame = `event: ui\ndata: ${JSON.stringify(payload)}\n\n`;
-          for (const client of uiSseClients) {
-            client.write(frame);
-          }
-        })
-        .catch(() => undefined);
-    }, 80);
-  };
+  const broadcastUiUpdate = ui.broadcast;
 
   const reloadConfig = async (): Promise<FactoryConfigSnapshot> => {
     cachedConfig = await loadFactoryConfigSnapshot(snapshotOpts);
@@ -294,8 +274,7 @@ export const startFactoryStudioServer = async (options: {
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/ops/ui") {
-        const tabParam = url.searchParams.get("tab") ?? undefined;
-        sendJson(res, 200, await buildLivePayload(tabParam));
+        sendJson(res, 200, await ui.get(url));
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/ops/events") {
@@ -304,13 +283,7 @@ export const startFactoryStudioServer = async (options: {
           connection: "keep-alive",
           "content-type": "text/event-stream; charset=utf-8",
         });
-        const tabParam = url.searchParams.get("tab") ?? undefined;
-        const initial = await buildLivePayload(tabParam);
-        res.write(`event: ui\ndata: ${JSON.stringify(initial)}\n\n`);
-        uiSseClients.add(res);
-        req.on("close", () => {
-          uiSseClients.delete(res);
-        });
+        await ui.open(url, res);
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/ops/action") {
@@ -319,6 +292,11 @@ export const startFactoryStudioServer = async (options: {
           return;
         }
         const body = parseJsonBody(await readRawBody(req));
+        const uiState = ui.getState(url);
+        const tab = url.searchParams.get("tab") as FactoryUiTab;
+        if (VALID_TABS.has(tab)) {
+          uiState.activeTab = tab;
+        }
         try {
           await dispatchFactoryUiAction({
             action: body.action,
@@ -338,13 +316,7 @@ export const startFactoryStudioServer = async (options: {
             tone: "error",
           };
         }
-        uiRev += 1;
-        const payload = await buildLivePayload();
-        const frame = `event: ui\ndata: ${JSON.stringify(payload)}\n\n`;
-        for (const client of uiSseClients) {
-          client.write(frame);
-        }
-        sendJson(res, 200, payload);
+        sendJson(res, 200, await ui.update(uiState));
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/factory/reload") {
@@ -578,10 +550,7 @@ export const startFactoryStudioServer = async (options: {
         scheduler.stop();
         unsubscribeTasks();
         orchestrator.dispose();
-        for (const client of uiSseClients) {
-          client.end();
-        }
-        uiSseClients.clear();
+        ui.close();
         for (const client of taskSseClients) {
           client.end();
         }

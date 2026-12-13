@@ -16,6 +16,40 @@ import {
 import { buildInitialFactoryTask } from "../factory-metrics.ts";
 import type { LiveFactoryTask, LiveStageRun } from "../factory-types.ts";
 
+import { createMockHarness } from "../harness.ts";
+import { openFactoryRuntime } from "../runtime.ts";
+
+const genuineTrace = async (retry: boolean) => {
+  const harness = createMockHarness(({ stage, attempt }) => ({
+    ok: !retry || stage !== "triage" || attempt > 0,
+    ...(stage === "implement" ? { nextHeadSha: "after" } : {}),
+    ...(stage === "review" ? { reviewVerdict: "approved" } : {}),
+  }));
+  const rt = await openFactoryRuntime({ harness });
+  await rt.enqueueTask({
+    deliveryId: "initial",
+    headSha: "before",
+    maxRetries: 3,
+    sourceKind: "studio",
+    stage: "triage",
+    taskId: "subject",
+    worker: "triage",
+  });
+  if (retry) {
+    await rt.step();
+  }
+  await rt.step();
+  await rt.step();
+  await rt.approveGate("subject", rt.gateFor("spec"), "before", "approved");
+  for (let n = 0; n < 5; n += 1) {
+    await rt.step();
+  }
+  return (await rt.verifyRunTrace()).report;
+};
+const [standard, retried] = await Promise.all([
+  genuineTrace(false),
+  genuineTrace(true),
+]);
 const stages = [
   ["triage", "purpose assumptions"],
   ["spec", "forecast contracts"],
@@ -57,29 +91,7 @@ const fixture = (value: number) => {
     requiredSha: "before",
     gateName: "proof_architecture_signoff",
   };
-  const actions = [
-    "dispatch_stage",
-    "approve_gate",
-    "dispatch_stage",
-    "dispatch_stage",
-    "dispatch_stage",
-    "dispatch_stage",
-    "emit_handoff",
-  ];
-  t.traceReport = {
-    kernelValid: true,
-    matchedActions: actions,
-    proof: {
-      kind: "trace",
-      length: actions.length + 1,
-      abstractSteps: actions.length,
-      stutteringSteps: 0,
-      matchedActions: actions,
-      proved: true,
-    },
-    proved: true,
-    steps: actions.length,
-  };
+  t.traceReport = standard;
   const stageRuns = stages.map(
     ([stage, ids], i): LiveStageRun => ({
       stage,
@@ -109,24 +121,6 @@ const run = (task: LiveFactoryTask, i: number) => {
     throw new Error("Missing test run");
   }
   return item;
-};
-const appendDispatch = (t: LiveFactoryTask) => {
-  if (t.traceReport) {
-    const matchedActions = ["dispatch_stage", ...t.traceReport.matchedActions];
-    t.traceReport = {
-      ...t.traceReport,
-      matchedActions,
-      steps: 8,
-      proof: {
-        kind: "trace",
-        length: 9,
-        abstractSteps: 8,
-        stutteringSteps: 0,
-        matchedActions,
-        proved: true,
-      },
-    };
-  }
 };
 const query = {
   controller: ["find", "?t", ["controller_checked", "?t", "?_"]],
@@ -208,6 +202,8 @@ describe("engineering feedback", () => {
     ({ value }) => {
       const t = fixture(Number(value));
       for (const change of [
+        { id: "another-task" },
+        { gate: { ...t.gate, gateName: "other-approval" } },
         { gitStatus: " M source" },
         { goal: "changed" },
         { headSha: "new" },
@@ -230,6 +226,7 @@ describe("engineering feedback", () => {
         },
         {
           traceReport: {
+            completed: true,
             kernelValid: true,
             matchedActions: [],
             proof: null,
@@ -431,7 +428,7 @@ it.prop(
     const t = fixture(1);
     expect(check(t).controller).toEqual(["subject"]);
     t.stageRuns.push({ ...run(t, review ? 3 : 4), ok: false });
-    appendDispatch(t);
+    t.traceReport = retried;
     expect(check(t).controller).toEqual([]);
   },
   { arbitrary: { runs: 4 } }
@@ -442,7 +439,7 @@ it.prop(
   ({ late }) => {
     const t = fixture(0);
     t.stageRuns.splice(late ? 3 : 2, 0, run(t, 1));
-    appendDispatch(t);
+    t.traceReport = retried;
     expect(check(t).compared).toEqual(late ? [] : [0]);
     expect(check(t).admitted).toEqual(late ? [] : ["subject"]);
   }

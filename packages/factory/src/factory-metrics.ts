@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 
 import { dirname, join } from "node:path";
-import { runGitSync } from "./factory-exec.ts";
+import { classifyChangeRisk, runGitSync } from "./factory-exec.ts";
 import type {
   CreateFactoryTaskInput,
   FactoryAutonomyMode,
@@ -23,7 +23,6 @@ import {
   canAutoApproveGate,
   canAutoMergeBranch,
   canDispatchWithBudget,
-  classifyChangeRisk,
   isCircuitBreakerOpen,
   isTreeShaVerificationFresh,
   type RiskTier,

@@ -163,9 +163,34 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
           });
           expect(csrfFail.status).toBe(403);
 
+          const owned = `${handle.url}/api/ops`;
+          const draft = `client-bound-${deliveryId}`;
+          await fetch(`${owned}/action?client=first`, {
+            body: JSON.stringify({
+              action: { type: "update-draft", field: "goal" },
+              value: draft,
+            }),
+            headers: { "content-type": "application/json", "x-lion-ops": "1" },
+            method: "POST",
+          });
+          expect(
+            await (await fetch(`${owned}/ui?client=first&tab=runs`)).text()
+          ).toContain(draft);
+          expect(
+            await (await fetch(`${owned}/ui?client=second&tab=runs`)).text()
+          ).not.toContain(draft);
+          await fetch(`${owned}/ui?client=second&tab=factory`);
+          expect(
+            await (await fetch(`${owned}/ui?client=first`)).text()
+          ).toContain(draft);
+          const stream = await fetch(`${owned}/events?client=first&tab=runs`);
+          const reader = stream.body?.getReader();
+          const firstFrame = await reader?.read();
+          await reader?.cancel();
+          expect(new TextDecoder().decode(firstFrame?.value)).toContain(draft);
           // 3. Add and then disable a guardrail live via UI actions
           const initialCount = handle.getConfig().guardrails.length;
-          await fetch(`${handle.url}/api/ops/action`, {
+          await fetch(`${handle.url}/api/ops/action?client=first`, {
             body: JSON.stringify({
               action: { field: "guardrailStatement", type: "update-draft" },
               value: `Always verify ACP telemetry on ${deliveryId}`,
@@ -176,38 +201,44 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
             },
             method: "POST",
           });
-          const addRes = await fetch(`${handle.url}/api/ops/action`, {
-            body: JSON.stringify({
-              action: { type: "add-guardrail" },
-              value: null,
-            }),
-            headers: {
-              "content-type": "application/json",
-              "x-lion-ops": "1",
-            },
-            method: "POST",
-          });
+          const addRes = await fetch(
+            `${handle.url}/api/ops/action?client=first`,
+            {
+              body: JSON.stringify({
+                action: { type: "add-guardrail" },
+                value: null,
+              }),
+              headers: {
+                "content-type": "application/json",
+                "x-lion-ops": "1",
+              },
+              method: "POST",
+            }
+          );
           expect(addRes.status).toBe(200);
           expect(handle.getConfig().guardrails.length).toBe(initialCount + 1);
 
-          const disableRes = await fetch(`${handle.url}/api/ops/action`, {
-            body: JSON.stringify({
-              action: { type: "disable-guardrail" },
-              value: null,
-            }),
-            headers: {
-              "content-type": "application/json",
-              "x-lion-ops": "1",
-            },
-            method: "POST",
-          });
+          const disableRes = await fetch(
+            `${handle.url}/api/ops/action?client=first`,
+            {
+              body: JSON.stringify({
+                action: { type: "disable-guardrail" },
+                value: null,
+              }),
+              headers: {
+                "content-type": "application/json",
+                "x-lion-ops": "1",
+              },
+              method: "POST",
+            }
+          );
           expect(disableRes.status).toBe(200);
           expect(handle.getConfig().guardrails.length).toBe(initialCount);
           expect(handle.getConfig().disabledGuardrails.length).toBe(1);
 
           // Restore disabled guardrail cleanly via UI action
           const disabledId = handle.getConfig().disabledGuardrails[0]?.id ?? "";
-          await fetch(`${handle.url}/api/ops/action`, {
+          await fetch(`${handle.url}/api/ops/action?client=first`, {
             body: JSON.stringify({
               action: { type: "select-intent" },
               value: disabledId,
@@ -218,17 +249,20 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
             },
             method: "POST",
           });
-          const restoreRes = await fetch(`${handle.url}/api/ops/action`, {
-            body: JSON.stringify({
-              action: { type: "restore-guardrail" },
-              value: null,
-            }),
-            headers: {
-              "content-type": "application/json",
-              "x-lion-ops": "1",
-            },
-            method: "POST",
-          });
+          const restoreRes = await fetch(
+            `${handle.url}/api/ops/action?client=first`,
+            {
+              body: JSON.stringify({
+                action: { type: "restore-guardrail" },
+                value: null,
+              }),
+              headers: {
+                "content-type": "application/json",
+                "x-lion-ops": "1",
+              },
+              method: "POST",
+            }
+          );
           expect(restoreRes.status).toBe(200);
           expect(handle.getConfig().guardrails.length).toBe(initialCount + 1);
           expect(handle.getConfig().disabledGuardrails.length).toBe(0);

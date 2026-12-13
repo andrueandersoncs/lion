@@ -13,6 +13,7 @@ import {
   keyColumns,
   type LogicDatabase,
   mergeOption,
+  relationMetadataOptions,
   render,
   schemaOf,
   valueKey,
@@ -63,6 +64,8 @@ export interface RowDelta {
 
 export interface DatabaseDiff {
   readonly counts: {
+    readonly definitionsAdded: number;
+    readonly definitionsRemoved: number;
     readonly derivedAdded?: number;
     readonly derivedRemoved?: number;
     readonly factsAdded: number;
@@ -77,6 +80,10 @@ export interface DatabaseDiff {
     readonly schemasAdded: number;
     readonly schemasChanged: number;
     readonly schemasRemoved: number;
+  };
+  readonly definitions: {
+    readonly added: readonly unknown[];
+    readonly removed: readonly unknown[];
   };
   readonly derived?: Readonly<Record<string, RowDelta>>;
   readonly facts: Readonly<Record<string, RowDelta>>;
@@ -151,7 +158,10 @@ const relationSpec = (
   relation: Parameters<typeof mergeOption>[0]
 ): RelationSpec => {
   const merge = mergeOption(relation);
-  const out = { columns: relation.columns } as Record<string, unknown>;
+  const out = {
+    columns: relation.columns,
+    ...relationMetadataOptions(relation),
+  } as Record<string, unknown>;
   if (!(relation.key === undefined)) {
     out.key = keyColumns(relation).filter((col) => !(col === undefined));
   }
@@ -289,6 +299,14 @@ const derivedRowsOf = (
     }
   );
 };
+
+const definitionsMap = (store: LogicDatabase) =>
+  new Map(
+    [...store.definitions].map(([name, def]) => {
+      const form = ["define", name, render(def.definition), { persist: true }];
+      return [valueKey(form), form];
+    })
+  );
 
 const userRulesMap = (store: LogicDatabase): ReadonlyMap<string, unknown> => {
   const map = new Map<string, unknown>();
@@ -459,6 +477,10 @@ export const diffDatabases = (
     ).sort();
     const relations = diffRelations(before, after, relationNames);
     const schemas = diffSchemas(before, after);
+    const definitions = diffEntries(
+      definitionsMap(before),
+      definitionsMap(after)
+    );
     const rules = diffEntries(userRulesMap(before), userRulesMap(after));
     const invariants = diffEntries(invariantsMap(before), invariantsMap(after));
     const base = diffBaseFacts(before, after, relationNames);
@@ -466,6 +488,8 @@ export const diffDatabases = (
       ? yield* diffDerivedRows(before, after, relationNames)
       : undefined;
     const counts = {
+      definitionsAdded: definitions.added.length,
+      definitionsRemoved: definitions.removed.length,
       factsAdded: base.added,
       factsRemoved: base.removed,
       invariantsAdded: invariants.added.length,
@@ -481,6 +505,7 @@ export const diffDatabases = (
     } as Record<string, unknown>;
     const out = {
       counts,
+      definitions,
       facts: base.facts,
       invariants,
       relations,
@@ -514,6 +539,7 @@ export const formatDiffCliOutput = (
       "",
       "| Metric | Added | Removed | Changed |",
       "| --- | ---: | ---: | ---: |",
+      `| Definitions | ${counts.definitionsAdded ?? 0} | ${counts.definitionsRemoved ?? 0} | 0 |`,
       `| Facts | ${counts.factsAdded ?? 0} | ${counts.factsRemoved ?? 0} | 0 |`,
       `| Derived | ${counts.derivedAdded ?? 0} | ${counts.derivedRemoved ?? 0} | 0 |`,
       `| Relations | ${counts.relationsAdded ?? 0} | ${counts.relationsRemoved ?? 0} | ${counts.relationsChanged ?? 0} |`,

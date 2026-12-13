@@ -151,7 +151,7 @@ const main = Effect.gen(function* () {
     const att = yield* createPolicyProofEnvelope(report, {
       writeDir: attestDir,
     });
-    if (!att.bundle.ok) {
+    if (!(att.bundle.ok && att.written?.ok)) {
       process.exitCode = 1;
     }
   }

@@ -424,6 +424,7 @@ describe("@lionlang/ui live-shell disconnect banner and monotonic revision order
   it.effect.prop(
     "isolates multi-tab state via URL hash (?tab= on /ui, /events, /action) and reconnects SSE on hashchange",
     {
+      scoped: Schema.Boolean,
       initialTab: Arbitrary.schema(
         Schema.Literals(["overview", "queue", "workers", "proofs"])
       ),
@@ -431,7 +432,7 @@ describe("@lionlang/ui live-shell disconnect banner and monotonic revision order
         Schema.Literals(["researchers", "merge", "queue", "workers"])
       ),
     },
-    ({ initialTab, nextTab }) =>
+    ({ initialTab, nextTab, scoped }) =>
       Effect.promise(async () => {
         expect(readTabFromHash(`#${initialTab}`)).toBe(initialTab);
         expect(readTabFromHash(`  ##${nextTab.toUpperCase()}  `)).toBe(nextTab);
@@ -457,6 +458,10 @@ describe("@lionlang/ui live-shell disconnect banner and monotonic revision order
         const body = makeFakeNode("body", fakeDoc);
         const root = makeFakeNode("main", fakeDoc);
         root.setAttribute("data-lion-tab-hash", "1");
+        if (scoped) {
+          root.setAttribute("data-lion-client", "first");
+        }
+        const scope = scoped ? "&client=first" : "";
         body.appendChild(root);
 
         const hashListeners: (() => void)[] = [];
@@ -521,8 +526,8 @@ describe("@lionlang/ui live-shell disconnect banner and monotonic revision order
         );
         try {
           await new Promise((r) => setTimeout(r, 10));
-          expect(fetchedUrls[0]).toBe(`/api/ops/ui?tab=${initialTab}`);
-          expect(sseUrls[0]).toBe(`/api/ops/events?tab=${initialTab}`);
+          expect(fetchedUrls[0]).toBe(`/api/ops/ui?tab=${initialTab}${scope}`);
+          expect(sseUrls[0]).toBe(`/api/ops/events?tab=${initialTab}${scope}`);
 
           if (nextTab !== initialTab) {
             fakeWindow.location.hash = `#${nextTab}`;
@@ -530,8 +535,12 @@ describe("@lionlang/ui live-shell disconnect banner and monotonic revision order
               fn();
             }
             await new Promise((r) => setTimeout(r, 10));
-            expect(fetchedUrls.at(-1)).toBe(`/api/ops/ui?tab=${nextTab}`);
-            expect(sseUrls.at(-1)).toBe(`/api/ops/events?tab=${nextTab}`);
+            expect(fetchedUrls.at(-1)).toBe(
+              `/api/ops/ui?tab=${nextTab}${scope}`
+            );
+            expect(sseUrls.at(-1)).toBe(
+              `/api/ops/events?tab=${nextTab}${scope}`
+            );
           }
         } finally {
           dispose();

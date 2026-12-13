@@ -788,12 +788,11 @@ export const createReleaseCertificate = (
     readonly unsatCore?: readonly unknown[];
   }[]
 ): Record<string, unknown> => {
-  const artifactHash = sha256Utf8(artifactText);
   return {
     kind: "lion-release-certificate",
     version: 2,
     hashAlgorithm: "sha256",
-    artifactHash,
+    artifactHash: sha256Utf8(artifactText),
     entries,
   };
 };
@@ -804,22 +803,20 @@ const verifyReleaseCertArtifactHash = (
   failures: string[]
 ): void => {
   const certVersion =
-    typeof certificate.version === "number"
-      ? (certificate.version as number)
-      : 0;
+    typeof certificate.version === "number" ? certificate.version : 0;
   const hashMode = selectReleaseCertHashMode(certVersion);
-  if (hashMode === "unsupported") {
+  if (
+    hashMode === "unsupported" ||
+    (hashMode === "sha256" && certificate.hashAlgorithm !== "sha256")
+  ) {
     failures.push(proofSpecMsg("proof/verify", "version", String(certVersion)));
     return;
   }
-  if (artifactText === undefined) {
-    return;
-  }
-  const expectedHash =
-    hashMode === "sha256"
-      ? sha256Utf8(artifactText)
-      : legacyFnv64V1(artifactText);
-  if (expectedHash !== certificate.artifactHash) {
+  const hash = hashMode === "sha256" ? sha256Utf8 : legacyFnv64V1;
+  if (
+    artifactText === undefined ||
+    hash(artifactText) !== certificate.artifactHash
+  ) {
     failures.push("Artifact hash mismatch.");
   }
 };
@@ -836,31 +833,34 @@ export const verifyReleaseCertificate = (
   if (
     !isPlainObject(certificate) ||
     certificate.kind !== "lion-release-certificate" ||
-    !Array.isArray(certificate.entries)
+    !Array.isArray(certificate.entries) ||
+    certificate.entries.length === 0
   ) {
-    return {
-      valid: false,
-      checked: 0,
-      failures: ["Malformed release certificate."],
-    };
+    const failures = ["Malformed release certificate."];
+    return { valid: false, checked: 0, failures };
   }
-  const failures = [] as string[];
+  const failures: string[] = [];
   verifyReleaseCertArtifactHash(certificate, artifactText, failures);
   let checked = 0;
-  for (const entry of certificate.entries as readonly Record<
-    string,
-    unknown
-  >[]) {
-    checked += 1;
-    const eName = typeof entry.name === "string" ? entry.name : entry;
+  const names = new Set<string>();
+  for (const entry of certificate.entries) {
     if (
-      entry.verdict === "proven" &&
-      entry.proof !== undefined &&
-      entry.proof !== null &&
+      !(
+        isPlainObject(entry) &&
+        ["name", "codeHash", "interfaceHash"].every(
+          (k) => typeof entry[k] === "string" && entry[k].trim()
+        )
+      ) ||
+      typeof entry.name !== "string" ||
+      names.has(entry.name) ||
+      entry.verdict !== "proven" ||
       !verifyProof(entry.proof)
     ) {
-      failures.push(proofSpecMsg("proof/verify", "replay", String(eName)));
+      failures.push(proofSpecMsg("proof/verify", "replay", String(checked)));
+      continue;
     }
+    names.add(entry.name);
+    checked++;
   }
   return { valid: failures.length === 0, checked, failures };
 };

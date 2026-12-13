@@ -341,12 +341,12 @@ describe("render-ui-html", () => {
       expect(html).not.toContain('href="vbscript:');
       expect(html).toContain('href="#"');
       expect(html).toContain(String(value));
-      expect(html).toContain("verified");
+      expect(html).toContain("proved · unchecked");
 
       const md = renderUiNodeToMarkdown(tree);
       expect(md).toContain(String(value));
       expect(md).toContain("| --- |");
-      expect(md).toContain("verified");
+      expect(md).toContain("proved · unchecked");
     },
     OPTIONS
   );
@@ -1472,3 +1472,26 @@ describe("blog code snippets verification", () => {
     { arbitrary: { runs: 10 } }
   );
 });
+
+it.prop(
+  "Markdown and HTML never promote an unchecked or rejected proof",
+  { proved: Schema.Boolean },
+  ({ proved }) => {
+    for (const [valid, status] of [
+      [true, "verified"],
+      [false, "rejected"],
+      [undefined, "unchecked"],
+    ] as const) {
+      const proof: UiNode = {
+        $ui: "proof",
+        props: { valid, data: { proved } },
+        children: [],
+      };
+      for (const render of [renderUiNodeToMarkdown, renderUiNodeToHtml]) {
+        expect(render(proof)).toContain(
+          `${proved ? "proved" : "refuted"} · ${status}`
+        );
+      }
+    }
+  }
+);

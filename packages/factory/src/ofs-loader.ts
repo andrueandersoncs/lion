@@ -5,7 +5,7 @@
  */
 
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { evalLion, type LogicDatabase, loadDatabase } from "@lionlang/core";
 import type { ExecutionLimits } from "@lionlang/core/evaluation";
 import {
@@ -25,6 +25,8 @@ import {
   isValidRunnerPlatform,
   isValidWebhookAuth,
 } from "./ofs-spec-kernel.ts";
+import { requireCondition, strict } from "./plan-world.ts";
+import type { StageRoutes } from "./runtime-kernel.ts";
 import {
   parseFrontmatterMarkdown,
   parseYamlMapping,
@@ -253,3 +255,172 @@ export const loadFactoryDatabase = async (
   }
   return { database, facts, files, rootDir };
 };
+
+export interface FactoryStagePolicy {
+  readonly gateName: string;
+  readonly requiresGate: boolean;
+  readonly requiresReview: boolean;
+  readonly routes: StageRoutes;
+  readonly stage: string;
+  readonly worker: string;
+}
+
+/** Resolve the success path independently of YAML order and validate every other outcome. */
+export const validatePolicies = (policies: readonly FactoryStagePolicy[]) => {
+  const table = new Map(policies.map((p) => [p.stage, p]));
+  const ordered = new Map<string, FactoryStagePolicy>();
+  let next = "triage";
+  while (next !== "end") {
+    const p = table.get(next);
+    requireCondition(
+      p && !ordered.has(next) && p.worker?.trim(),
+      `Missing or cyclic success route at ${next}`
+    );
+    requireCondition(
+      p.requiresGate === Boolean(p.gateName) &&
+        p.requiresReview === ordered.has("review"),
+      "Inconsistent gate or review guard"
+    );
+    ordered.set(next, p);
+    next = p.routes.success;
+  }
+  requireCondition(
+    ordered.size === policies.length && !table.has("end"),
+    "Unreachable or duplicate stage"
+  );
+  const names = [...ordered.keys()];
+  const before = (a: string, b: string) =>
+    names.includes(a) && names.indexOf(a) < names.indexOf(b);
+  requireCondition(
+    before("spec", "implement") &&
+      before("implement", "review") &&
+      before("review", "verify") &&
+      before("verify", "handoff") &&
+      names.at(-1) === "handoff",
+    "Success route bypasses required Factory stages"
+  );
+  for (const { stage, routes, requiresGate } of ordered.values()) {
+    strict(routes, [
+      "success",
+      "failure",
+      "changes_requested",
+      "revise",
+      "answered",
+    ]);
+    const retry = (target: string) =>
+      target === stage || (before(target, stage) && before(target, "review"));
+    requireCondition(
+      retry(routes.failure) &&
+        (requiresGate ? retry(routes.revise) : routes.revise === "") &&
+        (stage === "review"
+          ? retry(routes.changes_requested)
+          : routes.changes_requested === "") &&
+        (routes.answered === "" ||
+          (stage === "triage" && routes.answered === "end")),
+      `Invalid outcome route at ${stage}`
+    );
+  }
+  return [...ordered.values()];
+};
+
+/** 'when' is prose. The only executable conditions are explicit outcome selectors. */
+export const compileStagePolicies = (source: Record<string, unknown>) => {
+  const blueprint = source.blueprint;
+  requireCondition(
+    isRecord(blueprint) &&
+      isRecord(blueprint.start) &&
+      blueprint.start.to === "triage" &&
+      isRecord(blueprint.stages),
+    "Unsupported Factory entry"
+  );
+  const policies = Object.entries(blueprint.stages).map(([stage, raw]) => {
+    requireCondition(
+      isRecord(raw) && typeof raw.worker === "string",
+      "Invalid worker"
+    );
+    const gates = raw.gates ?? {};
+    requireCondition(
+      isRecord(gates) && Object.keys(gates).length <= 1,
+      `Unsupported gates at ${stage}`
+    );
+    const gateName = Object.keys(gates)[0] ?? "";
+    const gate = gates[gateName];
+    requireCondition(
+      !Object.keys(gates).length ||
+        (gateName.trim() && isRecord(gate) && gate["x-lion-on"] === "always"),
+      `Unsupported gate condition at ${stage}`
+    );
+    if (isRecord(gate)) {
+      strict(gate, ["when", "x-lion-on", "prompt", "outputs"]);
+    }
+    const routes = {
+      success: "",
+      failure: stage,
+      answered: "",
+      revise: "",
+      changes_requested: "",
+    };
+    if (typeof raw.to === "string") {
+      routes.success = raw.to;
+    } else {
+      requireCondition(Array.isArray(raw.to), `Missing routes at ${stage}`);
+      const used = new Set<string>();
+      for (const edge of raw.to) {
+        requireCondition(
+          isRecord(edge) && typeof edge.stage === "string" && edge.stage,
+          `Invalid route at ${stage}`
+        );
+        strict(edge, ["stage", "x-lion-on", "when"]);
+        const event = edge["x-lion-on"];
+        requireCondition(
+          typeof event === "string" &&
+            Object.hasOwn(routes, event) &&
+            !used.has(event),
+          `Unsupported or duplicate outcome at ${stage}`
+        );
+        used.add(event);
+        routes[event as keyof StageRoutes] = edge.stage;
+      }
+    }
+    return {
+      gateName,
+      requiresGate: Boolean(gateName),
+      requiresReview: false,
+      routes,
+      stage,
+      worker: raw.worker,
+    };
+  });
+  const byName = new Map(policies.map((p) => [p.stage, p]));
+  let p = byName.get("review");
+  while (p) {
+    p = byName.get(p.routes.success);
+    if (!p || p.requiresReview) {
+      break;
+    }
+    p.requiresReview = true;
+  }
+  return validatePolicies(policies);
+};
+
+export const bundledInput = (file: string, dir: string) =>
+  join(
+    import.meta.dirname,
+    basename(import.meta.dirname) === "src" ? `../../../${dir}` : "",
+    file
+  );
+
+export const readPolicies = (factoryDir?: string) =>
+  compileStagePolicies(
+    parseYamlMapping(
+      readFileSync(
+        factoryDir === undefined
+          ? bundledInput("factory.yaml", "factory")
+          : join(factoryDir, "factory.yaml"),
+        "utf8"
+      )
+    )
+  );
+
+export const loadStagePoliciesFromFactory = (factoryDir?: string) =>
+  Promise.resolve().then(() => readPolicies(factoryDir));

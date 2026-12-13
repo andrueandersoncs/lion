@@ -14,7 +14,11 @@ import {
   verifyRealization,
 } from "@lionlang/core";
 import { isRecord } from "./ofs-emit.ts";
-import { collectFactoryFacts, quoteFactTuple } from "./ofs-loader.ts";
+import {
+  collectFactoryFacts,
+  compileStagePolicies,
+  quoteFactTuple,
+} from "./ofs-loader.ts";
 import { verifyOverlay } from "./ofs-verifier.ts";
 import { digest, plainCopy, requireCondition, strict } from "./plan-world.ts";
 import { parseYamlMapping } from "./yaml-frontmatter.ts";
@@ -282,6 +286,14 @@ function workflow(dir: string, options: readonly WorkerChoice[]) {
       );
       projected = plainCopy(source);
       project(projected, selected);
+      try {
+        compileStagePolicies(projected);
+      } catch (error) {
+        return {
+          verdict: "fail",
+          evidence: { document: digest(projected), reason: String(error) },
+        };
+      }
       const result = await verifyOverlay(dir, projected);
       report = result;
       const { violations, obligations } = result;

@@ -3722,8 +3722,9 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why tells a fact that does not hold as nothing",
     file: "packages/core/src/logic/explain.ts",
-    find: ": yield* missing(telling, atom, NO_VARS);",
-    replace: "      : null;",
+    find: "Effect.map(whyGoal(model, atom), (result) => result.tree);",
+    replace:
+      "Effect.map(whyGoal(model, atom), (result) => result.held ? result.tree : null);",
     tests: ["src/logic/tests/why-not.test.ts"],
   },
   {
@@ -4862,7 +4863,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "strata: verifyReleaseCertificate ignores artifact hash mismatch",
     file: "packages/core/src/logic/verify.ts",
-    find: "  if (expectedHash !== certificate.artifactHash) {",
+    find: "  if (\n    artifactText === undefined ||\n    hash(artifactText) !== certificate.artifactHash\n  ) {",
     replace: "  if (false) {",
     tests: ["src/logic/tests/strata-mechanisms.test.ts"],
   },
@@ -4877,15 +4878,15 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "object-store: WAL 412 retry ignores writeId match and spuriously fences live writer",
     file: "packages/core/src/logic/object-store.ts",
-    find: "const ownRetry =\n            existing !== undefined &&\n            existing.writerEpoch === this._writerEpoch &&\n            existing.writeId === writeId;",
-    replace: "      const ownRetry = false;",
+    find: "if (\n          prior?.writeId !== writeId ||\n          prior.writerEpoch !== this._writerEpoch\n        ) {",
+    replace: "if (true) {",
     tests: ["src/logic/tests/durability-failpoints.test.ts"],
   },
   {
     name: "object-store: WAL 412 retry accepts conflicting payload or split-brain writer without fencing",
     file: "packages/core/src/logic/object-store.ts",
-    find: "const ownRetry =\n            existing !== undefined &&\n            existing.writerEpoch === this._writerEpoch &&\n            existing.writeId === writeId;",
-    replace: "      const ownRetry = true;",
+    find: "if (\n          prior?.writeId !== writeId ||\n          prior.writerEpoch !== this._writerEpoch\n        ) {",
+    replace: "if (false) {",
     tests: ["src/logic/tests/durability-failpoints.test.ts"],
   },
   {
@@ -4898,17 +4899,19 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "object-store: probeObjectStoreConditionalWrites reports supported when duplicate putIfNotExists succeeds",
     file: "packages/core/src/logic/object-store.ts",
-    find: 'return {\n      mode: "single_writer",\n      supported: false,\n    } as ConditionalWriteProbeResult;',
-    replace:
-      '  return { "mode": "multi_writer", "supported": true } as ConditionalWriteProbeResult;',
+    find: "onSuccess: () => result(false),",
+    replace: "onSuccess: () => result(true),",
     tests: ["src/logic/tests/object-store.test.ts"],
   },
   {
-    name: "journal: persistEntries skips rolling back dirty database after failed store.append",
+    name: "journal: publishes dirty database before a failed store.append",
     file: "packages/core/src/logic/journal.ts",
-    find: "        } else {\n          this.restoreDatabaseSnapshot(rollbackSnapshot);\n          this._dirty = false;",
-    replace: "        } else {\n          this._dirty = false;",
-    tests: ["src/logic/tests/durability-failpoints.test.ts"],
+    find: "yield* write;\n        publish();",
+    replace: "publish();\n        yield* write;",
+    tests: [
+      "src/logic/tests/durability-failpoints.test.ts",
+      "src/logic/tests/storage-publication.test.ts",
+    ],
   },
   {
     name: "typesafe-shadow-kernel: meetsGraduationGate ignores minSamples floor",

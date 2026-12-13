@@ -3,6 +3,7 @@
  */
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,6 +25,7 @@ import {
   loadGitRefFile,
   projectArchitectureModelToGraph,
   renderMarkdownPrDiffReport,
+  replaceSource,
   splitModelAndEvidence,
   verifyAnchorsInRepo,
 } from "./arch-ops.ts";
@@ -99,41 +101,35 @@ export const runAnchorCheckCli = (
 
 /** Canonically formats Lion JSON programs and optionally separates evidence.json anchor files. */
 export const runFmtCli = (opts: FmtCliOptions): FmtCliResult => {
-  const changed = [] as string[];
-  const writtenEvidence = [] as string[];
+  const changed: string[] = [];
+  const writtenEvidence: string[] = [];
   for (const filePath of opts.files) {
     const raw = readFileSync(filePath, "utf8");
-    const parsed = JSON.parse(raw);
-    if (opts.separateEvidence) {
-      const split = splitModelAndEvidence(parsed);
-      const formattedModel = formatCanonicalLionJson(split.model);
-      if (raw !== formattedModel) {
-        changed.push(filePath);
+    const parsed = Effect.runSync(readJson(raw));
+    const { model, evidence } = opts.separateEvidence
+      ? splitModelAndEvidence(parsed)
+      : { model: parsed, evidence: null };
+    const formatted = formatCanonicalLionJson(model);
+    if (Array.isArray(evidence) && evidence.length > 1) {
+      const target = join(dirname(filePath), "evidence.json");
+      const text = formatCanonicalLionJson(evidence);
+      if (existsSync(target)) {
+        if (readFileSync(target, "utf8") !== text || filePath === target) {
+          throw new Error(`Refusing to replace existing evidence at ${target}`);
+        }
+      } else {
+        writtenEvidence.push(target);
+        changed.push(target);
         if (!opts.check) {
-          writeFileSync(filePath, formattedModel, "utf8");
+          writeFileSync(target, text, { flag: "wx" });
         }
       }
-      const evPath = join(dirname(filePath), "evidence.json");
-      const evFormatted = formatCanonicalLionJson(split.evidence);
-      const prevEv = existsSync(evPath) ? readFileSync(evPath, "utf8") : "";
-      if (
-        Array.isArray(split.evidence) &&
-        split.evidence.length > 1 &&
-        prevEv !== evFormatted
-      ) {
-        changed.push(evPath);
-        writtenEvidence.push(evPath);
-        if (!opts.check) {
-          writeFileSync(evPath, evFormatted, "utf8");
-        }
-      }
-    } else {
-      const formatted = formatCanonicalLionJson(parsed);
-      if (raw !== formatted) {
-        changed.push(filePath);
-        if (!opts.check) {
-          writeFileSync(filePath, formatted, "utf8");
-        }
+    }
+    Effect.runSync(readJson(formatted));
+    if (raw !== formatted) {
+      changed.push(filePath);
+      if (!opts.check) {
+        replaceSource(filePath, formatted);
       }
     }
   }

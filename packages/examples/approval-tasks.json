@@ -1,0 +1,86 @@
+[
+  "begin",
+  ["relation", "owner", ["task", "name"]],
+  ["relation", "stage", ["task", "status"], { "key": ["task"] }],
+  ["relation", "ready", ["task", "name"]],
+  [
+    "fact",
+    ["owner", "task-1", "Bo"],
+    ["owner", "task-2", "Ana"],
+    ["stage", "task-1", "pending"],
+    ["stage", "task-2", "approved"]
+  ],
+  [
+    "rule",
+    ["ready", "?task", "?person"],
+    ["owner", "?task", "?person"],
+    ["stage", "?task", "approved"]
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        ["define", "people", ["find", "?person", ["ready", "?task", "?person"]]],
+        ["define", "included", ["ready", "task-1", "Bo"]],
+        [
+          "ui/stack",
+          { "gap": "md" },
+          ["ui/heading", { "level": 2 }, "Who can start work?"],
+          ["ui/text", {}, "Only people with an approved task can start."],
+          [
+            "ui/why",
+            { "id": "ana", "title": "Ana owns task 2. It is approved." },
+            ["why", ["ready", "task-2", "Ana"]],
+            ["ui/text", {}, "Ana · Task 2"],
+            ["ui/badge", { "tone": "ok" }, ["cond", [["ready", "task-2", "Ana"], "Ready"], ["else", "Waiting"]]]
+          ],
+          [
+            "ui/why",
+            {
+              "id": "bo",
+              "title": [
+                "cond",
+                ["included", "Bo owns task 1. It is now approved."],
+                ["else", "Bo owns task 1. It is still pending and needs approval."]
+              ]
+            },
+            ["why", ["ready", "task-1", "Bo"]],
+            ["ui/text", {}, "Bo · Task 1"],
+            [
+              "ui/badge",
+              { "tone": ["cond", ["included", "ok"], ["else", "warn"]] },
+              ["cond", ["included", "Ready"], ["else", "Waiting"]]
+            ]
+          ],
+          [
+            "ui/toggle",
+            {
+              "id": "approve",
+              "label": "Approve Bo’s task",
+              "checked": ["stage", "task-1", "approved"],
+              "onChange": [
+                "quote",
+                [
+                  "cond",
+                  ["value", ["fact", ["stage", "task-1", "approved"]]],
+                  ["else", ["fact", ["stage", "task-1", "pending"]]]
+                ]
+              ]
+            }
+          ],
+          [
+            "ui/text",
+            { "id": "change" },
+            ["string/concat", ["number/toString", ["array/length", "people"]], " ready · ", ["string/join", "people", " + "]]
+          ]
+        ]
+      ]
+    ],
+    { "persist": true }
+  ],
+  ["view"]
+]

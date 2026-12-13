@@ -24,6 +24,7 @@ import {
   IndexedDBObjectStore,
 } from "../indexeddb-object-store.ts";
 import { S3ObjectStore, signAwsV4Request } from "../s3-object-store.ts";
+import { openStoreFromSpec } from "../storage.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ maximum, minimum })));
@@ -237,7 +238,11 @@ const escapeXml = (s: string): string =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
 
-const startMockS3Server = async (bucketName: string, pageSize = 2) => {
+const startMockS3Server = async (
+  bucketName: string,
+  pageSize = 2,
+  enforceCas = true
+) => {
   const objects = new Map<string, Uint8Array>();
   let authHeaderCount = 0;
   const server = createServer((req, res) => {
@@ -332,7 +337,11 @@ const startMockS3Server = async (bucketName: string, pageSize = 2) => {
       const chunks: Buffer[] = [];
       req.on("data", (c: Buffer) => chunks.push(c));
       req.on("end", () => {
-        if (req.headers["if-none-match"] === "*" && objects.has(key)) {
+        if (
+          enforceCas &&
+          req.headers["if-none-match"] === "*" &&
+          objects.has(key)
+        ) {
           res.writeHead(412);
           res.end();
           return;
@@ -356,6 +365,7 @@ const startMockS3Server = async (bucketName: string, pageSize = 2) => {
   const addr = server.address() as AddressInfo;
   return {
     authCount: () => authHeaderCount,
+    keys: () => [...objects.keys()],
     close: () =>
       new Promise<void>((resolve, reject) =>
         server.close((err) => (err ? reject(err) : resolve()))
@@ -548,3 +558,46 @@ describe("S3ObjectStore (SigV4 S3/R2), IndexedDBObjectStore, and browser TieredB
     { arbitrary: { runs: 10 } }
   );
 });
+
+it.effect.prop(
+  "routes s3 specs to the scoped bucket, probes before claiming writers and refuses ignored conditions",
+  { tenant: intBetween(1, 500) },
+  ({ tenant }) =>
+    Effect.promise(async () => {
+      for (const supported of [false, true]) {
+        const server = await startMockS3Server("lion-dis-bucket", 2, supported);
+        const s3 = {
+          accessKeyId: "test",
+          secretAccessKey: "sample-secret",
+          region: "auto",
+          endpoint: server.endpoint,
+        };
+        const uri = `s3://lion-dis-bucket/tenant-${tenant}/data`;
+        try {
+          const reader = await Effect.runPromise(
+            openStoreFromSpec(uri, { replica: true, s3 })
+          );
+          expect(reader.objectStore).toBeInstanceOf(S3ObjectStore);
+          expect(server.authCount()).toBe(0);
+          const writer = await Effect.runPromiseExit(
+            openStoreFromSpec(uri, { s3 })
+          );
+          expect(Exit.isSuccess(writer)).toBe(supported);
+          expect(server.authCount()).toBeGreaterThanOrEqual(3);
+          if (!supported) {
+            expect(server.keys()).toEqual([]);
+            continue;
+          }
+          expect(server.keys()).toHaveLength(1);
+          expect(server.keys()[0]).toMatch(`tenant-${tenant}/data/manifest/`);
+          expect(
+            (await Effect.runPromise(reader.journalStore.readLatestManifest()))
+              .writerEpoch
+          ).toBe(1);
+        } finally {
+          await server.close();
+        }
+      }
+    }),
+  { arbitrary: { runs: 5 } }
+);

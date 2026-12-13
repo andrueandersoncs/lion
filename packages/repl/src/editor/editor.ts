@@ -63,16 +63,9 @@ export const mountReplEditor = (
 ): MountedReplApp => {
   registerSemanticGraphElement();
   const editor = createEditorController([], initialSource);
-  bindEditorPlanner(root, () => editor.snapshot, initialSource);
+  bindEditorPlanner(root, () => editor.getState().evaluation, initialSource);
   const liveServer = createLiveServerController();
   const localDis = createLocalDisController();
-  let narrow =
-    typeof window !== "undefined" &&
-    window.matchMedia("(max-width: 899px)").matches;
-  const mediaQuery =
-    typeof window === "undefined"
-      ? null
-      : window.matchMedia("(max-width: 899px)");
   let evalExpanded = true;
   let disposed = false;
   let holeFillDrafts: Record<string, string> = {};
@@ -176,36 +169,24 @@ export const mountReplEditor = (
       return false;
     }
   };
-  const runCurrentRevision = async () => {
+  const runAndExpand = async (evaluate: () => Promise<void>) => {
     moldableViewId = undefined;
     proofTraceStep = 0;
     evalExpanded = true;
     try {
-      await editor.runEvaluation("explicit");
+      await evaluate();
     } catch (error) {
-      if (error instanceof MissingJevApiKeyError) {
-        pendingEvaluation = () => editor.runEvaluation("explicit");
-        openJevKeyDialog(true);
-        return;
+      if (!(error instanceof MissingJevApiKeyError)) {
+        throw error;
       }
-      throw error;
+      pendingEvaluation = evaluate;
+      openJevKeyDialog(true);
     }
   };
-  const runNodeExpression = async (node: IndexedSemanticNode) => {
-    moldableViewId = undefined;
-    proofTraceStep = 0;
-    evalExpanded = true;
-    try {
-      await editor.runExpression(node);
-    } catch (error) {
-      if (error instanceof MissingJevApiKeyError) {
-        pendingEvaluation = () => editor.runExpression(node);
-        openJevKeyDialog(true);
-        return;
-      }
-      throw error;
-    }
-  };
+  const runCurrentRevision = () =>
+    runAndExpand(() => editor.runEvaluation("explicit"));
+  const runNodeExpression = (node: IndexedSemanticNode) =>
+    runAndExpand(() => editor.runExpression(node));
   const openMutationDialog = (mode: "insert" | "replace", nodeId?: string) => {
     const targetId = nodeId ?? editor.selectedId;
     if (targetId && targetId !== editor.selectedId) {
@@ -840,6 +821,11 @@ export const mountReplEditor = (
   const statusWrap = createEl("div", "document-status");
   brandMeta.append(titleEl, statusWrap);
   brandGroup.append(markWrap, brandMeta);
+  if (initialSource) {
+    const back = createEl("a", "repl-btn repl-btn-outline", { href: "/" });
+    back.textContent = "← Factory";
+    brandGroup.append(back);
+  }
   const docGroup = createEl("div", "command-group");
   const newBtn = createEl("button", "repl-btn repl-btn-outline", {
     "aria-label": "New document",
@@ -1255,8 +1241,7 @@ export const mountReplEditor = (
   };
   const renderEvaluationDock = () => {
     const ed = editor.getState();
-    const __d2 = ed;
-    const evaluation = __d2.evaluation;
+    const evaluation = ed.evaluation;
     if (evaluation.status === "idle") {
       evalDockHost.replaceChildren();
       return;
@@ -1279,7 +1264,10 @@ export const mountReplEditor = (
     });
     summaryBtn.addEventListener("click", () => {
       evalExpanded = !evalExpanded;
-      return renderEvaluationDock();
+      renderEvaluationDock();
+      evalDockHost
+        .querySelector<HTMLButtonElement>(".evaluation-dock-summary")
+        ?.focus();
     });
     const meta = createEl("div", "evaluation-dock-meta");
     const dot = createEl("span", "evaluation-status-mark", {
@@ -1287,7 +1275,7 @@ export const mountReplEditor = (
       "data-status": evaluation.status,
     });
     const strong = createEl("strong");
-    strong.textContent = "Output";
+    strong.textContent = evalExpanded ? "Hide output" : "Show output";
     const statusBadge = createEl(
       "span",
       `repl-badge ${evaluation.status === "failed" ? "repl-badge-destructive" : "repl-badge-outline"}`
@@ -1325,7 +1313,8 @@ export const mountReplEditor = (
     });
     const plan = createEl("button", "repl-badge", { type: "button" });
     plan.textContent = "Make this true";
-    plan.onclick = () => openPlanner(plan, []);
+    plan.disabled = evaluation.stale || !evaluation.plan;
+    plan.onclick = () => openPlanner(plan, evaluation.derivations[0]?.tree);
     header.append(summaryBtn, plan, copyBtn);
     section.append(header);
     if (evalExpanded) {
@@ -1353,7 +1342,6 @@ export const mountReplEditor = (
     if (graphEl && ed.graphProjection) {
       graphEl.graphState = {
         layout: editor.layout,
-        narrow,
         onConstraint: (msg) => showToast(msg, "warn"),
         onDelete: (id) => {
           editor.setSelectedId(id);
@@ -1486,11 +1474,6 @@ export const mountReplEditor = (
     }
     prevMutationOpen = mutOpen;
   };
-  const onMediaChange = () => {
-    narrow = mediaQuery?.matches ?? false;
-    return render();
-  };
-  mediaQuery?.addEventListener("change", onMediaChange);
   const unsubEditor = editor.subscribe(render);
   const unsubServer = liveServer.subscribe(render);
   const unsubDis = localDis.subscribe(render);
@@ -1506,7 +1489,6 @@ export const mountReplEditor = (
       if (toastTimer !== null) {
         window.clearTimeout(toastTimer);
       }
-      mediaQuery?.removeEventListener("change", onMediaChange);
       unsubEditor();
       unsubServer();
       unsubDis();

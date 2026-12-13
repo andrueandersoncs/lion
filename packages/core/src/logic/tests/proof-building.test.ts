@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
+import { verifyProof } from "@/logic/proof";
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import { stdlib } from "@/modules";
 
@@ -164,6 +165,7 @@ describe("proof/prove", () => {
             {
               p: "p",
               pValid: ["proof/valid?", "p"],
+              cf: "cf",
               cfProved: ["object/get", "cf", "proved"],
               cfValid: ["proof/valid?", "cf"],
             },
@@ -177,6 +179,7 @@ describe("proof/prove", () => {
             assumptions?: readonly unknown[];
           };
           pValid: boolean;
+          cf: unknown;
           cfProved: boolean;
           cfValid: boolean;
         };
@@ -190,7 +193,9 @@ describe("proof/prove", () => {
         }
         // Under counterfactual assuming both backs and no retraction, always proved!
         expect(out.cfProved).toBe(true);
-        expect(out.cfValid).toBe(true);
+        expect(verifyProof(out.cf)).toBe(true);
+        // The hypothetical derivation only certifies this live snapshot if it holds here.
+        expect(out.cfValid).toBe(expected);
       })
   );
 });

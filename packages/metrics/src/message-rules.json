@@ -5233,6 +5233,118 @@
         "Realization inputs changed during inspection"
       ],
       "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Cannot erase a pinned or changed object journal."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Cannot replay this transaction history"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Journal store advanced. Reopen before writing."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Journal write outcome uncertain. Reopen before writing."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Missing committed WAL batch."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Missing listed journal manifest."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Missing or mismatched checkpoint."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Physical excision requires an exclusive object store."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Physical excision requires atomic history replacement."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Planning cannot replay time or metadata dependent observations"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Planning history does not reconstruct current facts"
+      ],
+      "planning-replay"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Receipt retired by physical excision."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "This adapter cannot atomically erase history."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "This journal store lacks atomic batch append."
+      ],
+      "object-store-journal"
     ]
   ]
 ]

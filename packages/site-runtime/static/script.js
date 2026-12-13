@@ -103,3 +103,22 @@ for (const button of document.querySelectorAll("[data-copy-from]")) {
 for (const button of document.querySelectorAll("[data-copy-text]")) {
   wirePromptCopy(button, () => button.dataset.copyText ?? "");
 }
+
+const starter = document.querySelector("#task-example");
+if (starter) {
+  const version = new URL(import.meta.url).search;
+  const { mountLionArtifact } = await import(
+    `./lion-artifact-runtime.js${version}`
+  );
+  mountLionArtifact(
+    starter,
+    document.querySelector("#starter-program").textContent,
+    {
+      theme: "dark",
+      planWorker: () =>
+        new Worker(new URL(`./lion-worker.js${version}`, import.meta.url), {
+          type: "module",
+        }),
+    }
+  );
+}

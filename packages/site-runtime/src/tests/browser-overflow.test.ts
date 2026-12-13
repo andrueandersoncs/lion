@@ -4,6 +4,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, resolve } from "node:path";
 import { deflateRawSync } from "node:zlib";
+import { expect, it } from "@effect/vitest";
 import {
   BROWSER_SNAPSHOT_SCRIPT,
   type BrowserNodeFact,
@@ -12,9 +13,9 @@ import {
   verifyBrowserSnapshots,
 } from "@lionlang/ui/oracle";
 import type { UiUxSpec } from "@lionlang/ui/verify";
-import { Effect } from "effect";
+import { Arbitrary, Effect, Schema } from "effect";
 import { type Browser, chromium, type Page } from "playwright";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe } from "vitest";
 import { scaledTestTimeoutMs } from "../../../../vitest.shared.ts";
 import { ARTIFACT_SPECS } from "../site-catalog.ts";
 
@@ -165,6 +166,50 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
       server?.close(() => done());
     });
   });
+
+  it.effect.prop(
+    "the starter supports keyboard explanation, reversible edits, and 390px reflow",
+    {
+      height: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 730, maximum: 910 }))
+      ),
+    },
+    ({ height }) =>
+      Effect.promise(async () => {
+        const page = await browser.newPage({
+          viewport: { width: 390, height },
+        });
+        try {
+          await page.route("**/*", (request) =>
+            request.request().url().startsWith(baseUrl)
+              ? request.continue()
+              : request.abort()
+          );
+          for (const path of ["/", "/playground.html"]) {
+            await page.goto(baseUrl + path);
+            const root = page.locator(
+              path === "/" ? "#task-example" : "#pg-preview"
+            );
+            await root.getByText("1 ready · Ana").waitFor();
+            const bo = root.locator(".lion-ui-why-trigger").last();
+            await bo.press("Enter");
+            await root.getByText(/needs approval/).waitFor();
+            expect(
+              await page.evaluate("document.documentElement.scrollWidth")
+            ).toBe(390);
+            const control = root.getByRole("checkbox");
+            await control.press("Space");
+            await root.getByText(/^2 ready.*Bo/).waitFor();
+            expect(await control.isChecked()).toBe(true);
+            await control.press("Space");
+            await root.getByText("1 ready · Ana").waitFor();
+          }
+        } finally {
+          await page.close();
+        }
+      }),
+    { arbitrary: { runs: 2 }, timeout: scaledTestTimeoutMs(30_000) }
+  );
 
   it(`has zero container or glyph overflows across all ${ARTIFACT_SPECS.length} apps in Studio 3-pane split (JSON open)`, async () => {
     const page = await browser.newPage({

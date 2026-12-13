@@ -335,11 +335,20 @@ describe("the unified site navigation and generated landing page", () => {
       const nonFlagship = ARTIFACT_SPECS.filter((a) => a.group !== "flagship");
       const artifacts = [...flagship, ...nonFlagship];
       const html = renderIndexHtml({
+        starter: ["quote", cli],
         artifacts,
         packageVersions: { cli, core, typesafeAi, ui },
         uiPrimitiveCount: primitives,
       });
 
+      expect(html.indexOf('id="task-example"')).toBeGreaterThan(0);
+      expect(html.indexOf('id="task-example"')).toBeLessThan(
+        html.indexOf("Flagship proof apps")
+      );
+      expect(html.indexOf("Flagship proof apps")).toBeLessThan(
+        html.indexOf('id="hero-agent-prompt"')
+      );
+      expect(html).not.toContain("verifies every proof automatically");
       expect(html).toContain("Flagship proof apps");
       expect(html).toContain("Open Lion Studio");
       expect(html).toContain("Browse all apps in Studio");
@@ -864,6 +873,7 @@ describe("blog renderer", () => {
       expect(flagship).toBeDefined();
       if (flagship) {
         const indexHtml = renderIndexHtml({
+          starter: ["quote", uiKind],
           artifacts: [flagship],
           packageVersions: {
             cli: "0.14.0",
@@ -891,3 +901,34 @@ describe("blog renderer", () => {
     { arbitrary: { runs: 60 } }
   );
 });
+
+it.effect.prop(
+  "strict and preview explanations agree with the lexical values in the result, including join goals",
+  { key: int(1, 99) },
+  ({ key }) =>
+    Effect.promise(async () => {
+      const base = [
+        "begin",
+        ["define", "current", key],
+        ["relation", "recorded", ["id"]],
+        ["fact", ["recorded", key]],
+      ];
+      for (const incomplete of [true, false]) {
+        const atom = ["recorded", "current"];
+        for (const goal of [atom, ["and", atom, ["recorded", "?x"]]]) {
+          const response = await evaluateSource({
+            id: 1,
+            incomplete,
+            source: JSON.stringify([...base, ["query", goal]]),
+          });
+          if (!response.ok) {
+            throw new Error(response.error);
+          }
+          expect(response.derivationsHtml).toContain("given");
+          expect(response.derivationsHtml).not.toContain("absent");
+          expect(response.derivationsHtml).not.toContain("current");
+        }
+      }
+    }),
+  { arbitrary: { runs: 3 } }
+);

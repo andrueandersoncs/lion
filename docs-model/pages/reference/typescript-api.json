@@ -428,14 +428,14 @@
                     {
                       "label": "`@lionlang/core/logic` — `openJournal`, `openReadReplica`",
                       "value": [
-                        "WAL-backed `JournaledDatabase` with atomic transactions returning structured `txData` / `touchedRelations` deltas, `listen(listener)`, optimistic concurrency (`expectedRevision`), durable `idempotencyKey` deduplication and `getReceipt(key)` lookup, WAL group commit (`commitBatch`), lazy demand-paged Prolly checkpoints (`compact`), time-travel (`checkout`), CoW branching (`fork` / `merge`), audit-preserving physical excision (`excise`), revision-cached `merkleRoot()`, and single-writer multi-reader `ReadReplica`."
+                        "Read `journal.database` again after a commit. An existing reference retains its prior view. Use `expectedRevision` to detect conflicts and stable idempotency keys to retry. Even a keyed no-op advances the journal revision. Use an adapter with atomic batch append for grouped writes."
                       ],
                       "entry": "openJournal"
                     },
                     {
                       "label": "`@lionlang/core/logic` — `listProposedActs`, `previewActs`, `reconcileOnce`, `reconcileUntilIdle`, `startReconciler`, `checkTrajectory`, `replayTrajectory`",
                       "value": [
-                        "Declarative pure-to-effectful reconciler over any `JournaledDatabase`: Lion rules derive desired actions in `want_act(id, kind, payload)`, `previewActs` inspects counterfactual action deltas via `assuming`, Effect-native handlers execute proposals and commit `act_done` / `act_failed` idempotently, and `checkTrajectory` / `replayTrajectory` verify safety rules across generated actor trajectories with deterministic replay."
+                        "Derive `want_act(id, kind, payload)` from current facts. Reconciliation checks that each proposal still holds, commits its claim, then passes the stable `context.id` to the handler. After interruption, check the destination with this key before recording completion. Manual redelivery to a destination without deduplication can repeat an effect."
                       ],
                       "entry": "reconcileUntilIdle"
                     },
@@ -449,7 +449,7 @@
                     {
                       "label": "`@lionlang/core/logic` — `openObjectStoreJournal`, `ObjectStoreJournalStore`, `ObjectStoreBlockStore`, `DurableObjectObjectStore`, `sweepUnreferencedBlocks`, `sliceByteRange`, `readObjectRange`, `probeObjectStoreConditionalWrites`",
                       "value": [
-                        "SlateDB-inspired object-store journal using numbered CAS manifests, `writerEpoch` zombie-writer fencing with content-scoped `writeId` retry disambiguation on ambiguous WAL `412` retries, startup `If-None-Match: *` capability probing (`probeObjectStoreConditionalWrites`), optional byte-range reads (`getRange` / `readObjectRange` / `sliceByteRange`), snapshot pinning, mark-and-sweep GC of obsolete checkpoints and unreachable Prolly blocks, zero-copy prefix cloning (`cloneToPrefix`), shared content-addressed Prolly blocks (encoded by default with `columnarBlockCodec` under dual SHA-256 verification and full v1 row-JSON backward compatibility), and a Cloudflare Durable Objects adapter."
+                        "Object journals fence writers and publish epoch-qualified version 2 WAL keys through the manifest. Old data remains readable. Upgrade all clients before enabling new writes. Use `readRange` to follow committed batches and the current checkpoint."
                       ],
                       "entry": "openObjectStoreJournal"
                     },

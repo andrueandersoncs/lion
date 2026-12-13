@@ -314,6 +314,7 @@ export interface ContractEdgeRecord {
   readonly channel: string;
   readonly from: string;
   readonly messageId: string;
+  readonly operation?: unknown;
   readonly presence: ContractEdgePresence;
   readonly role: "send" | "receive" | "http_operation";
   readonly to: string;
@@ -467,17 +468,18 @@ export const collectContractFindings = (
         idx += 1;
       }
     } else if (isPlainObject(node)) {
-      for (const entry of Object.entries(node as Record<string, unknown>)) {
-        const k = entry[0];
-        const v = entry[1];
+      for (const [k, v] of Object.entries(node)) {
         const childPath = `${p}.${k}`;
         if (k === "$ref" && typeof v === "string") {
           const diag = classifyRefDiagnostic(v);
-          if (shouldEmitRefFinding(diag)) {
+          const missing =
+            v.startsWith("#/") &&
+            resolveJsonPointerSegment(doc, v.slice(1)) === undefined;
+          if (missing || shouldEmitRefFinding(diag)) {
             findings.push({
               detail: `Unresolved $ref (${diag}): ${v}`,
               kind:
-                diag === "local_file"
+                missing || diag === "local_file"
                   ? "unresolved_local_ref"
                   : "external_ref_blocked",
               path: childPath,
@@ -621,15 +623,8 @@ export const ingestContractSpecDocument = (
   }
   if (kind === "openapi") {
     const comps = rec.components;
-    if (
-      isPlainObject(comps) &&
-      isPlainObject((comps as Record<string, unknown>).schemas)
-    ) {
-      for (const sEntry of Object.entries(
-        (comps as Record<string, unknown>).schemas as Record<string, unknown>
-      )) {
-        const sName = sEntry[0];
-        const sVal = sEntry[1];
+    if (isPlainObject(comps) && isPlainObject(comps.schemas)) {
+      for (const [sName, sVal] of Object.entries(comps.schemas)) {
         const lionSch = convertJsonSchemaToLionSchema(sVal);
         schemas[sName] = lionSch;
         messages.push({
@@ -645,22 +640,31 @@ export const ingestContractSpecDocument = (
     }
     const pathsObj = rec.paths;
     if (isPlainObject(pathsObj)) {
-      for (const pEntry of Object.entries(
-        pathsObj as Record<string, unknown>
-      )) {
-        const route = pEntry[0];
-        const pVal = pEntry[1];
+      for (const [route, pVal] of Object.entries(pathsObj)) {
         if (isPlainObject(pVal)) {
-          for (const mEntry of Object.entries(
-            pVal as Record<string, unknown>
-          )) {
-            const meth = mEntry[0];
-            if (meth !== "parameters" && !meth.startsWith("x-")) {
+          for (const [meth, operation] of Object.entries(pVal)) {
+            if (
+              [
+                "get",
+                "put",
+                "post",
+                "delete",
+                "options",
+                "head",
+                "patch",
+                "trace",
+              ].includes(meth)
+            ) {
               edges.push({
                 channel: route,
                 from: svcId,
                 messageId: `${meth.toUpperCase()} ${route}`,
                 presence: classifyContractEdgePresence(false),
+                operation: {
+                  method: operation,
+                  parameters: pVal.parameters ?? [],
+                  security: rec.security ?? [],
+                },
                 role: "http_operation",
                 to: route,
               });
@@ -761,17 +765,18 @@ export const parseContractSourceText = (rawText: string): unknown => {
 
 /** Navigates a JSON Pointer fragment (#/a/b) inside a parsed contract document. */
 const resolveJsonPointerSegment = (doc: unknown, pointer: string): unknown => {
-  if (pointer === "" || pointer === "/") {
+  if (pointer === "") {
     return doc;
   }
   const clean = pointer.startsWith("/") ? pointer.slice(1) : pointer;
-  const parts = clean.split("/");
   let cur: unknown = doc;
-  for (const seg of parts) {
-    if (!isPlainObject(cur)) {
+  for (const seg of clean.split("/")) {
+    const unesc = seg.replaceAll("~1", "/").replaceAll("~0", "~");
+    if (
+      !((Array.isArray(cur) || isPlainObject(cur)) && Object.hasOwn(cur, unesc))
+    ) {
       return undefined;
     }
-    const unesc = seg.replaceAll("~1", "/").replaceAll("~0", "~");
     cur = (cur as Record<string, unknown>)[unesc];
   }
   return cur;
@@ -921,14 +926,8 @@ export const ingestContractSpecFile = (
     ]);
   }
   return {
-    edges: report.edges,
+    ...report,
     findings: mergedFindings,
-    kind: report.kind,
     lionProgram: mergedProgram,
-    messages: report.messages,
-    schemas: report.schemas,
-    services: report.services,
-    sha256: report.sha256,
-    sourceUri: report.sourceUri,
   };
 };

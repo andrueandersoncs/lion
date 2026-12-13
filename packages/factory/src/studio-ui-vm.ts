@@ -483,7 +483,7 @@ export const buildRunsVm = (
             diffRemoved: diffLines.removed,
             diffTitle: `git diff ${sel.baseSha.slice(0, 8)}..HEAD`,
             gateSubtitle: `Stage: ${sel.gate?.stage ?? sel.stage} · Pinned SHA: ${(sel.gate?.requiredSha ?? sel.headSha).slice(0, 10)}`,
-            gateTitle: `Approval Gate: ${sel.gate?.gateName ?? "proof_architecture_signoff"}`,
+            gateTitle: `Approval Gate: ${sel.gate?.gateName ?? "No pending gate"}`,
             gitStatusSummary:
               sel.gitStatus.length > 0
                 ? sel.gitStatus

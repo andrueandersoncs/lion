@@ -37,7 +37,11 @@ import type {
   FactoryOrchestrator,
   LiveFactoryTask,
 } from "./factory-types.ts";
-import { type FactoryRuntime, openFactoryRuntime } from "./runtime.ts";
+import {
+  currentHandoff,
+  type FactoryRuntime,
+  openFactoryRuntime,
+} from "./runtime.ts";
 import { recordApplicableTaskScores } from "./scorers.ts";
 
 export type {
@@ -78,7 +82,7 @@ export const createFactoryOrchestrator = (options: {
   const maxTaskTokens = Math.max(0, options.maxTaskTokens ?? 0);
   const shadowTokenBudget = options.shadowTokenBudget;
   const runtimeDir = resolve(
-    options.runtimeDir ?? join(repoRoot, ".lion", "factory")
+    options.runtimeDir ?? join(repoRoot, ".lion/factory")
   );
   const worktreesDir = join(runtimeDir, "worktrees");
   const journalsDir = join(runtimeDir, "journals");
@@ -87,7 +91,7 @@ export const createFactoryOrchestrator = (options: {
   mkdirSync(journalsDir, { recursive: true });
 
   const tasks = new Map<string, LiveFactoryTask>();
-  const runtimes = new Map<string, FactoryRuntime>();
+  const runtimes = new Map<string, Promise<FactoryRuntime>>();
   const activeSessions = new Map<string, AcpActiveSessionHandle>();
   const activeLoops = new Map<string, Promise<LiveFactoryTask>>();
   const workerPool = createWorkerSlotPool(maxConcurrentWorkers);
@@ -105,11 +109,19 @@ export const createFactoryOrchestrator = (options: {
     });
 
   for (const t of loadPersistedTasks(tasksFile)) {
+    t.mergeAuthorized = false;
     tasks.set(t.id, t);
   }
 
-  const persistTasks = (): void =>
-    persistTasksToFile(tasksFile, tasks.values());
+  const requireTask = (taskId: string) => {
+    const task = tasks.get(taskId);
+    if (!task) {
+      throw new Error(`Unknown task "${taskId}"`);
+    }
+    return task;
+  };
+
+  const persistTasks = () => persistTasksToFile(tasksFile, tasks.values());
 
   const persistAndBroadcast = (task: LiveFactoryTask): void => {
     task.updatedAt = new Date().toISOString();
@@ -119,16 +131,30 @@ export const createFactoryOrchestrator = (options: {
     }
   };
 
+  const score = (
+    task: LiveFactoryTask,
+    rt: FactoryRuntime,
+    stage: string,
+    isTaskComplete: boolean
+  ) =>
+    recordApplicableTaskScores({
+      attempt: task.stageRuns.length,
+      factoryDir,
+      ...(options.intentDbPath === undefined
+        ? {}
+        : { intentDbPath: options.intentDbPath }),
+      isTaskComplete,
+      recordScore: rt.recordScore,
+      stage,
+      task,
+    });
+
   const syncRuntimeState = async (
     task: LiveFactoryTask,
     rt: FactoryRuntime
   ): Promise<void> => {
-    const acts = await rt.previewNextActs();
-    task.proposedActs = acts.map((a) => ({
-      id: a.id,
-      kind: a.kind,
-      payload: a.payload,
-    }));
+    task.activeStageRunning = false;
+    task.proposedActs = [...(await rt.previewNextActs())];
     task.revision = rt.journal.revision;
     const tip = rt.trace().at(-1);
     if (tip !== undefined) {
@@ -138,43 +164,37 @@ export const createFactoryOrchestrator = (options: {
       if (tip.state.status === "waiting_gate") {
         task.gate = {
           decision: "pending",
-          gateName: "proof_architecture_signoff",
+          gateName: rt.gateFor(task.stage),
           requiredSha: task.headSha,
           stage: task.stage,
         };
       }
     }
     const lastRun = task.stageRuns.at(-1);
+    if (lastRun?.finishedAt === null) {
+      Object.assign(lastRun, {
+        ok: false,
+        exitCode: 1,
+        faultKind: "harness",
+        finishedAt: new Date().toISOString(),
+      });
+    }
     if (lastRun !== undefined && lastRun.finishedAt !== null) {
       if (lastRun.stage === "verify") {
         task.traceReport = (await rt.verifyRunTrace()).report;
       }
-      await recordApplicableTaskScores({
-        attempt: task.stageRuns.length,
-        factoryDir,
-        ...(options.intentDbPath === undefined
-          ? {}
-          : { intentDbPath: options.intentDbPath }),
-        isTaskComplete: false,
-        recordScore: rt.recordScore,
-        stage: lastRun.stage,
-        task,
-      });
+      await score(task, rt, lastRun.stage, false);
     }
     refreshTaskGitState(task, repoRoot);
     persistAndBroadcast(task);
   };
 
-  const ensureRuntime = async (
-    task: LiveFactoryTask
-  ): Promise<FactoryRuntime> => {
+  const ensureRuntime = (task: LiveFactoryTask): Promise<FactoryRuntime> => {
     const existing = runtimes.get(task.id);
     if (existing !== undefined) {
       return existing;
     }
-    const storeDir = join(journalsDir, task.id);
-    mkdirSync(storeDir, { recursive: true });
-    const rt = await openFactoryRuntime({
+    const rt = openFactoryRuntime({
       factoryDir,
       harness: createTaskStreamingHarness({
         ...(options.acpCommand === undefined
@@ -195,36 +215,32 @@ export const createFactoryOrchestrator = (options: {
         task,
       }),
       repoRoot: task.worktreePath ?? repoRoot,
-      storeDir,
+      storeDir: join(journalsDir, task.id),
     });
     runtimes.set(task.id, rt);
+    rt.catch(() => runtimes.delete(task.id));
     return rt;
   };
 
   const verifyTaskTraceInternal = async (
     taskId: string
   ): Promise<LiveFactoryTask> => {
-    const task = tasks.get(taskId);
-    if (task === undefined) {
-      throw new Error(`Unknown task "${taskId}"`);
-    }
+    const task = requireTask(taskId);
     const rt = await ensureRuntime(task);
+    task.mergeAuthorized = false;
+    task.traceReport = (await rt.verifyRunTrace()).report;
+    await score(task, rt, task.stage, task.status === "completed");
+    // Score writes update the journal. Sign and authorize the final snapshot.
     const keyPair = await loadOrCreateFactorySigningKey(runtimeDir);
     const verified = await rt.verifyRunTrace(keyPair);
     task.traceReport = verified.report;
     task.envelopeHash = verified.envelope?.payloadHash ?? null;
-    const traceOk = verified.report.proved && verified.report.kernelValid;
-    await recordApplicableTaskScores({
-      attempt: task.stageRuns.length,
-      factoryDir,
-      ...(options.intentDbPath === undefined
-        ? {}
-        : { intentDbPath: options.intentDbPath }),
-      isTaskComplete: task.status === "completed",
-      recordScore: rt.recordScore,
-      stage: task.stage,
-      task,
-    });
+    task.revision = rt.journal.revision;
+    const tip = rt.trace().at(-1);
+    const traceOk =
+      currentHandoff(rt.journal, verified.report) &&
+      tip?.taskId === taskId &&
+      tip.state.headSha === task.headSha;
     const metrics = computeMetrics();
     const auth = evaluateTaskMergeAuthorization({
       autonomyMode,
@@ -240,10 +256,7 @@ export const createFactoryOrchestrator = (options: {
   };
 
   const stepTaskInternal = async (taskId: string): Promise<LiveFactoryTask> => {
-    const task = tasks.get(taskId);
-    if (task === undefined) {
-      throw new Error(`Unknown task "${taskId}"`);
-    }
+    const task = requireTask(taskId);
     if (task.activeStageRunning) {
       return task;
     }
@@ -260,13 +273,14 @@ export const createFactoryOrchestrator = (options: {
     taskId: string
   ): Promise<LiveFactoryTask> => {
     const runMerge = async (): Promise<LiveFactoryTask> => {
-      const task = tasks.get(taskId);
-      if (task === undefined) {
-        throw new Error(`Unknown task "${taskId}"`);
-      }
+      const task = requireTask(taskId);
+      const rt = await ensureRuntime(task);
       refreshTaskGitState(task, repoRoot);
       await verifyTaskTraceInternal(taskId);
-      if (!task.mergeAuthorized) {
+      if (
+        !(task.mergeAuthorized && currentHandoff(rt.journal, task.traceReport))
+      ) {
+        task.mergeAuthorized = false;
         throw new Error(
           `Fail-closed merge guard rejected "${taskId}": requires authorization, passing clean-context review, and verified proof/trace.`
         );
@@ -330,15 +344,9 @@ export const createFactoryOrchestrator = (options: {
               hitLoopCap = false;
               break;
             }
-            const rtGate = await ensureRuntime(task);
-            const gateName =
-              task.gate?.gateName ?? "proof_architecture_signoff";
-            await rtGate.approveGate(
-              taskId,
-              gateName,
-              task.headSha,
-              "approved"
-            );
+            const rt = await ensureRuntime(task);
+            const gateName = rt.gateFor(task.stage);
+            await rt.approveGate(taskId, gateName, task.headSha, "approved");
             task.gate = {
               autoApproved: true,
               decidedAt: new Date().toISOString(),
@@ -348,7 +356,7 @@ export const createFactoryOrchestrator = (options: {
               requiredSha: task.headSha,
               stage: task.stage,
             };
-            await syncRuntimeState(task, rtGate);
+            await syncRuntimeState(task, rt);
             continue;
           }
           const rt = await ensureRuntime(task);
@@ -405,15 +413,12 @@ export const createFactoryOrchestrator = (options: {
   };
 
   return {
-    cleanupWorktree: (taskId) => {
-      const task = tasks.get(taskId);
-      if (task === undefined) {
-        return Promise.reject(new Error(`Unknown task "${taskId}"`));
-      }
+    cleanupWorktree: async (taskId) => {
+      const task = requireTask(taskId);
       removeTaskWorktree(repoRoot, task.worktreePath);
       task.worktreePath = null;
       persistAndBroadcast(task);
-      return Promise.resolve(task);
+      return await Promise.resolve(task);
     },
 
     createTask: async (input) => {
@@ -460,13 +465,18 @@ export const createFactoryOrchestrator = (options: {
     },
 
     decideGate: async (taskId, input) => {
-      const task = tasks.get(taskId);
-      if (task === undefined) {
-        throw new Error(`Unknown task "${taskId}"`);
-      }
+      const task = requireTask(taskId);
       const rt = await ensureRuntime(task);
-      const gateName = task.gate?.gateName ?? "proof_architecture_signoff";
-      await rt.approveGate(taskId, gateName, task.headSha, input.decision);
+      const gateName = task.gate?.gateName;
+      if (!gateName || task.status !== "waiting_gate") {
+        throw new Error("No pending gate");
+      }
+      if (
+        gateName !== "loop_limit_reached" &&
+        gateName !== "budget_exhausted"
+      ) {
+        await rt.approveGate(taskId, gateName, task.headSha, input.decision);
+      }
       task.intervened = true;
       task.gate = {
         decidedAt: new Date().toISOString(),
@@ -502,11 +512,8 @@ export const createFactoryOrchestrator = (options: {
         return Promise.resolve();
       }
       stopRequested.add(taskId);
-      const session = activeSessions.get(taskId);
-      if (session !== undefined) {
-        session.cancel();
-        activeSessions.delete(taskId);
-      }
+      activeSessions.get(taskId)?.cancel();
+      activeSessions.delete(taskId);
       removeTaskWorktree(repoRoot, task.worktreePath);
       if (task.branch !== null) {
         runGitSync(repoRoot, ["branch", "-D", task.branch]);
@@ -535,10 +542,7 @@ export const createFactoryOrchestrator = (options: {
     mergeTaskBranch: mergeTaskBranchInternal,
 
     recordRevert: (taskId) => {
-      const task = tasks.get(taskId);
-      if (task === undefined) {
-        throw new Error(`Unknown task "${taskId}"`);
-      }
+      const task = requireTask(taskId);
       task.revertedAt = new Date().toISOString();
       persistAndBroadcast(task);
       return task;
@@ -553,10 +557,7 @@ export const createFactoryOrchestrator = (options: {
     },
 
     retryTask: async (taskId) => {
-      const task = tasks.get(taskId);
-      if (task === undefined) {
-        throw new Error(`Unknown task "${taskId}"`);
-      }
+      const task = requireTask(taskId);
       stopRequested.delete(taskId);
       if (task.status === "failed") {
         const rt = await ensureRuntime(task);
@@ -572,17 +573,11 @@ export const createFactoryOrchestrator = (options: {
     stepTask: stepTaskInternal,
 
     stopTask: (taskId) => {
-      const task = tasks.get(taskId);
-      if (task === undefined) {
-        throw new Error(`Unknown task "${taskId}"`);
-      }
+      const task = requireTask(taskId);
       stopRequested.add(taskId);
       task.autoRunning = false;
-      const session = activeSessions.get(taskId);
-      if (session !== undefined) {
-        session.cancel();
-        activeSessions.delete(taskId);
-      }
+      activeSessions.get(taskId)?.cancel();
+      activeSessions.delete(taskId);
       persistAndBroadcast(task);
       return task;
     },

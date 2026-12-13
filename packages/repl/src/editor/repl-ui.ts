@@ -235,15 +235,16 @@ export const buildEvaluationBodyUi = (
           )
         )
       : null,
-    evaluation.holeReport
-      ? buildTypedHolePreviewUi(evaluation.holeReport, holeFillDrafts)
-      : null,
+
     buildSpecializedEvalResult(
       evaluation.result,
       evaluation.rendered,
       proofTraceStep,
       moldableViewId
     ),
+    evaluation.holeReport
+      ? buildTypedHolePreviewUi(evaluation.holeReport, holeFillDrafts)
+      : null,
   ];
   return ui(
     "stack",

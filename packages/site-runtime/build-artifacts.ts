@@ -45,7 +45,7 @@ const buildPlaygroundHtml = (
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lion Artifact Gallery &amp; Live Studio</title>
+  <title>Lion Browser Studio</title>
   <meta name="description" content="Explore ${presets.length} interactive Lion apps (${flagshipCount} formal proof apps and ${blueprintCount} Graph-as-Code blueprints) running live in the browser, edit their JSON source, share URLs, or export standalone offline HTML artifacts.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -187,7 +187,14 @@ const buildPlaygroundHtml = (
       grid-template-columns: 260px minmax(340px, 0.85fr) minmax(420px, 1.35fr);
     }
     @media (max-width: 1080px) {
-      .pg-shell, .pg-shell.is-code-open { grid-template-columns: 1fr; }
+      .pg-shell, .pg-shell.is-code-open { grid-template-columns:minmax(0,1fr); }
+      .pg-shell .pg-preview-pane {order:-1; overflow:visible}
+      .pg-shell .pg-preview{padding:1rem;min-width:0}
+      .pg-brand,.pg-brand nav,.pg-pane-bar {flex-wrap:wrap}
+      .pg-header{position:relative;padding:.75rem}
+      .pg-brand-sep{display:none}
+      .pg-shell.is-code-open .pg-editor-pane {order:-2;min-height:22rem}
+      .pg-preview * {scroll-margin-block:1rem}
       .pg-gallery { border-right: 0; border-bottom: 1px solid var(--lion-ui-border, rgba(255,255,255,0.085)); }
     }
     .pg-gallery {
@@ -314,6 +321,7 @@ const buildPlaygroundHtml = (
       padding: 1.75rem 2rem 3.5rem;
       flex: 1;
     }
+    .pg-editor:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
     .pg-preview.is-entering {
       animation: pg-fade-up 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     }
@@ -353,9 +361,10 @@ const buildPlaygroundHtml = (
 <body>
   <header class="pg-header">
     <div class="pg-brand">
+      <h1 class="pg-sr-only">Lion Browser Studio</h1>
       <a class="pg-logo" href="./index.html"><span class="pg-logo-mark">[ ]</span><span>Lion</span></a>
       <span class="pg-brand-sep" aria-hidden="true"></span>
-      <span class="pg-brand-sub">Artifact Gallery &amp; Live Studio</span>
+      <span class="pg-brand-sub">Browser Studio</span>
       ${renderUiToHtml(
         {
           $ui: "nav",
@@ -401,8 +410,8 @@ const buildPlaygroundHtml = (
     <aside class="pg-gallery" aria-label="Lion Graph-as-Code Artifact Gallery">
       ${(
         [
-          ["flagship", "Lion-Only Proofs"],
           ["building-blocks", "Building Blocks"],
+          ["flagship", "Proof apps"],
           ["blueprints", "Graph-as-Code"],
           ["demos", "Protocol & Ontology"],
         ] as const
@@ -492,6 +501,7 @@ const buildPlaygroundHtml = (
       const t0 = performance.now();
       setStatus("Running Lion program...");
       mountLionArtifact(preview, text, {
+        planWorker:()=>new Worker("./lion-worker.js",{type:"module"}),
         theme: currentTheme,
         onError: (msg) => setStatus("Error: " + msg, true),
         onProgramLoaded: () => {
@@ -525,6 +535,7 @@ const buildPlaygroundHtml = (
       void preview.offsetWidth;
       preview.classList.add("is-entering");
       runSource();
+      if(new URLSearchParams(location.search).has("edit")){shell.classList.add("is-code-open");toggleCodeBtn.setAttribute("aria-pressed","true");toggleCodeBtn.textContent="Hide Lion JSON";}
     };
 
     for (const c of cards) {

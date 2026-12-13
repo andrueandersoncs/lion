@@ -5,8 +5,9 @@
 import { Effect } from "effect";
 import { mustReturn } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
+import { replay } from "@/logic/proof-replay";
 import { checkOptionKeys } from "@/logic/query-options";
-import { isPlainObject, sameValue, show } from "@/logic/terms";
+import { isPlainObject, render, sameValue, show } from "@/logic/terms";
 import { checkTraceCertificate as checkTraceKernel } from "@/logic/trace-kernel";
 import {
   optionsObjectError,
@@ -28,6 +29,7 @@ export interface TraceCertificate {
   readonly length: number;
   readonly matchedActions: readonly string[];
   readonly proved: true;
+  readonly spec: Record<string, unknown>;
   readonly stutteringSteps: number;
 }
 
@@ -63,22 +65,41 @@ export type TraceResult =
       readonly valid: false;
     };
 
-/** Trusted kernel verifier for `kind: "trace"` certificates (verified & extracted from specs/trace-kernel.lion.json). */
-export const checkTraceCertificate = checkTraceKernel;
+export const checkTraceCertificate = (cert: unknown): boolean => {
+  if (
+    !(
+      checkTraceKernel(cert) &&
+      isPlainObject(cert) &&
+      isPlainObject(cert.spec) &&
+      "trace" in cert.spec
+    )
+  ) {
+    return false;
+  }
+  const result = replay(["proof/prove", { ...cert.spec, mode: "trace" }]);
+  return (
+    isPlainObject(result) &&
+    result.proved === true &&
+    sameValue(result.proof, cert)
+  );
+};
 
-/** Builds a canonical `kind: "trace"` proof certificate from step counts and matched actions. */
-const buildTraceCertificate = (
-  length: number,
-  abstractSteps: number,
-  stutteringSteps: number,
-  matchedActions: readonly string[]
-): TraceCertificate => ({
-  abstractSteps,
-  kind: "trace",
-  length,
-  matchedActions,
-  proved: true,
-  stutteringSteps,
+const traceSource = (parsed: ParsedTraceSpec): Record<string, unknown> => ({
+  trace: ["quote", parsed.entries],
+  init: render(parsed.initFn),
+  stuttering: parsed.stuttering,
+  ...(parsed.actions
+    ? {
+        actions: Object.fromEntries(
+          Object.entries(parsed.actions).map(([name, fn]) => [name, render(fn)])
+        ),
+      }
+    : { next: render(parsed.nextFn) }),
+  ...(parsed.actionPropFn
+    ? { actionProperty: render(parsed.actionPropFn) }
+    : {}),
+  ...(parsed.mapFn ? { map: render(parsed.mapFn) } : {}),
+  ...(parsed.invFn ? { invariant: render(parsed.invFn) } : {}),
 });
 
 /** Evaluates a user-provided Lion predicate and enforces a boolean return value. */
@@ -102,7 +123,17 @@ const normalizeTraceEntries = (
   readonly { readonly action?: string; readonly state: unknown }[],
   EvaluationError
 > => {
-  if (!Array.isArray(raw) || raw.length === 0) {
+  if (
+    !Array.isArray(raw) ||
+    raw.length === 0 ||
+    raw.some(
+      (entry) =>
+        isPlainObject(entry) &&
+        "state" in entry &&
+        "action" in entry &&
+        typeof entry.action !== "string"
+    )
+  ) {
     return proofSpecError("proof/trace", "trace", show(raw));
   }
   return Effect.succeed(
@@ -119,7 +150,7 @@ const normalizeTraceEntries = (
   );
 };
 
-/** Tries named action predicates (hinted action first) and returns the first firing action name. */
+/** Tries named action predicates (a supplied name must match) and returns the first firing action name. */
 const matchNamedActions = (
   prev: unknown,
   cur: unknown,
@@ -127,11 +158,12 @@ const matchNamedActions = (
   actions: Readonly<Record<string, unknown>>
 ): Effect.Effect<string | undefined, EvaluationError> =>
   Effect.gen(function* () {
-    const names = Object.keys(actions);
     const ordered =
-      hintAction !== undefined && Object.hasOwn(actions, hintAction)
-        ? [hintAction, ...names.filter((n) => n !== hintAction)]
-        : names;
+      hintAction === undefined
+        ? Object.keys(actions)
+        : Object.hasOwn(actions, hintAction)
+          ? [hintAction]
+          : [];
     for (const name of ordered) {
       if (
         yield* evalBoolFn(
@@ -174,7 +206,11 @@ const matchStep = (
     ) {
       return { action: hintAction ?? "step", matched: true, stutter: false };
     }
-    if (stuttering && sameValue(prev, cur)) {
+    if (
+      stuttering &&
+      (hintAction === undefined || hintAction === "stutter") &&
+      sameValue(prev, cur)
+    ) {
       return { action: "stutter", matched: true, stutter: true };
     }
     return { action: "", matched: false, stutter: false };
@@ -217,6 +253,18 @@ const parseTraceSpec = (
       return yield* optionsObjectError("proof/trace", spec);
     }
     yield* checkOptionKeys("proof/trace", TRACE_OPTION_KEYS, spec);
+    for (const key of ["invariant", "actionProperty", "map"]) {
+      if (key in spec) {
+        yield* requireFunctionField(spec, key, "proof/trace");
+      }
+    }
+    if ("stuttering" in spec && typeof spec.stuttering !== "boolean") {
+      return yield* proofSpecError(
+        "proof/trace",
+        "stuttering",
+        show(spec.stuttering)
+      );
+    }
     const entries = yield* normalizeTraceEntries(spec.trace);
     const initFn = yield* requireFunctionField(spec, "init", "proof/trace");
     const trans = yield* parseTransitionSystemSpec(spec, "proof/trace");
@@ -325,12 +373,15 @@ export const validateTrace = (
         abstractSteps += 1;
       }
     }
-    const proof: TraceCertificate = buildTraceCertificate(
-      states.length,
+    const proof: TraceCertificate = {
       abstractSteps,
+      kind: "trace",
+      length: states.length,
+      matchedActions,
+      proved: true,
+      spec: traceSource(parsed),
       stutteringSteps,
-      matchedActions
-    );
+    };
     return {
       matchedActions,
       proof,

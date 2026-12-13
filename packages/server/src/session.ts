@@ -503,45 +503,46 @@ export class LionRuntimeSession {
           value: result.value,
         };
       }
+      const { database, revision } = target;
       if (
         options?.minRevision !== undefined &&
-        target.revision < options.minRevision &&
+        revision < options.minRevision &&
         options.allowFallback !== true
       ) {
         return yield* Effect.fail(
           new LogicError({
-            message: `Replica revision ${target.revision} is behind requested minRevision ${options.minRevision}.`,
+            message: `Replica revision ${revision} is behind requested minRevision ${options.minRevision}.`,
           })
         );
       }
       if (options?.incomplete === true) {
         const report = yield* runIncomplete(decoded, self.environment, {
-          database: target.database,
+          database,
           ...(self.limits === undefined ? {} : { limits: self.limits }),
           permissions: { readOnly: true },
         });
         return {
           holeReport: report,
-          revision: target.revision,
+          revision,
           value: encodeWire(report.partialResult),
         };
       }
       const evaluated = yield* runWithMetrics(decoded, self.environment, {
-        database: target.database,
+        database,
         ...(self.limits === undefined ? {} : { limits: self.limits }),
         permissions: { readOnly: true },
       });
       const diagnostics =
         Array.isArray(evaluated.value) && evaluated.value.length === 0
-          ? probeEmptyQuery(target.database, decoded)
+          ? probeEmptyQuery(database, decoded)
           : [];
       return {
         ...(hasConsistency
-          ? buildWriterConsistencyMeta(target.revision, options)
+          ? buildWriterConsistencyMeta(revision, options)
           : {}),
         ...(diagnostics.length === 0 ? {} : { diagnostics }),
         metrics: evaluated.metrics,
-        revision: target.revision,
+        revision,
         value: evaluated.value,
       };
     });

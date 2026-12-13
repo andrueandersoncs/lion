@@ -40,6 +40,7 @@ import {
   collectPureInsertDatomsFromLog,
   exciseDatabaseRecords,
   failValidTimeMeta,
+  immutableTuple,
   parseCommittedValidTime,
   propagateSecondaryIndexDeltas,
   pushDatomsForRowsMap,
@@ -365,7 +366,7 @@ export class LogicDatabase {
   excisions: ExcisionRecord[] = [];
 
   /** Registered host listeners notified with a structured `TxReport` after each committed fact mutation. */
-  readonly txListeners = new Set<(report: TxReport) => void>();
+  txListeners = new Set<(report: TxReport) => void>();
 
   /** Optional transaction metadata attached by the host (e.g. `JournaledDatabase.commit({ meta })`) during evaluation. */
   pendingTxMeta: Readonly<Record<string, unknown>> | undefined;
@@ -870,7 +871,7 @@ const groundTuple = (
     Effect.andThen(() => {
       const at = atom.args.findIndex((arg) => !isGroundValue(arg));
       return at < 0
-        ? Effect.succeed(atom.args)
+        ? Effect.succeed(immutableTuple(atom.args))
         : logicError(
             factNotDataMessage(
               atom.relation.columns[at] as string,

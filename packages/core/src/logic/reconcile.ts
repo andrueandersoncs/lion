@@ -42,12 +42,9 @@ export interface ActContext {
   readonly revision: number;
 }
 
-export interface ActOutcome {
+export interface ActOutcome extends ProposedAct {
   readonly error?: string;
-  readonly id: string;
-  readonly kind: string;
   readonly ok: boolean;
-  readonly payload: unknown;
   readonly result?: unknown;
   readonly revision: number;
 }
@@ -107,13 +104,14 @@ export interface PreviewProposedActsResult {
 export interface ReconcileStepResult {
   readonly executed: readonly ActOutcome[];
   readonly idle: boolean;
+  readonly pending: readonly string[];
   readonly revision: number;
 }
 
 export interface ReconcileRunResult {
   readonly executed: readonly ActOutcome[];
   readonly revision: number;
-  readonly status: "bounded" | "idle";
+  readonly status: "bounded" | "idle" | "pending";
   readonly steps: number;
 }
 
@@ -175,12 +173,6 @@ export type TrajectoryRule = (
   ctx: TrajectoryRuleContext
 ) => Effect.Effect<boolean | undefined, EvaluationError> | boolean | undefined;
 
-const DEFAULT_WANT = "want_act";
-
-const DEFAULT_DONE = "act_done";
-
-const DEFAULT_FAILED = "act_failed";
-
 const DEFAULT_MAX_STEPS = 32;
 
 /** Quotes an arbitrary JSON value so Lion stores it as data rather than evaluating it. */
@@ -201,13 +193,13 @@ const normalizeChanges = (candidate: unknown): readonly unknown[] => {
 };
 
 const wantOf = (protocol?: ActProtocol): string =>
-  protocol?.wantRelation ?? DEFAULT_WANT;
+  protocol?.wantRelation ?? "want_act";
 
 const doneOf = (protocol?: ActProtocol): string =>
-  protocol?.doneRelation ?? DEFAULT_DONE;
+  protocol?.doneRelation ?? "act_done";
 
 const failedOf = (protocol?: ActProtocol): string =>
-  protocol?.failedRelation ?? DEFAULT_FAILED;
+  protocol?.failedRelation ?? "act_failed";
 
 const defaultCommitProgram = (
   outcome: ActOutcome,
@@ -216,15 +208,11 @@ const defaultCommitProgram = (
   if (protocol?.onResult !== undefined) {
     return protocol.onResult(outcome);
   }
-  return outcome.ok
-    ? [
-        "fact",
-        [doneOf(protocol), outcome.id, quoteData(outcome.result ?? null)],
-      ]
-    : [
-        "fact",
-        [failedOf(protocol), outcome.id, quoteData(outcome.error ?? "failed")],
-      ];
+  const relation = outcome.ok ? doneOf(protocol) : failedOf(protocol);
+  const value = outcome.ok
+    ? (outcome.result ?? null)
+    : (outcome.error ?? "failed");
+  return ["fact", [relation, quoteData(outcome.id), quoteData(value)]];
 };
 
 const wantQuery = (protocol?: ActProtocol): unknown => [
@@ -245,16 +233,11 @@ const toProposedActs = (rows: unknown): readonly ProposedAct[] => {
   }
   const acts: ProposedAct[] = [];
   for (const row of rows) {
-    if (typeof row !== "object" || row === null) {
-      continue;
-    }
-    const rec = row as Record<string, unknown>;
-    if (typeof rec.id === "string" && typeof rec.kind === "string") {
-      acts.push({
-        id: rec.id as string,
-        kind: rec.kind as string,
-        payload: rec.payload,
-      });
+    if (isPlainObject(row)) {
+      const { id, kind, payload } = row;
+      if (typeof id === "string" && typeof kind === "string") {
+        acts.push({ id, kind, payload });
+      }
     }
   }
   return acts.sort((a, b) => a.id.localeCompare(b.id));
@@ -462,30 +445,22 @@ const runOneAct = <R>(
       );
     }
     const exit = yield* Effect.exit(
-      handler(act.payload, {
-        id: act.id,
-        journal,
-        kind: act.kind,
-        revision: journal.revision,
-      })
+      Effect.suspend(() =>
+        handler(act.payload, {
+          id: act.id,
+          journal,
+          kind: act.kind,
+          revision: journal.revision,
+        })
+      )
     );
-    const draft: ActOutcome = Exit.isSuccess(exit)
-      ? {
-          id: act.id,
-          kind: act.kind,
-          ok: true,
-          payload: act.payload,
-          result: exit.value,
-          revision: journal.revision,
-        }
-      : {
-          error: errorText(firstCauseError(exit.cause)),
-          id: act.id,
-          kind: act.kind,
-          ok: false,
-          payload: act.payload,
-          revision: journal.revision,
-        };
+    const draft: ActOutcome = {
+      ...act,
+      revision: journal.revision,
+      ...(Exit.isSuccess(exit)
+        ? { ok: true, result: exit.value }
+        : { ok: false, error: errorText(firstCauseError(exit.cause)) }),
+    };
     const program = defaultCommitProgram(draft, protocol);
     const committed = yield* journal.commit(program, {
       idempotencyKey: `act:${act.id}`,
@@ -500,19 +475,49 @@ export const reconcileOnce = <R>(
   protocol?: ActProtocol
 ): Effect.Effect<ReconcileStepResult, EvaluationError, R> =>
   Effect.gen(function* () {
+    const selection = journal.revision;
     const proposals = yield* listProposedActs(journal, protocol);
-    if (proposals.length === 0) {
-      return { executed: [], idle: true, revision: journal.revision };
-    }
+    const pending: string[] = [];
     const executed: ActOutcome[] = [];
     for (const act of proposals) {
+      const expectedRevision = journal.revision;
+      if (
+        expectedRevision !== selection &&
+        !(yield* listProposedActs(journal, protocol)).some(
+          (next) => actKey(next) === actKey(act)
+        )
+      ) {
+        continue;
+      }
+      if (handlers[act.kind] !== undefined) {
+        // A receipt without completion is ambiguous after a crash. Never replay it blindly.
+        const claim = yield* journal.commit(
+          quoteData([act.kind, act.payload]),
+          {
+            expectedRevision,
+            idempotencyKey: `claim:${act.id}`,
+          }
+        );
+        if (yield* journal.getReceipt(`act:${act.id}`)) {
+          continue;
+        }
+        if (claim.deduplicated) {
+          pending.push(act.id);
+          continue;
+        }
+      }
       const { outcome } = yield* runOneAct(journal, act, handlers, protocol);
       executed.push(outcome);
     }
-    return { executed, idle: false, revision: journal.revision };
+    return {
+      executed,
+      idle: executed.length === 0 && pending.length === 0,
+      pending,
+      revision: journal.revision,
+    };
   });
 
-/** Runs `reconcileOnce` repeatedly until no `want_act` rows remain (`status: "idle"`) or `maxSteps` passes complete (`status: "bounded"`). */
+/** Drains deliverable acts. A pre-existing claim without a completion returns pending. */
 export const reconcileUntilIdle = <R>(
   journal: JournaledDatabase,
   handlers: ActHandlers<R>,
@@ -523,17 +528,15 @@ export const reconcileUntilIdle = <R>(
     const executed: ActOutcome[] = [];
     for (let step = 0; step < maxSteps; step += 1) {
       const res = yield* reconcileOnce(journal, handlers, options.protocol);
-      if (res.idle) {
+      if (res.executed.length === 0) {
         return {
           executed,
           revision: journal.revision,
-          status: "idle" as const,
+          status: res.idle ? ("idle" as const) : ("pending" as const),
           steps: step,
         };
       }
-      for (const item of res.executed) {
-        executed.push(item);
-      }
+      executed.push(...res.executed);
     }
     const remaining = yield* listProposedActs(journal, options.protocol);
     return {
@@ -567,14 +570,7 @@ export const startReconciler = (
             return;
           }
           await Effect.runPromise(
-            reconcileUntilIdle(journal, handlers, {
-              ...(options.maxSteps === undefined
-                ? {}
-                : { maxSteps: options.maxSteps }),
-              ...(options.protocol === undefined
-                ? {}
-                : { protocol: options.protocol }),
-            })
+            reconcileUntilIdle(journal, handlers, options)
           );
         })
         .catch((err) => options.onError?.(err));

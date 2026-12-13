@@ -1,25 +1,32 @@
 /** The host supplies a fresh, isolated view on each read, including at approval. */
 import {
-  approveChange,
   createSession,
   type MakeTrueProblem,
-  makeTrue,
   type PlanRequest,
   readJson,
-  verifyChange,
   writeJson,
 } from "@lionlang/core";
+import { isPlainObject } from "@lionlang/core/logic";
 import { Effect } from "effect";
 import { h } from "./vdom.ts";
+import { type Proposal, solvePlan } from "./why-answers.ts";
 
 const read = <T = unknown>(text: string) => Effect.runSync(readJson(text)) as T;
 const write = (value: unknown, space?: number) =>
   Effect.runSync(writeJson(value, space));
 type Basis = Pick<MakeTrueProblem, "program" | "revision">;
 type ReadView = () => Basis | Promise<Basis>;
-const sources = new WeakMap<Element, ReadView>();
-export const bindPlanSource = (host: Element, read: ReadView) => {
-  sources.set(host, read);
+type StartWorker = () => Worker;
+const sources = new WeakMap<
+  Element,
+  { read: ReadView; start?: StartWorker | undefined }
+>();
+export const bindPlanSource = (
+  host: Element,
+  read: ReadView,
+  start?: StartWorker
+) => {
+  sources.set(host, { read, start });
 };
 export const planSource = (text: string, revision: number): Basis => {
   const session = createSession({
@@ -33,10 +40,10 @@ export const planSource = (text: string, revision: number): Basis => {
   session.evalSync(read(text));
   return {
     revision: String(revision),
-    program: session.snapshot() as readonly unknown[],
+    program: session.snapshot({ preserveHistory: true }) as readonly unknown[],
   };
 };
-const sourceOf = (button: Element): ReadView | undefined => {
+const sourceOf = (button: Element) => {
   for (
     let element: Element | null = button;
     element;
@@ -50,9 +57,11 @@ const sourceOf = (button: Element): ReadView | undefined => {
   return undefined;
 };
 const style = `
-.lion-planner{color-scheme:light;box-sizing:border-box;width:min(670px,94vw);max-height:90dvh;padding:24px;border:1px solid #cdd7cf;border-radius:16px;background:#fbfcf8;color:#16362b;font:15px/1.45 system-ui,sans-serif;box-shadow:0 20px 70px #0b352c30}
+.lion-planner{margin:auto;color-scheme:light;box-sizing:border-box;width:min(670px,94vw);max-height:90dvh;padding:24px;border:1px solid #cdd7cf;border-radius:16px;background:#fbfcf8;color:#16362b;font:15px/1.45 system-ui,sans-serif;box-shadow:0 20px 70px #0b352c30}
 .lion-planner::backdrop{background:#0c241f7a}
 .lion-planner h2{font-size:24px;margin:0 0 8px;color:inherit}
+.lion-planner p,.lion-planner button{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.lion-planner input,.lion-planner select{margin:4px 0;display:block;box-sizing:border-box;width:100%;padding:8px;border-radius:6px;border:1px solid #537567;color:#142f25;background:white;font:inherit}
 .lion-planner p{font:inherit;color:inherit;margin:10px 0}
 .lion-planner label{display:block;color:inherit;font-weight:600;margin:10px 0}
 .lion-planner textarea,.lion-planner pre{display:block;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical;font:13px/1.5 ui-monospace,monospace;width:100%;padding:9px;border:1px solid #ccd7ce;border-radius:6px;margin:3px 0;background:white;color:#122b24;max-height:230px;overflow:auto}
@@ -61,22 +70,40 @@ const style = `
 .lion-planner button:disabled{opacity:.55;cursor:default}
 .lion-planner summary{cursor:pointer;font-weight:600;padding:6px 0}
 .lion-planner .close{float:right}
+.lion-planner .fields{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
+.lion-planner h3{margin:12px 0 6px;font-size:17px}
 .lion-planner .result{border-top:1px solid #ccd7ce;margin:12px 0}
 `;
 const json = (data: unknown) => write(data, 2);
-const suggestion = (data: unknown) =>
-  Array.isArray(data) && typeof data[0] === "string" ? data : [];
-const facts = (program: readonly unknown[]) =>
-  program.flatMap((form) =>
-    Array.isArray(form) && form[0] === "fact" ? form.slice(1) : []
-  );
+export const planFromSnapshot = (encoded: string, revision: number): Basis => ({
+  program: read<readonly unknown[]>(encoded),
+  revision: String(revision),
+});
+const goalOf = (tree: unknown): unknown =>
+  isPlainObject(tree) ? (tree.absent ?? tree.fact ?? tree.undecided) : tree;
+const ground = (v: unknown) =>
+  typeof v === "boolean" ||
+  Number.isSafeInteger(v) ||
+  (typeof v === "string" && !v.startsWith("?"));
+const atomOf = (a: unknown): a is unknown[] =>
+  Array.isArray(a) && typeof a[0] === "string" && a.slice(1).every(ground);
 const unwrap = (x: unknown) =>
   Array.isArray(x) && x[0] === "quote" ? x[1] : x;
-
+const candidates = (data: unknown): unknown[] => {
+  if (!isPlainObject(data)) {
+    return [];
+  }
+  const children = [
+    ...(Array.isArray(data.because) ? data.because : []),
+    data.but,
+  ].flatMap(candidates);
+  return children.length ? children : atomOf(data.absent) ? [data.absent] : [];
+};
 export function openPlanner(
   button: Element,
-  atom: unknown,
-  source = sourceOf(button)
+  tree: unknown,
+  source = sourceOf(button)?.read,
+  start = sourceOf(button)?.start
 ) {
   const doc = button.ownerDocument;
   const node = <T extends keyof HTMLElementTagNameMap>(tag: T, text = "") => {
@@ -94,6 +121,8 @@ export function openPlanner(
     b.onclick = fn;
     return b;
   };
+  const advanced = node("details");
+  advanced.append(node("summary", "Advanced · edit as Lion JSON"));
   const field = (name: string, value: unknown, rows: number) => {
     const label = node("label", name);
     const input = node("textarea");
@@ -101,12 +130,14 @@ export function openPlanner(
     input.rows = rows;
     input.spellcheck = false;
     label.append(input);
-    dialog.append(label);
+    advanced.append(label);
     return input;
   };
   const disclosure = (title: string, body: unknown) => {
     const el = node("details");
-    el.append(node("summary", title), node("pre", json(body)));
+    const pre = node("pre", json(body));
+    pre.tabIndex = 0;
+    el.append(node("summary", title), pre);
     return el;
   };
   dialog.append(
@@ -115,80 +146,262 @@ export function openPlanner(
     node("h2", "Make this true"),
     node(
       "p",
-      "Use Lion goals and ground fact edits. Only the listed edits are permitted. Each can be used once. The original database stays unchanged."
+      "Choose the changes Lion may try. Approval replays a plan in an isolated copy. Your source and original data stay unchanged."
     )
   );
+  let observed: string | undefined;
   const manual = source
     ? undefined
     : field("Lion database program", ["begin"], 4);
+  if (manual?.parentElement) {
+    dialog.append(manual.parentElement);
+  }
   const basis = () => (source ? source() : planSource(manual?.value ?? "", 0));
-  const goal = field("Desired outcome", suggestion(atom), 2);
+  const initial = goalOf(tree);
+  const goal = field("Desired outcome", initial ?? [], 2);
   const edits = field("Allowed edits and positive costs", [], 3);
-  const choices = node("details");
-  choices.append(node("summary", "Choose facts to change"));
-  dialog.append(choices);
   const protect = field("Preserve relations except these rows", [], 2);
   const keep = field("Conditions at every step", [], 2);
   const budget = field("Maximum prefixes · 0 to 2048", 64, 1);
+  const guide = node("div");
+  const outcome = node("p");
+  const allowed = node("p");
+  const locks = node("p");
   const result = node("section");
   result.className = "result";
   result.setAttribute("aria-live", "polite");
-  const fail = (error: unknown) => {
-    result.replaceChildren(node("p", String(error)));
-  };
-  const appendEdit = (op: "fact" | "retract", row: unknown) => {
+  dialog.append(guide, outcome, allowed, locks, advanced);
+  const fail = (e: unknown) => result.replaceChildren(node("p", String(e)));
+  const refresh = () => {
+    result.replaceChildren();
+    outcome.textContent = `Goal · ${goal.value}`;
     try {
-      const list = read<unknown[]>(edits.value);
-      list.push({
-        id: `${op} ${write(row)}`,
-        cost: 1,
-        edit: [op, row],
-      });
-      edits.value = json(list);
-      result.replaceChildren();
+      const permissions = read<PlanRequest["actions"]>(edits.value);
+      allowed.textContent = `Permitted changes · ${permissions.map((e) => `${e.id} (cost ${e.cost})`).join(", ") || "none"}`;
+      const safeguards = read<NonNullable<PlanRequest["protect"]>>(
+        protect.value
+      );
+      locks.textContent = `Protected relations · ${safeguards.map((e) => e.relation).join(", ") || "none"}`;
+    } catch (e) {
+      allowed.textContent = "";
+      locks.textContent = "";
+      fail(e);
+    }
+  };
+  const edit = (op: "fact" | "retract", row: unknown) => {
+    try {
+      if (!atomOf(row)) {
+        throw new Error("Choose a relation and fill in its values first.");
+      }
+      const list = read<PlanRequest["actions"]>(edits.value);
+      const id = `${op} ${write(row)}`;
+      if (!list.some((e) => e.id === id)) {
+        edits.value = write([...list, { id, cost: 1, edit: [op, row] }]);
+      }
+      refresh();
     } catch (e) {
       fail(e);
     }
   };
-  choices.ontoggle = async () => {
-    if (!choices.open) {
-      return;
+  const load = async () => {
+    const captured = await basis();
+    observed = write(captured);
+    const { program, revision } = captured;
+    const rows = new Map<string, unknown[]>();
+    const names = new Map<string, string[]>();
+    for (const form of program) {
+      if (!Array.isArray(form)) {
+        continue;
+      }
+      if (form[0] === "relation") {
+        names.set(form[1], form[2]);
+      }
+      if (form[0] !== "fact" && form[0] !== "retract") {
+        continue;
+      }
+      for (const f of form.slice(1)) {
+        const row = f.map(unwrap);
+        if (form[0] === "fact") {
+          rows.set(write(row), row);
+        } else {
+          rows.delete(write(row));
+        }
+      }
     }
-    try {
-      const { program } = await basis();
-      const options = facts(program);
-      choices.replaceChildren(
-        node("summary", "Choose facts to change"),
-        action("Allow asserting the target", () => {
+    const available = [...rows.values()].filter(atomOf);
+    const selected = Array.isArray(initial)
+      ? initial
+      : (available[0] ??
+        [...names].map(([name, columns]) => [
+          name,
+          ...columns.map((k) => `?${k}`),
+        ])[0]);
+    if (!selected) {
+      throw new Error(
+        "No relations were declared. Run a program with a relation to use the guided editor."
+      );
+    }
+    guide.replaceChildren(node("h3", `Revision ${revision} · Desired outcome`));
+    const inputs = node("div");
+    inputs.className = "fields";
+    const target = node("select");
+    target.setAttribute("aria-label", "Target relation");
+    const choose = (row: unknown[]) => {
+      target.value = String(row[0]);
+      goal.value = write(row);
+      inputs.replaceChildren();
+      const fields = names.get(target.value);
+      if (fields) {
+        const values = row.slice(1);
+        for (const [i, col] of fields.entries()) {
+          const label = node("label", col);
+          const input = node("input");
+          const before = values[i];
+          input.value = ground(before) ? String(before) : "";
+          input.placeholder = `Enter ${col}`;
+          input.oninput = () => {
+            const text = input.value;
+            let value: unknown = text || `?${col}`;
+            if (
+              (text && typeof before !== "string") ||
+              (typeof before === "string" && before.startsWith("?") && text)
+            ) {
+              try {
+                value = read(text);
+              } catch {
+                value = text;
+              }
+            }
+            values[i] = value;
+            goal.value = write([row[0], ...values]);
+            refresh();
+          };
+          label.append(input);
+          inputs.append(label);
+        }
+      }
+      refresh();
+    };
+    if (!names.has(String(selected[0]))) {
+      target.append(node("option", String(selected[0])));
+    }
+    for (const name of names.keys()) {
+      target.append(node("option", name));
+    }
+    target.onchange = () => {
+      const name = target.value;
+      choose(
+        name === selected[0]
+          ? selected
+          : (available.find((row) => row[0] === name) ?? [
+              name,
+              ...(names.get(name) ?? []).map((k) => `?${k}`),
+            ])
+      );
+    };
+    guide.append(target, inputs, node("h3", "Candidate edits · cost 1 each"));
+    choose(selected);
+    const describe = (row: unknown[]) => {
+      const fields = names.get(String(row[0]));
+      return [
+        row[0],
+        ...row.slice(1).map((value, i) => `${fields?.[i] ?? i}=${value}`),
+      ].join(" · ");
+    };
+    const suggestions = new Set(candidates(tree).map((a) => write(a)));
+    for (const value of suggestions) {
+      guide.append(
+        action(`Allow missing fact · ${describe(read(value))}`, () =>
+          edit("fact", read(value))
+        )
+      );
+    }
+    const choices = node("details");
+    choices.append(node("summary", "Choose a fact to remove or use as a goal"));
+    for (const row of available) {
+      const item = node("div");
+      item.append(
+        action(`Use ${describe(row)}`, () => choose(row)),
+        action(`Remove ${describe(row)}`, () => edit("retract", row))
+      );
+      choices.append(item);
+    }
+    const protectedRows = node("details");
+    protectedRows.append(
+      node("summary", "Protect a relation from all changes")
+    );
+    for (const name of names.keys()) {
+      protectedRows.append(
+        action(`Protect ${name}`, () => {
           try {
-            appendEdit("fact", read(goal.value));
+            const list = read<NonNullable<PlanRequest["protect"]>>(
+              protect.value
+            );
+            if (!list.some((entry) => entry.relation === name)) {
+              protect.value = write([...list, { relation: name, except: [] }]);
+            }
+            refresh();
           } catch (e) {
             fail(e);
           }
-        }),
-        node(
-          "p",
-          "Or retract a given fact. You can edit any row and cost above."
-        )
+        })
       );
-      for (const f of options.slice(0, 100)) {
-        const row = f.map(unwrap);
-        choices.append(
-          action(`Remove ${write(row)}`, () => appendEdit("retract", row))
+    }
+    guide.append(
+      action("Allow adding the goal as a fact", () => {
+        try {
+          edit("fact", read(goal.value));
+        } catch (e) {
+          fail(e);
+        }
+      }),
+      choices,
+      protectedRows,
+      action("Clear permissions", () => {
+        edits.value = "[]";
+        protect.value = "[]";
+        refresh();
+      }),
+      disclosure("Evaluated database", program)
+    );
+    search.disabled = false;
+  };
+  let pending: Worker | undefined;
+  const submit = async <T>(
+    problem: MakeTrueProblem,
+    approved?: Proposal
+  ): Promise<T> => {
+    if (!start) {
+      return solvePlan(problem, approved) as T;
+    }
+    const worker = start();
+    pending = worker;
+    try {
+      const message = await new Promise<string>((resolve, reject) => {
+        worker.onmessage = (event) => resolve(event.data);
+        worker.onerror = (event) =>
+          reject(new Error(event.message || "Planner worker failure"));
+        worker.postMessage(
+          write({ problem, ...(approved ? { approved } : {}) })
         );
+      });
+      const response = read<{ error: string } | { result: T }>(message);
+      if ("error" in response) {
+        throw new Error(response.error);
       }
-      if (options.length > 100) {
-        choices.append(
-          node("p", "Showing the first 100 facts. Enter other edits above.")
-        );
-      }
-      choices.append(disclosure("Database program", program));
-    } catch (e) {
-      fail(e);
+      return response.result;
+    } finally {
+      worker.terminate();
+      pending = undefined;
     }
   };
   const current = async (): Promise<MakeTrueProblem> => {
     const active = await basis();
+    if (observed !== write(active)) {
+      throw new Error(
+        "The evaluated revision changed. Close and reopen the plan."
+      );
+    }
     const request: PlanRequest = {
       goal: read<PlanRequest["goal"]>(goal.value),
       actions: read<PlanRequest["actions"]>(edits.value),
@@ -205,9 +418,9 @@ export function openPlanner(
       search.disabled = true;
       try {
         const p = await current();
-        const q = makeTrue(p);
-        if (!verifyChange(p, q)) {
-          throw new Error("The independent check failed.");
+        const q = await submit<Proposal>(p);
+        if (write(p) !== write(await current())) {
+          throw new Error("The proposal is stale. Search again.");
         }
         const w = q.witness;
         const title =
@@ -250,9 +463,11 @@ export function openPlanner(
               disclosure("Changes at this step", step.delta)
             );
           }
+          const changes = node("pre", json(w.delta));
+          changes.tabIndex = 0;
           result.append(
             node("p", `All changes across ${w.relations.join(", ")}`),
-            node("pre", json(w.delta))
+            changes
           );
         }
         result.append(disclosure("Inspect proofs and rejected paths", q));
@@ -262,7 +477,11 @@ export function openPlanner(
             async () => {
               replay.disabled = true;
               try {
-                const snapshot = approveChange(await current(), q, q.digest);
+                const pNow = await current();
+                const snapshot = await submit(pNow, q);
+                if (write(pNow) !== write(await current())) {
+                  throw new Error("Stale");
+                }
                 result.append(
                   node("p", "Replayed in isolation."),
                   disclosure("New database snapshot", snapshot)
@@ -283,28 +502,58 @@ export function openPlanner(
     },
     "primary"
   );
-  dialog.oninput = () => result.replaceChildren();
+  advanced.oninput = refresh;
+  search.disabled = true;
   dialog.append(search, result);
-  dialog.onclose = () => dialog.remove();
+  dialog.onclose = () => {
+    pending?.terminate();
+    dialog.remove();
+    // Native focus restoration precedes the queued close event. Respect a
+    // subsequent Tab or pointer action that already moved to another control.
+    if (doc.activeElement === doc.body && button instanceof HTMLElement) {
+      button.focus();
+    }
+  };
   doc.body.append(dialog);
   dialog.showModal();
+  if (source) {
+    load().catch(fail);
+  } else {
+    dialog.prepend(action("Load database", () => load().catch(fail)));
+  }
 }
 
-export const openPlanTarget = (el: Element, source?: ReadView) =>
-  openPlanner(el, read(el.getAttribute("data-plan-goal") ?? "[]"), source);
+export const openPlanTarget = (
+  el: Element,
+  source?: ReadView,
+  start?: StartWorker
+) =>
+  openPlanner(
+    el,
+    read(
+      el.getAttribute("data-plan-tree") ??
+        el.getAttribute("data-plan-goal") ??
+        "[]"
+    ),
+    source,
+    start
+  );
 const show = (event: Event, el: Element) => {
   event.preventDefault();
   event.stopPropagation();
   openPlanTarget(el);
 };
-export const planTrigger = (atom: unknown, visible: boolean) =>
+export const planTrigger = (atom: unknown, visible: boolean, tree?: unknown) =>
   visible
     ? h(
         "button",
         {
           className: "lion-plan-trigger",
           attrs: { type: "button" },
-          dataset: { planGoal: write(atom) },
+          dataset: {
+            planGoal: write(atom),
+            ...(tree ? { planTree: write(tree) } : {}),
+          },
           events: { click: show },
         },
         "Make this true"

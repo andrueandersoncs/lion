@@ -18,6 +18,7 @@ export interface StageRunRequest {
   readonly allowedSecrets?: readonly string[];
   readonly attempt: number;
   readonly headSha: string;
+  readonly idempotencyKey?: string;
   readonly mcpServers?: readonly unknown[];
   readonly modelId?: string;
   readonly prompt: string;
@@ -128,6 +129,9 @@ export const createMockHarness = (
       output:
         custom.output ??
         `[acp-sim:${executionMode}] stage=${request.stage} worker=${request.worker} task=${request.taskId}`,
+      ...(custom.requestedNextStage === undefined
+        ? {}
+        : { requestedNextStage: custom.requestedNextStage }),
       ...(custom.reviewVerdict === undefined
         ? {}
         : { reviewVerdict: custom.reviewVerdict }),

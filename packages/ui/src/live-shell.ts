@@ -231,65 +231,44 @@ export const mountLiveUiShell = (
   let probeAbort: AbortController | null = null;
   const tabHashEnabled = root.getAttribute("data-lion-tab-hash") === "1";
   const resolveAuthToken = () => {
-    const attrTok = root.getAttribute("data-auth-token") ?? "";
-    if (attrTok.trim().length > 0) {
-      return attrTok.trim();
+    const configured = root.getAttribute("data-auth-token")?.trim() ?? "";
+    if (typeof window === "undefined" || !window.location) {
+      return configured;
     }
-    if (typeof window !== "undefined" && window.location !== undefined) {
+    const { search, pathname, hash } = window.location;
+    const query = new URLSearchParams(search);
+    const token = configured || query.get("token")?.trim() || "";
+    if (token && query.has("token")) {
+      query.delete("token");
+      const path = `${pathname}${query.size ? `?${query}` : ""}${hash}`;
       try {
-        const sp = new URLSearchParams(window.location.search);
-        const qTok = sp.get("token") ?? "";
-        if (qTok.trim().length > 0) {
-          sp.delete("token");
-          const remQ = sp.toString();
-          const cleanUrl = `${window.location.pathname}${remQ.length > 0 ? `?${remQ}` : ""}${window.location.hash}`;
-          if (
-            window.history !== undefined &&
-            typeof window.history.replaceState === "function"
-          ) {
-            window.history.replaceState(null, "", cleanUrl);
-          }
-          return qTok.trim();
-        }
-      } catch (_tokErr) {
-        undefined;
+        window.history?.replaceState?.(null, "", path);
+      } catch {
+        // Embedded shells can disallow history changes.
       }
     }
-    return "";
+    return token;
   };
   const authToken = resolveAuthToken();
-  if (
-    authToken.length > 0 &&
-    typeof window !== "undefined" &&
-    window.location?.search.includes("token=")
-  ) {
-    try {
-      const spClean = new URLSearchParams(window.location.search);
-      spClean.delete("token");
-      const remQ2 = spClean.toString();
-      const cleanUrl2 = `${window.location.pathname}${remQ2.length > 0 ? `?${remQ2}` : ""}${window.location.hash}`;
-      if (
-        window.history !== undefined &&
-        typeof window.history.replaceState === "function"
-      ) {
-        window.history.replaceState(null, "", cleanUrl2);
-      }
-    } catch (_scrubErr) {
-      undefined;
-    }
-  }
+  const client = root.getAttribute("data-lion-client");
+  const defaultTab = root.getAttribute("data-lion-default-tab") || "overview";
   const getWindowHash = () => {
     return typeof window !== "undefined" && window.location !== undefined
       ? window.location.hash
       : undefined;
   };
   let currentTab: string | undefined = tabHashEnabled
-    ? (readTabFromHash(getWindowHash()) ?? "overview")
+    ? (readTabFromHash(getWindowHash()) ?? defaultTab)
     : undefined;
   const withTabQuery = (basePath: string) => {
-    return tabHashEnabled && currentTab !== undefined
-      ? `${basePath}?tab=${encodeURIComponent(currentTab)}`
-      : basePath;
+    const query = new URLSearchParams();
+    if (tabHashEnabled && currentTab !== undefined) {
+      query.set("tab", currentTab);
+    }
+    if (client) {
+      query.set("client", client);
+    }
+    return query.size > 0 ? `${basePath}?${query}` : basePath;
   };
   const syncHashToTab = (tab: string) => {
     if (
@@ -304,10 +283,9 @@ export const mountLiveUiShell = (
       return;
     }
     try {
-      if (
-        window.history !== undefined &&
-        typeof window.history.replaceState === "function"
-      ) {
+      if (client && typeof window.history?.pushState === "function") {
+        window.history.pushState(null, "", wantHash);
+      } else if (typeof window.history?.replaceState === "function") {
         window.history.replaceState(null, "", wantHash);
       } else {
         window.location.hash = wantHash;
@@ -870,7 +848,7 @@ export const mountLiveUiShell = (
     if (closed || !tabHashEnabled) {
       return;
     }
-    const nextTab = readTabFromHash(getWindowHash()) ?? "overview";
+    const nextTab = readTabFromHash(getWindowHash()) ?? defaultTab;
     if (nextTab === currentTab) {
       return;
     }

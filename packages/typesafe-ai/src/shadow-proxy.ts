@@ -34,7 +34,7 @@ export interface ShadowStudentPrediction {
   readonly source: "exact_rule" | "token_classifier" | "abstain";
 }
 
-export interface ShadowSnapshot {
+export type ShadowSnapshot = {
   readonly agreements: number;
   readonly auditCount: number;
   readonly auditDisagreements: number;
@@ -45,8 +45,10 @@ export interface ShadowSnapshot {
   readonly tokenCounts: Readonly<
     Record<string, Readonly<Record<string, number>>>
   >;
-  readonly version: 1;
-}
+} & (
+  | { readonly version: 1 }
+  | { readonly version: 2; readonly disagreements: readonly boolean[] }
+);
 
 export interface ShadowProxyStatus {
   readonly abstentionCount: number;
@@ -290,6 +292,10 @@ export const createShadowSystemOneProxy = (
   let mode = "shadow" as ShadowProxyMode;
   let samples = 0;
   let agreements = 0;
+  if (!Number.isSafeInteger(demotionWindow) || demotionWindow <= 0) {
+    throw new RangeError("demotionWindow must be a positive integer");
+  }
+  let disagreements: boolean[] = [];
   let auditCount = 0;
   let auditDisagreements = 0;
   let graduatedCount = 0;
@@ -331,6 +337,7 @@ export const createShadowSystemOneProxy = (
     if (ok && mode === "shadow") {
       mode = "graduated";
       graduatedCount += 1;
+      disagreements = [];
       auditCount = 0;
       auditDisagreements = 0;
     }
@@ -345,7 +352,11 @@ export const createShadowSystemOneProxy = (
       minConfidence
     );
     const agreed = pred.label === teacherLabel;
-    auditCount += 1;
+    disagreements.push(!agreed);
+    if (disagreements.length > demotionWindow && disagreements.shift()) {
+      auditDisagreements--;
+    }
+    auditCount = disagreements.length;
     if (!agreed) {
       auditDisagreements += 1;
     }
@@ -361,6 +372,7 @@ export const createShadowSystemOneProxy = (
       demotionCount += 1;
       samples = 0;
       agreements = 0;
+      disagreements = [];
       auditCount = 0;
       auditDisagreements = 0;
     }
@@ -396,18 +408,34 @@ export const createShadowSystemOneProxy = (
     const snap = (
       typeof raw === "string" ? JSON.parse(raw) : raw
     ) as ShadowSnapshot;
+    if (snap.version !== 1 && snap.version !== 2) {
+      throw new Error("Unknown proxy snapshot version");
+    }
+    if (
+      snap.version === 2 &&
+      (!(
+        Array.isArray(snap.disagreements) &&
+        snap.disagreements.every((d) => typeof d === "boolean")
+      ) ||
+        snap.disagreements.length !== snap.auditCount ||
+        snap.disagreements.filter(Boolean).length !== snap.auditDisagreements)
+    ) {
+      throw new Error("Invalid audit history");
+    }
+    // V1 counts lack order. Restore the classifier and begin fresh audits.
+    const recent =
+      snap.version === 2 ? snap.disagreements.slice(-demotionWindow) : [];
+    const rules = structuredClone(snap.exactRules);
+    const tokens = structuredClone(snap.tokenCounts);
     mode = snap.mode;
     samples = snap.samples;
     agreements = snap.agreements;
-    auditCount = snap.auditCount;
-    auditDisagreements = snap.auditDisagreements;
-    exactRules = { ...snap.exactRules };
+    disagreements = recent;
+    auditCount = recent.length;
+    auditDisagreements = recent.filter(Boolean).length;
+    exactRules = rules;
     labelCounts = { ...snap.labelCounts };
-    const clonedTokens = {} as Record<string, Record<string, number>>;
-    for (const [lbl, tokMap] of Object.entries(snap.tokenCounts)) {
-      clonedTokens[lbl] = { ...tokMap };
-    }
-    tokenCounts = clonedTokens;
+    tokenCounts = tokens;
   };
   if (options.initialSnapshot !== undefined) {
     loadSnapshot(options.initialSnapshot);
@@ -532,12 +560,13 @@ export const createShadowSystemOneProxy = (
       agreements,
       auditCount,
       auditDisagreements,
-      exactRules: { ...exactRules },
+      disagreements: [...disagreements],
+      exactRules: structuredClone(exactRules),
       labelCounts: { ...labelCounts },
       mode,
       samples,
-      tokenCounts: { ...tokenCounts },
-      version: 1,
+      tokenCounts: structuredClone(tokenCounts),
+      version: 2,
     }),
     getStatus: () => ({
       abstentionCount,

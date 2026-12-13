@@ -593,6 +593,12 @@ const build = async () => {
     "index.html",
     renderIndexHtml({
       artifacts: ARTIFACT_SPECS,
+      starter: JSON.parse(
+        readFileSync(
+          join(REPOSITORY, "packages/examples/approval-tasks.json"),
+          "utf8"
+        )
+      ),
       packageVersions,
       uiPrimitiveCount: countUiPrimitives(),
     }),

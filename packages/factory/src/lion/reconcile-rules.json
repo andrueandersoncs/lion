@@ -2,6 +2,9 @@
   "begin",
 
   ["relation", "run_task", ["task_id", "stage", "worker", "head_sha", "retries", "max_retries", "status"], { "certified": true, "key": ["task_id"], "description": "Active or completed factory task execution state" }],
+  ["relation", "trace_policy", ["revision", "machine"], { "certified": true, "key": ["revision"] }],
+  ["relation", "trace_event", ["seq", "event"], { "certified": true, "key": ["seq"] }],
+  ["relation", "run_generation", ["task_id", "seq"], { "certified": true, "key": ["task_id"] }],
   ["relation", "stage_policy", ["stage", "requires_gate", "gate_name", "requires_review", "next_stage"], { "certified": true, "key": ["stage"], "description": "Declarative gate, review, and routing policy per stage" }],
   ["relation", "gate_approval", ["task_id", "gate_name", "approved_sha", "decision"], { "certified": true, "key": ["task_id", "gate_name"], "description": "Recorded human gate approvals pinned to a commit SHA" }],
   ["relation", "review_verdict", ["task_id", "reviewed_sha", "verdict"], { "certified": true, "key": ["task_id", "reviewed_sha"], "description": "Clean-context adversarial review verdict pinned to a commit SHA" }],
@@ -17,6 +20,8 @@
     ["gate_satisfied", "?tid", "?st"],
     ["run_task", "?tid", "?st", "?_", "?sha", "?_", "?_", "running"],
     ["stage_policy", "?st", true, "?g", "?_", "?_"],
+    ["run_generation", "?tid", "?seq"],
+    ["trace_step", "?seq", "?_", "?tid", "?_", "?st", "running", "?sha", "?_", true, true, "?_"],
     ["gate_approval", "?tid", "?g", "?sha", "approved"]
   ],
 
@@ -27,6 +32,8 @@
     ["review_satisfied", "?tid", "?st"],
     ["run_task", "?tid", "?st", "?_", "?sha", "?_", "?_", "running"],
     ["stage_policy", "?st", "?_", "?_", true, "?_"],
+    ["run_generation", "?tid", "?seq"],
+    ["trace_step", "?seq", "?_", "?tid", "?_", "?st", "running", "?sha", "?_", "?_", "?_", true],
     ["review_verdict", "?tid", "?sha", "approved"]
   ],
 
@@ -38,8 +45,9 @@
     ["run_task", "?tid", "?st", "?_", "?sha", "?r", "?max", "running"],
     ["number/lessThan", "?r", "?max"],
     ["stage_policy", "?st", true, "?g", "?_", "?_"],
-    ["not", ["gate_approval", "?tid", "?g", "?sha", "approved"]],
-    ["=", "?aid", ["string/concat", "gate:", "?tid", ":", "?st", ":", "?g", ":", "?sha", ":", ["number/toString", "?r"]]]
+    ["not", ["gate_satisfied", "?tid", "?st"]],
+    ["run_generation", "?tid", "?seq"],
+    ["=", "?aid", ["string/concat", "gate:", "?tid", ":", ["number/toString", "?seq"]]]
   ],
 
   [
@@ -51,7 +59,8 @@
     ["gate_satisfied", "?tid", "?st"],
     ["review_satisfied", "?tid", "?st"],
     ["not", ["=", "?st", "handoff"]],
-    ["=", "?aid", ["string/concat", "run:", "?tid", ":", "?st", ":", "?w", ":", ["number/toString", "?r"]]]
+    ["run_generation", "?tid", "?seq"],
+    ["=", "?aid", ["string/concat", "run:", "?tid", ":", ["number/toString", "?seq"]]]
   ],
 
   [
@@ -61,6 +70,7 @@
     ["number/lessThan", "?r", "?max"],
     ["gate_satisfied", "?tid", "handoff"],
     ["review_satisfied", "?tid", "handoff"],
-    ["=", "?aid", ["string/concat", "handoff:", "?tid", ":", "?sha"]]
+    ["run_generation", "?tid", "?seq"],
+    ["=", "?aid", ["string/concat", "handoff:", "?tid", ":", ["number/toString", "?seq"]]]
   ]
 ]
