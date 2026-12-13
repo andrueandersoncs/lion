@@ -579,6 +579,11 @@ it.prop(
       }
     };
     expect(learn(train, blind)).toBe("promote");
+    for (const split of ["train", "holdout"] as const) {
+      expect(learn({ ...train, split }, { ...blind, split })).toBe(
+        "inconclusive"
+      );
+    }
     expect(
       learn(train, blind, {
         ...train,
