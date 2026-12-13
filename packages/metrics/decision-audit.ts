@@ -59,6 +59,27 @@ const args = runMetricsCli(
   process.argv.slice(2)
 );
 
+const modeCount = ["bench", "replay", "stats"].filter(args.flag).length;
+const fields = ["base", "commit", "intent", "model", "limit"];
+if (
+  modeCount > 1 ||
+  args.rest.length ||
+  fields.some(
+    (name) =>
+      args.optionAll(name).length > 1 ||
+      args.option(name)?.trim() === "" ||
+      args.option(name)?.startsWith("--")
+  ) ||
+  (args.option("base") && args.option("commit")) ||
+  (modeCount &&
+    ["base", "commit", "intent"].some(
+      (name) => args.option(name) !== undefined
+    )) ||
+  (args.flag("stats") && (args.flag("no-cache") || args.option("model"))) ||
+  (args.option("limit") !== undefined && !args.flag("replay"))
+) {
+  throw new Error("Ambiguous or incomplete audit scope");
+}
 const asJson = args.flag("json");
 const noCache = args.flag("no-cache");
 const model = args.option("model");
@@ -237,7 +258,10 @@ if (args.flag("bench")) {
 }
 
 if (args.flag("replay")) {
-  const limit = parseOptionalNum(args.option("limit")) ?? 15;
+  const limit = parseOptionalNum(args.option("limit") ?? "15");
+  if (limit === undefined || !Number.isSafeInteger(limit) || limit < 1) {
+    throw new Error("Expected a positive replay limit");
+  }
   const logOut = gitDiff([
     "log",
     `-${limit}`,
@@ -325,6 +349,14 @@ if (args.flag("replay")) {
 // Default mode: audit current diff (or --commit <sha>)
 const commitSha = args.option("commit");
 const baseRef = args.option("base") ?? "HEAD";
+const resolveCommit = () =>
+  gitDiff([
+    "rev-parse",
+    "--verify",
+    "--end-of-options",
+    `${commitSha ?? baseRef}^{commit}`,
+  ]).trim();
+const revision = resolveCommit();
 const readPatch = (names = false) => {
   if (
     !names &&
@@ -353,7 +385,7 @@ const readPatch = (names = false) => {
     "--src-prefix=a/",
     "--dst-prefix=b/",
     ...(names ? ["--name-only", "-z"] : []),
-    commitSha ?? baseRef,
+    revision,
     "--",
   ]);
 };
@@ -376,6 +408,7 @@ const result = runDecisionAudit({
   rawDiff,
   checkFresh: () => {
     if (
+      revision !== resolveCommit() ||
       rawDiff !== readPatch() ||
       JSON.stringify(decisions) !==
         JSON.stringify(loadDecisionLedger(REPOSITORY))
@@ -414,7 +447,7 @@ if (asJson) {
     }
   }
   console.log(
-    `Decision audit (${result.model}, ${result.cacheHit ? "cache-hit" : `${(result.durationMs / 1000).toFixed(1)}s`}, ${result.filesAudited.length} file(s), ${result.coverage.length} acknowledged part(s), ${Buffer.byteLength(rawDiff)} bytes): ${result.blockers.length} blocker(s), ${result.warnings.length} warning(s), ${result.droppedFindings.length} ungrounded dropped.`
+    `${result.skippedReason ? "SKIPPED (no patch) " : ""}Decision audit (${result.model}, ${result.cacheHit ? "cache-hit" : `${(result.durationMs / 1000).toFixed(1)}s`}, ${result.filesAudited.length} file(s), ${result.coverage.length} acknowledged part(s), ${Buffer.byteLength(rawDiff)} bytes): ${result.blockers.length} blocker(s), ${result.warnings.length} warning(s), ${result.droppedFindings.length} ungrounded dropped.`
   );
   for (const b of result.blockers) {
     console.error(

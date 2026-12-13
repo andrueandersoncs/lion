@@ -1,13 +1,20 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
-import { refreshTaskGitState } from "../factory-exec.ts";
+import { refreshTaskGitState, reviewAcknowledged } from "../factory-exec.ts";
 import { assembleStagePrompt } from "../factory-prompts.ts";
 import { buildInitialFactoryTask } from "../factory-types.ts";
 import { buildSanitizedGitEnv } from "../harness.ts";
+import { scanLocalAgentTranscripts } from "../intent-extract.ts";
 
 it.effect.prop(
   "reviews the complete patch and skills without prior reasoning and refuses a missing base",
@@ -49,7 +56,39 @@ it.effect.prop(
         writeFileSync(join(root, "edit.ts"), `${body}DIFF_TAIL_${n}\n`);
         refreshTaskGitState(task, root);
         expect(task.gitDiff.endsWith(`DIFF_TAIL_${n}\n`)).toBe(true);
+        const intentDbPath = join(root, "intents.json");
+        const ids = Array.from(
+          { length: 35 + Math.abs(n % 10) },
+          (_, i) => `id_${i}_${n}`
+        );
+        const database = JSON.parse(
+          readFileSync(
+            join(
+              import.meta.dirname,
+              "../../../../factory/intent/intent-db.json"
+            ),
+            "utf8"
+          )
+        );
+        database.push([
+          "fact",
+          ...ids.map((id) => [
+            "intent_record",
+            id,
+            "user",
+            id,
+            "factory",
+            "must",
+            `retain ${id} here`,
+            "user_explicit",
+            9000,
+            "2026",
+            false,
+          ]),
+        ]);
+        writeFileSync(intentDbPath, JSON.stringify(database));
         const prompt = await assembleStagePrompt({
+          intentDbPath,
           baseSha,
           headSha: baseSha,
           factoryDir: root,
@@ -67,9 +106,19 @@ it.effect.prop(
             },
           ],
         });
+        expect(ids.every((id) => prompt.includes(`retain ${id} here`))).toBe(
+          true
+        );
         expect(prompt.includes(task.gitDiff)).toBe(true);
         expect(prompt.includes("SKILL_TAIL")).toBe(true);
         expect(prompt.includes("AUTHOR_REASONING")).toBe(false);
+        git("restore", "edit.ts");
+        git("config", "status.showUntrackedFiles", "no");
+        writeFileSync(join(root, "hidden.ts"), String(n));
+        refreshTaskGitState(task, root);
+        expect(task.gitStatus).toContain("hidden.ts");
+        writeFileSync(join(root, "edit.ts"), new Uint8Array([255, 32, 65]));
+        expect(() => refreshTaskGitState(task, root)).toThrow(/UTF-8/);
         expect(() =>
           refreshTaskGitState({ ...task, baseSha: "no-such-base" }, root)
         ).toThrow();
@@ -79,9 +128,6 @@ it.effect.prop(
     }),
   { arbitrary: { runs: 2 } }
 );
-
-import { reviewAcknowledged } from "../factory-exec.ts";
-import { scanLocalAgentTranscripts } from "../intent-extract.ts";
 
 it.prop(
   "requires an exact review receipt and keeps an early rejection beyond the log preview",

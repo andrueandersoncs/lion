@@ -142,7 +142,13 @@ export const listSpecFiles = (repoRoot: string): readonly string[] =>
   listSpecFilesRecursive(repoRoot);
 
 const gitLines = (repoRoot: string, args: readonly string[]): string[] => {
-  const result = gitExec(repoRoot, args, { env: gitEnvForCwd(repoRoot) });
+  const name = args[0];
+  const paths = name === "diff" || name === "ls-files";
+  const command = paths ? [name, "-z", ...args.slice(1)] : args;
+  const result = gitExec(repoRoot, command, {
+    env: gitEnvForCwd(repoRoot),
+    trim: !paths,
+  });
   if (!result.ok) {
     if (args[0] === "rev-parse" && result.status === 1 && !result.stderr) {
       return [];
@@ -151,7 +157,7 @@ const gitLines = (repoRoot: string, args: readonly string[]): string[] => {
       `Cannot inventory changed specs: git ${args.join(" ")}: ${result.stderr}`
     );
   }
-  return result.stdout.split("\n").filter(Boolean);
+  return result.stdout.split(paths ? "\0" : "\n").filter(Boolean);
 };
 
 const gitChangedFiles = (repoRoot: string): Set<string> =>

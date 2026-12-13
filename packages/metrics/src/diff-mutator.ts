@@ -45,9 +45,13 @@ export const parseUnifiedDiffChangedLines = (
   const result = new Map<string, Set<number>>();
   let currentFile: string | undefined;
   for (const line of diffText.split(/\r?\n/)) {
+    if (line.startsWith("diff --git ")) {
+      currentFile = undefined;
+      continue;
+    }
     const fileMatch = DIFF_FILE_RE.exec(line);
     if (fileMatch !== null) {
-      currentFile = fileMatch[1];
+      currentFile = fileMatch[1]?.replace(/\t$/, "");
       continue;
     }
     const hunkMatch = DIFF_HUNK_RE.exec(line);
@@ -293,7 +297,12 @@ export const collectChangedDiffMutations = (
   const baseRef = options?.baseRef ?? "main";
   const limit = options?.limit ?? 25;
   const diffRes = gitExec(repoRoot, [
+    "-c",
+    "core.quotePath=false",
     "diff",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+    "--no-relative",
     "--no-ext-diff",
     "--no-textconv",
     "--no-color",
@@ -306,6 +315,11 @@ export const collectChangedDiffMutations = (
     throw new Error(`Mutation inventory failed: ${diffRes.stderr}`);
   }
   const diffText = diffRes.stdout;
+  for (const header of diffText.match(/^diff --git .*$/gm) ?? []) {
+    if (!/^diff --git a\/(.+) b\/\1$/.test(header)) {
+      throw new Error(`Unsupported mutation header: ${header}`);
+    }
+  }
   const changedByFile = parseUnifiedDiffChangedLines(diffText);
   const changedTestFiles = [...changedByFile.keys()].filter((p) =>
     p.endsWith(".test.ts")

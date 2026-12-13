@@ -387,9 +387,7 @@ const reanchorWithTokens = (
   if (span === undefined) {
     return undefined;
   }
-  const __d0 = adjustBalancedParens(text, span[0], span[1], mutation.find);
-  const start = __d0[0];
-  const end = __d0[1];
+  const [start, end] = adjustBalancedParens(text, ...span, mutation.find);
   const candidate = text.slice(start, end);
   const broken = mutated(text, { find: candidate, replace: mutation.replace });
   if (broken === undefined || broken === text || hasSyntaxErrors(broken)) {
@@ -765,14 +763,14 @@ export const summarizeMutationVerdicts = (
 ): MutationVerdictSummary => {
   const counts = { caught: 0, missed: 0, stale: 0 };
   for (const verdict of verdicts) {
+    if (!Object.hasOwn(counts, verdict)) {
+      throw new Error("Missing or unknown mutation verdict");
+    }
     counts[verdict]++;
   }
-  const { caught, missed, stale } = counts;
   return {
-    caught,
-    missed,
-    passed: missed === 0 && (ignoreStale || stale === 0),
-    stale,
+    ...counts,
+    passed: counts.missed === 0 && (ignoreStale || counts.stale === 0),
     total: verdicts.length,
   };
 };

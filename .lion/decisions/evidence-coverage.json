@@ -7,7 +7,7 @@
       "title": "Require complete delivery before publishing an audit",
       "status": "active",
       "goal": "Prevent a clipped diff or ledger from authorizing unseen changes.",
-      "implicit_choice": "Use protocol v7 for every tracked Git patch including tests, docs and decisions. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Exit nonzero on calibration mismatches or ungrounded findings.",
+      "implicit_choice": "Use protocol v7 for every tracked Git patch including tests, docs and decisions. Resolve exactly one base or commit and reject ambiguous modes. Report an empty scope as skipped. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Exit nonzero on calibration mismatches or ungrounded findings.",
       "anchors": [
         {
           "file": "packages/metrics/src/audit-transport.ts",
@@ -56,14 +56,14 @@
         },
         {
           "id": "checked",
-          "summary": "Use protocol v7 for every tracked Git patch including tests, docs and decisions. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Exit nonzero on calibration mismatches or ungrounded findings.",
+          "summary": "Use protocol v7 for every tracked Git patch including tests, docs and decisions. Resolve exactly one base or commit and reject ambiguous modes. Report an empty scope as skipped. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Exit nonzero on calibration mismatches or ungrounded findings.",
           "tradeoffs": [
             "Repeated ledger delivery increases latency and tokens. A receipt cannot establish comprehension or prevent every middle omission. Separate parts can hide interactions. The cache checksum detects corruption but cannot authenticate a malicious local writer."
           ]
         }
       ],
       "chosen_option": "checked",
-      "chosen": "Use protocol v7 for every tracked Git patch including tests, docs and decisions. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Exit nonzero on calibration mismatches or ungrounded findings.",
+      "chosen": "Use protocol v7 for every tracked Git patch including tests, docs and decisions. Resolve exactly one base or commit and reject ambiguous modes. Report an empty scope as skipped. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Exit nonzero on calibration mismatches or ungrounded findings.",
       "research_refs": [
         {
           "database": ".lion/research/scale/model.json",
@@ -94,7 +94,7 @@
       "title": "Reject missing review and verification inputs",
       "status": "active",
       "goal": "Preserve the evidence behind approvals and failed checks from collection through evaluation.",
-      "implicit_choice": "Refresh the exact committed text patch for Factory review, include full skill bodies and mandatory directives and require a per-run receipt from assistant messages. Recheck revision, clean status, patch, intent and verdict against the full reply. Keep log previews separate. Remove prior output, intent statement and per-session candidate clipping. Report local transcript discovery as a sample. Propagate failed Git inventories in verification, extraction and mutation. Reject missing local gates, invalid worker counts, absent mutation verdicts and incomplete S3 list pages. Report changed mutation selection as a sample with the existing 25 total and six per file defaults.",
+      "implicit_choice": "Refresh the exact committed text patch for Factory review, include full skill bodies and mandatory directives and require a per-run receipt from assistant messages. Recheck revision, clean status, patch, intent and verdict against the full reply. Keep log previews separate. Remove prior output, intent statement and per-session candidate clipping. Report local transcript discovery as a sample. Propagate failed Git inventories in verification, extraction and mutation. Reject malformed ACP frames and non-string completions, preserve split UTF-8 and request all untracked work even with custom Git configuration. Use NUL-delimited spec names and explicit diff prefixes. Reject missing local gates, invalid worker counts, absent mutation verdicts and incomplete S3 list pages, including HTTP errors, malformed key counts and missing or duplicate continuation metadata. Report changed mutation selection as a sample with the existing 25 total and six per file defaults.",
       "anchors": [
         {
           "file": "packages/factory/src/factory-exec.ts",
@@ -147,14 +147,14 @@
         },
         {
           "id": "checked",
-          "summary": "Refresh the exact committed text patch for Factory review, include full skill bodies and mandatory directives and require a per-run receipt from assistant messages. Recheck revision, clean status, patch, intent and verdict against the full reply. Keep log previews separate. Remove prior output, intent statement and per-session candidate clipping. Report local transcript discovery as a sample. Propagate failed Git inventories in verification, extraction and mutation. Reject missing local gates, invalid worker counts, absent mutation verdicts and incomplete S3 list pages. Report changed mutation selection as a sample with the existing 25 total and six per file defaults.",
+          "summary": "Refresh the exact committed text patch for Factory review, include full skill bodies and mandatory directives and require a per-run receipt from assistant messages. Recheck revision, clean status, patch, intent and verdict against the full reply. Keep log previews separate. Remove prior output, intent statement and per-session candidate clipping. Report local transcript discovery as a sample. Propagate failed Git inventories in verification, extraction and mutation. Reject malformed ACP frames and non-string completions, preserve split UTF-8 and request all untracked work even with custom Git configuration. Use NUL-delimited spec names and explicit diff prefixes. Reject missing local gates, invalid worker counts, absent mutation verdicts and incomplete S3 list pages, including HTTP errors, malformed key counts and missing or duplicate continuation metadata. Report changed mutation selection as a sample with the existing 25 total and six per file defaults.",
           "tradeoffs": [
             "Full inputs cost memory and can exceed provider capacity. Older review workers without a receipt and nonconforming storage responses can now fail."
           ]
         }
       ],
       "chosen_option": "checked",
-      "chosen": "Refresh the exact committed text patch for Factory review, include full skill bodies and mandatory directives and require a per-run receipt from assistant messages. Recheck revision, clean status, patch, intent and verdict against the full reply. Keep log previews separate. Remove prior output, intent statement and per-session candidate clipping. Report local transcript discovery as a sample. Propagate failed Git inventories in verification, extraction and mutation. Reject missing local gates, invalid worker counts, absent mutation verdicts and incomplete S3 list pages. Report changed mutation selection as a sample with the existing 25 total and six per file defaults.",
+      "chosen": "Refresh the exact committed text patch for Factory review, include full skill bodies and mandatory directives and require a per-run receipt from assistant messages. Recheck revision, clean status, patch, intent and verdict against the full reply. Keep log previews separate. Remove prior output, intent statement and per-session candidate clipping. Report local transcript discovery as a sample. Propagate failed Git inventories in verification, extraction and mutation. Reject malformed ACP frames and non-string completions, preserve split UTF-8 and request all untracked work even with custom Git configuration. Use NUL-delimited spec names and explicit diff prefixes. Reject missing local gates, invalid worker counts, absent mutation verdicts and incomplete S3 list pages, including HTTP errors, malformed key counts and missing or duplicate continuation metadata. Report changed mutation selection as a sample with the existing 25 total and six per file defaults.",
       "research_refs": [
         {
           "database": ".lion/research/scale/model.json",
@@ -185,7 +185,7 @@
       "title": "Inventory lossy boundaries across packages",
       "status": "active",
       "goal": "Detect recurring unexamined input limits, including unchanged production code.",
-      "implicit_choice": "Run a TypeScript AST collector on package production TypeScript and JavaScript sources during policy. Lion forbids identified failed stdout inventories treated as empty. Require an active exact file and expression decision anchor for detected selections. Retain display abbreviations, preview sizes, candidate suggestions, diagnostic tails, parent path operations and short identifiers only for their existing scoped uses. Retain unknown on SAT exhaustion and explicit truncation in incomplete evaluation.",
+      "implicit_choice": "Run a TypeScript AST collector on package production TypeScript and JavaScript sources during policy. Lion forbids identified failed stdout inventories treated as empty. Require an active exact file and expression decision anchor for detected selections. Show the first and last 4000 characters around an explicit omission marker on prompts longer than 8000 characters. Retain display abbreviations, preview sizes, candidate suggestions, diagnostic tails, parent path operations and short identifiers only for their existing scoped uses. Retain unknown on SAT exhaustion and explicit truncation in incomplete evaluation.",
       "anchors": [
         {
           "file": "packages/metrics/mutate.ts",
@@ -257,7 +257,11 @@
         },
         {
           "file": "packages/factory/src/factory-exec.ts",
-          "snippet": "assembledPrompt.slice(0, 8000)"
+          "snippet": "prompt.slice(0, 4000)"
+        },
+        {
+          "file": "packages/factory/src/factory-exec.ts",
+          "snippet": "prompt.slice(-4000)"
         },
         {
           "file": "packages/factory/src/intent-extract.ts",
@@ -306,14 +310,14 @@
         },
         {
           "id": "checked",
-          "summary": "Run a TypeScript AST collector on package production TypeScript and JavaScript sources during policy. Lion forbids identified failed stdout inventories treated as empty. Require an active exact file and expression decision anchor for detected selections. Retain display abbreviations, preview sizes, candidate suggestions, diagnostic tails, parent path operations and short identifiers only for their existing scoped uses. Retain unknown on SAT exhaustion and explicit truncation in incomplete evaluation.",
+          "summary": "Run a TypeScript AST collector on package production TypeScript and JavaScript sources during policy. Lion forbids identified failed stdout inventories treated as empty. Require an active exact file and expression decision anchor for detected selections. Show the first and last 4000 characters around an explicit omission marker on prompts longer than 8000 characters. Retain display abbreviations, preview sizes, candidate suggestions, diagnostic tails, parent path operations and short identifiers only for their existing scoped uses. Retain unknown on SAT exhaustion and explicit truncation in incomplete evaluation.",
           "tradeoffs": [
             "Static names and syntax can miss indirect selection and can flag benign code. Short identifiers can collide. A decision anchor does not prove correct flow."
           ]
         }
       ],
       "chosen_option": "checked",
-      "chosen": "Run a TypeScript AST collector on package production TypeScript and JavaScript sources during policy. Lion forbids identified failed stdout inventories treated as empty. Require an active exact file and expression decision anchor for detected selections. Retain display abbreviations, preview sizes, candidate suggestions, diagnostic tails, parent path operations and short identifiers only for their existing scoped uses. Retain unknown on SAT exhaustion and explicit truncation in incomplete evaluation.",
+      "chosen": "Run a TypeScript AST collector on package production TypeScript and JavaScript sources during policy. Lion forbids identified failed stdout inventories treated as empty. Require an active exact file and expression decision anchor for detected selections. Show the first and last 4000 characters around an explicit omission marker on prompts longer than 8000 characters. Retain display abbreviations, preview sizes, candidate suggestions, diagnostic tails, parent path operations and short identifiers only for their existing scoped uses. Retain unknown on SAT exhaustion and explicit truncation in incomplete evaluation.",
       "research_refs": [
         {
           "database": ".lion/research/scale/model.json",
@@ -332,6 +336,93 @@
           "tradeoff": "Static names and syntax can miss indirect selection and can flag benign code. Short identifiers can collide. A decision anchor does not prove correct flow.",
           "techniques": [
             "Check actual delivery and freshness at runtime, require negative tests with long inputs, keep identity of audit inputs in full hashes and use separate adversarial review for data flow. Review the precise call sites on change."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The user requested a full diff rerun and prevention across Lion. The implementation choices and numeric transport margins are engineering judgments.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-COVERAGE-004",
+      "title": "Prove explanation fidelity and preserve observable states",
+      "status": "active",
+      "goal": "Prevent a correct choice from certifying unsupported reasons.",
+      "implicit_choice": "Compare each instruction to the underlying Lion benefit, marginal evidence, authority, prerequisites and exclusion facts. Check the concrete state projection for every abstract observation as well as one-way simulation.",
+      "anchors": [
+        {
+          "file": "packages/factory/src/lion/judgment-plan.json",
+          "snippet": "\"unfounded explanation\""
+        },
+        {
+          "file": "packages/factory/src/lion/judgment-model.json",
+          "snippet": "\"map\":\"projection\""
+        },
+        {
+          "file": "packages/factory/src/lion/worker-clock-model.json",
+          "snippet": "\"map\":\"projection\""
+        }
+      ],
+      "mechanical_verification": {
+        "method": "Run bun run policy, bun run decisions:audit --base main --json and bunx vitest run packages/metrics/src/tests/audit-coverage.test.ts packages/factory/src/tests/review-coverage.test.ts packages/store/src/tests/list-coverage.test.ts.",
+        "positive_checks": [
+          "The valid plan and the full model pass."
+        ],
+        "negative_checks": [
+          "Replacing an explanation with a fabricated reason or the projection with a constant still passes."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "The valid plan and the full model pass."
+        ],
+        "negative_indicators": [
+          "Replacing an explanation with a fabricated reason or the projection with a constant still passes."
+        ]
+      },
+      "options": [
+        {
+          "id": "scope",
+          "summary": "Limit the proof to the selected practice.",
+          "tradeoffs": [
+            "A false mandate can still be displayed."
+          ]
+        },
+        {
+          "id": "sample",
+          "summary": "Sample explanations in human review.",
+          "tradeoffs": [
+            "Rare explanations can escape inspection."
+          ]
+        },
+        {
+          "id": "checked",
+          "summary": "Compare each instruction to the underlying Lion benefit, marginal evidence, authority, prerequisites and exclusion facts. Check the concrete state projection for every abstract observation as well as one-way simulation.",
+          "tradeoffs": [
+            "Rechecking fields costs execution time and mirrors some derivation rules."
+          ]
+        }
+      ],
+      "chosen_option": "checked",
+      "chosen": "Compare each instruction to the underlying Lion benefit, marginal evidence, authority, prerequisites and exclusion facts. Check the concrete state projection for every abstract observation as well as one-way simulation.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-sre"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-prov"
+        }
+      ],
+      "research_context": "An independent reviewer replaced the predicted benefit with -400 and the human authority with invented text. The selection certificate survived both. The previous abstract simulations admitted a constant map by stuttering.",
+      "mitigations": [
+        {
+          "tradeoff": "Rechecking fields costs execution time and mirrors some derivation rules.",
+          "techniques": [
+            "Use source relations for the recheck, mutate each field independently and keep the explicit state models small."
           ]
         }
       ],

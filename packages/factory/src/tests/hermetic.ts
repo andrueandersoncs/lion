@@ -47,7 +47,7 @@ process.stdin.on("data", (d) => {
       if (mismatch) writeFileSync(cwd + "/prompt-sent", "unexpected");
       if (mode !== "auto" && !["read-only","agent"].includes(mode)) process.exit(2);
       const text = msg.params?.prompt?.[0]?.text ?? "";
-      if (commitSlug && text.includes("Stage: implement")) {
+      if (commitSlug && text.startsWith("# Lion Software Factory — Stage: implement (")) {
         writeFileSync(cwd + "/" + commitSlug + ".txt", "delivered " + commitSlug + "\\n", "utf8");
         spawnSync("git", ["add", commitSlug + ".txt"], { cwd });
         spawnSync("git", ["commit", "-q", "-m", "feat: " + commitSlug], { cwd });
@@ -60,7 +60,7 @@ process.stdin.on("data", (d) => {
           }
         }
       }
-      const reply = text.includes("Stage: review")
+      const reply = text.startsWith("# Lion Software Factory — Stage: review (")
         ? text.split("\\n").at(-1)+"\\nClean-context ACP review complete (model=" + model + ").\\nVERDICT: APPROVED"
         : "ACP stage completed (model=" + model + ").";
       send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-test-0001", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply } } } });

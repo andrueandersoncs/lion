@@ -3,7 +3,6 @@
  * and live Intent DB directive capture for the Factory Orchestrator.
  */
 
-import { spawnSync } from "node:child_process";
 import { randomUUID, type webcrypto } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
@@ -23,8 +22,8 @@ import { collectEvidence, methodRevision } from "./engineering.ts";
 import { prepareStagePrompt } from "./factory-prompts.ts";
 import type { LiveFactoryTask, LiveStageRun } from "./factory-types.ts";
 import {
-  buildSanitizedGitEnv,
   buildWorkerEnv,
+  runGitSync,
   type StageRunRequest,
   type StageRunResult,
   type WorkerHarness,
@@ -76,26 +75,7 @@ export const classifyChangeRisk = (paths: readonly string[], limit: number) =>
 
 const MAX_LOG_CHARS = 32_000;
 
-/** Runs a synchronous git command with sanitized GIT_* environment variables. */
-export const runGitSync = (
-  cwd: string,
-  args: readonly string[]
-): {
-  readonly ok: boolean;
-  readonly stderr: string;
-  readonly stdout: string;
-} => {
-  const res = spawnSync("git", args, {
-    cwd,
-    encoding: "utf8",
-    env: buildSanitizedGitEnv(),
-  });
-  return {
-    ok: res.status === 0 && res.error === undefined,
-    stderr: res.error?.message ?? res.stderr ?? "",
-    stdout: res.stdout ?? "",
-  };
-};
+export { runGitSync } from "./harness.ts";
 
 /** An archived landing is evidence at its recorded SHA. Check unmerged work against disk without mutating the controller task. */
 export const observeTaskRevision = (task: LiveFactoryTask): LiveFactoryTask => {
@@ -135,10 +115,12 @@ export const refreshTaskGitState = (
   };
   const headSha = git("rev-parse", "HEAD").trim();
   const treeSha = git("rev-parse", "HEAD^{tree}").trim();
-  const gitStatus = git("status", "--short").trim();
+  const gitStatus = git("status", "--porcelain=v1").trim();
   const diff = (...flags: string[]) =>
     git(
       "diff",
+      "--ignore-submodules=none",
+      "--no-relative",
       "--no-ext-diff",
       "--no-textconv",
       "--no-color",
@@ -149,9 +131,11 @@ export const refreshTaskGitState = (
     );
   const gitDiff = diff();
   const gitDiffStat = diff("--stat").trim();
-  const names =
-    diff("--name-only", "-z") +
-    git("ls-files", "--others", "--exclude-standard", "-z");
+  const untracked = git("ls-files", "--others", "--exclude-standard", "-z");
+  if (!gitStatus && untracked) {
+    throw new Error("Git status omitted untracked files");
+  }
+  const names = diff("--name-only", "-z") + untracked;
   const changedFiles = [...new Set(names.split("\0").filter(Boolean))].sort();
   Object.assign(task, {
     headSha,
@@ -163,10 +147,16 @@ export const refreshTaskGitState = (
   });
 };
 
+const stagePreview = (prompt: string): string =>
+  prompt.length <= 8000
+    ? prompt
+    : `${prompt.slice(0, 4000)}\n[Preview omits ${prompt.length - 8000} characters]\n${prompt.slice(-4000)}`;
+
 export const reviewAcknowledged = (
   messages: string,
   receipt: string
 ): boolean =>
+  messages.trimEnd().endsWith("VERDICT: APPROVED") &&
   messages.split(/\r?\n/).some((line) => line.trim() === receipt) &&
   parseFailClosedReviewVerdict(true, messages) === "approved";
 
@@ -332,7 +322,7 @@ export const createTaskStreamingHarness = (
         ...settings,
         ok: null,
         output: "",
-        promptPreview: assembledPrompt.slice(0, 8000),
+        promptPreview: stagePreview(assembledPrompt),
         stage: req.stage,
         startedAt: new Date().toISOString(),
         ...(task.treeSha === undefined ? {} : { treeSha: task.treeSha }),

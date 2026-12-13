@@ -200,6 +200,7 @@ export const runAcpStage = (
     let reasoningLevel = level;
     let totalTokens: number | undefined;
     let output = "";
+    const decoder = new TextDecoder("utf-8", { fatal: true });
     let stdoutBuf = "";
     let settled = false;
 
@@ -303,10 +304,17 @@ export const runAcpStage = (
       try {
         msg = JSON.parse(trimmed) as Record<string, unknown>;
       } catch {
+        finish("rpc_error");
         return;
       }
-
-      if (!msg || typeof msg !== "object") {
+      if (
+        !msg ||
+        typeof msg !== "object" ||
+        Array.isArray(msg) ||
+        msg.jsonrpc !== "2.0" ||
+        (typeof msg.method !== "string" && msg.id === undefined)
+      ) {
+        finish("rpc_error");
         return;
       }
       // 1. Response to one of our client->server JSON-RPC requests
@@ -357,10 +365,27 @@ export const runAcpStage = (
       // 3. Streaming server->client `session/update` notifications
       if (msg.method === "session/update") {
         const updParams = (msg.params ?? {}) as Record<string, unknown>;
+        if (typeof updParams.sessionId !== "string") {
+          finish("rpc_error");
+          return;
+        }
         if (!sessionId || updParams.sessionId !== sessionId) {
           return;
         }
         const update = (updParams.update ?? {}) as Record<string, unknown>;
+        if (
+          typeof update.sessionUpdate !== "string" ||
+          (update.sessionUpdate === "agent_message_chunk" &&
+            (!update.content ||
+              typeof update.content !== "object" ||
+              !("type" in update.content) ||
+              update.content.type !== "text" ||
+              !("text" in update.content) ||
+              typeof update.content.text !== "string"))
+        ) {
+          finish("rpc_error");
+          return;
+        }
         const summary = formatAcpSessionUpdate(update);
         // Protocol activity can show responsiveness, never correctness.
         const content = update.content as { text?: unknown } | undefined;
@@ -391,7 +416,15 @@ export const runAcpStage = (
     };
 
     child.stdout?.on("data", (chunk: Buffer) => {
-      stdoutBuf += chunk.toString("utf8");
+      if (settled) {
+        return;
+      }
+      try {
+        stdoutBuf += decoder.decode(chunk, { stream: true });
+      } catch {
+        finish("rpc_error");
+        return;
+      }
       const lines = stdoutBuf.split("\n");
       stdoutBuf = lines.pop() ?? "";
       for (const line of lines) {
@@ -418,6 +451,15 @@ export const runAcpStage = (
     });
 
     child.once("close", (code) => {
+      if (settled) {
+        return;
+      }
+      try {
+        stdoutBuf += decoder.decode();
+      } catch {
+        finish("rpc_error");
+        return;
+      }
       if (stdoutBuf.trim().length > 0) {
         handleInboundMessage(stdoutBuf);
         stdoutBuf = "";
@@ -515,7 +557,11 @@ export const runAcpStage = (
         sessionId: sid,
       });
 
-      const stopReason = String(promptRes.stopReason ?? "unknown");
+      const stopReason = promptRes.stopReason;
+      if (typeof stopReason !== "string") {
+        finish("rpc_error");
+        return;
+      }
       const usage = (promptRes.usage ?? {}) as Record<string, unknown>;
       if (typeof usage.totalTokens === "number") {
         totalTokens = usage.totalTokens;

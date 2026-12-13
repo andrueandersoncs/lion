@@ -11,6 +11,9 @@ it.effect.prop(
         "",
         "<IsTruncated>true</IsTruncated></ListBucketResult>",
         "<IsTruncated>false</IsTruncated>",
+        "<IsTruncated>false</IsTruncated><IsTruncated>true</IsTruncated></ListBucketResult>",
+        "<KeyCount>2</KeyCount><IsTruncated>false</IsTruncated></ListBucketResult>",
+        "<Key>lost<IsTruncated>false</IsTruncated></ListBucketResult>",
         "<IsTruncated>true</IsTruncated><NextContinuationToken> </NextContinuationToken></ListBucketResult>",
       ]) {
         const store = new S3ObjectStore({
@@ -21,7 +24,9 @@ it.effect.prop(
           bucket: "test",
           fetch: Object.assign(
             async () =>
-              new Response(`<ListBucketResult><Key>${n}</Key>${tail}`),
+              new Response(
+                `<ListBucketResult><Contents><Key>${n}</Key></Contents>${tail}`
+              ),
             { preconnect: globalThis.fetch.preconnect }
           ),
         });

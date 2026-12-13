@@ -1,7 +1,27 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
+import { evalLionSync } from "@lionlang/core";
 import { Schema } from "effect";
-import { computeAuditCacheKey, filterAuditDiff } from "../decision-audit.ts";
+import { vi } from "vitest";
+import { auditBlocks } from "../audit-transport.ts";
+import { requireCoverage } from "../coverage.ts";
+import {
+  computeAuditCacheKey,
+  filterAuditDiff,
+  runDecisionAudit,
+} from "../decision-audit.ts";
+import { loadDecisionLedger } from "../decision-schema.ts";
 import { collectChangedDiffMutations } from "../diff-mutator.ts";
+import { evidenceSites } from "../policy/evidence-coverage.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const patch = (name: string, body: string) =>
@@ -44,24 +64,6 @@ it.prop(
   },
   { arbitrary: { runs: 2 } }
 );
-
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { evalLionSync } from "@lionlang/core";
-import { vi } from "vitest";
-import { auditBlocks } from "../audit-transport.ts";
-import { requireCoverage } from "../coverage.ts";
-import { runDecisionAudit } from "../decision-audit.ts";
-import { loadDecisionLedger } from "../decision-schema.ts";
-import { evidenceSites } from "../policy/evidence-coverage.ts";
 
 const rules = JSON.parse(
   readFileSync(

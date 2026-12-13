@@ -198,25 +198,50 @@ export const createMockHarness = (
   },
 });
 
-const runGit = (
+/** Runs a synchronous git command with sanitized GIT_* environment variables. */
+export const runGitSync = (
   cwd: string,
-  args: readonly string[],
-  env: Record<string, string>
+  args: readonly string[]
 ): {
   readonly ok: boolean;
-  readonly stdout: string;
   readonly stderr: string;
+  readonly stdout: string;
 } => {
-  const res = spawnSync("git", args, {
+  const command =
+    args[0] === "status"
+      ? [
+          "status",
+          "--untracked-files=all",
+          "--ignore-submodules=none",
+          ...args.slice(1),
+        ]
+      : args;
+  const res = spawnSync("git", command, {
     cwd,
-    encoding: "utf8",
-    env,
+    env: buildSanitizedGitEnv(),
   });
-  return {
-    ok: res.status === 0,
-    stderr: res.stderr ?? "",
-    stdout: res.stdout ?? "",
-  };
+  if (res.error || res.status !== 0) {
+    return {
+      ok: false,
+      stderr: res.error?.message ?? res.stderr?.toString() ?? "git failed",
+      stdout: "",
+    };
+  }
+  try {
+    return {
+      ok: true,
+      stderr: res.stderr.toString(),
+      stdout: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+        res.stdout
+      ),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      stderr: `Git output is not UTF-8: ${String(error)}`,
+      stdout: "",
+    };
+  }
 };
 
 /** Executes factory worker stages inside isolated git worktrees over ACP. */
@@ -230,7 +255,6 @@ export const createAcpHarness = (options?: {
       request.scopeWorker
     );
     const settings = await workerAcp(request);
-    const gitEnv = buildSanitizedGitEnv();
     const workerEnv = buildWorkerEnv(request.allowedSecrets ?? []);
     const limits = workerLimits(request);
     const useWorktree =
@@ -240,11 +264,13 @@ export const createAcpHarness = (options?: {
     try {
       if (useWorktree && request.repoRoot !== undefined) {
         tempWorktreeDir = mkdtempSync(join(tmpdir(), "lion-factory-wt-"));
-        const addRes = runGit(
-          request.repoRoot,
-          ["worktree", "add", "--detach", tempWorktreeDir, request.headSha],
-          gitEnv
-        );
+        const addRes = runGitSync(request.repoRoot, [
+          "worktree",
+          "add",
+          "--detach",
+          tempWorktreeDir,
+          request.headSha,
+        ]);
         if (!addRes.ok) {
           return {
             capturedIntentExcerpts: [],
@@ -261,11 +287,7 @@ export const createAcpHarness = (options?: {
       }
 
       const addDirs: string[] = [];
-      const commonDir = runGit(
-        workDir,
-        ["rev-parse", "--git-common-dir"],
-        gitEnv
-      );
+      const commonDir = runGitSync(workDir, ["rev-parse", "--git-common-dir"]);
       if (commonDir.ok && commonDir.stdout.trim().length > 0) {
         addDirs.push(commonDir.stdout.trim());
       }
@@ -287,10 +309,11 @@ export const createAcpHarness = (options?: {
 
       let nextHeadSha = request.headSha;
       if (useWorktree) {
-        const rev = runGit(workDir, ["rev-parse", "HEAD"], gitEnv);
-        if (rev.ok && rev.stdout.trim().length === 40) {
-          nextHeadSha = rev.stdout.trim();
+        const rev = runGitSync(workDir, ["rev-parse", "HEAD"]);
+        if (!rev.ok || rev.stdout.trim().length !== 40) {
+          throw new Error("Unable to confirm isolated worker revision");
         }
+        nextHeadSha = rev.stdout.trim();
       }
       return {
         ...acpOutcome(acpRes),
@@ -300,11 +323,12 @@ export const createAcpHarness = (options?: {
       };
     } finally {
       if (tempWorktreeDir !== undefined && request.repoRoot !== undefined) {
-        runGit(
-          request.repoRoot,
-          ["worktree", "remove", "--force", tempWorktreeDir],
-          gitEnv
-        );
+        runGitSync(request.repoRoot, [
+          "worktree",
+          "remove",
+          "--force",
+          tempWorktreeDir,
+        ]);
         rmSync(tempWorktreeDir, { force: true, recursive: true });
       }
     }

@@ -197,29 +197,52 @@ const decodeXmlEntities = (s: string): string =>
 const parseListObjectsV2Xml = (
   xml: string
 ): { readonly keys: readonly string[]; readonly nextToken?: string } => {
-  const keys: string[] = [];
-  const keyRe = /<Key>([\s\S]*?)<\/Key>/g;
-  for (let m = keyRe.exec(xml); m !== null; m = keyRe.exec(xml)) {
-    const raw = m[1];
-    if (raw !== undefined) {
-      keys.push(decodeXmlEntities(raw));
-    }
-  }
-  const state = /<IsTruncated>\s*(true|false)\s*<\/IsTruncated>/i
-    .exec(xml)?.[1]
-    ?.toLowerCase();
-  if (!(state && /<\/ListBucketResult>\s*$/.test(xml))) {
+  // Match the ListObjectsV2 response shape before accepting a terminal page.
+  const root =
+    /^\s*(?:<\?xml[^?]*\?>\s*)?<ListBucketResult(?:\s+[^<>]*)?>([\s\S]*)<\/ListBucketResult>\s*$/.exec(
+      xml
+    )?.[1];
+  if (root === undefined) {
     throw new Error("Incomplete S3 ListObjectsV2 page");
+  }
+  const fields = (tag: string) => {
+    const open = root.match(new RegExp(`<${tag}(?=[\\s/>])`, "g")) ?? [];
+    const close = root.match(new RegExp(`</${tag}>`, "g")) ?? [];
+    const matches = [
+      ...root.matchAll(new RegExp(`<${tag}>([^<]*)</${tag}>`, "g")),
+    ];
+    if (open.length !== matches.length || close.length !== matches.length) {
+      throw new Error(`Malformed listing field ${tag}`);
+    }
+    return matches.map((m) => decodeXmlEntities(m[1] ?? ""));
+  };
+  const keys = fields("Key");
+  const entries = [...root.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)];
+  const states = fields("IsTruncated");
+  const counts = fields("KeyCount");
+  const tokens = fields("NextContinuationToken");
+  const state = states[0]?.trim();
+  if (
+    entries.length !== keys.length ||
+    entries.some((e) => e[1]?.match(/<Key>/g)?.length !== 1) ||
+    (root.match(/<Contents\b/g)?.length ?? 0) !== keys.length ||
+    (root.match(/<\/Contents>/g)?.length ?? 0) !== keys.length ||
+    counts.length > 1 ||
+    (counts.length === 1 && counts[0]?.trim() !== String(keys.length)) ||
+    states.length !== 1 ||
+    (state !== "true" && state !== "false") ||
+    tokens.length !== (state === "true" ? 1 : 0)
+  ) {
+    throw new Error("Inconsistent S3 ListObjectsV2 inventory");
   }
   if (state === "false") {
     return { keys };
   }
-  const token =
-    /<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/.exec(xml)?.[1];
-  if (!token?.trim()) {
+  const nextToken = tokens[0];
+  if (!nextToken?.trim()) {
     throw new Error("Truncated S3 listing lacks a continuation token");
   }
-  return { keys, nextToken: decodeXmlEntities(token) };
+  return { keys, nextToken };
 };
 
 /** AWS S3 / Cloudflare R2 / MinIO `ObjectStore` implementation backed by pure WebCrypto SigV4 signing. */
@@ -455,17 +478,19 @@ export class S3ObjectStore implements ObjectStore {
           }
           const url = `${this.bucketBaseUrl()}/?${params.toString()}`;
           const res = await this.signedFetch("GET", url);
-          if (res.status === 404) {
-            return [];
-          }
           if (!res.ok) {
             throw new Error(`S3 HTTP ${res.status} listing ${prefix}`);
           }
-          const page = parseListObjectsV2Xml(await res.text());
+          const page = parseListObjectsV2Xml(
+            new TextDecoder("utf-8", { fatal: true }).decode(
+              await res.arrayBuffer()
+            )
+          );
           for (const key of page.keys) {
-            if (key.startsWith(this.prefix)) {
-              collected.push(key.slice(this.prefix.length));
+            if (!key.startsWith(fullPrefix)) {
+              throw new Error("S3 returned an unexpected key");
             }
+            collected.push(key.slice(this.prefix.length));
           }
           if (page.nextToken === undefined) {
             break;

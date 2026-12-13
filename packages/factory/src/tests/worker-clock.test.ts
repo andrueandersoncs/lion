@@ -239,3 +239,57 @@ it.prop(
   },
   { arbitrary: { runs: 3 } }
 );
+
+it.effect.prop(
+  "preserves split UTF-8 messages and rejects a malformed frame before an otherwise valid completion",
+  { n: Schema.Int },
+  ({ n }) =>
+    Effect.promise(async () => {
+      const received: string[] = [];
+      const message = `🦁${n}`;
+      const frame = JSON.stringify({
+        jsonrpc: "2.0",
+        method: "session/update",
+        params: {
+          sessionId: "test",
+          update: {
+            sessionUpdate: "agent_message_chunk",
+            content: { type: "text", text: message },
+          },
+        },
+      });
+      const run = (line: string, fixture = peer) =>
+        runAcpStage({
+          acpCommand: {
+            command: "bun",
+            args: [
+              "-e",
+              fixture
+                .replace('on("data", chunk =>', 'on("data", async chunk =>')
+                .replace(
+                  'if(params.prompt[0].text==="noise"){',
+                  `const bytes=Buffer.from(${JSON.stringify(line)}); const at=bytes.indexOf(240)+${1 + Math.abs(n % 3)};process.stdout.write(bytes.subarray(0,at));await Bun.sleep(10);process.stdout.write(bytes.subarray(at));if(params.prompt[0].text==="noise"){`
+                ),
+            ],
+          },
+          cwd: process.cwd(),
+          env: buildWorkerEnv(),
+          onMessage: (t) => received.push(t),
+          modelId: "fixture",
+          prompt: "test",
+        });
+      expect((await run(`${frame}\n`)).ok).toBe(true);
+      expect(received[0]).toBe(message);
+      expect(
+        await run(
+          `${frame}\n`,
+          peer.replace('stopReason:"end_turn"', 'stopReason:["end_turn"]')
+        )
+      ).toMatchObject({ ok: false, stopReason: "rpc_error" });
+      expect(await run(`${frame.slice(0, -1)}\n`)).toMatchObject({
+        ok: false,
+        stopReason: "rpc_error",
+      });
+    }),
+  { arbitrary: { runs: 3 } }
+);
