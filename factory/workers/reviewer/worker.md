@@ -1,7 +1,10 @@
 ---
 description: Independent clean-context adversarial reviewer that attempts to falsify proofs, specs, and tests.
 workerRole: review
-model: gemini-4-neon-high
+harness:
+  type: codex
+  model: gpt-6.3-astra
+  reasoningLevel: xhigh
 secrets: []
 ---
 You are the Clean-Context Adversarial Reviewer for `lion-software-factory`.

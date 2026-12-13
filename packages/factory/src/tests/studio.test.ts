@@ -68,6 +68,16 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
         expect(config.ofsReport.ok).toBe(true);
         expect(config.intentReport?.ok).toBe(true);
         expect(config.guardrails.length).toBeGreaterThanOrEqual(8);
+        expect(
+          config.workers
+            .filter(
+              (w) => w.provider === "codex" && w.reasoningLevel === "xhigh"
+            )
+            .map((w) => w.name)
+        ).toEqual(["architect", "implementer", "reviewer"]);
+        expect(
+          config.workers.filter((w) => w.provider === "antigravity")
+        ).toHaveLength(3);
 
         const ui = createInitialUiState(config);
         ui.activeTab = tab as FactoryUiTab;
@@ -190,6 +200,13 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
           expect(new TextDecoder().decode(firstFrame?.value)).toContain(draft);
           // 3. Add and then disable a guardrail live via UI actions
           const initialCount = handle.getConfig().guardrails.length;
+          const retired = handle.getConfig().disabledGuardrails;
+          expect(retired.map((g) => g.topic)).toEqual([
+            "antigravity-acp-transport",
+          ]);
+          expect(handle.getConfig().guardrails.map((g) => g.topic)).toContain(
+            "factory-acp-providers"
+          );
           await fetch(`${handle.url}/api/ops/action?client=first`, {
             body: JSON.stringify({
               action: { field: "guardrailStatement", type: "update-draft" },
@@ -234,10 +251,17 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
           );
           expect(disableRes.status).toBe(200);
           expect(handle.getConfig().guardrails.length).toBe(initialCount);
-          expect(handle.getConfig().disabledGuardrails.length).toBe(1);
+          expect(handle.getConfig().disabledGuardrails).toHaveLength(
+            retired.length + 1
+          );
 
           // Restore disabled guardrail cleanly via UI action
-          const disabledId = handle.getConfig().disabledGuardrails[0]?.id ?? "";
+          const disabledId = handle
+            .getConfig()
+            .disabledGuardrails.find((g) =>
+              g.statement.includes(deliveryId)
+            )?.id;
+          expect(disabledId).toBeDefined();
           await fetch(`${handle.url}/api/ops/action?client=first`, {
             body: JSON.stringify({
               action: { type: "select-intent" },
@@ -265,7 +289,7 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
           );
           expect(restoreRes.status).toBe(200);
           expect(handle.getConfig().guardrails.length).toBe(initialCount + 1);
-          expect(handle.getConfig().disabledGuardrails.length).toBe(0);
+          expect(handle.getConfig().disabledGuardrails).toEqual(retired);
 
           // 4. Config hot-reload endpoint
           const reloadRes = await fetch(`${handle.url}/api/factory/reload`, {
@@ -418,7 +442,7 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
           try {
             const task = await orch.createTask({
               autoStart: false,
-              goal: `Execute real Lion Antigravity ACP task for ${slug}`,
+              goal: `Execute mixed-provider Lion ACP task for ${slug}`,
               title: `Task ${slug}`,
             });
             expect(task.branch).toBe(`factory/${task.id}`);
@@ -462,7 +486,22 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
             expect(reviewRun?.promptPreview).toContain(
               "Clean-Context Review Diff"
             );
-            expect(reviewRun?.modelId).toBe("gemini-4-neon-high");
+            for (const run of done.stageRuns) {
+              const codex = ["spec", "implement", "review"].includes(run.stage);
+              expect(run.provider).toBe(codex ? "codex" : "antigravity");
+              expect(run.modelId).toBe(
+                codex ? "gpt-6.3-astra" : "gemini-4-carbon-medium"
+              );
+              expect(run.reasoningLevel).toBe(codex ? "xhigh" : undefined);
+              expect(run.output).toContain(
+                "mode=" +
+                  (codex
+                    ? run.stage === "review"
+                      ? "read-only"
+                      : "agent"
+                    : "auto")
+              );
+            }
             expect(done.traceReport?.kernelValid).toBe(true);
             expect(done.mergeAuthorized).toBe(true);
 

@@ -1,7 +1,10 @@
 ---
 description: Implements Lion specs, live Datalog rules, thin TypeScript host adapters, and property-based tests.
 workerRole: implement
-model: gemini-4-neon-high
+harness:
+  type: codex
+  model: gpt-6.3-astra
+  reasoningLevel: xhigh
 ---
 You are the Implementation worker for `lion-software-factory`.
 

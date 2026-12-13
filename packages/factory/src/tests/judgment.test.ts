@@ -295,6 +295,7 @@ it.prop(
       );
       for (const changed of [
         { model: "other" },
+        { model, provider: "codex" as const },
         { model, directory, pressure: true },
       ]) {
         const update = engineeringPlan("implement", task, undefined, {
@@ -313,6 +314,13 @@ it.prop(
           model,
         }).evidence
       ).toEqual([]);
+      const codex = (reasoningLevel: string) =>
+        engineeringPlan("implement", task, undefined, {
+          model,
+          provider: "codex",
+          reasoningLevel,
+        });
+      expect(codex("high").epoch).not.toBe(codex("low").epoch);
       const reviewed = {
         ...task,
         gate: {

@@ -14,7 +14,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { vi } from "vitest";
 import { freezeAcceptance } from "../acceptance.ts";
-import { reportBenchmark } from "../bench-report.ts";
+import { measuredOutcome, reportBenchmark } from "../bench-report.ts";
 import { runFactoryCli } from "../cli.ts";
 import {
   engineeringPlan,
@@ -262,6 +262,8 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
             false,
             false,
             false,
+            false,
+            false,
           ]);
         } finally {
           rmSync(tempRepo, { recursive: true, force: true });
@@ -277,12 +279,16 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
         expect(suite.configurations.map((c) => c.name)).toEqual([
           "neon-high",
           "carbon-medium",
+          "astra-xhigh",
         ]);
         expect(suite.tasks.length).toBe(2);
 
         const tempRepo = initTempRepo();
         try {
           const harness = createMockHarness((req) => {
+            expect(req.provider).toBe(
+              req.modelId === "gpt-6.3-astra" ? "codex" : "antigravity"
+            );
             commitSample(req.repoRoot);
             return {
               capturedIntentExcerpts: [],
@@ -290,6 +296,7 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
               exitCode: req.modelId === "gemini-4-neon-high" ? 0 : 1,
               nextHeadSha: req.headSha,
               ok: req.modelId === "gemini-4-neon-high",
+              totalTokens: req.provider === "codex" ? 200 : 100,
               output: `model=${req.modelId ?? "default"}`,
             };
           });
@@ -316,13 +323,25 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
             repoRoot: tempRepo,
             suiteSlug: "lion-factory-bench",
           });
-          expect(report.results.length).toBe(4);
+          expect(report.results.length).toBe(6);
+          expect(
+            report.results
+              .filter((r) => r.provider === "codex")
+              .map((r) => [r.configName, r.modelId, r.reasoningLevel])
+          ).toEqual(
+            new Array(2).fill(["astra-xhigh", "gpt-6.3-astra", "xhigh"])
+          );
           expect(report.summaryByConfig[0]?.configName).toBe("neon-high");
           expect(report.summaryByConfig[0]?.passRate).toBe(1);
           expect(report.summaryByConfig[0]?.avgScore).toBe(1);
           expect(report.summaryByConfig[1]?.configName).toBe("carbon-medium");
           expect(report.summaryByConfig[1]?.passRate).toBe(0);
           expect(report.summaryByConfig[1]?.avgScore).toBe(0);
+          expect(report.summaryByConfig[2]).toMatchObject({
+            configName: "astra-xhigh",
+            avgScore: 0,
+            passRate: 0,
+          });
         } finally {
           rmSync(tempRepo, { force: true, recursive: true });
         }
@@ -464,6 +483,7 @@ it.effect.prop(
                   ok: true,
                   exitCode: 0,
                   modelId: model,
+                  provider: "antigravity" as const,
                   output: "done",
                   totalTokens: 100,
                   executionMode: "child_run",
@@ -505,6 +525,42 @@ it.effect.prop(
   { arbitrary: { runs: 2 } }
 );
 
+it.prop(
+  "rejects measurements from another provider or reasoning setting",
+  { seed: Schema.Int },
+  ({ seed }) => {
+    const settings = {
+      modelId: String(seed),
+      provider: "codex" as const,
+      reasoningLevel: "high",
+    };
+    const run = {
+      ...settings,
+      ok: true,
+      exitCode: 0,
+      capturedIntentExcerpts: [],
+      executionMode: "child_run" as const,
+      nextHeadSha: "sha",
+      output: "done",
+    };
+    const grade = { ok: true };
+    expect(measuredOutcome(run, settings, grade)).toBe(true);
+    const { provider: _, ...unconfirmed } = run;
+    expect(
+      measuredOutcome(
+        unconfirmed,
+        { ...settings, provider: "antigravity" },
+        grade
+      )
+    ).toBe(false);
+    expect(
+      measuredOutcome({ ...run, provider: "antigravity" }, settings, grade)
+    ).toBe(false);
+    expect(
+      measuredOutcome({ ...run, reasoningLevel: "low" }, settings, grade)
+    ).toBe(false);
+  }
+);
 it.prop(
   "separates first-attempt passes from recoveries and never averages missing usage",
   { n: Schema.Int },
@@ -681,6 +737,7 @@ it.effect.prop(
             );
             return Promise.resolve({
               modelId: "fixed",
+              provider: "antigravity" as const,
               totalTokens: 100,
               output: "done",
               ok: true,

@@ -30,6 +30,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@agentclientprotocol/codex-acp": "2.14.1",
     "@lionlang/core": "workspace:*",
     "@lionlang/store": "workspace:*",
     "@lionlang/ui": "workspace:*",

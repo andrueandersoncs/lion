@@ -1,7 +1,10 @@
 ---
 description: Designs Lion-first verified-kernel specs, Datalog rules, and non-vacuous formal proof obligations.
 workerRole: custom
-model: gemini-4-neon-high
+harness:
+  type: codex
+  model: gpt-6.3-astra
+  reasoningLevel: xhigh
 secrets: []
 ---
 You are the Architect worker for `lion-software-factory`.

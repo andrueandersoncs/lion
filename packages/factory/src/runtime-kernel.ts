@@ -1,8 +1,9 @@
 // Generated from specs/factory/runtime-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.
+ * Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] acpWorkerMode separates both Codex permission scopes from Antigravity auto (proved: true, proof/valid?: true)
  * - [prove] Block duplicate proposals while work runs, awaits review or awaits landing. (proved: true, proof/valid?: true)
  * - [prove] Both proof and certificate must agree with applicability and never rely on vacuity. (proved: true, proof/valid?: true)
  * - [prove] Only comparable later observations on descendants can establish survival or recurrence. (proved: true, proof/valid?: true)
@@ -43,6 +44,17 @@ export type StageExecutionMode = "inline" | "child_run";
 export type ReviewVerdict = "approved" | "changes_requested";
 
 export type RiskTier = "low" | "high";
+
+/** Codex reviewers and triage workers stay read-only. Other Codex workers use workspace access with Codex approval review. Antigravity uses auto. */
+export const acpWorkerMode = (codex: boolean, readOnly: boolean): string => {
+  if (!(codex)) {
+    return "auto";
+  }
+  if (readOnly) {
+    return "read-only";
+  }
+  return "agent";
+};
 
 /** Block duplicate proposals while work runs, awaits review or awaits landing. */
 export const activeRepair = (running: boolean, waiting: boolean, completed: boolean, landed: boolean): boolean =>
@@ -107,7 +119,7 @@ export const canMergeOrDismiss = (explicitHumanApproval: boolean, reviewPassed: 
 export const computeIdempotencyKey = (sourceKind: string, deliveryId: string, stageName: string, attempt: number): string =>
   `${(sourceKind).trim()}${":"}${(deliveryId).trim()}${":"}${(stageName).trim()}${":"}${String(attempt)}`;
 
-/** Fail-closed check for Antigravity ACP session/prompt responses: returns true iff stopReason is exactly end_turn. */
+/** Fail-closed check for ACP session/prompt responses: returns true iff stopReason is exactly end_turn. */
 export const isAcpSuccessStopReason = (stopReason: string): boolean =>
   (stopReason).trim() === "end_turn";
 

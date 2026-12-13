@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { evalLionSync } from "@lionlang/core";
 import { Schema } from "effect";
+import type { AcpSettings } from "./acp-client.ts";
 import type { LiveFactoryTask } from "./factory-types.ts";
 import { DEFAULT_FACTORY_LIMITS, quoteFactTuple } from "./ofs-loader.ts";
 
@@ -54,8 +55,9 @@ export interface Decision {
   target: string;
   trap: string;
 }
+type Route = Pick<AcpSettings, "provider" | "reasoningLevel">;
 export interface Judgment {
-  basis: {
+  basis: Route & {
     policy: string;
     intent: string;
     stage: string;
@@ -95,6 +97,8 @@ const experiment = Schema.Struct({
     intent: Schema.String,
     stage: Schema.String,
     model: Schema.NullOr(Schema.String),
+    provider: Schema.optionalKey(Schema.Literals(["antigravity", "codex"])),
+    reasoningLevel: Schema.optionalKey(Schema.String),
     controller: Schema.String,
     feedback: digest,
   }),
@@ -138,7 +142,7 @@ export const recordExperiment = (directory: string, pair: Experiment) => {
   });
 };
 
-export interface JudgmentContext {
+export interface JudgmentContext extends Route {
   directives?: Judgment["directives"];
   directory?: string;
   model?: string;
@@ -180,6 +184,10 @@ export const allocate = (
     intent,
     stage,
     model: model ?? null,
+    ...(model ? { provider: context.provider ?? "antigravity" } : {}),
+    ...(context.reasoningLevel
+      ? { reasoningLevel: context.reasoningLevel }
+      : {}),
     controller: task?.baseSha ?? "",
     feedback: hash(feedback),
   };

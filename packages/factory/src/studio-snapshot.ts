@@ -272,8 +272,19 @@ export const loadFactoryConfigSnapshot = async (options: {
       "?_",
       "?_",
     ]) as Promise<readonly { name: string; role: string }[]>,
-    query(database, ["effective_worker_model", "?w", "?m"]) as Promise<
-      readonly { m: string; w: string }[]
+    query(database, [
+      "effective_worker_acp",
+      "?w",
+      "?provider",
+      "?model",
+      "?level",
+    ]) as Promise<
+      readonly {
+        model: string;
+        provider: NonNullable<FactoryWorkerSummary["provider"]>;
+        level: string;
+        w: string;
+      }[]
     >,
     query(database, ["effective_worker_runner", "?w", "?r"]) as Promise<
       readonly { r: string; w: string }[]
@@ -327,7 +338,12 @@ export const loadFactoryConfigSnapshot = async (options: {
     }
   );
 
-  const modelByWorker = new Map(effModels.map((x) => [x.w, x.m]));
+  const modelByWorker = new Map(
+    effModels.map(({ w, model, provider, level }) => [
+      w,
+      { model, provider, ...(level ? { reasoningLevel: level } : {}) },
+    ])
+  );
   const runnerByWorker = new Map(effRunners.map((x) => [x.w, x.r]));
   const secretsByWorker = new Map<string, string[]>();
   for (const s of effSecrets) {
@@ -345,7 +361,7 @@ export const loadFactoryConfigSnapshot = async (options: {
     .map((w) => ({
       description: readWorkerDescription(factoryDir, w.name),
       isForeman: w.role === "foreman",
-      model: modelByWorker.get(w.name) ?? "—",
+      ...(modelByWorker.get(w.name) ?? { model: "—" }),
       name: w.name,
       role: w.role,
       runner: runnerByWorker.get(w.name) ?? "—",

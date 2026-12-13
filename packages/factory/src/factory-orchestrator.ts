@@ -57,7 +57,7 @@ export type {
   StageScoreRecord,
 } from "./factory-types.ts";
 
-/** Opens a live Open Factory Spec orchestrator managing durable tasks, worktrees, Antigravity ACP workers, and gates. */
+/** Opens a live Open Factory Spec orchestrator managing durable tasks, worktrees, ACP workers, and gates. */
 export const createFactoryOrchestrator = (
   options: FactoryOrchestratorOptions
 ): FactoryOrchestrator => {

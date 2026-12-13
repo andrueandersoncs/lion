@@ -1,9 +1,9 @@
 /**
- * Shared types for the live Open Factory Spec orchestrator, tasks, streaming Antigravity ACP stage runs, and gates.
+ * Shared types for the live Open Factory Spec orchestrator, tasks, streaming ACP stage runs, and gates.
  */
 
 import type { CandidateVerifier } from "./acceptance.ts";
-import type { AcpServerCommand } from "./acp-client.ts";
+import type { AcpServerCommand, AcpSettings } from "./acp-client.ts";
 import type { Judgment } from "./judgment.ts";
 import type { TraceConformanceReport } from "./runtime.ts";
 import type { RiskTier, StageExecutionMode } from "./runtime-kernel.ts";
@@ -87,7 +87,7 @@ export interface FactoryHealthMetrics {
   readonly wouldHaveStoppedByBudget: number;
 }
 
-export interface LiveStageRun {
+export interface LiveStageRun extends AcpSettings {
   readonly acceptedSha?: string;
   durationMs?: number;
   readonly executionMode: StageExecutionMode;
@@ -97,7 +97,6 @@ export interface LiveStageRun {
   readonly headSha: string;
   readonly judgment?: Judgment;
   readonly methodRevision?: string;
-  readonly modelId?: string;
   readonly ok: boolean | null;
   output: string;
   readonly promptBytes?: number;

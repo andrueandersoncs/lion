@@ -2,7 +2,7 @@
   "module": "factory-runtime-kernel",
   "target": "packages/factory/src/runtime-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.",
+  "description": "Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.",
   "interfaces": {
     "StageRoutes": "{\n  readonly success: string;\n  readonly failure: string;\n  readonly changes_requested: string;\n  readonly revise: string;\n  readonly answered: string;\n}",
     "AcpPermissionOption": "{\n  readonly kind?: string;\n  readonly name?: string;\n  readonly optionId?: string;\n}"
@@ -13,6 +13,14 @@
     "RiskTier": "\"low\" | \"high\""
   },
   "functions": [
+    {
+      "name": "acpWorkerMode",
+      "doc": "Codex reviewers and triage workers stay read-only. Other Codex workers use workspace access with Codex approval review. Antigravity uses auto.",
+      "params": [["codex","boolean"],["readOnly","boolean"]],
+      "returns":"string",
+      "body":["cond",[["not","codex"],["quote","auto"]],["readOnly",["quote","read-only"]],["else",["quote","agent"]]],
+      "export":true
+    },
     {"name":"activeRepair","doc":"Block duplicate proposals while work runs, awaits review or awaits landing.","params":[["running","boolean"],["waiting","boolean"],["completed","boolean"],["landed","boolean"]],"returns":"boolean","body":["or","running","waiting",["and","completed",["not","landed"]]],"export":true},
     {"name":"validObligation","doc":"Both proof and certificate must agree with applicability and never rely on vacuity.","params":[["applies","boolean"],["proved","boolean"],["valid","boolean"],["vacuous","boolean"]],"returns":"boolean","body":["and",["not","vacuous"],["value/equals?","applies","proved"],["value/equals?","applies","valid"]],"export":true},
     {"name":"repairOutcome","doc":"Only comparable later observations on descendants can establish survival or recurrence.","params":[["reverted","boolean"],["retained","boolean"],["later","boolean"],["comparable","boolean"],["recurs","boolean"]],"returns":"string","body":["cond",["reverted",["quote","reverted"]],[["not","retained"],["quote","unreachable"]],[["not","later"],["quote","pending"]],[["not","comparable"],["quote","incomparable"]],["recurs",["quote","regressed"]],["else",["quote","survived"]]],"export":true},
@@ -108,7 +116,7 @@
     {
       "name": "isAcpSuccessStopReason",
       "export": true,
-      "doc": "Fail-closed check for Antigravity ACP session/prompt responses: returns true iff stopReason is exactly end_turn.",
+      "doc": "Fail-closed check for ACP session/prompt responses: returns true iff stopReason is exactly end_turn.",
       "params": [["stopReason", "string"]],
       "returns": "boolean",
       "body": ["=", ["string/trim", "stopReason"], ["quote", "end_turn"]]
@@ -555,6 +563,15 @@
     }
   ],
   "theorems": [
+    {
+      "name": "acpWorkerMode separates both Codex permission scopes from Antigravity auto",
+      "goal": ["and",
+        ["=",["acpWorkerMode",true,true],["quote","read-only"]],
+        ["=",["acpWorkerMode",true,false],["quote","agent"]],
+        ["=",["acpWorkerMode",false,true],["quote","auto"]],
+        ["=",["acpWorkerMode",false,false],["quote","auto"]]
+      ]
+    },
     {"name":"Block duplicate proposals while work runs, awaits review or awaits landing.","goal":["and",["value/equals?",["activeRepair",true,true,true,true],true],["value/equals?",["activeRepair",true,true,true,false],true],["value/equals?",["activeRepair",true,true,false,true],true],["value/equals?",["activeRepair",true,true,false,false],true],["value/equals?",["activeRepair",true,false,true,true],true],["value/equals?",["activeRepair",true,false,true,false],true],["value/equals?",["activeRepair",true,false,false,true],true],["value/equals?",["activeRepair",true,false,false,false],true],["value/equals?",["activeRepair",false,true,true,true],true],["value/equals?",["activeRepair",false,true,true,false],true],["value/equals?",["activeRepair",false,true,false,true],true],["value/equals?",["activeRepair",false,true,false,false],true],["value/equals?",["activeRepair",false,false,true,true],false],["value/equals?",["activeRepair",false,false,true,false],true],["value/equals?",["activeRepair",false,false,false,true],false],["value/equals?",["activeRepair",false,false,false,false],false]]},
     {"name":"Both proof and certificate must agree with applicability and never rely on vacuity.","goal":["and",["value/equals?",["validObligation",true,true,true,true],false],["value/equals?",["validObligation",true,true,true,false],true],["value/equals?",["validObligation",true,true,false,true],false],["value/equals?",["validObligation",true,true,false,false],false],["value/equals?",["validObligation",true,false,true,true],false],["value/equals?",["validObligation",true,false,true,false],false],["value/equals?",["validObligation",true,false,false,true],false],["value/equals?",["validObligation",true,false,false,false],false],["value/equals?",["validObligation",false,true,true,true],false],["value/equals?",["validObligation",false,true,true,false],false],["value/equals?",["validObligation",false,true,false,true],false],["value/equals?",["validObligation",false,true,false,false],false],["value/equals?",["validObligation",false,false,true,true],false],["value/equals?",["validObligation",false,false,true,false],false],["value/equals?",["validObligation",false,false,false,true],false],["value/equals?",["validObligation",false,false,false,false],true]]},
     {"name":"Only comparable later observations on descendants can establish survival or recurrence.","goal":["and",["value/equals?",["repairOutcome",true,true,true,true,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,true,true,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,true,false,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,true,false,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,false,true,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,false,true,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,false,false,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,false,false,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,true,true,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,true,true,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,true,false,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,true,false,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,false,true,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,false,true,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,false,false,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,false,false,false],["quote","reverted"]],["value/equals?",["repairOutcome",false,true,true,true,true],["quote","regressed"]],["value/equals?",["repairOutcome",false,true,true,true,false],["quote","survived"]],["value/equals?",["repairOutcome",false,true,true,false,true],["quote","incomparable"]],["value/equals?",["repairOutcome",false,true,true,false,false],["quote","incomparable"]],["value/equals?",["repairOutcome",false,true,false,true,true],["quote","pending"]],["value/equals?",["repairOutcome",false,true,false,true,false],["quote","pending"]],["value/equals?",["repairOutcome",false,true,false,false,true],["quote","pending"]],["value/equals?",["repairOutcome",false,true,false,false,false],["quote","pending"]],["value/equals?",["repairOutcome",false,false,true,true,true],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,true,true,false],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,true,false,true],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,true,false,false],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,false,true,true],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,false,true,false],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,false,false,true],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,false,false,false],["quote","unreachable"]]]},

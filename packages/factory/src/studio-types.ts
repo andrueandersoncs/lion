@@ -3,6 +3,7 @@
  * active/disabled guardrails (Intent DB), workers, pipeline stages, automations, and webhooks.
  */
 
+import type { AcpSettings } from "./acp-client.ts";
 import type { FactoryHealthMetrics } from "./factory-types.ts";
 import type { IntentVerificationReport } from "./intent-db.ts";
 import type { OfsVerificationReport } from "./ofs-verifier.ts";
@@ -20,7 +21,8 @@ export interface FactoryStageSummary {
   readonly worker: string;
 }
 
-export interface FactoryWorkerSummary {
+export interface FactoryWorkerSummary
+  extends Pick<AcpSettings, "provider" | "reasoningLevel"> {
   readonly description: string;
   readonly isForeman: boolean;
   readonly model: string;

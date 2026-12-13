@@ -1,15 +1,31 @@
+import type { AcpSettings } from "./acp-client.ts";
 import type { LoadedBenchmarkSuite } from "./bench-runner.ts";
 import { appendLongitudinalMetricRecord } from "./factory-metrics.ts";
 import type { StageScoreRecord } from "./factory-types.ts";
 import type { StageRunResult } from "./harness.ts";
 import { computePassPowK, isAcpSuccessStopReason } from "./runtime-kernel.ts";
-
 import type { WorkerTiming } from "./worker-clock.ts";
+
 export const workerFinished = (run: StageRunResult) =>
   run.ok &&
   run.exitCode === 0 &&
   !run.faultKind &&
   (run.stopReason === undefined || isAcpSuccessStopReason(run.stopReason));
+
+/** A scored rejection is evidence only if the worker finished on the requested route. */
+export const measuredOutcome = (
+  run: StageRunResult,
+  expected: AcpSettings,
+  world: { readonly ok: boolean; readonly failedAssertions?: number }
+) =>
+  workerFinished(run) &&
+  run.modelId === expected.modelId &&
+  run.provider === expected.provider &&
+  run.reasoningLevel === expected.reasoningLevel &&
+  (world.ok ||
+    (typeof world.failedAssertions === "number" &&
+      Number.isSafeInteger(world.failedAssertions) &&
+      world.failedAssertions > 0));
 
 export const benchmarkFailure = (
   ok: boolean,
@@ -29,7 +45,7 @@ export const benchmarkFailure = (
   return { counterexample: detail.slice(-2000) };
 };
 
-export interface BenchmarkRunOutcome {
+export interface BenchmarkRunOutcome extends AcpSettings {
   readonly acceptanceDigest: string | null;
   readonly baseSha: string;
   readonly candidateSha: string;
@@ -37,7 +53,6 @@ export interface BenchmarkRunOutcome {
   readonly counterexample?: string;
   readonly durationMs: number;
   readonly evaluatorSha: string | null;
-  readonly modelId?: string;
   readonly ok: boolean;
   readonly outputPreview: string;
   readonly promptBytes: number;
@@ -192,6 +207,9 @@ export const reportBenchmark = (
         taskSlug,
         tokens,
         verifiedByWorld,
+        provider,
+        modelId,
+        reasoningLevel,
         stopReason,
         timing,
       }) => ({
@@ -207,6 +225,9 @@ export const reportBenchmark = (
         taskSlug,
         tokens,
         verifiedByWorld,
+        provider,
+        modelId,
+        reasoningLevel,
         stopReason,
         timing,
       })

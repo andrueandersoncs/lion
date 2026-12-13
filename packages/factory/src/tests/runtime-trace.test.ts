@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -8,6 +8,7 @@ import { Arbitrary, Effect, Schema } from "effect";
 import {
   buildAcpSpawnArgs,
   buildSanitizedGitEnv,
+  buildWorkerEnv,
   createAcpHarness,
   createMockHarness,
   formatAcpSessionUpdate,
@@ -15,9 +16,11 @@ import {
   loadStagePoliciesFromFactory,
   openFactoryRuntime,
   resolveNextStage,
+  runAcpStage,
   selectAcpPermissionOption,
   verifyFactoryEnvelope,
 } from "../index.ts";
+import { makeHermeticAcpCommand } from "./hermetic.ts";
 
 const REPO_FACTORY_DIR = resolve(import.meta.dirname, "../../../../factory");
 
@@ -178,6 +181,60 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, Antigravity
         }
       }),
     { arbitrary: { runs: 6 } }
+  );
+
+  it.effect.prop(
+    "parallel Codex and Antigravity sessions keep independent modes and reject unconfirmed Codex settings before prompt",
+    { readOnly: Schema.Boolean, modelId: taskSlug },
+    ({ readOnly, modelId }) =>
+      Effect.promise(async () => {
+        const cwd = mkdtempSync(join(tmpdir(), "lion-acp-"));
+        try {
+          const params = {
+            cwd,
+            env: { ...buildWorkerEnv(), AGY_SESSION_MARKER: modelId },
+            modelId,
+            prompt: "probe",
+            readOnly,
+            acpCommand: makeHermeticAcpCommand(),
+          };
+          const codex = {
+            ...params,
+            provider: "codex" as const,
+            reasoningLevel: "xhigh",
+          };
+          const [a, b] = await Promise.all([
+            runAcpStage(codex),
+            runAcpStage({ ...params, provider: "antigravity" }),
+          ]);
+          expect(a.ok, a.output).toBe(true);
+          expect(b.ok, b.output).toBe(true);
+          expect(a.output).toContain(
+            readOnly ? "mode=read-only" : "mode=agent"
+          );
+          expect(b.output).toContain("mode=auto");
+          expect(a.output).toContain(`model=${modelId}`);
+          expect(b.output).toContain(`model=${modelId}`);
+          for (const key of [
+            "model",
+            "reasoning_effort",
+            "mode",
+            "active mode",
+          ]) {
+            const out = await runAcpStage({
+              ...codex,
+              acpCommand: makeHermeticAcpCommand(undefined, undefined, key),
+            });
+            expect(out.ok).toBe(false);
+            expect(out.stopReason).toBe("rpc_error");
+            expect(out.output).toContain(key);
+            expect(existsSync(join(cwd, "prompt-sent"))).toBe(false);
+          }
+        } finally {
+          rmSync(cwd, { recursive: true, force: true });
+        }
+      }),
+    { arbitrary: { runs: 4 } }
   );
 
   it.effect.prop(

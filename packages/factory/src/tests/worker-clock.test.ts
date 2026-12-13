@@ -34,6 +34,9 @@ process.stdin.on("data", chunk => {
         send({method:"session/update", params:{sessionId:"test",update:{sessionUpdate:"agent_message_chunk",content:{type:"text",text}}}});
       }
       send({id,result:{stopReason:"end_turn"}});
+    } else if (method === "session/new" && params.configOptions) {
+      send({id,result:{sessionId:"test",modes:{currentModeId:"agent"},
+        configOptions:params.configOptions.map(({configId,value})=>({id:configId,currentValue:value}))}});
     } else if (method === "session/close") {
       process.exit(0);
     } else {
@@ -52,7 +55,11 @@ it.effect.prop(
         toFake: ["performance", "setTimeout", "clearTimeout"],
       });
       try {
-        const run = (timeoutMs?: number, prompt = "test") =>
+        const run = (
+          timeoutMs?: number,
+          prompt = "test",
+          provider: "codex" | "antigravity" = "antigravity"
+        ) =>
           runAcpStage({
             acpCommand: { command: "bun", args: ["-e", peer] },
             cwd: process.cwd(),
@@ -64,6 +71,8 @@ it.effect.prop(
               vi.advanceTimersByTime(tick);
             },
             prompt,
+            modelId: "fixture",
+            provider,
             ...(timeoutMs === undefined ? {} : { timeoutMs }),
           });
         expect(await run()).toMatchObject({
@@ -81,6 +90,15 @@ it.effect.prop(
           ok: true,
           stopReason: "end_turn",
         });
+        for (const [prompt, timeoutMs, stopReason] of [
+          ["test", undefined, "end_turn"],
+          ["noise", undefined, "idle_timeout"],
+          ["tools", 2 * tick, "timeout"],
+        ] as const) {
+          expect(
+            acpOutcome(await run(timeoutMs, prompt, "codex"))
+          ).toMatchObject({ provider: "codex", stopReason });
+        }
         const quiet = await run(undefined, "noise");
         expect(acpOutcome(quiet)).toMatchObject({
           ok: false,

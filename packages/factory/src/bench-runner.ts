@@ -8,10 +8,12 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import type { AcpSettings } from "./acp-client.ts";
 import {
   type BenchmarkRunOutcome,
   benchmarkFailure,
   type FactoryBenchReport,
+  measuredOutcome,
   reportBenchmark,
   workerFinished,
 } from "./bench-report.ts";
@@ -28,6 +30,7 @@ import {
 } from "./factory-types.ts";
 import { createAcpHarness, type WorkerHarness } from "./harness.ts";
 import { type Experiment, hash, recordExperiment } from "./judgment.ts";
+import { readAcpSelection } from "./ofs-emit.ts";
 import { acceptRollout } from "./runtime-kernel.ts";
 import { evaluateApplicableScorers } from "./scorers.ts";
 import { type WorkerLimits, workerLimits } from "./worker-clock.ts";
@@ -37,6 +40,8 @@ export interface BenchmarkConfigSpec {
   readonly name: string;
   readonly workers: readonly {
     readonly model: string;
+    readonly provider: NonNullable<AcpSettings["provider"]>;
+    readonly reasoningLevel?: string;
     readonly worker: string;
   }[];
 }
@@ -68,10 +73,7 @@ const requireSegment = (slug: string) => {
 };
 const extractCommitSha = (ref: string): string | undefined => {
   const atIdx = ref.lastIndexOf("@");
-  if (atIdx < 0) {
-    return undefined;
-  }
-  const candidate = ref.slice(atIdx + 1).trim();
+  const candidate = atIdx < 0 ? "" : ref.slice(atIdx + 1).trim();
   return /^[0-9a-f]{40}$/i.test(candidate) ? candidate : undefined;
 };
 
@@ -98,21 +100,27 @@ export const loadBenchmarkSuite = (
     const rawWorkers = Array.isArray(c.workers)
       ? (c.workers as readonly Record<string, unknown>[])
       : [];
+    const w = rawWorkers[0];
     if (
       rawWorkers.length !== 1 ||
-      !String(rawWorkers[0]?.worker ?? "").trim() ||
-      !String(rawWorkers[0]?.model ?? "").trim()
+      typeof w?.worker !== "string" ||
+      !w.worker.trim()
     ) {
       throw new Error(
         "Each benchmark config requires exactly one worker and model"
       );
     }
+    const { type: provider, model, reasoningLevel } = readAcpSelection(w);
     return {
       name: requireSegment(String(c.name ?? "")),
-      workers: rawWorkers.map((w) => ({
-        model: String(w.model ?? ""),
-        worker: String(w.worker ?? "implementer"),
-      })),
+      workers: [
+        {
+          worker: w.worker,
+          model,
+          provider,
+          ...(reasoningLevel ? { reasoningLevel } : {}),
+        },
+      ],
     };
   });
   const taskSlugs = Array.isArray(raw.tasks) ? raw.tasks.map(String) : [];
@@ -211,7 +219,7 @@ const ablation = async (input: {
   id: string;
   stage: string;
   task: BenchmarkTaskSpec;
-  model: string;
+  settings: AcpSettings;
   evaluator: string | undefined;
   test: string | undefined;
   intent: string | undefined;
@@ -219,8 +227,9 @@ const ablation = async (input: {
   holdout: boolean;
   index: number;
 }) => {
-  const { task, id, stage, model, evaluator, test, intent, holdout, index } =
+  const { task, id, stage, settings, evaluator, test, intent, holdout, index } =
     input;
+  const { modelId: model } = settings;
   if (!(evaluator && test && model)) {
     throw new Error("Ablation requires a pinned model, evaluator and test");
   }
@@ -241,6 +250,7 @@ const ablation = async (input: {
   );
   const directives = await practiceIntents(intent);
   const plan = engineeringPlan(stage, subject, intent, {
+    ...settings,
     model,
     directory: input.directory,
     directives,
@@ -253,6 +263,7 @@ const ablation = async (input: {
       (target.mandatory ||
         target.extra ||
         engineeringPlan(stage, subject, intent, {
+          ...settings,
           model,
           directives,
         }).best.ids.includes(id))
@@ -365,13 +376,13 @@ export const runFactoryBenchmarkSuite = async (options: {
   try {
     assertPinnedRefs(repoRoot, suite);
     for (const cfg of suite.configurations) {
+      const [selection] = cfg.workers;
+      if (!selection) {
+        throw new Error("Missing benchmark worker");
+      }
+      const { worker, model: modelId, ...optionsForWorker } = selection;
+      const settings = { modelId, ...optionsForWorker };
       for (const [index, task] of suite.tasks.entries()) {
-        const workerOverride = cfg.workers[0];
-        const worker = workerOverride?.worker ?? "implementer";
-        const modelId =
-          workerOverride !== undefined && workerOverride.model.length > 0
-            ? workerOverride.model
-            : undefined;
         const baseSha = task.startingRefSha;
         const trial =
           options.ablate === undefined
@@ -382,7 +393,7 @@ export const runFactoryBenchmarkSuite = async (options: {
                 task,
                 index,
                 stage: suite.stage,
-                model: modelId ?? "",
+                settings,
                 evaluator: options.evaluatorSha,
                 test: options.acceptanceDigests?.[task.slug],
                 intent: options.intentDbPath,
@@ -425,7 +436,7 @@ export const runFactoryBenchmarkSuite = async (options: {
               ...workerLimits(suite),
               attempt: trial ? 0 : rolloutIdx,
               headSha: baseSha,
-              ...(modelId === undefined ? {} : { modelId }),
+              ...settings,
               prompt,
               repoRoot: cwd,
               scopeWorker: "foreman",
@@ -488,7 +499,7 @@ export const runFactoryBenchmarkSuite = async (options: {
                   exitCode: runOut.exitCode,
                   finishedAt: nowIso,
                   headSha: candidateSha,
-                  ...(modelId === undefined ? {} : { modelId }),
+                  ...settings,
                   ok: rolloutOk,
                   output: runOut.output,
                   promptPreview: task.prompt.slice(0, 200),
@@ -529,14 +540,7 @@ export const runFactoryBenchmarkSuite = async (options: {
                 prompt: hash(prompt),
                 bytes: Buffer.byteLength(prompt),
                 passed: ok,
-                completed:
-                  (worldCheck.ok ||
-                    ("failedAssertions" in worldCheck &&
-                      typeof worldCheck.failedAssertions === "number" &&
-                      Number.isSafeInteger(worldCheck.failedAssertions) &&
-                      worldCheck.failedAssertions > 0)) &&
-                  workerFinished(runOut) &&
-                  runOut.modelId === modelId,
+                completed: measuredOutcome(runOut, settings, worldCheck),
                 ms: durationMs,
                 tokens: tokens === 0 ? null : tokens,
               },
@@ -553,7 +557,7 @@ export const runFactoryBenchmarkSuite = async (options: {
                 ? `${cfg.name}-${trial.variant(rolloutIdx)}`
                 : cfg.name,
               durationMs,
-              ...(modelId === undefined ? {} : { modelId }),
+              ...settings,
               ok,
               baseSha,
               ...benchmarkFailure(ok, worldCheck, scores, runOut),

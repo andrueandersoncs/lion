@@ -244,7 +244,7 @@ const splitStageOutput = (
     traceText:
       traceLines.length > 0
         ? traceLines.join("\n")
-        : cleaned.trim() || "(streaming Antigravity ACP output...)",
+        : cleaned.trim() || "(streaming ACP output...)",
   };
 };
 
@@ -420,7 +420,7 @@ export const buildRunsVm = (
     activeRunSubtitle:
       activeRun === null
         ? "Waiting for first stage run"
-        : `${activeRun.worker} · ${activeRun.modelId ?? "default"}${runTok > 0 ? ` · ${formatTokens(runTok)}` : ""}${runDur > 0 ? ` · ${formatDuration(runDur)}` : ""} · ${activeRun.stopReason ?? "running"}`,
+        : `${activeRun.worker} · ${[activeRun.provider, activeRun.modelId ?? "default", activeRun.reasoningLevel].filter(Boolean).join(" · ")}${runTok > 0 ? ` · ${formatTokens(runTok)}` : ""}${runDur > 0 ? ` · ${formatDuration(runDur)}` : ""} · ${activeRun.stopReason ?? "running"}`,
     confirmingDelete,
     draftGoal: ui.draftGoal,
     draftRecordIntent: ui.draftRecordIntent,

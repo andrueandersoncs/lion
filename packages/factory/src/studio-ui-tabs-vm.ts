@@ -247,7 +247,8 @@ export const buildFactoryVm = (
                 "warn"
               );
       return {
-        model: w.model,
+        provider: w.provider ?? "—",
+        model: [w.model, w.reasoningLevel].filter(Boolean).join(" · "),
         name: w.name,
         role: w.role,
         secrets: secNode,
