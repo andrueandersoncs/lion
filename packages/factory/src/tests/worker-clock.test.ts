@@ -107,6 +107,7 @@ it.effect.prop(
           timing: { elapsedMs: 600_000, lastActivityMs: 0 },
         });
         expect(quiet.output).not.toContain("forged");
+        expect(quiet.output).toContain("[acp:error] idle_timeout");
         expect(await run(2 * tick)).toMatchObject({
           ok: false,
           stopReason: "timeout",
@@ -204,6 +205,7 @@ it.effect.prop(
         prompt: String(n),
       });
       expect(stopped).toMatchObject({ ok: false, stopReason: "cancelled" });
+      expect(stopped.output).not.toContain("[acp:error]");
     }),
   { arbitrary: { runs: 2 } }
 );

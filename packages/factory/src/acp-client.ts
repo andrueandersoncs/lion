@@ -308,10 +308,7 @@ export const runAcpStage = (
         return;
       }
       if (
-        !msg ||
-        typeof msg !== "object" ||
-        Array.isArray(msg) ||
-        msg.jsonrpc !== "2.0" ||
+        msg?.jsonrpc !== "2.0" ||
         (typeof msg.method !== "string" && msg.id === undefined)
       ) {
         finish("rpc_error");
