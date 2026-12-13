@@ -10,8 +10,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   type BenchmarkRunOutcome,
+  benchmarkFailure,
   type FactoryBenchReport,
   reportBenchmark,
+  workerFinished,
 } from "./bench-report.ts";
 import {
   engineeringPlan,
@@ -28,6 +30,7 @@ import { createAcpHarness, type WorkerHarness } from "./harness.ts";
 import { type Experiment, hash, recordExperiment } from "./judgment.ts";
 import { acceptRollout } from "./runtime-kernel.ts";
 import { evaluateApplicableScorers } from "./scorers.ts";
+import { type WorkerLimits, workerLimits } from "./worker-clock.ts";
 import { parseYamlMapping } from "./yaml-frontmatter.ts";
 
 export interface BenchmarkConfigSpec {
@@ -47,7 +50,7 @@ export interface BenchmarkTaskSpec {
   readonly title: string;
 }
 
-export interface LoadedBenchmarkSuite {
+export interface LoadedBenchmarkSuite extends WorkerLimits {
   readonly configurations: readonly BenchmarkConfigSpec[];
   readonly description: string;
   readonly name: string;
@@ -163,6 +166,7 @@ export const loadBenchmarkSuite = (
     };
   });
   return {
+    ...workerLimits(raw),
     configurations,
     description: String(raw.description ?? ""),
     name: String(raw.name ?? suiteSlug),
@@ -418,6 +422,7 @@ export const runFactoryBenchmarkSuite = async (options: {
               ? `${request}\n\nWork only in this isolated checkout. Verify your change, then stage and commit it locally. Do not push.\n\n${trial.prompt(rolloutIdx)}`
               : request;
             const runOut = await harness.executeStage({
+              ...workerLimits(suite),
               attempt: trial ? 0 : rolloutIdx,
               headSha: baseSha,
               ...(modelId === undefined ? {} : { modelId }),
@@ -461,8 +466,7 @@ export const runFactoryBenchmarkSuite = async (options: {
                     ok: false,
                     output: "No clean, changed descendant of the pinned commit",
                   };
-            const rolloutOk =
-              runOut.ok && runOut.exitCode === 0 && worldCheck.ok;
+            const rolloutOk = workerFinished(runOut) && worldCheck.ok;
             const durationMs = Date.now() - t0;
             const nowIso = new Date().toISOString();
             const syntheticTask: LiveFactoryTask = {
@@ -531,16 +535,16 @@ export const runFactoryBenchmarkSuite = async (options: {
                       typeof worldCheck.failedAssertions === "number" &&
                       Number.isSafeInteger(worldCheck.failedAssertions) &&
                       worldCheck.failedAssertions > 0)) &&
-                  runOut.ok &&
-                  runOut.exitCode === 0 &&
-                  runOut.modelId === modelId &&
-                  !runOut.faultKind,
+                  workerFinished(runOut) &&
+                  runOut.modelId === modelId,
                 ms: durationMs,
                 tokens: tokens === 0 ? null : tokens,
               },
               cwd
             );
             results.push({
+              ...(runOut.stopReason ? { stopReason: runOut.stopReason } : {}),
+              ...(runOut.timing ? { timing: runOut.timing } : {}),
               candidateSha,
               evaluatorSha: options.evaluatorSha ?? null,
               acceptanceDigest: options.acceptanceDigests?.[task.slug] ?? null,
@@ -552,15 +556,7 @@ export const runFactoryBenchmarkSuite = async (options: {
               ...(modelId === undefined ? {} : { modelId }),
               ok,
               baseSha,
-              ...(ok
-                ? {}
-                : {
-                    counterexample: (worldCheck.ok
-                      ? (scores.find((s) => !s.passed)?.rationale ??
-                        runOut.output)
-                      : (worldCheck.output ?? "Behavioral check rejected")
-                    ).slice(-2000),
-                  }),
+              ...benchmarkFailure(ok, worldCheck, scores, runOut),
               outputPreview: runOut.output.slice(0, 400),
               rolloutIndex: trial ? 0 : rolloutIdx,
               scores,

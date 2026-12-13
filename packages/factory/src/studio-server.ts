@@ -47,6 +47,7 @@ import {
   evaluateFactoryUiTree,
   type FactoryUiTab,
 } from "./studio-ui.ts";
+import { type WorkerLimits, workerLimits } from "./worker-clock.ts";
 
 export interface FactoryStudioServerHandle {
   readonly close: () => Promise<void>;
@@ -68,20 +69,22 @@ const AUTOMATION_TRIGGER_RE = /^\/api\/automations\/([^/]+)\/trigger$/;
 const VALID_TABS = new Set<FactoryUiTab>(["runs", "guardrails", "factory"]);
 
 /** Starts a loopback-only HTTP+SSE server hosting the Lion Software Factory operational console. */
-export const startFactoryStudioServer = async (options: {
-  readonly verifyCandidate?: CandidateVerifier;
-  readonly acpCommand?: AcpServerCommand;
-  readonly autoResume?: boolean;
-  readonly autonomyMode?: FactoryAutonomyMode;
-  readonly enableScheduler?: boolean;
-  readonly factoryDir: string;
-  readonly intentDbPath?: string;
-  readonly maxConcurrentWorkers?: number;
-  readonly port?: number;
-  readonly repoRoot?: string;
-  readonly runtimeDir?: string;
-  readonly webhookSecrets?: Readonly<Record<string, string>>;
-}): Promise<FactoryStudioServerHandle> => {
+export const startFactoryStudioServer = async (
+  options: WorkerLimits & {
+    readonly verifyCandidate?: CandidateVerifier;
+    readonly acpCommand?: AcpServerCommand;
+    readonly autoResume?: boolean;
+    readonly autonomyMode?: FactoryAutonomyMode;
+    readonly enableScheduler?: boolean;
+    readonly factoryDir: string;
+    readonly intentDbPath?: string;
+    readonly maxConcurrentWorkers?: number;
+    readonly port?: number;
+    readonly repoRoot?: string;
+    readonly runtimeDir?: string;
+    readonly webhookSecrets?: Readonly<Record<string, string>>;
+  }
+): Promise<FactoryStudioServerHandle> => {
   const factoryDir = resolve(options.factoryDir);
   const repoRoot = resolve(options.repoRoot ?? dirname(factoryDir));
   const intentDbPath =
@@ -125,6 +128,7 @@ export const startFactoryStudioServer = async (options: {
 
   const runtimeDir = runtimeDirResolved;
   const orchestrator = createFactoryOrchestrator({
+    ...workerLimits(options),
     ...(options.verifyCandidate
       ? { verifyCandidate: options.verifyCandidate }
       : {}),

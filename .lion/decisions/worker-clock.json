@@ -1,0 +1,466 @@
+{
+  "area": "worker-clock",
+  "phase": "implemented",
+  "decisions": [
+    {
+      "id": "DEC-WORKER-CLOCK-001",
+      "status": "active",
+      "title": "Use silence for liveness and reserve deadlines for explicit constraints",
+      "anchors": [
+        {
+          "file": "packages/factory/src/worker-clock.ts",
+          "snippet": "setTimeout(\n      () => {\n        timer = undefined;\n        check();\n      },\n      Math.max(1, wake - elapsed())\n    )"
+        },
+        {
+          "file": "packages/factory/src/lion/worker-clock.json",
+          "snippet": "[[\"and\",[\"=\",\"deadline\",null],[\"=\",\"inactivity\",null]],600000]"
+        },
+        {
+          "file": "packages/factory/src/worker-clock.ts",
+          "snippet": "Math.min(next, 0x7f_ff_ff_ff)"
+        },
+        {
+          "file": "packages/factory/src/acp-client.ts",
+          "snippet": "waiter?.method !== \"session/prompt\""
+        },
+        {
+          "file": "packages/factory/src/bench-runner.ts",
+          "snippet": "...workerLimits(suite)"
+        },
+        {
+          "file": "packages/factory/src/factory-exec.ts",
+          "snippet": "workerLimits(params, req)"
+        }
+      ],
+      "implicit_choice": "With neither limit specified, use 600000 milliseconds of silence. A positive safe integer timeoutMs caps total elapsed time. idleTimeoutMs sets the silence allowance explicitly. Combine supplied limits by taking the earliest expiry and prefer a hard stop at equality. Handshake responses, tool activity and nonempty agent messages or thought chunks from the session indicate responsiveness. Ignore usage pulses, stderr and unrelated sessions. End on the terminal prompt result without waiting for teardown. Expose duration, last activity, limits, origin and reason. Use identical limits across benchmark arms.",
+      "goal": "Let responsive workers finish without losing explicit human limits or grading interrupted runs.",
+      "mechanical_verification": {
+        "method": "Run bun run policy and bunx vitest run packages/metrics/src/tests/factory-limits.test.ts packages/factory/src/tests/worker-clock.test.ts packages/factory/src/tests/scorers-and-bench.test.ts. Check the pre-change source against the new collector.",
+        "positive_checks": [
+          "A simulated responsive session exceeds 600 seconds, a silent one stops at 600 seconds, and the supplied deadline wins ties."
+        ],
+        "negative_checks": [
+          "An update from another session grants time, a late timer revives an expired job, or a cancelled job is accepted."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "A simulated responsive session exceeds 600 seconds, a silent one stops at 600 seconds, and the supplied deadline wins ties."
+        ],
+        "negative_indicators": [
+          "An update from another session grants time, a late timer revives an expired job, or a cancelled job is accepted."
+        ]
+      },
+      "options": [
+        {
+          "id": "first",
+          "summary": "Keep a wall deadline on all work.",
+          "tradeoffs": [
+            "Four real runs ended near 600 seconds without a grade."
+          ]
+        },
+        {
+          "id": "second",
+          "summary": "Disable all timers.",
+          "tradeoffs": [
+            "A silent child can occupy a worker slot indefinitely."
+          ]
+        },
+        {
+          "id": "selected",
+          "summary": "Use a renewable silence window plus optional caller budgets.",
+          "tradeoffs": [
+            "Chatty workers can consume time without advancing the objective. Long silent commands can still time out."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "With neither limit specified, use 600000 milliseconds of silence. A positive safe integer timeoutMs caps total elapsed time. idleTimeoutMs sets the silence allowance explicitly. Combine supplied limits by taking the earliest expiry and prefer a hard stop at equality. Handshake responses, tool activity and nonempty agent messages or thought chunks from the session indicate responsiveness. Ignore usage pulses, stderr and unrelated sessions. End on the terminal prompt result without waiting for teardown. Expose duration, last activity, limits, origin and reason. Use identical limits across benchmark arms.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-sre"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-prov"
+        }
+      ],
+      "research_context": "The prior pilot produced four incomplete arms and zero comparable pairs. Tool counts alone cannot establish progress or reconstruct the gaps between events. Preserve the difference between availability and success. Time samples are local monotonic integer milliseconds. Timer callbacks may be delayed by the host. Neither liveness nor elapsed time is accepted as evidence of a useful method.",
+      "mitigations": [
+        {
+          "tradeoff": "Chatty workers can consume time without advancing the objective. Long silent commands can still time out.",
+          "techniques": [
+            "Expose the timing record. Operators can set per-stage hard or idle caps. Keep manual cancellation, approval gates, task token accounting and independent verification. Use the timer platform range only to split long waits."
+          ]
+        }
+      ],
+      "origin": "human_prompt",
+      "provenance": "Keep ten minutes as a silence watchdog only. Allow active runs to continue.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-WORKER-CLOCK-002",
+      "status": "active",
+      "title": "Audit operational limits even when the diff leaves them untouched",
+      "anchors": [
+        {
+          "file": "policy/invariants/factory-limits.json",
+          "snippet": "[\"not\",[\"factory_limit_anchor\",\"?file\",\"?site\"]]"
+        },
+        {
+          "file": "packages/metrics/src/policy/factory-limits.ts",
+          "snippet": "factoryLimitSites"
+        },
+        {
+          "file": "packages/metrics/src/policy/decision-protocol.ts",
+          "snippet": "\"factory_limit_anchor\""
+        }
+      ],
+      "implicit_choice": "Scan production Factory TypeScript timers and named numeric limits, the Lion worker clock and judgment allowances. Require the exact expression in an active decision. Reject implicit host worker timeouts even with an anchor. Reuse the existing schema, provenance, research and negative control checks.",
+      "goal": "Detect inherited cost and termination decisions before the next rollout.",
+      "mechanical_verification": {
+        "method": "Run bun run policy and bunx vitest run packages/metrics/src/tests/factory-limits.test.ts packages/factory/src/tests/worker-clock.test.ts packages/factory/src/tests/scorers-and-bench.test.ts. Check the pre-change source against the new collector.",
+        "positive_checks": [
+          "All current sites have active anchors. A test drops a matching anchor and introduces an independent timer."
+        ],
+        "negative_checks": [
+          "A worker time fallback is accepted because it was merely documented or an unrelated anchor covers a different file."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "All current sites have active anchors. A test drops a matching anchor and introduces an independent timer."
+        ],
+        "negative_indicators": [
+          "A worker time fallback is accepted because it was merely documented or an unrelated anchor covers a different file."
+        ]
+      },
+      "options": [
+        {
+          "id": "first",
+          "summary": "Rely on changed-line review.",
+          "tradeoffs": [
+            "Neither old ten-minute fallback changed when the benchmark started to rely on them."
+          ]
+        },
+        {
+          "id": "second",
+          "summary": "Ban every numeric literal.",
+          "tradeoffs": [
+            "Counters, protocol identifiers and array indexing would overwhelm reviewers."
+          ]
+        },
+        {
+          "id": "selected",
+          "summary": "Use syntax and executable Lion rules over the current tree.",
+          "tradeoffs": [
+            "Syntactic detection can miss indirection or require review after harmless formatting."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Scan production Factory TypeScript timers and named numeric limits, the Lion worker clock and judgment allowances. Require the exact expression in an active decision. Reject implicit host worker timeouts even with an anchor. Reuse the existing schema, provenance, research and negative control checks.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-sre"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-prov"
+        }
+      ],
+      "research_context": "The first review checked new decisions but left a previously unrecorded default on a shared control path. Checking the deployed source covers inherited limits, whereas exact anchors deliberately do not establish empirical effectiveness.",
+      "mitigations": [
+        {
+          "tradeoff": "Syntactic detection can miss indirection or require review after harmless formatting.",
+          "techniques": [
+            "Pair exact anchors with behavioural tests through real ACP pipes. Inject unowned timers and specifically the inherited fallback. Fix false positives in the collector without creating an exception list."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The coverage rule is reversible. Retaining an existing boundary is not evidence that its value is optimal.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-WORKER-CLOCK-003",
+      "status": "active",
+      "title": "Separate controller resource limits from worker liveness",
+      "anchors": [
+        {
+          "file": "packages/factory/src/acceptance.ts",
+          "snippet": "timeout: 900_000"
+        },
+        {
+          "file": "packages/factory/src/acceptance.ts",
+          "snippet": "maxBuffer: 32 * 1024 * 1024"
+        },
+        {
+          "file": "packages/factory/src/improvement.ts",
+          "snippet": "timeout: 120_000"
+        },
+        {
+          "file": "packages/factory/src/ofs-loader.ts",
+          "snippet": "maxDurationMs: 10_000"
+        },
+        {
+          "file": "packages/factory/src/ofs-loader.ts",
+          "snippet": "maxSlots: 500_000"
+        },
+        {
+          "file": "packages/factory/src/plan-domains.ts",
+          "snippet": "maxSteps: 100_000"
+        },
+        {
+          "file": "packages/factory/src/plan-domains.ts",
+          "snippet": "maxFacts: 1000"
+        },
+        {
+          "file": "packages/factory/src/plan-domains.ts",
+          "snippet": "maxSlots: 100_000"
+        },
+        {
+          "file": "packages/factory/src/plan-program.ts",
+          "snippet": "maxSteps: 100_000"
+        },
+        {
+          "file": "packages/factory/src/plan-program.ts",
+          "snippet": "maxFacts: 1000"
+        },
+        {
+          "file": "packages/factory/src/plan-program.ts",
+          "snippet": "maxSlots: 100_000"
+        },
+        {
+          "file": "packages/factory/src/plan-workflow.ts",
+          "snippet": "budget: 256"
+        }
+      ],
+      "implicit_choice": "Keep the existing controller subprocess limits, output buffer, solver limits and workflow search budget separate from the worker clock. Require a new review for changes to these values. This inventory does not authorize a worker to change its own verifier.",
+      "goal": "Preserve the independent verifier and scoped search while making their separate budgets visible.",
+      "mechanical_verification": {
+        "method": "Run bun run policy and bunx vitest run packages/metrics/src/tests/factory-limits.test.ts packages/factory/src/tests/worker-clock.test.ts packages/factory/src/tests/scorers-and-bench.test.ts. Check the pre-change source against the new collector.",
+        "positive_checks": [
+          "The acceptance and capability subprocess limits have separate anchors from the clock."
+        ],
+        "negative_checks": [
+          "A subprocess deadline or a solver ceiling changes without invalidating the previous anchor."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "The acceptance and capability subprocess limits have separate anchors from the clock."
+        ],
+        "negative_indicators": [
+          "A subprocess deadline or a solver ceiling changes without invalidating the previous anchor."
+        ]
+      },
+      "options": [
+        {
+          "id": "first",
+          "summary": "Use the worker inactivity timeout on all subprocesses.",
+          "tradeoffs": [
+            "These synchronous controls do not emit worker activity signals."
+          ]
+        },
+        {
+          "id": "second",
+          "summary": "Drop verifier and search limits.",
+          "tradeoffs": [
+            "Unbounded controller work can exhaust memory and prevent grading."
+          ]
+        },
+        {
+          "id": "selected",
+          "summary": "Preserve the existing control boundaries and audit their actual expressions.",
+          "tradeoffs": [
+            "A controller limit can interrupt useful checks or leave a search incomplete."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Keep the existing controller subprocess limits, output buffer, solver limits and workflow search budget separate from the worker clock. Require a new review for changes to these values. This inventory does not authorize a worker to change its own verifier.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-sre"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-prov"
+        }
+      ],
+      "research_context": "The four failures happened before a candidate commit. There is no evidence that grader or solver limits caused those stops. Independent, bounded checks remain necessary. The recorded values are inherited operational assumptions with no calibration claim.",
+      "mitigations": [
+        {
+          "tradeoff": "A controller limit can interrupt useful checks or leave a search incomplete.",
+          "techniques": [
+            "Keep missing grades unknown. Preserve the distinct verifier failure and independently rerun the controller before interpreting the outcome. Do not promote results from incomplete trials."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The coverage rule is reversible. Retaining an existing boundary is not evidence that its value is optimal.",
+      "reversibility": "trivial"
+    },
+    {
+      "id": "DEC-WORKER-CLOCK-004",
+      "status": "active",
+      "title": "Keep dispatch, prompt and service limits independently reviewable",
+      "anchors": [
+        {
+          "file": "packages/factory/src/factory-exec.ts",
+          "snippet": "MAX_LOG_CHARS = 32_000"
+        },
+        {
+          "file": "packages/factory/src/factory-exec.ts",
+          "snippet": "maxTaskTokens = 0"
+        },
+        {
+          "file": "packages/factory/src/factory-metrics.ts",
+          "snippet": "DEFAULT_SHADOW_TOKEN_BUDGET = 400_000"
+        },
+        {
+          "file": "packages/factory/src/factory-orchestrator.ts",
+          "snippet": "options.maxConcurrentWorkers ?? 2"
+        },
+        {
+          "file": "packages/factory/src/factory-orchestrator.ts",
+          "snippet": "options.failureThreshold ?? 2"
+        },
+        {
+          "file": "packages/factory/src/factory-orchestrator.ts",
+          "snippet": "options.maxStageTransitions ?? 16"
+        },
+        {
+          "file": "packages/factory/src/factory-orchestrator.ts",
+          "snippet": "options.maxTaskTokens ?? 0"
+        },
+        {
+          "file": "packages/factory/src/factory-orchestrator.ts",
+          "snippet": "maxRetries: 3"
+        },
+        {
+          "file": "packages/factory/src/factory-prompts.ts",
+          "snippet": "MAX_MANDATORY_INTENTS_IN_PROMPT = 32"
+        },
+        {
+          "file": "packages/factory/src/factory-prompts.ts",
+          "snippet": "MAX_REVIEW_DIFF_CHARS = 16_000"
+        },
+        {
+          "file": "packages/factory/src/factory-types.ts",
+          "snippet": "DEFAULT_MAX_AUTO_FILES = 12"
+        },
+        {
+          "file": "packages/factory/src/inspector.ts",
+          "snippet": "MAX_PROXY_BODY_BYTES = 262_144"
+        },
+        {
+          "file": "packages/factory/src/intent-extract.ts",
+          "snippet": "options.maxFilesPerSource ?? 15"
+        },
+        {
+          "file": "packages/factory/src/runtime.ts",
+          "snippet": "options?.maxRetries ?? pinned?.maxRetries ?? 3"
+        },
+        {
+          "file": "packages/factory/src/scheduler.ts",
+          "snippet": "intervalMs = 30_000"
+        },
+        {
+          "file": "packages/factory/src/scheduler.ts",
+          "snippet": "setInterval(() => {\n        tick().catch(() => undefined);\n      }, intervalMs)"
+        },
+        {
+          "file": "packages/factory/src/studio-http.ts",
+          "snippet": "maxEntries = 2000"
+        },
+        {
+          "file": "packages/factory/src/studio-http.ts",
+          "snippet": "setTimeout(\n        () => {\n          if (![...streams.values()].some((item) => item.state === state)) {\n            sessions.delete(key);\n          }\n          expirations.delete(key);\n        },\n        30 * 60 * 1000\n      )"
+        },
+        {
+          "file": "packages/factory/src/studio-http.ts",
+          "snippet": "setTimeout(() => {\n        scheduled = undefined;\n        rev += 1;\n        for (const [res, { state, tab }] of streams) {\n          push(res, state, tab).catch(() => res.end());\n        }\n      }, 80)"
+        }
+      ],
+      "implicit_choice": "Keep existing concurrency, escalation, retry, prompt, token, HTTP, history and scheduler bounds. Record the expressions where each applies. They are separate from worker deadlines. The default token budget remains opt-in, and shadow accounting alone cannot stop a stage.",
+      "goal": "Make concurrency, retries, token accounting, evidence size and background service choices auditable without changing task admission or persisted semantics.",
+      "mechanical_verification": {
+        "method": "Run bun run policy and bunx vitest run packages/metrics/src/tests/factory-limits.test.ts packages/factory/src/tests/worker-clock.test.ts packages/factory/src/tests/scorers-and-bench.test.ts. Check the pre-change source against the new collector.",
+        "positive_checks": [
+          "Changing a named numeric default invalidates its exact decision anchor."
+        ],
+        "negative_checks": [
+          "An unrecorded resource limit passes policy or a mutable observation counter is mistaken for a budget."
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "Changing a named numeric default invalidates its exact decision anchor."
+        ],
+        "negative_indicators": [
+          "An unrecorded resource limit passes policy or a mutable observation counter is mistaken for a budget."
+        ]
+      },
+      "options": [
+        {
+          "id": "first",
+          "summary": "Delete every existing boundary without measurement.",
+          "tradeoffs": [
+            "Uncontrolled concurrency and retained client data could exhaust local resources."
+          ]
+        },
+        {
+          "id": "second",
+          "summary": "Use a single shared time or size limit.",
+          "tradeoffs": [
+            "Task admissions, logs, retries and prompt length use unrelated units and have different failure costs."
+          ]
+        },
+        {
+          "id": "selected",
+          "summary": "Require independent source anchors and preserve existing behavior.",
+          "tradeoffs": [
+            "An inherited bound can truncate useful context or keep an expensive task running."
+          ]
+        }
+      ],
+      "chosen_option": "selected",
+      "chosen": "Keep existing concurrency, escalation, retry, prompt, token, HTTP, history and scheduler bounds. Record the expressions where each applies. They are separate from worker deadlines. The default token budget remains opt-in, and shadow accounting alone cannot stop a stage.",
+      "research_refs": [
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-sre"
+        },
+        {
+          "database": ".lion/research/scale/model.json",
+          "relation": "source",
+          "id": "engineering-prov"
+        }
+      ],
+      "research_context": "Existing dispatch and shadow budget decisions address token usage between stages. The pilot measured worker interruption, not a failure of task routing, HTTP data handling or prompt sizing. The inventory keeps those assumptions visible without treating untested values as calibrated.",
+      "mitigations": [
+        {
+          "tradeoff": "An inherited bound can truncate useful context or keep an expensive task running.",
+          "techniques": [
+            "Retain task evidence, human escalation and explicit controller overrides. Investigate losses at the affected boundary before tuning it. Test that removing an anchor reopens review."
+          ]
+        }
+      ],
+      "origin": "agent_inferred",
+      "provenance": "The coverage rule is reversible. Retaining an existing boundary is not evidence that its value is optimal.",
+      "reversibility": "trivial"
+    }
+  ]
+}

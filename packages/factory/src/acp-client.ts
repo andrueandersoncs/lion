@@ -14,6 +14,13 @@ import {
   selectAcpPermissionOptionForRole,
 } from "./runtime-kernel.ts";
 
+import {
+  effectiveTiming,
+  type WorkerLimits,
+  type WorkerTiming,
+  workerClock,
+} from "./worker-clock.ts";
+
 export interface AcpServerCommand {
   readonly args: readonly string[];
   readonly command: string;
@@ -29,7 +36,7 @@ export interface AcpActiveSessionHandle {
   readonly child: ChildProcess;
 }
 
-export interface AcpStageRunParams {
+export interface AcpStageRunParams extends WorkerLimits {
   readonly acpCommand?: AcpServerCommand;
   readonly addDirs?: readonly string[];
   readonly cwd: string;
@@ -43,7 +50,6 @@ export interface AcpStageRunParams {
   readonly onUsage?: (totalTokens: number) => void;
   readonly prompt: string;
   readonly readOnly?: boolean;
-  readonly timeoutMs?: number;
 }
 
 export interface AcpStageRunOutput {
@@ -54,10 +60,37 @@ export interface AcpStageRunOutput {
   readonly output: string;
   readonly sessionId?: string;
   readonly stopReason: string;
+  readonly timing: WorkerTiming;
   readonly totalTokens?: number;
 }
 
+/** Share the same terminal classification across benchmark and durable workers. */
+export const acpOutcome = (result: AcpStageRunOutput, passed = result.ok) => {
+  const { modelId, sessionId, totalTokens, stopReason, timing, exitCode } =
+    result;
+  const faultKind = [
+    "spawn_error",
+    "rpc_error",
+    "closed_early",
+    "timeout",
+    "idle_timeout",
+  ].includes(stopReason)
+    ? ("harness" as const)
+    : ("model" as const);
+  return {
+    exitCode,
+    stopReason,
+    timing,
+    ok: passed,
+    ...(passed ? {} : { faultKind }),
+    ...(modelId === undefined ? {} : { modelId }),
+    ...(sessionId === undefined ? {} : { sessionId }),
+    ...(totalTokens === undefined ? {} : { totalTokens }),
+  };
+};
+
 interface PendingRpc {
+  readonly method: string;
   readonly reject: (err: Error) => void;
   readonly resolve: (result: Record<string, unknown>) => void;
 }
@@ -110,8 +143,7 @@ export const runAcpStage = (
   const cmd = params.acpCommand?.command ?? "agy";
   const args =
     params.acpCommand?.args ?? buildAcpSpawnArgs(params.addDirs ?? []);
-  const timeoutMs = params.timeoutMs ?? 600_000;
-  const startedMs = Date.now();
+  const limits = effectiveTiming(params);
 
   return new Promise<AcpStageRunOutput>((resolveRun) => {
     const child = spawn(cmd, args, {
@@ -128,7 +160,6 @@ export const runAcpStage = (
     let output = "";
     let stdoutBuf = "";
     let settled = false;
-    let cancelled = false;
 
     const append = (chunk: string): void => {
       if (chunk.length === 0) {
@@ -155,7 +186,7 @@ export const runAcpStage = (
       new Promise((resolveReq, rejectReq) => {
         const id = nextId;
         nextId += 1;
-        pending.set(id, { reject: rejectReq, resolve: resolveReq });
+        pending.set(id, { method, reject: rejectReq, resolve: resolveReq });
         writeMsg({ id, jsonrpc: "2.0", method, params: rpcParams });
       });
 
@@ -166,12 +197,14 @@ export const runAcpStage = (
       pending.clear();
     };
 
-    const finish = (res: Omit<AcpStageRunOutput, "durationMs">): void => {
+    const finish = (
+      res: Omit<AcpStageRunOutput, "durationMs" | "timing">
+    ): void => {
       if (settled) {
         return;
       }
       settled = true;
-      clearTimeout(timer);
+      const timing = clock.close();
       rejectAllPending("ACP session closed");
       try {
         child.stdin?.end();
@@ -181,11 +214,15 @@ export const runAcpStage = (
       if (child.exitCode === null && !child.killed) {
         child.kill("SIGTERM");
       }
-      resolveRun({ ...res, durationMs: Date.now() - startedMs });
+      resolveRun({ ...res, durationMs: timing.elapsedMs, timing });
     };
 
-    const cancel = (): void => {
-      cancelled = true;
+    const stop = (
+      stopReason: "cancelled" | "timeout" | "idle_timeout"
+    ): void => {
+      if (settled) {
+        return;
+      }
       if (sessionId !== undefined) {
         writeMsg({
           jsonrpc: "2.0",
@@ -193,28 +230,27 @@ export const runAcpStage = (
           params: { sessionId },
         });
       }
-      if (child.exitCode === null && !child.killed) {
-        child.kill("SIGTERM");
+      if (stopReason !== "cancelled") {
+        append(`\n[acp:error] ${stopReason} ${JSON.stringify(limits)}\n`);
       }
-    };
-
-    params.onHandle?.({ cancel, child });
-
-    const timer = setTimeout(() => {
-      append(`\n[acp:error] Timed out after ${timeoutMs}ms\n`);
-      cancel();
       finish({
         exitCode: 1,
         ...(resolvedModelId === undefined ? {} : { modelId: resolvedModelId }),
         ok: false,
         output,
         ...(sessionId === undefined ? {} : { sessionId }),
-        stopReason: "timeout",
+        stopReason,
         ...(totalTokens === undefined ? {} : { totalTokens }),
       });
-    }, timeoutMs);
+    };
+    const clock = workerClock(limits, stop);
+    clock.check();
+    params.onHandle?.({ cancel: () => stop("cancelled"), child });
 
     const handleInboundMessage = (line: string): void => {
+      if (!clock.check()) {
+        return;
+      }
       const trimmed = line.trim();
       if (trimmed.length === 0) {
         return;
@@ -226,6 +262,9 @@ export const runAcpStage = (
         return;
       }
 
+      if (!msg || typeof msg !== "object") {
+        return;
+      }
       // 1. Response to one of our client->server JSON-RPC requests
       if (
         typeof msg.id === "number" &&
@@ -242,6 +281,9 @@ export const runAcpStage = (
             )
           );
         } else {
+          if (waiter?.method !== "session/prompt") {
+            clock.activity();
+          }
           waiter?.resolve((msg.result ?? {}) as Record<string, unknown>);
         }
         return;
@@ -271,8 +313,28 @@ export const runAcpStage = (
       // 3. Streaming server->client `session/update` notifications
       if (msg.method === "session/update") {
         const updParams = (msg.params ?? {}) as Record<string, unknown>;
+        if (!sessionId || updParams.sessionId !== sessionId) {
+          return;
+        }
         const update = (updParams.update ?? {}) as Record<string, unknown>;
         const summary = formatAcpSessionUpdate(update);
+        // Protocol activity can show responsiveness, never correctness.
+        const content = update.content as { text?: unknown } | undefined;
+        if (
+          ((update.sessionUpdate === "agent_message_chunk" ||
+            update.sessionUpdate === "agent_thought_chunk") &&
+            typeof content?.text === "string" &&
+            content.text.trim()) ||
+          (update.sessionUpdate === "tool_call" &&
+            typeof update.toolCallId === "string" &&
+            update.toolCallId.trim()) ||
+          (update.sessionUpdate === "tool_call_update" &&
+            ["in_progress", "completed", "failed"].includes(
+              String(update.status)
+            ))
+        ) {
+          clock.activity();
+        }
         if (summary.totalTokens !== undefined) {
           totalTokens = summary.totalTokens;
           params.onUsage?.(summary.totalTokens);
@@ -294,6 +356,9 @@ export const runAcpStage = (
     });
 
     child.stderr?.on("data", (chunk: Buffer) => {
+      if (settled) {
+        return;
+      }
       const txt = chunk.toString("utf8");
       if (txt.trim().length > 0) {
         append(txt);
@@ -301,6 +366,9 @@ export const runAcpStage = (
     });
 
     child.once("error", (err) => {
+      if (settled) {
+        return;
+      }
       append(
         `\n[acp:spawn-error] ${err.message}\nEnsure Antigravity CLI (\`agy acp\`) is installed: https://antigravity.google/docs/cli/acp\n`
       );
@@ -322,20 +390,23 @@ export const runAcpStage = (
       }
       if (!settled) {
         finish({
-          exitCode: cancelled ? 1 : (code ?? 1),
+          exitCode: code ?? 1,
           ...(resolvedModelId === undefined
             ? {}
             : { modelId: resolvedModelId }),
           ok: false,
           output,
           ...(sessionId === undefined ? {} : { sessionId }),
-          stopReason: cancelled ? "cancelled" : "closed_early",
+          stopReason: "closed_early",
           ...(totalTokens === undefined ? {} : { totalTokens }),
         });
       }
     });
 
     const driveProtocol = async (): Promise<void> => {
+      if (settled) {
+        return;
+      }
       const initRes = await requestRpc("initialize", {
         clientCapabilities: {
           fs: { readTextFile: false, writeTextFile: false },
@@ -390,16 +461,19 @@ export const runAcpStage = (
         totalTokens = usage.totalTokens;
         params.onUsage?.(usage.totalTokens);
       }
-      const ok = !cancelled && isAcpSuccessStopReason(stopReason);
+      const ok = isAcpSuccessStopReason(stopReason);
       append(
         `\n[acp:result] stopReason=${stopReason}${totalTokens === undefined ? "" : ` tokens=${totalTokens}`}\n`
       );
 
-      try {
-        await requestRpc("session/close", { sessionId: sid });
-      } catch {
-        // Best-effort clean ACP close.
-      }
+      // The prompt has a terminal result. A missing close acknowledgement must
+      // never discard it or extend its runtime.
+      writeMsg({
+        id: nextId,
+        jsonrpc: "2.0",
+        method: "session/close",
+        params: { sessionId: sid },
+      });
 
       finish({
         exitCode: ok ? 0 : 1,
@@ -424,7 +498,7 @@ export const runAcpStage = (
           ok: false,
           output,
           ...(sessionId === undefined ? {} : { sessionId }),
-          stopReason: cancelled ? "cancelled" : "rpc_error",
+          stopReason: "rpc_error",
           ...(totalTokens === undefined ? {} : { totalTokens }),
         });
       }

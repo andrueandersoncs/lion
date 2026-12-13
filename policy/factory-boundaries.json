@@ -7,6 +7,7 @@
  },
  "host": {
   "acceptance":"Snapshot held cases, clone candidates and inspect process results.",
+  "worker-clock":"Measure monotonic time and schedule ACP wakeups under the Lion worker policy.",
   "acp-client":"Stream ACP JSON-RPC over child process pipes.",
   "cli":"Parse process arguments and start the local server.",
   "judgment":"Bind signal sources and measured experiment pairs to local controller and policy revisions.",

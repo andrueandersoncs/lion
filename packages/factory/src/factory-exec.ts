@@ -17,6 +17,7 @@ import type { CandidateVerifier } from "./acceptance.ts";
 import {
   type AcpActiveSessionHandle,
   type AcpServerCommand,
+  acpOutcome,
   runAcpStage,
 } from "./acp-client.ts";
 import { collectEvidence, methodRevision } from "./engineering.ts";
@@ -44,6 +45,7 @@ import {
   isProtectedPath as protectedPath,
 } from "./runtime-kernel.ts";
 import { checkRemedy } from "./scout.ts";
+import { type WorkerLimits, workerLimits } from "./worker-clock.ts";
 import {
   parseFrontmatterMarkdown,
   parseYamlMapping,
@@ -242,20 +244,22 @@ const deriveWorkerModel = async (
 };
 
 /** Creates a live streaming Antigravity ACP WorkerHarness wired to a task's worktree, prompt assembly, and SSE emitter. */
-export const createTaskStreamingHarness = (params: {
-  readonly acpCommand?: AcpServerCommand;
-  readonly verifyCandidate: CandidateVerifier;
-  readonly runtimeDir?: string;
-  readonly previous?: () => LiveFactoryTask[];
-  readonly activeSessions: Map<string, AcpActiveSessionHandle>;
-  readonly factoryDir: string;
-  readonly intentDbPath?: string;
-  readonly maxAutoFiles?: number;
-  readonly maxTaskTokens?: number;
-  readonly onUpdate: (task: LiveFactoryTask) => void;
-  readonly repoRoot: string;
-  readonly task: LiveFactoryTask;
-}): WorkerHarness => {
+export const createTaskStreamingHarness = (
+  params: WorkerLimits & {
+    readonly acpCommand?: AcpServerCommand;
+    readonly verifyCandidate: CandidateVerifier;
+    readonly runtimeDir?: string;
+    readonly previous?: () => LiveFactoryTask[];
+    readonly activeSessions: Map<string, AcpActiveSessionHandle>;
+    readonly factoryDir: string;
+    readonly intentDbPath?: string;
+    readonly maxAutoFiles?: number;
+    readonly maxTaskTokens?: number;
+    readonly onUpdate: (task: LiveFactoryTask) => void;
+    readonly repoRoot: string;
+    readonly task: LiveFactoryTask;
+  }
+): WorkerHarness => {
   const {
     acpCommand,
     activeSessions,
@@ -268,6 +272,7 @@ export const createTaskStreamingHarness = (params: {
   } = params;
   return {
     executeStage: async (req: StageRunRequest): Promise<StageRunResult> => {
+      const limits = workerLimits(params, req);
       const executionMode = executionModeForStage(req.worker, req.scopeWorker);
       const modelId =
         req.modelId ?? (await deriveWorkerModel(factoryDir, req.worker));
@@ -379,6 +384,7 @@ export const createTaskStreamingHarness = (params: {
       let logBuf = "";
       const messages: string[] = [];
       const acpRes = await runAcpStage({
+        ...limits,
         ...(acpCommand === undefined ? {} : { acpCommand }),
         addDirs,
         cwd,
@@ -433,55 +439,30 @@ export const createTaskStreamingHarness = (params: {
         req.stage === "triage" && /NEXT_STAGE:\s*end\b/i.test(output)
           ? "end"
           : undefined;
-      const isHarnessFault =
-        !acpRes.ok &&
-        (acpRes.stopReason === "spawn_error" ||
-          acpRes.stopReason === "rpc_error" ||
-          acpRes.stopReason === "closed_early" ||
-          acpRes.stopReason === "timeout");
+      const outcome = {
+        ...acpOutcome(acpRes, passed),
+        output,
+        ...(verdict === undefined ? {} : { reviewVerdict: verdict }),
+      };
       const finished: LiveStageRun = {
         ...runEntry,
+        ...outcome,
         workerEvidence: collectEvidence(messages.join("")),
         durationMs: Date.now() - Date.parse(runEntry.startedAt),
         ...(accepted?.ok ? { acceptedSha: task.headSha } : {}),
-        exitCode: acpRes.exitCode,
-        ...(passed ? {} : { faultKind: isHarnessFault ? "harness" : "model" }),
         finishedAt: new Date().toISOString(),
         headSha: task.headSha,
-        ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
-        ok: passed,
-        output,
-        ...(verdict === undefined ? {} : { reviewVerdict: verdict }),
-        ...(acpRes.sessionId === undefined
-          ? {}
-          : { sessionId: acpRes.sessionId }),
-        stopReason: acpRes.stopReason,
-        ...(acpRes.totalTokens === undefined
-          ? {}
-          : { totalTokens: acpRes.totalTokens }),
         ...(task.treeSha === undefined ? {} : { treeSha: task.treeSha }),
       };
       task.stageRuns[task.stageRuns.length - 1] = finished;
       task.activeStageRunning = false;
       onUpdate(task);
       return {
+        ...outcome,
         capturedIntentExcerpts: [],
         executionMode,
-        exitCode: acpRes.exitCode,
-        ...(passed ? {} : { faultKind: isHarnessFault ? "harness" : "model" }),
-        ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
         nextHeadSha: task.headSha,
-        ok: passed,
-        output,
         ...(requestedNextStage === undefined ? {} : { requestedNextStage }),
-        ...(verdict === undefined ? {} : { reviewVerdict: verdict }),
-        ...(acpRes.sessionId === undefined
-          ? {}
-          : { sessionId: acpRes.sessionId }),
-        stopReason: acpRes.stopReason,
-        ...(acpRes.totalTokens === undefined
-          ? {}
-          : { totalTokens: acpRes.totalTokens }),
       };
     },
   };

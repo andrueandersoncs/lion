@@ -8,13 +8,22 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type AcpServerCommand, runAcpStage } from "./acp-client.ts";
+import {
+  type AcpServerCommand,
+  acpOutcome,
+  runAcpStage,
+} from "./acp-client.ts";
 import {
   executionModeForStage,
   type StageExecutionMode,
 } from "./runtime-kernel.ts";
+import {
+  type WorkerLimits,
+  type WorkerTiming,
+  workerLimits,
+} from "./worker-clock.ts";
 
-export interface StageRunRequest {
+export interface StageRunRequest extends WorkerLimits {
   readonly allowedSecrets?: readonly string[];
   readonly attempt: number;
   readonly headSha: string;
@@ -27,7 +36,6 @@ export interface StageRunRequest {
   readonly scopeWorker: string;
   readonly stage: string;
   readonly taskId: string;
-  readonly timeoutMs?: number;
   readonly worker: string;
 }
 
@@ -44,6 +52,7 @@ export interface StageRunResult {
   readonly reviewVerdict?: "approved" | "changes_requested";
   readonly sessionId?: string;
   readonly stopReason?: string;
+  readonly timing?: WorkerTiming;
   readonly totalTokens?: number;
 }
 
@@ -176,7 +185,7 @@ export const createAcpHarness = (options?: {
     );
     const gitEnv = buildSanitizedGitEnv();
     const workerEnv = buildWorkerEnv(request.allowedSecrets ?? []);
-    const timeoutMs = request.timeoutMs ?? 600_000;
+    const limits = workerLimits(request);
     const useWorktree =
       options?.isolateWorktree === true && request.repoRoot !== undefined;
     let workDir = request.repoRoot ?? process.cwd();
@@ -229,7 +238,7 @@ export const createAcpHarness = (options?: {
         ...(request.readOnly === undefined
           ? {}
           : { readOnly: request.readOnly }),
-        timeoutMs,
+        ...limits,
       });
 
       let nextHeadSha = request.headSha;
@@ -239,30 +248,12 @@ export const createAcpHarness = (options?: {
           nextHeadSha = rev.stdout.trim();
         }
       }
-      const isHarnessFault =
-        !acpRes.ok &&
-        (acpRes.stopReason === "spawn_error" ||
-          acpRes.stopReason === "rpc_error" ||
-          acpRes.stopReason === "closed_early" ||
-          acpRes.stopReason === "timeout");
       return {
+        ...acpOutcome(acpRes),
         capturedIntentExcerpts: [],
         executionMode,
-        exitCode: acpRes.exitCode,
-        ...(acpRes.ok
-          ? {}
-          : { faultKind: isHarnessFault ? "harness" : "model" }),
-        ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
         nextHeadSha,
-        ok: acpRes.ok,
         output: acpRes.output,
-        ...(acpRes.sessionId === undefined
-          ? {}
-          : { sessionId: acpRes.sessionId }),
-        stopReason: acpRes.stopReason,
-        ...(acpRes.totalTokens === undefined
-          ? {}
-          : { totalTokens: acpRes.totalTokens }),
       };
     } finally {
       if (tempWorktreeDir !== undefined && request.repoRoot !== undefined) {

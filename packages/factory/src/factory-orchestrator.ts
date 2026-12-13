@@ -7,8 +7,8 @@ import { executeLocalVerifiedMerge } from "./verified-merge.ts";
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { type CandidateVerifier, freezeAcceptance } from "./acceptance.ts";
-import type { AcpActiveSessionHandle, AcpServerCommand } from "./acp-client.ts";
+import { freezeAcceptance } from "./acceptance.ts";
+import type { AcpActiveSessionHandle } from "./acp-client.ts";
 import {
   createTaskStreamingHarness,
   loadOrCreateFactorySigningKey,
@@ -34,6 +34,7 @@ import {
   type FactoryEventListener,
   type FactoryHealthMetrics,
   type FactoryOrchestrator,
+  type FactoryOrchestratorOptions,
   type LiveFactoryTask,
 } from "./factory-types.ts";
 import {
@@ -42,6 +43,7 @@ import {
   openFactoryRuntime,
 } from "./runtime.ts";
 import { recordApplicableTaskScores } from "./scorers.ts";
+import { workerLimits } from "./worker-clock.ts";
 
 export type {
   CreateFactoryTaskInput,
@@ -56,21 +58,9 @@ export type {
 } from "./factory-types.ts";
 
 /** Opens a live Open Factory Spec orchestrator managing durable tasks, worktrees, Antigravity ACP workers, and gates. */
-export const createFactoryOrchestrator = (options: {
-  readonly acpCommand?: AcpServerCommand;
-  readonly autonomyMode?: FactoryAutonomyMode;
-  readonly factoryDir: string;
-  readonly failureThreshold?: number;
-  readonly intentDbPath?: string;
-  readonly maxAutoFiles?: number;
-  readonly maxConcurrentWorkers?: number;
-  readonly maxStageTransitions?: number;
-  readonly maxTaskTokens?: number;
-  readonly verifyCandidate?: CandidateVerifier;
-  readonly repoRoot: string;
-  readonly runtimeDir?: string;
-  readonly shadowTokenBudget?: number;
-}): FactoryOrchestrator => {
+export const createFactoryOrchestrator = (
+  options: FactoryOrchestratorOptions
+): FactoryOrchestrator => {
   const repoRoot = resolve(options.repoRoot);
   const factoryDir = resolve(options.factoryDir);
   const autonomyMode: FactoryAutonomyMode = options.autonomyMode ?? "manual";
@@ -199,6 +189,7 @@ export const createFactoryOrchestrator = (options: {
     const rt = openFactoryRuntime({
       factoryDir,
       harness: createTaskStreamingHarness({
+        ...workerLimits(options),
         ...(options.acpCommand === undefined
           ? {}
           : { acpCommand: options.acpCommand }),

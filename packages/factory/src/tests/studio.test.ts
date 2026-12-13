@@ -402,6 +402,7 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
           let checks = 0;
           const orch = createFactoryOrchestrator({
             acpCommand: makeHermeticAcpCommand(slug),
+            idleTimeoutMs: 60_000 + slug.length,
             verifyCandidate: (dir) => ({
               output: "counterexample from controller",
               ok:
@@ -427,6 +428,11 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
             expect(atGate.status).toBe("waiting_gate");
             expect(atGate.stageRuns[0]?.sessionId).toBe("acp-test-0001");
             expect(atGate.stageRuns[0]?.totalTokens).toBe(1450);
+            expect(atGate.stageRuns[0]?.timing).toMatchObject({
+              idleTimeoutMs: 60_000 + slug.length,
+              timeoutMs: null,
+              inherited: false,
+            });
 
             await expect(orch.mergeTaskBranch(task.id)).rejects.toThrow(
               "Fail-closed merge guard rejected"

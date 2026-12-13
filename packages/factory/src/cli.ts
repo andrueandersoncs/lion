@@ -23,6 +23,7 @@ import { openIntentDatabase } from "./intent-db.ts";
 import { diffFactoryTrees, verifyFactoryTree } from "./ofs-verifier.ts";
 import { runLocalHealthScout } from "./scout.ts";
 import { startFactoryStudioServer } from "./studio-server.ts";
+import { effectiveTiming } from "./worker-clock.ts";
 
 const parseStartFlags = (args: readonly string[]) => {
   let factoryDir = "factory";
@@ -169,6 +170,7 @@ export const runFactoryCli = async (
         JSON.stringify({
           evaluatorSha,
           suite: arg1,
+          timing: effectiveTiming(suite),
           configurations: suite.configurations.map((c) => c.name),
           tasks: suite.tasks.map((t) => [
             t.slug,

@@ -235,6 +235,11 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, Antigravity
           expect(out.ok).toBe(true);
           expect(out.executionMode).toBe("child_run");
           expect(out.sessionId).toBe("acp-sess-12345678");
+          expect(out.timing).toMatchObject({
+            idleTimeoutMs: 600_000,
+            timeoutMs: null,
+            inherited: true,
+          });
           expect(out.modelId).toBe(modelId);
           expect(out.stopReason).toBe("end_turn");
           expect(out.output).toContain("[acp:tool:read_file] marker.txt");

@@ -202,6 +202,7 @@ export {
   type RunQueueFilter,
   verifyFactoryUiTree,
 } from "./studio-ui.ts";
+export type { WorkerLimits, WorkerTiming } from "./worker-clock.ts";
 export {
   type FrontmatterDocument,
   normalizeLineEndings,

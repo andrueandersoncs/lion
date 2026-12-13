@@ -653,10 +653,26 @@ it.effect.prop(
           acceptanceDigests: { check: hash(seed) },
           verifyTask: async () => ({ ok: false, output: "no report" }),
         };
+        const manifest = join(suite, "suite.yaml");
+        const originalSuite = readFileSync(manifest, "utf8");
+        const elapsed = 1000 + Math.abs(seed);
+        const idle = elapsed - 1;
+        for (const malformed of ["0", "-1", "false", "0.5", "null"]) {
+          writeFileSync(manifest, `${originalSuite}timeoutMs: ${malformed}\n`);
+          expect(() => loadBenchmarkSuite(factoryDir, "probe")).toThrow(
+            "timeoutMs"
+          );
+        }
+        writeFileSync(
+          manifest,
+          `${originalSuite}timeoutMs: ${elapsed}\nidleTimeoutMs: ${idle}\n`
+        );
         let dispatches = 0;
         let sameTree = false;
         const harness = {
           executeStage: (req: StageRunRequest) => {
+            expect(req.timeoutMs).toBe(elapsed);
+            expect(req.idleTimeoutMs).toBe(idle);
             dispatches++;
             commitSample(
               req.repoRoot,
@@ -689,6 +705,25 @@ it.effect.prop(
         const [pair] = readExperiments(join(repoRoot, ".lion/factory"));
         expect(pair?.control.completed).toBe(false);
         expect(pair?.method.completed).toBe(false);
+        const interrupted = await runFactoryBenchmarkSuite({
+          ...shared,
+          harness: {
+            executeStage: async (req) => ({
+              ...(await harness.executeStage(req)),
+              stopReason: "idle_timeout",
+            }),
+          },
+          verifyTask: async () => ({ ok: true }),
+        });
+        expect(interrupted.results.map((r) => [r.stopReason, r.ok])).toEqual([
+          ["idle_timeout", false],
+          ["idle_timeout", false],
+        ]);
+        const timedOut = readExperiments(join(repoRoot, ".lion/factory")).at(
+          -1
+        );
+        expect(timedOut?.control.completed).toBe(false);
+        expect(timedOut?.method.completed).toBe(false);
         sameTree = true;
         await runFactoryBenchmarkSuite({
           ...shared,

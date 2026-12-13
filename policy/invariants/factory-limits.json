@@ -1,0 +1,11 @@
+[
+  "begin",
+  ["relation","factory_limit_site",["file","expression"],{"certified":true,"key":["file","expression"],"description":"Factory timing and resource decisions extracted from production code."}],
+  ["relation","factory_limit_anchor",["file","expression"],{"certified":true,"key":["file","expression"],"description":"Verbatim anchor in an active decision record."}],
+  ["relation","implicit_worker_deadline",["file","expression"],{"certified":true,"key":["file","expression"],"description":"A host-side deadline default bypasses the Lion worker policy."}],
+  ["fact",
+    ["policy_hint","unowned-factory-limit","Review {subject} ({detail}) and bind the exact expression to an active decision with a counterexample."],
+    ["policy_hint","implicit-worker-deadline","Remove the host time default in {subject} ({detail}). Pass explicit limits through the worker clock."]],
+  ["rule",["policy_violation","unowned-factory-limit","?file","?site"],["factory_limit_site","?file","?site"],["not",["factory_limit_anchor","?file","?site"]]],
+  ["rule",["policy_violation","implicit-worker-deadline","?file","?site"],["implicit_worker_deadline","?file","?site"]]
+]

@@ -1,0 +1,15 @@
+[
+  "begin",
+  ["define","limits",["lambda",["deadline","inactivity"],
+    {"timeoutMs":"deadline",
+     "idleTimeoutMs":["cond",[["and",["=","deadline",null],["=","inactivity",null]],600000],["else","inactivity"]],
+     "inherited":["and",["=","deadline",null],["=","inactivity",null]]}]],
+  ["define","tick",["lambda",["deadline","inactivity","elapsed","quiet"],
+    ["cond",
+      [["and",["not",["=","deadline",null]],["number/greaterThanOrEqualTo","elapsed","deadline"]],"timeout"],
+      [["and",["not",["=","inactivity",null]],["number/greaterThanOrEqualTo","quiet","inactivity"]],"idle_timeout"],
+      [["=","deadline",null],["number/subtract","inactivity","quiet"]],
+      [["=","inactivity",null],["number/subtract","deadline","elapsed"]],
+      [["number/lessThan",["number/subtract","deadline","elapsed"],["number/subtract","inactivity","quiet"]],["number/subtract","deadline","elapsed"]],
+      ["else",["number/subtract","inactivity","quiet"]]]]]
+]

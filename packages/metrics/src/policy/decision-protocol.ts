@@ -212,6 +212,12 @@ export const collectDecisionProtocolAtoms = (
             `verbatim snippet not found: ${anchor.snippet.slice(0, 60)}`,
           ],
         ]);
+      } else if (anchor.file.startsWith("packages/factory/src/")) {
+        atoms.push([
+          "factory_limit_anchor",
+          ["quote", anchor.file],
+          ["quote", anchor.snippet],
+        ]);
       }
     }
   }

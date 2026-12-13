@@ -2,9 +2,29 @@
  * Shared types for the live Open Factory Spec orchestrator, tasks, streaming Antigravity ACP stage runs, and gates.
  */
 
+import type { CandidateVerifier } from "./acceptance.ts";
+import type { AcpServerCommand } from "./acp-client.ts";
 import type { Judgment } from "./judgment.ts";
 import type { TraceConformanceReport } from "./runtime.ts";
 import type { RiskTier, StageExecutionMode } from "./runtime-kernel.ts";
+
+import type { WorkerLimits, WorkerTiming } from "./worker-clock.ts";
+
+export type FactoryOrchestratorOptions = WorkerLimits & {
+  readonly acpCommand?: AcpServerCommand;
+  readonly autonomyMode?: FactoryAutonomyMode;
+  readonly factoryDir: string;
+  readonly failureThreshold?: number;
+  readonly intentDbPath?: string;
+  readonly maxAutoFiles?: number;
+  readonly maxConcurrentWorkers?: number;
+  readonly maxStageTransitions?: number;
+  readonly maxTaskTokens?: number;
+  readonly verifyCandidate?: CandidateVerifier;
+  readonly repoRoot: string;
+  readonly runtimeDir?: string;
+  readonly shadowTokenBudget?: number;
+};
 
 export const DEFAULT_MAX_AUTO_FILES = 12;
 
@@ -87,6 +107,7 @@ export interface LiveStageRun {
   readonly stage: string;
   readonly startedAt: string;
   readonly stopReason?: string;
+  readonly timing?: WorkerTiming;
   totalTokens?: number;
   readonly treeSha?: string;
   readonly worker: string;

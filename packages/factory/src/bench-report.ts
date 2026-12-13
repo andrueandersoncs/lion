@@ -1,7 +1,33 @@
 import type { LoadedBenchmarkSuite } from "./bench-runner.ts";
 import { appendLongitudinalMetricRecord } from "./factory-metrics.ts";
 import type { StageScoreRecord } from "./factory-types.ts";
-import { computePassPowK } from "./runtime-kernel.ts";
+import type { StageRunResult } from "./harness.ts";
+import { computePassPowK, isAcpSuccessStopReason } from "./runtime-kernel.ts";
+
+import type { WorkerTiming } from "./worker-clock.ts";
+export const workerFinished = (run: StageRunResult) =>
+  run.ok &&
+  run.exitCode === 0 &&
+  !run.faultKind &&
+  (run.stopReason === undefined || isAcpSuccessStopReason(run.stopReason));
+
+export const benchmarkFailure = (
+  ok: boolean,
+  world: { readonly ok: boolean; readonly output?: string },
+  scores: readonly StageScoreRecord[],
+  run: StageRunResult
+) => {
+  if (ok) {
+    return {};
+  }
+  const detail =
+    !workerFinished(run) && run.stopReason
+      ? run.stopReason
+      : world.ok
+        ? (scores.find((s) => !s.passed)?.rationale ?? run.output)
+        : (world.output ?? "Behavioral check rejected");
+  return { counterexample: detail.slice(-2000) };
+};
 
 export interface BenchmarkRunOutcome {
   readonly acceptanceDigest: string | null;
@@ -18,7 +44,9 @@ export interface BenchmarkRunOutcome {
   readonly rolloutIndex: number;
   readonly scores: readonly StageScoreRecord[];
   readonly stage: string;
+  readonly stopReason?: string;
   readonly taskSlug: string;
+  readonly timing?: WorkerTiming;
   readonly tokens: number | null;
   readonly verifiedByWorld: boolean;
 }
@@ -164,6 +192,8 @@ export const reportBenchmark = (
         taskSlug,
         tokens,
         verifiedByWorld,
+        stopReason,
+        timing,
       }) => ({
         baseSha,
         candidateSha,
@@ -177,6 +207,8 @@ export const reportBenchmark = (
         taskSlug,
         tokens,
         verifiedByWorld,
+        stopReason,
+        timing,
       })
     ),
   });
