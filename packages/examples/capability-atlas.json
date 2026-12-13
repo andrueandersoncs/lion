@@ -3921,9 +3921,9 @@
     [
       "ref_section",
       "policy",
-      "18 Modular Policy Invariants",
+      "19 Modular Policy Invariants",
       "Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.",
-      18,
+      19,
       [
         "quote",
         [
@@ -4018,47 +4018,53 @@
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "agent-hygiene",
-                "searchText": "agent-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (7)",
+                "searchText": "agent-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (8)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "component-boundaries",
-                "searchText": "component-boundaries auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (7)",
+                "searchText": "component-boundaries auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (8)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "decision-protocol",
-                "searchText": "decision-protocol auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (7)",
+                "searchText": "decision-protocol auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "factory-limits",
+                "searchText": "factory-limits auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (8)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "grammar-mcp-exhaustiveness",
-                "searchText": "grammar-mcp-exhaustiveness auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (7)",
+                "searchText": "grammar-mcp-exhaustiveness auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (8)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "non-vacuous-proofs",
-                "searchText": "non-vacuous-proofs auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (7)",
+                "searchText": "non-vacuous-proofs auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (8)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "unified-smt-proof-spine",
-                "searchText": "unified-smt-proof-spine auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (7)",
+                "searchText": "unified-smt-proof-spine auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (8)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "unused-kernel-exports",
-                "searchText": "unused-kernel-exports auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (7)",
+                "searchText": "unused-kernel-exports auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (8)",
                 "tag": ""
               }
             ],
-            "name": "Additional Policy Invariants (7)"
+            "name": "Additional Policy Invariants (8)"
           }
         ]
       ]
@@ -5410,7 +5416,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "392"
+                "value": "393"
               }
             ]
           ],
@@ -5444,7 +5450,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "392",
+                    "badge": "393",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
