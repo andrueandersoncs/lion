@@ -1,11 +1,56 @@
-import type {
-  BenchmarkConfigSummary,
-  BenchmarkRunOutcome,
-  FactoryBenchReport,
-  LoadedBenchmarkSuite,
-} from "./bench-runner.ts";
+import type { LoadedBenchmarkSuite } from "./bench-runner.ts";
 import { appendLongitudinalMetricRecord } from "./factory-metrics.ts";
+import type { StageScoreRecord } from "./factory-types.ts";
 import { computePassPowK } from "./runtime-kernel.ts";
+
+export interface BenchmarkRunOutcome {
+  readonly acceptanceDigest: string | null;
+  readonly baseSha: string;
+  readonly candidateSha: string;
+  readonly configName: string;
+  readonly counterexample?: string;
+  readonly durationMs: number;
+  readonly evaluatorSha: string | null;
+  readonly modelId?: string;
+  readonly ok: boolean;
+  readonly outputPreview: string;
+  readonly promptBytes: number;
+  readonly rolloutIndex: number;
+  readonly scores: readonly StageScoreRecord[];
+  readonly stage: string;
+  readonly taskSlug: string;
+  readonly tokens: number | null;
+  readonly verifiedByWorld: boolean;
+}
+
+export interface BenchmarkConfigSummary {
+  readonly avgDurationMs: number;
+  readonly avgScore: number;
+  readonly avgTokens: number | null;
+  readonly configName: string;
+  readonly millisecondsPerVerifiedTask: number | null;
+  readonly missingUsage: number;
+  readonly passAt1: number;
+  readonly passAtK: number;
+  readonly passedRollouts: number;
+  readonly passedTasks: number;
+  readonly passPowK: number;
+  readonly passRate: number;
+  readonly recoveredTasks: number;
+  readonly rollouts: number;
+  readonly tokensPerVerifiedTask: number | null;
+  readonly totalRollouts: number;
+  readonly totalTasks: number;
+}
+
+export interface FactoryBenchReport {
+  readonly finishedAt: string;
+  readonly results: readonly BenchmarkRunOutcome[];
+  readonly startedAt: string;
+  readonly suiteName: string;
+  readonly suiteSlug: string;
+  readonly summaryByConfig: readonly BenchmarkConfigSummary[];
+}
 
 /** Score ablation arms as distinct configurations so pass@k never combines treatments. */
 export const reportBenchmark = (

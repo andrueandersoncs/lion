@@ -29,6 +29,7 @@ import {
 } from "./factory-metrics.ts";
 import {
   buildInitialFactoryTask,
+  DEFAULT_MAX_AUTO_FILES,
   type FactoryAutonomyMode,
   type FactoryEventListener,
   type FactoryHealthMetrics,
@@ -74,7 +75,10 @@ export const createFactoryOrchestrator = (options: {
   const factoryDir = resolve(options.factoryDir);
   const autonomyMode: FactoryAutonomyMode = options.autonomyMode ?? "manual";
   const maxConcurrentWorkers = Math.max(1, options.maxConcurrentWorkers ?? 2);
-  const maxAutoFiles = Math.max(1, options.maxAutoFiles ?? 12);
+  const maxAutoFiles = Math.max(
+    1,
+    options.maxAutoFiles ?? DEFAULT_MAX_AUTO_FILES
+  );
   const failureThreshold = Math.max(1, options.failureThreshold ?? 2);
   const maxStageTransitions = Math.max(1, options.maxStageTransitions ?? 16);
   const maxTaskTokens = Math.max(0, options.maxTaskTokens ?? 0);

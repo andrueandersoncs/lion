@@ -6,6 +6,8 @@ import type { Judgment } from "./judgment.ts";
 import type { TraceConformanceReport } from "./runtime.ts";
 import type { RiskTier, StageExecutionMode } from "./runtime-kernel.ts";
 
+export const DEFAULT_MAX_AUTO_FILES = 12;
+
 export type FactoryAutonomyMode = "manual" | "risk_tiered";
 
 export interface StageScoreRecord {

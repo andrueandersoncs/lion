@@ -8,15 +8,22 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { reportBenchmark } from "./bench-report.ts";
+import {
+  type BenchmarkRunOutcome,
+  type FactoryBenchReport,
+  reportBenchmark,
+} from "./bench-report.ts";
 import {
   engineeringPlan,
   engineeringPrompt,
   practiceIntents,
 } from "./engineering.ts";
-import { runGitSync } from "./factory-exec.ts";
-import type { LiveFactoryTask, StageScoreRecord } from "./factory-types.ts";
-import { buildInitialFactoryTask } from "./factory-types.ts";
+import { classifyChangeRisk, runGitSync } from "./factory-exec.ts";
+import type { LiveFactoryTask } from "./factory-types.ts";
+import {
+  buildInitialFactoryTask,
+  DEFAULT_MAX_AUTO_FILES,
+} from "./factory-types.ts";
 import { createAcpHarness, type WorkerHarness } from "./harness.ts";
 import { type Experiment, hash, recordExperiment } from "./judgment.ts";
 import { acceptRollout } from "./runtime-kernel.ts";
@@ -36,6 +43,7 @@ export interface BenchmarkTaskSpec {
   readonly slug: string;
   readonly startingRefSha: string;
   readonly successCriteria: string;
+  readonly targetPaths?: readonly string[];
   readonly title: string;
 }
 
@@ -46,55 +54,6 @@ export interface LoadedBenchmarkSuite {
   readonly slug: string;
   readonly stage: string;
   readonly tasks: readonly BenchmarkTaskSpec[];
-}
-
-export interface BenchmarkRunOutcome {
-  readonly acceptanceDigest: string | null;
-  readonly baseSha: string;
-  readonly candidateSha: string;
-  readonly configName: string;
-  readonly counterexample?: string;
-  readonly durationMs: number;
-  readonly evaluatorSha: string | null;
-  readonly modelId?: string;
-  readonly ok: boolean;
-  readonly outputPreview: string;
-  readonly promptBytes: number;
-  readonly rolloutIndex: number;
-  readonly scores: readonly StageScoreRecord[];
-  readonly stage: string;
-  readonly taskSlug: string;
-  readonly tokens: number | null;
-  readonly verifiedByWorld: boolean;
-}
-
-export interface BenchmarkConfigSummary {
-  readonly avgDurationMs: number;
-  readonly avgScore: number;
-  readonly avgTokens: number | null;
-  readonly configName: string;
-  readonly millisecondsPerVerifiedTask: number | null;
-  readonly missingUsage: number;
-  readonly passAt1: number;
-  readonly passAtK: number;
-  readonly passedRollouts: number;
-  readonly passedTasks: number;
-  readonly passPowK: number;
-  readonly passRate: number;
-  readonly recoveredTasks: number;
-  readonly rollouts: number;
-  readonly tokensPerVerifiedTask: number | null;
-  readonly totalRollouts: number;
-  readonly totalTasks: number;
-}
-
-export interface FactoryBenchReport {
-  readonly finishedAt: string;
-  readonly results: readonly BenchmarkRunOutcome[];
-  readonly startedAt: string;
-  readonly suiteName: string;
-  readonly suiteSlug: string;
-  readonly summaryByConfig: readonly BenchmarkConfigSummary[];
 }
 
 const segment = /^[a-z0-9][a-z0-9_-]*$/i;
@@ -184,7 +143,18 @@ export const loadBenchmarkSuite = (
         `Missing or invalid benchmark ref, prompt or criteria: ${slug}`
       );
     }
+    const paths = t.targetPaths;
+    if (
+      paths !== undefined &&
+      !(
+        Array.isArray(paths) &&
+        paths.every((p) => typeof p === "string" && p.trim())
+      )
+    ) {
+      throw new Error(`Invalid benchmark targetPaths: ${slug}`);
+    }
     return {
+      ...(paths === undefined ? {} : { targetPaths: paths }),
       prompt: String(t.prompt),
       slug,
       startingRefSha: sha,
@@ -251,20 +221,30 @@ const ablation = async (input: {
     throw new Error("Ablation requires a pinned model, evaluator and test");
   }
   const subject = buildInitialFactoryTask({
-    input: { title: task.title, goal: task.prompt },
+    input: {
+      title: task.title,
+      goal: task.prompt,
+      ...(task.targetPaths ? { targetPaths: task.targetPaths } : {}),
+    },
     id: task.slug,
     baseSha: evaluator,
     branch: null,
     worktreePath: null,
   });
+  subject.riskTier = classifyChangeRisk(
+    task.targetPaths ?? [],
+    DEFAULT_MAX_AUTO_FILES
+  );
   const plan = engineeringPlan(stage, subject, intent, {
     model,
     directory: input.directory,
     directives: await practiceIntents(intent),
   });
   const target = plan.decisions.find((d) => d.id === id);
-  if (!target?.mandatory) {
-    throw new Error("Expected a required practice in the benchmark stage");
+  if (!(target && (target.mandatory || target.extra))) {
+    throw new Error(
+      "Expected a required practice or selected optional check in the benchmark stage"
+    );
   }
   const first = (index + Number(holdout)) % 2 === 0 ? "control" : "method";
   const arms: Partial<Record<"control" | "method", Experiment["method"]>> = {};
@@ -275,11 +255,12 @@ const ablation = async (input: {
     prompt: (n: number) =>
       engineeringPrompt(stage, subject, intent, {
         ...plan,
-        decisions: plan.decisions.map((d) => ({
-          ...d,
-          depth: Number(d.mandatory),
-          extra: d.id === id && variant(n) === "method",
-        })),
+        decisions: plan.decisions.map((d) => {
+          const extra =
+            (d.id === id && variant(n) === "method") ||
+            (!d.mandatory && target.prerequisites.includes(d.id));
+          return { ...d, depth: Number(d.mandatory) + Number(extra), extra };
+        }),
       }),
     observe: (n: number, arm: Experiment["method"]) => {
       arms[variant(n)] = arm;
@@ -322,7 +303,11 @@ export const runFactoryBenchmarkSuite = async (options: {
   readonly verifyTask: (
     cwd: string,
     task: BenchmarkTaskSpec
-  ) => Promise<{ readonly ok: boolean; readonly output?: string }>;
+  ) => Promise<{
+    readonly ok: boolean;
+    readonly output?: string;
+    readonly failedAssertions?: number;
+  }>;
 }): Promise<FactoryBenchReport> => {
   const factoryDir = resolve(options.factoryDir);
   const repoRoot = resolve(options.repoRoot);
@@ -407,7 +392,7 @@ export const runFactoryBenchmarkSuite = async (options: {
           try {
             const request = `${task.title}\n\n${task.prompt}\n\nSuccess criteria:\n${task.successCriteria}`;
             const prompt = trial
-              ? `${request}\n\n${trial.prompt(rolloutIdx)}`
+              ? `${request}\n\nWork only in this isolated checkout. Verify your change, then stage and commit it locally. Do not push.\n\n${trial.prompt(rolloutIdx)}`
               : request;
             const runOut = await harness.executeStage({
               attempt: trial ? 0 : rolloutIdx,
@@ -424,11 +409,10 @@ export const runFactoryBenchmarkSuite = async (options: {
               "rev-parse",
               "HEAD",
             ]).stdout.trim();
-            let verifierError = false;
+
             const graded = await options
               .verifyTask(cwd, task)
               .catch((error: unknown) => {
-                verifierError = true;
                 return { ok: false, output: String(error) };
               });
             const patch = runGitSync(cwd, ["diff", baseSha, candidateSha]);
@@ -517,7 +501,11 @@ export const runFactoryBenchmarkSuite = async (options: {
               bytes: Buffer.byteLength(prompt),
               passed: ok,
               completed:
-                !verifierError &&
+                (worldCheck.ok ||
+                  ("failedAssertions" in worldCheck &&
+                    typeof worldCheck.failedAssertions === "number" &&
+                    Number.isSafeInteger(worldCheck.failedAssertions) &&
+                    worldCheck.failedAssertions > 0)) &&
                 runOut.ok &&
                 runOut.exitCode === 0 &&
                 runOut.modelId === modelId &&

@@ -27,6 +27,12 @@ export interface Decision {
   action: string;
   attention: number;
   benefit: number;
+  calibration: {
+    pairs: number;
+    tokenDelta: number;
+    msDelta: number;
+    passDelta: number;
+  } | null;
   check: string;
   compute: number;
   cost: number;
@@ -40,6 +46,7 @@ export interface Decision {
   metric: string;
   mitigation: string;
   opportunity: number;
+  prerequisites: string[];
   prior: number;
   reasons: string[];
   requiredBy: string[];
@@ -240,4 +247,42 @@ export const instruction = (d: Decision) => {
       ? ` Focus on ${focus}. ${d.check} Stop at this target or report the gap. ${d.target} ${d.mitigation}`
       : "")
   );
+};
+
+export const predictionChecks = (directory: string, program: unknown[]) => {
+  const experiments = readExperiments(directory);
+  const predictions: {
+    digest: string;
+    id: string;
+    split: string;
+    effect: string;
+    verdict: string;
+  }[] = [];
+  if (experiments.length) {
+    const rows = [
+      "fact",
+      ...experiments.map((pair) => ["experiment", hash(pair), ["quote", pair]]),
+    ];
+    program.push(rows);
+    const result = evalLionSync(
+      [
+        ...policy,
+        rows,
+        [
+          "query",
+          [
+            "prediction_check",
+            "?digest",
+            "?id",
+            "?split",
+            "?effect",
+            "?verdict",
+          ],
+        ],
+      ],
+      { limits: DEFAULT_FACTORY_LIMITS }
+    ) as typeof predictions;
+    predictions.push(...result);
+  }
+  return predictions;
 };

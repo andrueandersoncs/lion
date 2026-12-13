@@ -192,7 +192,10 @@ export const runFactoryCli = async (
       suiteSlug: arg1,
       evaluatorSha,
       acceptanceDigests: Object.fromEntries(
-        [...verifiers].map(([name, v]) => [name, v.digest])
+        [...verifiers].map(([name, v]) => [
+          name,
+          ablate ? v.sourceDigest : v.digest,
+        ])
       ),
       verifyTask: (cwd, task) => {
         const head = runGitSync(cwd, ["rev-parse", "HEAD"]).stdout.trim();
@@ -239,7 +242,7 @@ export const runFactoryCli = async (
     return 0;
   }
   console.error(
-    "Usage: factory-cli <start [dir] [--port <n>] [--manual] | validate <dir> | diff <base-dir> <candidate-dir> | intent-verify <intent-db.json> | scout [dir] | bench <suite> <--dry-run | --execute>>"
+    "Usage: factory-cli <start [dir] [--port <n>] [--manual] | validate <dir> | diff <base-dir> <candidate-dir> | intent-verify <intent-db.json> | scout [dir] | bench <suite> <--dry-run | --execute | --ablate practice>>"
   );
   return 2;
 };

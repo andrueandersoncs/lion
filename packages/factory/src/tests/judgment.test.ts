@@ -233,7 +233,7 @@ const pairFor = (
   return {
     id: "property",
     predicted: choose(plan, "property").extra,
-    base: "a".repeat(40),
+    base: "c".repeat(40),
     subject: hash(split),
     test: hash([split]),
     epoch: plan.epoch,
@@ -282,6 +282,12 @@ it.prop(
       recordExperiment(directory, blind);
       const learned = plan();
       expect(learned.evidence).toHaveLength(2);
+      expect(choose(learned, "property").calibration).toEqual({
+        pairs: 2,
+        tokenDelta: 0,
+        msDelta: 0,
+        passDelta: effect === "gain" ? 1 : effect === "harm" ? -1 : 0,
+      });
       expect(choose(learned, "property")).toMatchObject(
         effect === "gain"
           ? { state: "promote", depth: 2 }
@@ -330,6 +336,9 @@ it.prop(
       );
       recordExperiment(directory, { ...trial, split: "holdout" });
       expect(choose(plan(), "property").state).toBe("contaminated");
+      if (effect === "harm") {
+        expect(choose(plan(), "property").extra).toBe(false);
+      }
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
@@ -491,4 +500,90 @@ it.prop(
     );
   },
   runs
+);
+
+it.prop(
+  "refuses altered schedules, scores, and a search missing a feasible extension",
+  { n: Schema.Int },
+  ({ n }) => {
+    const solver = JSON.stringify(catalog("judgment-plan"));
+    const prefix = [
+      ...catalog("engineering"),
+      ...catalog("judgment").slice(1),
+      [
+        "fact",
+        ["task_snapshot", "t", "base", "head", "rev", "low", true],
+        ["scope", "t", "implement", false],
+        ["material", "goal", `recursive tree ${n}`],
+      ],
+    ];
+    const faults = [
+      ['["array/includes?","chosen","id"]', "false"],
+      [
+        '["number/add",["cond",["required",1],["else",0]],["cond",["extra",1],["else",0]]]',
+        "1",
+      ],
+      [
+        '["number/subtract",["object/get","item","benefit"],["object/get","item","cost"]]',
+        "-30",
+      ],
+      [
+        '["array/concat","plans",["array/flat-map","plans",["lambda",["plan"],["extend","plan","item"]]]]',
+        '"plans"',
+      ],
+    ] as const;
+    for (const [source, replacement] of faults) {
+      expect(solver).toContain(source);
+      const forged = JSON.parse(solver.replace(source, replacement));
+      expect(evalLionSync([...prefix, ...forged.slice(1)])).toMatchObject({
+        valid: false,
+      });
+    }
+    expect(() => engineeringPlan(`typo-${n}`, subject("edit"))).toThrow(
+      "Unverified practice allocation"
+    );
+    expect(engineeringPrompt("handoff", subject("edit"))).toBe("");
+  },
+  { arbitrary: { runs: 2 } }
+);
+
+it.prop(
+  "rejects cross-feature leakage, unbalanced comparisons and impossible victories",
+  { n: Schema.Int },
+  ({ n }) => {
+    const task = subject("edit");
+    const model = `m${n}`;
+    const initial = engineeringPlan("implement", task, undefined, { model });
+    const train = pairFor(initial, "train", "gain");
+    const blind = pairFor(initial, "holdout", "gain");
+    const learn = (...pairs: Experiment[]) => {
+      const directory = mkdtempSync(join(tmpdir(), "judgment-confounds-"));
+      try {
+        for (const pair of pairs) {
+          recordExperiment(directory, pair);
+        }
+        return choose(
+          engineeringPlan("implement", task, undefined, { model, directory }),
+          "property"
+        ).state;
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
+    };
+    expect(learn(train, blind)).toBe("promote");
+    expect(
+      learn(train, blind, {
+        ...train,
+        test: blind.test,
+        features: ["recursion"],
+      })
+    ).toBe("contaminated");
+    expect(learn(train, { ...blind, first: train.first })).toBe("inconclusive");
+    for (const candidate of [blind.base, blind.control.candidate]) {
+      expect(
+        learn(train, { ...blind, method: { ...blind.method, candidate } })
+      ).toBe("inconclusive");
+    }
+  },
+  { arbitrary: { runs: 2 } }
 );

@@ -20,7 +20,7 @@ import {
   type JudgmentContext,
   policy,
   policyDigest,
-  readExperiments,
+  predictionChecks,
 } from "./judgment.ts";
 import { isRecord } from "./ofs-emit.ts";
 import { DEFAULT_FACTORY_LIMITS, quoteFactTuple } from "./ofs-loader.ts";
@@ -551,40 +551,7 @@ export const recordEngineering = async (
     sample
   );
   mkdirSync(directory, { recursive: true });
-  const experiments = readExperiments(directory);
-  const predictions: {
-    digest: string;
-    id: string;
-    split: string;
-    effect: string;
-    verdict: string;
-  }[] = [];
-  if (experiments.length) {
-    const rows = [
-      "fact",
-      ...experiments.map((pair) => ["experiment", hash(pair), ["quote", pair]]),
-    ];
-    program.push(rows);
-    const result = evalLionSync(
-      [
-        ...policy,
-        rows,
-        [
-          "query",
-          [
-            "prediction_check",
-            "?digest",
-            "?id",
-            "?split",
-            "?effect",
-            "?verdict",
-          ],
-        ],
-      ],
-      { limits: DEFAULT_FACTORY_LIMITS }
-    ) as typeof predictions;
-    predictions.push(...result);
-  }
+  const predictions = predictionChecks(directory, program);
   const file = join(directory, "engineering.json");
   const tmp = `${file}.${randomUUID()}`;
   writeFileSync(tmp, JSON.stringify(program), { mode: 0o600, flag: "wx" });

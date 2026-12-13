@@ -17,7 +17,11 @@ import { buildWorkerEnv } from "./harness.ts";
 export type CandidateVerifier = (
   cwd: string,
   sha: string
-) => { readonly ok: boolean; readonly output?: string };
+) => {
+  readonly ok: boolean;
+  readonly output?: string;
+  readonly failedAssertions?: number;
+};
 const acceptanceCases = {
   "eliminate-vacuous-proofs":
     "packages/core/src/logic/tests/non-vacuity.test.ts",
@@ -91,6 +95,7 @@ export const freezeAcceptance = (
 ): CandidateVerifier & {
   readonly calibrate: () => { failedAssertions: number; digest: string };
   readonly digest: string;
+  readonly sourceDigest: string;
   readonly evaluatorSha: string;
 } => {
   const cases = Object.entries(acceptanceCases).filter(
@@ -365,5 +370,13 @@ export const freezeAcceptance = (
       rmSync(dir, { recursive: true, force: true });
     }
   };
-  return Object.assign(verify, { digest, evaluatorSha: sha, calibrate });
+  const sourceDigest = createHash("sha256")
+    .update(JSON.stringify(snapshots.map(({ source }) => source)))
+    .digest("hex");
+  return Object.assign(verify, {
+    digest,
+    sourceDigest,
+    evaluatorSha: sha,
+    calibrate,
+  });
 };

@@ -15,12 +15,14 @@ export {
   formatAcpSessionUpdate,
   runAcpStage,
 } from "./acp-client.ts";
+export type {
+  BenchmarkConfigSummary,
+  BenchmarkRunOutcome,
+  FactoryBenchReport,
+} from "./bench-report.ts";
 export {
   type BenchmarkConfigSpec,
-  type BenchmarkConfigSummary,
-  type BenchmarkRunOutcome,
   type BenchmarkTaskSpec,
-  type FactoryBenchReport,
   type LoadedBenchmarkSuite,
   loadBenchmarkSuite,
   runFactoryBenchmarkSuite,

@@ -21,8 +21,8 @@
           "snippet": "\"practice/\""
         }
       ],
-      "implicit_choice": "Keep the existing policy floor. Close active practice/ID must directives over prerequisites and reject incompatible must_not directives. Infer relevance from goal, feedback, changes and observed escapes. Search every affordable stage subset for one additional check per technique. Use ordinal prior value plus one per further relevant feature and two per complement, less compute, attention and delay. Break ties by lower cost then ordered IDs. Spend at most ten units, five for economy and zero under the existing budget warning. Order by prerequisite count then benefit, cost and ID.",
-      "chosen": "Keep the existing policy floor. Close active practice/ID must directives over prerequisites and reject incompatible must_not directives. Infer relevance from goal, feedback, changes and observed escapes. Search every affordable stage subset for one additional check per technique. Use ordinal prior value plus one per further relevant feature and two per complement, less compute, attention and delay. Break ties by lower cost then ordered IDs. Spend at most ten units, five for economy and zero under the existing budget warning. Order by prerequisite count then benefit, cost and ID.",
+      "implicit_choice": "Keep the existing policy floor. Close active practice/ID must directives over prerequisites and reject incompatible must_not directives. Infer relevance from goal, feedback, changes and observed escapes. Search every affordable stage subset for one additional check per technique. Use ordinal prior value plus one per further relevant feature and two per complement, less compute, attention and delay. Break ties by lower cost then ordered IDs. Spend at most ten units, five for economy and zero under the existing budget warning. Order by prerequisite count then benefit, cost and ID. Check the empty plan and closure under every affordable legal extension independently. Verify actual instruction membership and depth. Only handoff can omit all profiles.",
+      "chosen": "Keep the existing policy floor. Close active practice/ID must directives over prerequisites and reject incompatible must_not directives. Infer relevance from goal, feedback, changes and observed escapes. Search every affordable stage subset for one additional check per technique. Use ordinal prior value plus one per further relevant feature and two per complement, less compute, attention and delay. Break ties by lower cost then ordered IDs. Spend at most ten units, five for economy and zero under the existing budget warning. Order by prerequisite count then benefit, cost and ID. Check the empty plan and closure under every affordable legal extension independently. Verify actual instruction membership and depth. Only handoff can omit all profiles.",
       "chosen_option": "scoped",
       "options": [
         {
@@ -41,7 +41,7 @@
         },
         {
           "id": "scoped",
-          "summary": "Keep the existing policy floor. Close active practice/ID must directives over prerequisites and reject incompatible must_not directives. Infer relevance from goal, feedback, changes and observed escapes. Search every affordable stage subset for one additional check per technique. Use ordinal prior value plus one per further relevant feature and two per complement, less compute, attention and delay. Break ties by lower cost then ordered IDs. Spend at most ten units, five for economy and zero under the existing budget warning. Order by prerequisite count then benefit, cost and ID.",
+          "summary": "Keep the existing policy floor. Close active practice/ID must directives over prerequisites and reject incompatible must_not directives. Infer relevance from goal, feedback, changes and observed escapes. Search every affordable stage subset for one additional check per technique. Use ordinal prior value plus one per further relevant feature and two per complement, less compute, attention and delay. Break ties by lower cost then ordered IDs. Spend at most ten units, five for economy and zero under the existing budget warning. Order by prerequisite count then benefit, cost and ID. Check the empty plan and closure under every affordable legal extension independently. Verify actual instruction membership and depth. Only handoff can omit all profiles.",
           "tradeoffs": [
             "The benefit scale and effort units encode judgment and can overstate value.",
             "Exact subset search is exponential in the size of a stage.",
@@ -124,10 +124,22 @@
         {
           "file": "packages/factory/src/judgment.ts",
           "snippet": "const epoch = hash(basis);"
+        },
+        {
+          "file": "packages/factory/src/acceptance.ts",
+          "snippet": "snapshots.map(({ source }) => source)"
+        },
+        {
+          "file": "packages/factory/src/bench-runner.ts",
+          "snippet": "subject.riskTier = classifyChangeRisk("
+        },
+        {
+          "file": "packages/factory/src/lion/judgment.json",
+          "snippet": "[\"relation\",\"marginal\""
         }
       ],
-      "implicit_choice": "Use an explicit benchmark mode for counterbalanced one-increment pairs with isolated candidates. Match policy, intent, gate feedback, evaluator, model, stage, technique, obligation and its observed features. Require disjoint cases and tests and unanimous complete training and holdout outcomes. Promote a gain by restoring the cost plus at least one unit of value. Discontinue extra work for replicated harm or uncompensated overhead. Suspend after harm. Conflicts and missing data cannot establish a gain.",
-      "chosen": "Use an explicit benchmark mode for counterbalanced one-increment pairs with isolated candidates. Match policy, intent, gate feedback, evaluator, model, stage, technique, obligation and its observed features. Require disjoint cases and tests and unanimous complete training and holdout outcomes. Promote a gain by restoring the cost plus at least one unit of value. Discontinue extra work for replicated harm or uncompensated overhead. Suspend after harm. Conflicts and missing data cannot establish a gain.",
+      "implicit_choice": "Use an explicit benchmark mode for counterbalanced one-increment pairs with isolated candidates. Match policy, intent, gate feedback, evaluator, model, stage, technique, obligation and its observed features. Require disjoint cases and tests and unanimous complete training and holdout outcomes. Promote a gain by restoring the cost plus at least one unit of value. Discontinue extra work for replicated harm or uncompensated overhead. Suspend after harm. Conflicts and missing data cannot establish a gain. Disallow leaked test source even across different paths or features, require opposite orders and separate committed candidates, and require a measured verdict. Expose signed mean deltas for complete uncontaminated pairs. Use optional benchmark targetPaths with the live default risk classifier so a selected optional check can be studied while preserving its dependencies.",
+      "chosen": "Use an explicit benchmark mode for counterbalanced one-increment pairs with isolated candidates. Match policy, intent, gate feedback, evaluator, model, stage, technique, obligation and its observed features. Require disjoint cases and tests and unanimous complete training and holdout outcomes. Promote a gain by restoring the cost plus at least one unit of value. Discontinue extra work for replicated harm or uncompensated overhead. Suspend after harm. Conflicts and missing data cannot establish a gain. Disallow leaked test source even across different paths or features, require opposite orders and separate committed candidates, and require a measured verdict. Expose signed mean deltas for complete uncontaminated pairs. Use optional benchmark targetPaths with the live default risk classifier so a selected optional check can be studied while preserving its dependencies.",
       "chosen_option": "scoped",
       "options": [
         {
@@ -146,7 +158,7 @@
         },
         {
           "id": "scoped",
-          "summary": "Use an explicit benchmark mode for counterbalanced one-increment pairs with isolated candidates. Match policy, intent, gate feedback, evaluator, model, stage, technique, obligation and its observed features. Require disjoint cases and tests and unanimous complete training and holdout outcomes. Promote a gain by restoring the cost plus at least one unit of value. Discontinue extra work for replicated harm or uncompensated overhead. Suspend after harm. Conflicts and missing data cannot establish a gain.",
+          "summary": "Use an explicit benchmark mode for counterbalanced one-increment pairs with isolated candidates. Match policy, intent, gate feedback, evaluator, model, stage, technique, obligation and its observed features. Require disjoint cases and tests and unanimous complete training and holdout outcomes. Promote a gain by restoring the cost plus at least one unit of value. Discontinue extra work for replicated harm or uncompensated overhead. Suspend after harm. Conflicts and missing data cannot establish a gain. Disallow leaked test source even across different paths or features, require opposite orders and separate committed candidates, and require a measured verdict. Expose signed mean deltas for complete uncontaminated pairs. Use optional benchmark targetPaths with the live default risk classifier so a selected optional check can be studied while preserving its dependencies.",
           "tradeoffs": [
             "An explicit benchmark flag increases the CLI surface and paired work doubles the runs of a one-shot sample.",
             "Small or reused holdouts can mislead and strict matching limits transfer."
@@ -182,7 +194,7 @@
           "id": "engineering-dspy"
         }
       ],
-      "research_context": "The existing prompt study compared classification labels and found no gain. Candidate verification gives a task-level endpoint with model and starting commit fixed within each pair. A second, separately sourced case tests transfer. Agreement is a reversible selection heuristic and cannot establish population-level significance or human satisfaction.",
+      "research_context": "The existing prompt study compared classification labels and found no gain. Candidate verification gives a task-level endpoint with model and starting commit fixed within each pair. A second, separately sourced case tests transfer. Agreement is a reversible selection heuristic and cannot establish population-level significance or human satisfaction. A failed grader and a rejected candidate have different meanings. Path-bound artifact identities preserve provenance but hide identical test bytes behind a different filename. Use source identity for comparisons and keep the original path-bound dry-run digest. Signed mean differences are descriptive. Future work on the same features can retain a conservative default where the observations disagree.",
       "mitigations": [
         {
           "tradeoff": "An explicit benchmark flag increases the CLI surface and paired work doubles the runs of a one-shot sample.",

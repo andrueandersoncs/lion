@@ -12,12 +12,17 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { freezeAcceptance } from "../acceptance.ts";
+import { reportBenchmark } from "../bench-report.ts";
+import { runFactoryCli } from "../cli.ts";
 import {
   engineeringPlan,
   engineeringPrompt,
+  practiceIntents,
   recordEngineering,
 } from "../engineering.ts";
 import { buildInitialFactoryTask } from "../factory-types.ts";
+import type { StageRunRequest } from "../harness.ts";
 import {
   buildSanitizedGitEnv,
   createFactoryOrchestrator,
@@ -32,17 +37,17 @@ import {
   runLocalHealthScout,
   shouldSampleScorer,
 } from "../index.ts";
-import { hash } from "../judgment.ts";
+import { hash, readExperiments } from "../judgment.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const FACTORY_DIR = join(REPO_ROOT, "factory");
 const INTENT_DB_PATH = join(FACTORY_DIR, "intent", "intent-db.json");
 
-const commitSample = (cwd: string | undefined) => {
+const commitSample = (cwd: string | undefined, content = "verified sample") => {
   if (!cwd) {
     throw new Error("Missing isolated worktree");
   }
-  writeFileSync(join(cwd, "solution.txt"), "verified sample");
+  writeFileSync(join(cwd, "solution.txt"), content);
   for (const args of [
     ["add", "solution.txt"],
     ["commit", "-qm", "implement sample"],
@@ -445,9 +450,11 @@ it.effect.prop(
                 expect(req.prompt).toContain("- property");
                 const enhanced = req.prompt.includes("Run red on the control");
                 requests.push(enhanced);
-                if (enhanced) {
-                  commitSample(req.repoRoot);
-                }
+                expect(req.prompt).toContain("stage and commit");
+                commitSample(
+                  req.repoRoot,
+                  enhanced ? "verified sample" : "wrong answer"
+                );
                 return Promise.resolve({
                   ok: true,
                   exitCode: 0,
@@ -460,9 +467,12 @@ it.effect.prop(
                 });
               },
             },
-            verifyTask: async (cwd) => ({
-              ok: readdirSync(cwd).includes("solution.txt"),
-            }),
+            verifyTask: (cwd) => {
+              const ok =
+                readFileSync(join(cwd, "solution.txt"), "utf8") ===
+                "verified sample";
+              return Promise.resolve({ ok, failedAssertions: ok ? 0 : 1 });
+            },
           });
           expect(requests).toEqual([held, !held]);
           expect(report.results.map((x) => x.ok)).toEqual(requests);
@@ -487,5 +497,236 @@ it.effect.prop(
         rmSync(holdoutDir, { recursive: true, force: true });
       }
     }),
+  { arbitrary: { runs: 2 } }
+);
+
+it.prop(
+  "separates first-attempt passes from recoveries and never averages missing usage",
+  { n: Schema.Int },
+  ({ n }) => {
+    const root = mkdtempSync(join(tmpdir(), "lion-report-"));
+    try {
+      const row = {
+        acceptanceDigest: null,
+        baseSha: "base",
+        candidateSha: "candidate",
+        configName: "c",
+        durationMs: 10,
+        evaluatorSha: null,
+        outputPreview: "",
+        promptBytes: 42,
+        stage: "implement",
+        tokens: 10,
+        verifiedByWorld: true,
+        scores: [],
+      };
+      const tasks = ["a", "b"].map((slug) => ({
+        slug,
+        prompt: String(n),
+        title: slug,
+        startingRefSha: "base",
+        successCriteria: "pass",
+      }));
+      const suite = {
+        name: "suite",
+        description: "",
+        slug: "suite",
+        stage: "implement",
+        configurations: [{ name: "c", workers: [] }],
+        tasks,
+      };
+      const samples = tasks.flatMap(({ slug }) =>
+        [0, 1].map((i) => ({
+          ...row,
+          taskSlug: slug,
+          rolloutIndex: i,
+          ok: i === 1 && slug === "a",
+          tokens: i === 0 && slug === "b" ? null : 10,
+        }))
+      );
+      expect(
+        reportBenchmark(suite, samples, "start", root, 2).summaryByConfig[0]
+      ).toMatchObject({
+        avgScore: 0,
+        missingUsage: 1,
+        avgTokens: null,
+        tokensPerVerifiedTask: null,
+        passAt1: 0,
+        passAtK: 0.5,
+        recoveredTasks: 1,
+        passPowK: 0,
+        passRate: 0.25,
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+  { arbitrary: { runs: 3 } }
+);
+
+it.effect.prop(
+  "rejects unknown benchmark modes, missing arguments and extras before dispatch",
+  { n: Schema.Int },
+  ({ n }) =>
+    Effect.promise(async () => {
+      const prefix = ["bench", `missing-${n}`];
+      for (const args of [
+        ["--dry-run"],
+        ["--execute"],
+        ["--ablate", "property"],
+      ]) {
+        await expect(runFactoryCli([...prefix, ...args])).rejects.toThrow(
+          "Benchmark suite manifest not found"
+        );
+        expect(await runFactoryCli([...prefix, ...args, "extra"])).toBe(2);
+      }
+      for (const args of [
+        ["--ablate"],
+        ["--ablate", " "],
+        ["--other"],
+        ["--other", "property"],
+      ]) {
+        expect(await runFactoryCli([...prefix, ...args])).toBe(2);
+      }
+      expect(
+        await practiceIntents(join(tmpdir(), `missing-intent-${n}.json`))
+      ).toEqual([]);
+    }),
+  { arbitrary: { runs: 2 } }
+);
+
+it.effect.prop(
+  "requires valid pins and a known treatment before running and treats incomplete grading as unknown",
+  { seed: Schema.Int },
+  ({ seed }) =>
+    Effect.promise(async () => {
+      const repoRoot = initTempRepo();
+      try {
+        const pin = execFileSync("git", ["rev-parse", "HEAD"], {
+          cwd: repoRoot,
+          env: buildSanitizedGitEnv(),
+          encoding: "utf8",
+        }).trim();
+        const factoryDir = join(repoRoot, "factory");
+        cpSync(FACTORY_DIR, factoryDir, { recursive: true });
+        const suite = join(factoryDir, "benchmarks", "probe");
+        mkdirSync(join(suite, "tasks"), { recursive: true });
+        writeFileSync(
+          join(suite, "suite.yaml"),
+          "name: probe\nstage: implement\nconfigurations:\n  - name: run\n    workers:\n      - worker: implementer\n        model: fixed\ntasks:\n  - check\n"
+        );
+        writeFileSync(
+          join(suite, "tasks/check.yaml"),
+          `title: edit\nprompt: edit ${seed}\nsuccessCriteria: sample updated\nstartingRepoRefs:\n  - local:demo@${pin}\n`
+        );
+        const shared = {
+          factoryDir,
+          repoRoot,
+          suiteSlug: "probe",
+          evaluatorSha: pin,
+          ablate: "property",
+          acceptanceDigests: { check: hash(seed) },
+          verifyTask: async () => ({ ok: false, output: "no report" }),
+        };
+        let dispatches = 0;
+        const harness = {
+          executeStage: (req: StageRunRequest) => {
+            dispatches++;
+            commitSample(req.repoRoot, String(dispatches));
+            return Promise.resolve({
+              modelId: "fixed",
+              totalTokens: 100,
+              output: "done",
+              ok: true,
+              executionMode: "child_run" as const,
+              capturedIntentExcerpts: [],
+              nextHeadSha: req.headSha,
+              exitCode: 0,
+            });
+          },
+        };
+        for (const override of [
+          { evaluatorSha: "" },
+          { acceptanceDigests: {} },
+          { ablate: `absent-${seed}` },
+        ]) {
+          await expect(
+            runFactoryBenchmarkSuite({ ...shared, harness, ...override })
+          ).rejects.toThrow(/pinned model|required practice/);
+        }
+        expect(dispatches).toBe(0);
+        await runFactoryBenchmarkSuite({ ...shared, harness });
+        const [pair] = readExperiments(join(repoRoot, ".lion/factory"));
+        expect(pair?.control.completed).toBe(false);
+        expect(pair?.method.completed).toBe(false);
+        const file = join(suite, "tasks/check.yaml");
+        const original = readFileSync(file, "utf8");
+        for (const invalid of ["string", "[42]", "[' ']"]) {
+          writeFileSync(file, `${original}targetPaths: ${invalid}\n`);
+          expect(() => loadBenchmarkSuite(factoryDir, "probe")).toThrow(
+            "Invalid benchmark targetPaths"
+          );
+        }
+        writeFileSync(
+          file,
+          `${original.replace("prompt: edit", "prompt: recursive")}targetPaths:\n  - lib/walk.ts\n`
+        );
+        const seen: boolean[] = [];
+        await runFactoryBenchmarkSuite({
+          ...shared,
+          ablate: "structure",
+          harness: {
+            executeStage: (req) => {
+              seen.push(req.prompt.includes("- structure —"));
+              return harness.executeStage(req);
+            },
+          },
+        });
+        expect(seen).toEqual([false, true]);
+        expect(
+          readExperiments(join(repoRoot, ".lion/factory")).at(-1)
+        ).toMatchObject({
+          id: "structure",
+          mandatory: false,
+          features: ["recursion"],
+        });
+      } finally {
+        rmSync(repoRoot, { recursive: true, force: true });
+      }
+    }),
+  { arbitrary: { runs: 2 } }
+);
+
+it.prop(
+  "detects reused acceptance source at a different path",
+  { seed: Schema.Int },
+  ({ seed }) => {
+    const folder = mkdtempSync(join(tmpdir(), "lion-digest-"));
+    try {
+      const fixture = join(folder, `${seed}.test.ts`);
+      const slug = "verify-ofs-dominators";
+      const sha = execFileSync("git", ["rev-parse", "HEAD"], {
+        env: buildSanitizedGitEnv(),
+        encoding: "utf8",
+      }).trim();
+      const source = execFileSync(
+        "git",
+        ["show", `${sha}:packages/factory/src/tests/ofs-verifier.test.ts`],
+        { env: buildSanitizedGitEnv() }
+      );
+      const original = freezeAcceptance(REPO_ROOT, sha, slug);
+      writeFileSync(fixture, source);
+      const other = freezeAcceptance(REPO_ROOT, sha, slug, fixture);
+      expect(other.digest).not.toBe(original.digest);
+      expect(other.sourceDigest).toMatch(/^[a-f0-9]{64}$/);
+      expect(other.sourceDigest).toBe(original.sourceDigest);
+      writeFileSync(fixture, `// independent ${seed}`);
+      expect(
+        freezeAcceptance(REPO_ROOT, sha, slug, fixture).sourceDigest
+      ).not.toBe(original.sourceDigest);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  },
   { arbitrary: { runs: 2 } }
 );

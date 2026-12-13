@@ -315,10 +315,7 @@ export const createTaskStreamingHarness = (params: {
         ...(modelId ? { model: modelId } : {}),
         previous: params.previous?.() ?? [],
       });
-      const assembledPrompt = [
-        prompt,
-        `Delivery key: ${req.idempotencyKey}`,
-      ].join("\n");
+      const assembledPrompt = `${prompt}\nDelivery key: ${req.idempotencyKey}`;
       if (revision !== methodRevision(task, intentDbPath)) {
         throw new Error("Intent changed during prompt assembly");
       }

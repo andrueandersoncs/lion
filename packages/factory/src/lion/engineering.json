@@ -64,7 +64,7 @@
   ["rule",["required_practice","?t","?id","?s"],["applies","?t","?id","?s"],["observed_stage","?t","verify"]],
   ["rule",["required_practice","?t","?id","?s"],["allocation","?t","?n","?id","?depth","?_","?_"],["number/greaterThan","?depth",0],["attempt","?t","?n","?s","?_","?_","?_"],["not",["superseded","?t","?n"]]],
   ["rule",["trial","?d",["object/get","?pair","subject"],["object/get","?pair","test"],["object/get","?pair","id"],["object/get","?pair","features"],["object/get","?pair","mandatory"],["object/get","?pair","split"],["cond",
-    [["or",["not",["object/get","?a","completed"]],["not",["object/get","?b","completed"]],["=",["object/get","?a","prompt"],["object/get","?b","prompt"]],["=",["object/get","?a","tokens"],null],["=",["object/get","?b","tokens"],null]],"unknown"],
+    [["or",["=",["object/get","?a",["quote","candidate"]],["object/get","?pair","base"]],["=",["object/get","?b",["quote","candidate"]],["object/get","?pair","base"]],["=",["object/get","?a",["quote","candidate"]],["object/get","?b",["quote","candidate"]]],["not",["object/get","?a","completed"]],["not",["object/get","?b","completed"]],["=",["object/get","?a","prompt"],["object/get","?b","prompt"]],["=",["object/get","?a","tokens"],null],["=",["object/get","?b","tokens"],null]],"unknown"],
     [["and",["object/get","?b","passed"],["not",["object/get","?a","passed"]]],"gain"],
     [["and",["object/get","?a","passed"],["not",["object/get","?b","passed"]]],"harm"],
     [["and",["number/greaterThanOrEqualTo",["object/get","?b","tokens"],["object/get","?a","tokens"]],["number/greaterThanOrEqualTo",["object/get","?b","ms"],["object/get","?a","ms"]],["number/greaterThan",["object/get","?b","bytes"],["object/get","?a","bytes"]]],"waste"],
