@@ -1,6 +1,6 @@
 /**
- * Antigravity ACP worker execution boundary for @lionlang/factory:
- * - AcpHarness: executes worker stages inside isolated git worktrees over Agent Client Protocol (`agy acp`).
+ * ACP worker execution boundary for @lionlang/factory:
+ * - AcpHarness: executes worker stages inside isolated git worktrees over Agent Client Protocol.
  * - MockHarness: in-memory test double for pure reconciler & proof/trace verification.
  */
 
@@ -8,19 +8,26 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type AcpServerCommand, runAcpStage } from "./acp-client.ts";
+import { query } from "@lionlang/core";
+import {
+  type AcpServerCommand,
+  type AcpSettings,
+  runAcpStage,
+} from "./acp-client.ts";
+import { loadFactoryDatabase } from "./ofs-loader.ts";
+import { requireCondition } from "./plan-world.ts";
 import {
   executionModeForStage,
   type StageExecutionMode,
 } from "./runtime-kernel.ts";
 
-export interface StageRunRequest {
+export interface StageRunRequest extends AcpSettings {
   readonly allowedSecrets?: readonly string[];
   readonly attempt: number;
+  readonly factoryDir?: string;
   readonly headSha: string;
   readonly idempotencyKey?: string;
   readonly mcpServers?: readonly unknown[];
-  readonly modelId?: string;
   readonly prompt: string;
   readonly readOnly?: boolean;
   readonly repoRoot?: string;
@@ -31,12 +38,11 @@ export interface StageRunRequest {
   readonly worker: string;
 }
 
-export interface StageRunResult {
+export interface StageRunResult extends AcpSettings {
   readonly capturedIntentExcerpts: readonly string[];
   readonly executionMode: StageExecutionMode;
   readonly exitCode: number;
   readonly faultKind?: "harness" | "model";
-  readonly modelId?: string;
   readonly nextHeadSha: string;
   readonly ok: boolean;
   readonly output: string;
@@ -50,6 +56,49 @@ export interface StageRunResult {
 export interface WorkerHarness {
   readonly executeStage: (request: StageRunRequest) => Promise<StageRunResult>;
 }
+
+/** Only an explicit request (e.g. an isolated benchmark) can replace a configured route. */
+export const workerAcp = async (
+  request: StageRunRequest,
+  dir = request.factoryDir
+): Promise<AcpSettings & { readonly readOnly: boolean }> => {
+  const { modelId, provider, reasoningLevel, stage, worker } = request;
+  const readOnly =
+    stage === "review" ||
+    stage === "triage" ||
+    worker === "reviewer" ||
+    worker === "triage" ||
+    request.readOnly === true;
+  if (!dir || modelId !== undefined) {
+    return {
+      readOnly,
+      provider: provider ?? "antigravity",
+      ...(modelId === undefined ? {} : { modelId }),
+      ...(reasoningLevel === undefined ? {} : { reasoningLevel }),
+    };
+  }
+  const { database } = await loadFactoryDatabase(dir);
+  const routes = (await query(database, [
+    "effective_worker_acp",
+    ["quote", worker],
+    "?provider",
+    "?model",
+    "?level",
+  ])) as readonly { provider: string; model: string; level: string }[];
+  const route = routes[0];
+  requireCondition(
+    routes.length === 1 &&
+      route &&
+      (route.provider === "codex" || route.provider === "antigravity"),
+    `Expected exactly one supported ACP configuration for worker ${worker}`
+  );
+  return {
+    readOnly,
+    provider: route.provider,
+    modelId: route.model,
+    ...(route.level ? { reasoningLevel: route.level } : {}),
+  };
+};
 
 const GIT_ENV_PREFIX = "GIT_";
 
@@ -164,7 +213,7 @@ const runGit = (
   };
 };
 
-/** Executes factory worker stages inside isolated git worktrees over Antigravity ACP (`agy acp --stdio`). */
+/** Executes factory worker stages inside isolated git worktrees over ACP. */
 export const createAcpHarness = (options?: {
   readonly acpCommand?: AcpServerCommand;
   readonly isolateWorktree?: boolean;
@@ -174,6 +223,7 @@ export const createAcpHarness = (options?: {
       request.worker,
       request.scopeWorker
     );
+    const settings = await workerAcp(request);
     const gitEnv = buildSanitizedGitEnv();
     const workerEnv = buildWorkerEnv(request.allowedSecrets ?? []);
     const timeoutMs = request.timeoutMs ?? 600_000;
@@ -224,11 +274,8 @@ export const createAcpHarness = (options?: {
         ...(request.mcpServers === undefined
           ? {}
           : { mcpServers: request.mcpServers }),
-        ...(request.modelId === undefined ? {} : { modelId: request.modelId }),
+        ...settings,
         prompt: request.prompt,
-        ...(request.readOnly === undefined
-          ? {}
-          : { readOnly: request.readOnly }),
         timeoutMs,
       });
 
@@ -248,21 +295,11 @@ export const createAcpHarness = (options?: {
       return {
         capturedIntentExcerpts: [],
         executionMode,
-        exitCode: acpRes.exitCode,
+        ...acpRes,
         ...(acpRes.ok
           ? {}
           : { faultKind: isHarnessFault ? "harness" : "model" }),
-        ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
         nextHeadSha,
-        ok: acpRes.ok,
-        output: acpRes.output,
-        ...(acpRes.sessionId === undefined
-          ? {}
-          : { sessionId: acpRes.sessionId }),
-        stopReason: acpRes.stopReason,
-        ...(acpRes.totalTokens === undefined
-          ? {}
-          : { totalTokens: acpRes.totalTokens }),
       };
     } finally {
       if (tempWorktreeDir !== undefined && request.repoRoot !== undefined) {

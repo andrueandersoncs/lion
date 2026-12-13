@@ -426,6 +426,9 @@ export const openFactoryRuntime = async (options?: {
                     headSha,
                     attempt,
                     idempotencyKey: id,
+                    ...(options?.factoryDir === undefined
+                      ? {}
+                      : { factoryDir: options.factoryDir }),
                     scopeWorker: "foreman",
                     prompt: `Execute factory stage ${stage} for task ${taskId}. Delivery key ${id}`,
                     ...(options?.repoRoot === undefined

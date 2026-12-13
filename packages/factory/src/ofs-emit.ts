@@ -9,6 +9,7 @@ import {
   isValidStageName,
   resolveClearableOverride,
 } from "./ofs-spec-kernel.ts";
+import { requireCondition } from "./plan-world.ts";
 
 export const isRecord = (val: unknown): val is Record<string, unknown> =>
   typeof val === "object" && val !== null && !Array.isArray(val);
@@ -105,10 +106,65 @@ export const emitBlueprintFacts = (
   }
 };
 
+/** A plain OFS model selects the default harness. Never guess the provider from a model name. */
+export const readAcpSelection = (
+  doc: Record<string, unknown>,
+  parent?: {
+    readonly type: string;
+    readonly model: string;
+    readonly reasoningLevel: string;
+  }
+) => {
+  const h = doc.harness;
+  if (h === undefined) {
+    requireCondition(
+      asStr(doc.model).trim(),
+      "Expected a nonempty worker model or harness"
+    );
+    return {
+      type: "antigravity" as const,
+      model: asStr(doc.model).trim(),
+      reasoningLevel: "",
+    };
+  }
+  requireCondition(
+    isRecord(h) && doc.model == null,
+    "model and harness are mutually exclusive"
+  );
+  requireCondition(
+    Object.keys(h).every((k) =>
+      ["type", "model", "reasoningLevel"].includes(k)
+    ),
+    "Unsupported ACP harness field"
+  );
+  const inherited = parent?.type === "codex" ? parent : undefined;
+  requireCondition(
+    (h.type ?? inherited?.type) === "codex",
+    "Expected harness.type codex"
+  );
+  const model = asStr(h.model ?? inherited?.model).trim();
+  requireCondition(model, "Missing harness.model");
+  const level = asStr(h.reasoningLevel).trim();
+  requireCondition(
+    h.reasoningLevel == null || level,
+    "Invalid harness.reasoningLevel"
+  );
+  return {
+    type: "codex" as const,
+    model,
+    reasoningLevel: resolveClearableOverride(
+      Object.hasOwn(h, "reasoningLevel"),
+      h.reasoningLevel === null,
+      level,
+      inherited?.reasoningLevel ?? ""
+    ),
+  };
+};
+
 export const emitFactoryRootFacts = (
   facts: unknown[],
   doc: Record<string, unknown>
-): void => {
+) => {
   const hasBlueprint = isRecord(doc.blueprint);
   facts.push([
     "factory_meta",
@@ -137,32 +193,23 @@ export const emitFactoryRootFacts = (
   for (const sec of strList(doc.secrets)) {
     facts.push(["factory_secret", sec]);
   }
-  if (isRecord(doc.workerDefaults)) {
-    const wd = doc.workerDefaults;
-    if (typeof wd.model === "string") {
-      facts.push(["worker_default", "model", wd.model]);
-    }
-    if (isRecord(wd.harness)) {
-      if (typeof wd.harness.type === "string") {
-        facts.push(["worker_default", "harness_type", wd.harness.type]);
-      }
-      if (typeof wd.harness.model === "string") {
-        facts.push(["worker_default", "harness_model", wd.harness.model]);
-      }
-      if (typeof wd.harness.reasoningLevel === "string") {
-        facts.push([
-          "worker_default",
-          "harness_reasoning",
-          wd.harness.reasoningLevel,
-        ]);
-      }
-    }
-    if (typeof wd.runner === "string") {
-      facts.push(["worker_default", "runner", wd.runner]);
-    }
-    for (const sec of strList(wd.secrets)) {
-      facts.push(["worker_default_secret", sec]);
-    }
+  const wd = doc.workerDefaults;
+  requireCondition(isRecord(wd), "Missing workerDefaults");
+  const defaults = readAcpSelection(wd);
+  if (defaults.type === "codex") {
+    facts.push(
+      ["worker_default", "harness_type", defaults.type],
+      ["worker_default", "harness_model", defaults.model],
+      ["worker_default", "harness_reasoning", defaults.reasoningLevel]
+    );
+  } else {
+    facts.push(["worker_default", "model", defaults.model]);
+  }
+  if (typeof wd.runner === "string") {
+    facts.push(["worker_default", "runner", wd.runner]);
+  }
+  for (const sec of strList(wd.secrets)) {
+    facts.push(["worker_default_secret", sec]);
   }
   if (isRecord(doc.scorerDefaults)) {
     const sd = doc.scorerDefaults;
@@ -199,17 +246,22 @@ export const emitFactoryRootFacts = (
       }
     }
   }
+  return defaults;
 };
 
 export const emitWorkerFacts = (
   facts: unknown[],
   workerName: string,
   fm: Record<string, unknown>,
-  defaultReasoning: string
+  defaults: ReturnType<typeof readAcpSelection> | undefined
 ): void => {
   const role = typeof fm.workerRole === "string" ? fm.workerRole : "custom";
   const hasModel = typeof fm.model === "string";
   const hasHarness = isRecord(fm.harness);
+  const selection =
+    (hasModel && hasHarness) || (fm.harness === undefined && fm.model == null)
+      ? undefined
+      : readAcpSelection(fm, defaults);
   facts.push([
     "worker",
     workerName,
@@ -219,39 +271,21 @@ export const emitWorkerFacts = (
     Object.hasOwn(fm, "secrets"),
     Object.hasOwn(fm, "spawnableBy"),
   ]);
-  emitFieldFact(facts, "worker_field", workerName, fm, "model");
   emitFieldFact(facts, "worker_field", workerName, fm, "runner");
-  if (hasHarness) {
-    const harness = fm.harness as Record<string, unknown>;
-    emitFieldFact(
-      facts,
-      "worker_field",
-      workerName,
-      harness,
-      "model",
-      "harness_model"
+  if (selection?.type === "codex") {
+    facts.push(
+      ["worker_field", workerName, "harness_type", false, selection.type],
+      ["worker_field", workerName, "harness_model", false, selection.model],
+      [
+        "worker_field",
+        workerName,
+        "effective_reasoning",
+        false,
+        selection.reasoningLevel,
+      ]
     );
-    emitFieldFact(
-      facts,
-      "worker_field",
-      workerName,
-      harness,
-      "type",
-      "harness_type"
-    );
-    const resolvedReasoning = resolveClearableOverride(
-      Object.hasOwn(harness, "reasoningLevel"),
-      harness.reasoningLevel === null,
-      asStr(harness.reasoningLevel),
-      defaultReasoning
-    );
-    facts.push([
-      "worker_field",
-      workerName,
-      "effective_reasoning",
-      false,
-      resolvedReasoning,
-    ]);
+  } else {
+    emitFieldFact(facts, "worker_field", workerName, selection ?? fm, "model");
   }
   for (const sec of strList(fm.secrets)) {
     facts.push(["worker_secret", workerName, sec]);
@@ -460,6 +494,7 @@ export const emitBenchmarkSuiteFacts = (
       if (Array.isArray(cfg.workers)) {
         for (const w of cfg.workers) {
           if (isRecord(w)) {
+            readAcpSelection(w);
             facts.push([
               "benchmark_config_worker",
               suiteSlug,

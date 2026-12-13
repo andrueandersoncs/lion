@@ -99,19 +99,13 @@ export const collectFactoryFacts = (
   for (const [rel, msg] of errors) {
     facts.push(["parse_error", rel, msg]);
   }
-  let defaultReasoning = "";
+  let defaults: ReturnType<typeof emitFactoryRootFacts> | undefined;
   if (files.includes("factory.yaml")) {
     try {
       const rootDoc =
         overlay ??
         parseYamlMapping(readFileSync(join(rootDir, "factory.yaml"), "utf8"));
-      if (
-        isRecord(rootDoc.workerDefaults) &&
-        isRecord(rootDoc.workerDefaults.harness)
-      ) {
-        defaultReasoning = asStr(rootDoc.workerDefaults.harness.reasoningLevel);
-      }
-      emitFactoryRootFacts(facts, rootDoc);
+      defaults = emitFactoryRootFacts(facts, rootDoc);
     } catch (err) {
       facts.push([
         "parse_error",
@@ -140,7 +134,7 @@ export const collectFactoryFacts = (
           facts,
           rel.split("/")[1] as string,
           frontmatter,
-          defaultReasoning
+          defaults
         );
       } else if (kind === "automation") {
         const { frontmatter } = parseFrontmatterMarkdown(text);

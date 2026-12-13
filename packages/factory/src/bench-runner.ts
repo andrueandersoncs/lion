@@ -8,10 +8,12 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import type { AcpSettings } from "./acp-client.ts";
 import { runGitSync } from "./factory-exec.ts";
 import { appendLongitudinalMetricRecord } from "./factory-metrics.ts";
 import type { LiveFactoryTask, StageScoreRecord } from "./factory-types.ts";
 import { createAcpHarness, type WorkerHarness } from "./harness.ts";
+import { readAcpSelection } from "./ofs-emit.ts";
 import { acceptRollout, computePassPowK } from "./runtime-kernel.ts";
 import { evaluateApplicableScorers } from "./scorers.ts";
 import { parseYamlMapping } from "./yaml-frontmatter.ts";
@@ -20,6 +22,8 @@ export interface BenchmarkConfigSpec {
   readonly name: string;
   readonly workers: readonly {
     readonly model: string;
+    readonly provider: NonNullable<AcpSettings["provider"]>;
+    readonly reasoningLevel?: string;
     readonly worker: string;
   }[];
 }
@@ -41,7 +45,7 @@ export interface LoadedBenchmarkSuite {
   readonly tasks: readonly BenchmarkTaskSpec[];
 }
 
-export interface BenchmarkRunOutcome {
+export interface BenchmarkRunOutcome extends AcpSettings {
   readonly acceptanceDigest: string | null;
   readonly baseSha: string;
   readonly candidateSha: string;
@@ -49,7 +53,6 @@ export interface BenchmarkRunOutcome {
   readonly counterexample?: string;
   readonly durationMs: number;
   readonly evaluatorSha: string | null;
-  readonly modelId?: string;
   readonly ok: boolean;
   readonly outputPreview: string;
   readonly promptBytes: number;
@@ -129,21 +132,27 @@ export const loadBenchmarkSuite = (
     const rawWorkers = Array.isArray(c.workers)
       ? (c.workers as readonly Record<string, unknown>[])
       : [];
+    const w = rawWorkers[0];
     if (
       rawWorkers.length !== 1 ||
-      !String(rawWorkers[0]?.worker ?? "").trim() ||
-      !String(rawWorkers[0]?.model ?? "").trim()
+      typeof w?.worker !== "string" ||
+      !w.worker.trim()
     ) {
       throw new Error(
         "Each benchmark config requires exactly one worker and model"
       );
     }
+    const { type: provider, model, reasoningLevel } = readAcpSelection(w);
     return {
       name: requireSegment(String(c.name ?? "")),
-      workers: rawWorkers.map((w) => ({
-        model: String(w.model ?? ""),
-        worker: String(w.worker ?? "implementer"),
-      })),
+      workers: [
+        {
+          worker: w.worker,
+          model,
+          provider,
+          ...(reasoningLevel ? { reasoningLevel } : {}),
+        },
+      ],
     };
   });
   const taskSlugs = Array.isArray(raw.tasks) ? raw.tasks.map(String) : [];
@@ -266,13 +275,13 @@ export const runFactoryBenchmarkSuite = async (options: {
   try {
     assertPinnedRefs(repoRoot, suite);
     for (const cfg of suite.configurations) {
+      const [selection] = cfg.workers;
+      if (!selection) {
+        throw new Error("Missing benchmark worker");
+      }
+      const { worker, model: modelId, ...optionsForWorker } = selection;
+      const settings = { modelId, ...optionsForWorker };
       for (const task of suite.tasks) {
-        const workerOverride = cfg.workers[0];
-        const worker = workerOverride?.worker ?? "implementer";
-        const modelId =
-          workerOverride !== undefined && workerOverride.model.length > 0
-            ? workerOverride.model
-            : undefined;
         const baseSha = task.startingRefSha;
         for (let rolloutIdx = 0; rolloutIdx < rollouts; rolloutIdx += 1) {
           const opaqueId = `task-${createHash("sha256")
@@ -303,7 +312,7 @@ export const runFactoryBenchmarkSuite = async (options: {
             const runOut = await harness.executeStage({
               attempt: rolloutIdx,
               headSha: baseSha,
-              ...(modelId === undefined ? {} : { modelId }),
+              ...settings,
               prompt,
               repoRoot: cwd,
               scopeWorker: "foreman",
@@ -374,7 +383,7 @@ export const runFactoryBenchmarkSuite = async (options: {
                   exitCode: runOut.exitCode,
                   finishedAt: nowIso,
                   headSha: candidateSha,
-                  ...(modelId === undefined ? {} : { modelId }),
+                  ...settings,
                   ok: rolloutOk,
                   output: runOut.output,
                   promptPreview: task.prompt.slice(0, 200),
@@ -417,7 +426,7 @@ export const runFactoryBenchmarkSuite = async (options: {
               promptBytes: Buffer.byteLength(prompt),
               configName: cfg.name,
               durationMs,
-              ...(modelId === undefined ? {} : { modelId }),
+              ...settings,
               ok,
               baseSha,
               ...(ok
@@ -537,6 +546,9 @@ export const runFactoryBenchmarkSuite = async (options: {
         evaluatorSha,
         acceptanceDigest,
         promptBytes,
+        provider,
+        modelId,
+        reasoningLevel,
         configName,
         durationMs,
         ok,
@@ -550,6 +562,9 @@ export const runFactoryBenchmarkSuite = async (options: {
         evaluatorSha,
         acceptanceDigest,
         promptBytes,
+        provider,
+        modelId,
+        reasoningLevel,
         configName,
         durationMs,
         ok,

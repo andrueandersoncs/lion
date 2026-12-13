@@ -1,5 +1,5 @@
 /**
- * Git worktree utilities, Antigravity ACP streaming stage execution (`agy acp --stdio`),
+ * Git worktree utilities, ACP streaming stage execution,
  * and live Intent DB directive capture for the Factory Orchestrator.
  */
 
@@ -7,7 +7,6 @@ import { spawnSync } from "node:child_process";
 import type { webcrypto } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { query } from "@lionlang/core";
 import {
   generateSigningKeyPair,
   type SigningKeyPair,
@@ -28,6 +27,7 @@ import {
   type StageRunRequest,
   type StageRunResult,
   type WorkerHarness,
+  workerAcp,
 } from "./harness.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import {
@@ -35,7 +35,7 @@ import {
   classifyIntentScope,
   isSecretBearingText,
 } from "./intent-kernel.ts";
-import { bundledInput, loadFactoryDatabase } from "./ofs-loader.ts";
+import { bundledInput } from "./ofs-loader.ts";
 import {
   classifyChangeRisk as classifyPaths,
   executionModeForStage,
@@ -164,8 +164,6 @@ export const refreshTaskGitState = (
       : [];
 };
 
-const READ_ONLY_WORKERS = new Set(["reviewer", "triage"]);
-
 const loadWorkerDeclaredSecrets = (
   factoryDir: string,
   worker: string
@@ -211,6 +209,7 @@ const loadFactoryMcpServers = (factoryDir: string): readonly unknown[] => {
           {
             args: Array.isArray(rec.args) ? rec.args.map(String) : [],
             command: rec.command.trim(),
+            env: [],
             name,
           },
         ];
@@ -221,27 +220,7 @@ const loadFactoryMcpServers = (factoryDir: string): readonly unknown[] => {
   }
 };
 
-const deriveWorkerModel = async (
-  factoryDir: string,
-  worker: string
-): Promise<string | undefined> => {
-  try {
-    const { database } = await loadFactoryDatabase(factoryDir);
-    const rows = (await query(database, [
-      "effective_worker_model",
-      worker,
-      "?m",
-    ])) as readonly { readonly m: string }[];
-    const derivedModel = rows[0]?.m;
-    return derivedModel !== undefined && derivedModel.length > 0
-      ? derivedModel
-      : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-/** Creates a live streaming Antigravity ACP WorkerHarness wired to a task's worktree, prompt assembly, and SSE emitter. */
+/** Creates a live streaming ACP WorkerHarness wired to a task's worktree, prompt assembly, and SSE emitter. */
 export const createTaskStreamingHarness = (params: {
   readonly acpCommand?: AcpServerCommand;
   readonly verifyCandidate: CandidateVerifier;
@@ -267,8 +246,7 @@ export const createTaskStreamingHarness = (params: {
   return {
     executeStage: async (req: StageRunRequest): Promise<StageRunResult> => {
       const executionMode = executionModeForStage(req.worker, req.scopeWorker);
-      const modelId =
-        req.modelId ?? (await deriveWorkerModel(factoryDir, req.worker));
+      const { readOnly, ...settings } = await workerAcp(req, factoryDir);
       const tokensUsedSoFar = task.stageRuns.reduce(
         (sum, r) => sum + (r.totalTokens ?? 0),
         0
@@ -322,7 +300,7 @@ export const createTaskStreamingHarness = (params: {
         exitCode: null,
         finishedAt: null,
         headSha: req.headSha,
-        ...(modelId === undefined ? {} : { modelId }),
+        ...settings,
         ok: null,
         output: "",
         promptPreview: assembledPrompt.slice(0, 8000),
@@ -368,7 +346,6 @@ export const createTaskStreamingHarness = (params: {
       }
       const allowedSecrets =
         req.allowedSecrets ?? loadWorkerDeclaredSecrets(factoryDir, req.worker);
-      const readOnly = req.readOnly ?? READ_ONLY_WORKERS.has(req.worker);
       const mcpServers = req.mcpServers ?? loadFactoryMcpServers(factoryDir);
 
       let logBuf = "";
@@ -379,7 +356,7 @@ export const createTaskStreamingHarness = (params: {
         cwd,
         env: buildWorkerEnv(allowedSecrets),
         mcpServers,
-        ...(modelId === undefined ? {} : { modelId }),
+        ...settings,
         onHandle: (handle) => {
           activeSessions.set(task.id, handle);
         },
@@ -436,24 +413,16 @@ export const createTaskStreamingHarness = (params: {
           acpRes.stopReason === "timeout");
       const finished: LiveStageRun = {
         ...runEntry,
+        ...acpRes,
         workerEvidence: collectEvidence(messages.join("")),
         durationMs: Date.now() - Date.parse(runEntry.startedAt),
         ...(accepted?.ok ? { acceptedSha: task.headSha } : {}),
-        exitCode: acpRes.exitCode,
         ...(passed ? {} : { faultKind: isHarnessFault ? "harness" : "model" }),
         finishedAt: new Date().toISOString(),
         headSha: task.headSha,
-        ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
         ok: passed,
         output,
         ...(verdict === undefined ? {} : { reviewVerdict: verdict }),
-        ...(acpRes.sessionId === undefined
-          ? {}
-          : { sessionId: acpRes.sessionId }),
-        stopReason: acpRes.stopReason,
-        ...(acpRes.totalTokens === undefined
-          ? {}
-          : { totalTokens: acpRes.totalTokens }),
         ...(task.treeSha === undefined ? {} : { treeSha: task.treeSha }),
       };
       task.stageRuns[task.stageRuns.length - 1] = finished;
@@ -462,21 +431,13 @@ export const createTaskStreamingHarness = (params: {
       return {
         capturedIntentExcerpts: [],
         executionMode,
-        exitCode: acpRes.exitCode,
+        ...acpRes,
         ...(passed ? {} : { faultKind: isHarnessFault ? "harness" : "model" }),
-        ...(acpRes.modelId === undefined ? {} : { modelId: acpRes.modelId }),
         nextHeadSha: task.headSha,
         ok: passed,
         output,
         ...(requestedNextStage === undefined ? {} : { requestedNextStage }),
         ...(verdict === undefined ? {} : { reviewVerdict: verdict }),
-        ...(acpRes.sessionId === undefined
-          ? {}
-          : { sessionId: acpRes.sessionId }),
-        stopReason: acpRes.stopReason,
-        ...(acpRes.totalTokens === undefined
-          ? {}
-          : { totalTokens: acpRes.totalTokens }),
       };
     },
   };

@@ -41,26 +41,23 @@
   ["relation", "x_lion_gate_required", ["target_stage", "guard_stage"], { "certified": true, "key": ["target_stage", "guard_stage"], "description": "Optional x-lion formal policy requiring guard_stage to dominate target_stage in the root blueprint" }],
   ["relation", "x_lion_restricted_secret", ["secret", "allowed_role"], { "certified": true, "key": ["secret", "allowed_role"], "description": "Optional x-lion least-privilege policy restricting a secret to specific worker roles" }],
 
+  ["relation", "default_acp", ["provider", "model", "reasoning"]],
+  ["rule", ["default_acp", "antigravity", "?m", ""], ["worker_default", "model", "?m"]],
+  ["rule", ["default_acp", "?p", "?m", "?r"], ["worker_default", "harness_type", "?p"], ["worker_default", "harness_model", "?m"], ["worker_default", "harness_reasoning", "?r"]],
+
+  ["relation", "effective_worker_acp", ["worker", "provider", "model", "reasoning"]],
+  ["rule", ["effective_worker_acp", "?w", "?p", "?m", "?r"], ["worker", "?w", "?_", false, false, "?_", "?_"], ["default_acp", "?p", "?m", "?r"]],
+  ["rule", ["effective_worker_acp", "?w", "antigravity", "?m", ""], ["worker", "?w", "?_", true, false, "?_", "?_"], ["worker_field", "?w", "model", false, "?m"]],
+  [
+    "rule",
+    ["effective_worker_acp", "?w", "?p", "?m", "?r"],
+    ["worker", "?w", "?_", false, true, "?_", "?_"],
+    ["worker_field", "?w", "harness_type", false, "?p"],
+    ["worker_field", "?w", "harness_model", false, "?m"],
+    ["worker_field", "?w", "effective_reasoning", false, "?r"]
+  ],
   ["relation", "effective_worker_model", ["worker", "model"]],
-  ["rule", ["effective_worker_model", "?w", "?m"], ["worker", "?w", "?_", "?_", "?_", "?_", "?_"], ["worker_field", "?w", "model", false, "?m"]],
-  ["rule", ["effective_worker_model", "?w", "?m"], ["worker", "?w", "?_", "?_", "?_", "?_", "?_"], ["worker_field", "?w", "harness_model", false, "?m"]],
-  [
-    "rule",
-    ["effective_worker_model", "?w", "?m"],
-    ["worker", "?w", "?_", "?_", "?_", "?_", "?_"],
-    ["not", ["worker_field", "?w", "model", false, "?_"]],
-    ["not", ["worker_field", "?w", "harness_model", false, "?_"]],
-    ["worker_default", "model", "?m"]
-  ],
-  [
-    "rule",
-    ["effective_worker_model", "?w", "?m"],
-    ["worker", "?w", "?_", "?_", "?_", "?_", "?_"],
-    ["not", ["worker_field", "?w", "model", false, "?_"]],
-    ["not", ["worker_field", "?w", "harness_model", false, "?_"]],
-    ["not", ["worker_default", "model", "?_"]],
-    ["worker_default", "harness_model", "?m"]
-  ],
+  ["rule", ["effective_worker_model", "?w", "?m"], ["effective_worker_acp", "?w", "?_", "?m", "?_"]],
 
   ["relation", "effective_worker_runner", ["worker", "runner"]],
   ["rule", ["effective_worker_runner", "?w", "?r"], ["worker", "?w", "?_", "?_", "?_", "?_", "?_"], ["worker_field", "?w", ["quote", "runner"], false, "?r"]],

@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -220,6 +226,116 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
     { arbitrary: { runs: 25 } }
   );
 
+  it.prop(
+    "the published YAML selects the same Codex settings as each configured worker",
+    [Schema.Literals(["architect", "implementer", "reviewer"])],
+    ([worker]) => {
+      const page = JSON.parse(
+        readFileSync(
+          resolve(
+            REPO_FACTORY_DIR,
+            "../docs-model/pages/how-to/software-factory.json"
+          ),
+          "utf8"
+        )
+      );
+      const blocks = page
+        .slice(1)
+        .map((fact: unknown[][]) => fact[1])
+        .filter((row: unknown[]) => row[3] === "code");
+      const [yaml, shell] = blocks.map((row: unknown[][]) => row[4]?.[1]);
+      expect(yaml.lang).toBe("yaml");
+      expect(shell.code).toContain("bench lion-factory-bench --dry-run");
+      const { frontmatter } = parseFrontmatterMarkdown(
+        readFileSync(
+          join(REPO_FACTORY_DIR, "workers", worker, "worker.md"),
+          "utf8"
+        )
+      );
+      expect(parseYamlMapping(yaml.code)).toEqual({
+        harness: frontmatter.harness,
+      });
+    }
+  );
+
+  it.effect.prop(
+    "resolves one ACP route per worker, preserving clearable reasoning and plain model isolation",
+    { name: safeSlug, level: Schema.Literals(["high", "xhigh"]) },
+    ({ name, level }) =>
+      Effect.promise(async () => {
+        const dir = mkdtempSync(join(tmpdir(), "lion-providers-"));
+        try {
+          writeValidBaseFactory(dir, name);
+          const file = join(dir, "factory.yaml");
+          writeFileSync(
+            file,
+            readFileSync(file, "utf8").replace(
+              "model: claude-sonnet-4-6",
+              "harness:\n    type: codex\n    model: gpt-6.3-astra\n    reasoningLevel: " +
+                level
+            )
+          );
+          writeTreeFile(
+            dir,
+            "workers/coder/worker.md",
+            "---\nharness:\n  type: codex\n  model: " +
+              name +
+              "\n  reasoningLevel: null\n---\nCode."
+          );
+          writeTreeFile(
+            dir,
+            "workers/reviewer/worker.md",
+            `---\nmodel: ${name}\n---\nReview.`
+          );
+          const rows = await queryFactory(dir, [
+            "effective_worker_acp",
+            "?w",
+            "?provider",
+            "?model",
+            "?level",
+          ]);
+          expect(rows).toHaveLength(3);
+          expect(rows).toEqual(
+            expect.arrayContaining([
+              {
+                w: "foreman",
+                provider: "codex",
+                model: "gpt-6.3-astra",
+                level,
+              },
+              { w: "coder", provider: "codex", model: name, level: "" },
+              {
+                w: "reviewer",
+                provider: "antigravity",
+                model: name,
+                level: "",
+              },
+            ])
+          );
+          writeTreeFile(
+            dir,
+            "workers/coder/worker.md",
+            "---\nharness:\n  type: " +
+              name +
+              "\n  model: gpt-6.3-astra\n---\nCode."
+          );
+          expect((await verifyFactoryTree(dir)).ok).toBe(false);
+          expect(
+            await queryFactory(dir, [
+              "effective_worker_acp",
+              "coder",
+              "?p",
+              "?m",
+              "?l",
+            ])
+          ).toEqual([]);
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      }),
+    { arbitrary: { runs: 3 } }
+  );
+
   it.effect.prop(
     "valid OFS trees resolve dual inheritance chains, worker skill shadowing, dominator proofs, and why provenance",
     { factoryName: safeSlug },
@@ -397,7 +513,7 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
         expect(verified.valid).toBe(true);
         expect(verified.signatureValid).toBe(true);
 
-        // Lion's own factory/ tree declares plain models directly with zero harness.type indirection
+        // Workers opt into Codex without changing the default for Gemini stages.
         const defaultHarnessTypes = await queryFactory(REPO_FACTORY_DIR, [
           "worker_default",
           "harness_type",
@@ -411,7 +527,15 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
           "?t",
         ]);
         expect(defaultHarnessTypes).toEqual([]);
-        expect(workerHarnessTypes).toEqual([]);
+        expect(workerHarnessTypes).toHaveLength(3);
+        expect(workerHarnessTypes).toEqual(
+          expect.arrayContaining(
+            ["architect", "implementer", "reviewer"].map((w) => ({
+              w,
+              t: "codex",
+            }))
+          )
+        );
       }),
     { arbitrary: { runs: 4 } }
   );

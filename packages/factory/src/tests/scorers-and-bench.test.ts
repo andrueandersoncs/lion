@@ -245,6 +245,8 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
             false,
             false,
             false,
+            false,
+            false,
           ]);
         } finally {
           rmSync(tempRepo, { recursive: true, force: true });
@@ -260,12 +262,16 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
         expect(suite.configurations.map((c) => c.name)).toEqual([
           "neon-high",
           "carbon-medium",
+          "astra-xhigh",
         ]);
         expect(suite.tasks.length).toBe(2);
 
         const tempRepo = initTempRepo();
         try {
           const harness = createMockHarness((req) => {
+            expect(req.provider).toBe(
+              req.modelId === "gpt-6.3-astra" ? "codex" : "antigravity"
+            );
             commitSample(req.repoRoot);
             return {
               capturedIntentExcerpts: [],
@@ -273,6 +279,7 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
               exitCode: req.modelId === "gemini-4-neon-high" ? 0 : 1,
               nextHeadSha: req.headSha,
               ok: req.modelId === "gemini-4-neon-high",
+              totalTokens: req.provider === "codex" ? 200 : 100,
               output: `model=${req.modelId ?? "default"}`,
             };
           });
@@ -299,13 +306,25 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
             repoRoot: tempRepo,
             suiteSlug: "lion-factory-bench",
           });
-          expect(report.results.length).toBe(4);
+          expect(report.results.length).toBe(6);
+          expect(
+            report.results
+              .filter((r) => r.provider === "codex")
+              .map((r) => [r.configName, r.modelId, r.reasoningLevel])
+          ).toEqual(
+            new Array(2).fill(["astra-xhigh", "gpt-6.3-astra", "xhigh"])
+          );
           expect(report.summaryByConfig[0]?.configName).toBe("neon-high");
           expect(report.summaryByConfig[0]?.passRate).toBe(1);
           expect(report.summaryByConfig[0]?.avgScore).toBe(1);
           expect(report.summaryByConfig[1]?.configName).toBe("carbon-medium");
           expect(report.summaryByConfig[1]?.passRate).toBe(0);
           expect(report.summaryByConfig[1]?.avgScore).toBe(0);
+          expect(report.summaryByConfig[2]).toMatchObject({
+            configName: "astra-xhigh",
+            avgScore: 0,
+            passRate: 0,
+          });
         } finally {
           rmSync(tempRepo, { force: true, recursive: true });
         }

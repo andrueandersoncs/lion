@@ -234,6 +234,10 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
       worker: "implementer",
     });
     expect(prompt).toContain("Never rely on GitHub Issues");
+    expect(prompt).toContain("Support Codex and Antigravity simultaneously");
+    expect(prompt).not.toContain(
+      "Always execute factory workers via Antigravity"
+    );
     expect(prompt).toContain("FINAL_PLAN_TAIL_MARKER");
     expect(prompt).toContain("Used 80% of budget.");
   });
@@ -416,14 +420,14 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
           output: "world check",
         }),
       });
-      expect(callCount).toBe(8);
+      expect(callCount).toBe(12);
       expect(
         report.results
           .filter((r) => r.rolloutIndex === 0)
           .every((r) => !r.verifiedByWorld)
       ).toBe(true);
       expect(seenTaskIds.every((id) => !id.startsWith("bench:"))).toBe(true);
-      expect(report.summaryByConfig.length).toBe(2);
+      expect(report.summaryByConfig.length).toBe(3);
       for (const summary of report.summaryByConfig) {
         expect(summary.rollouts).toBe(2);
         expect(summary.passAtK).toBe(1);

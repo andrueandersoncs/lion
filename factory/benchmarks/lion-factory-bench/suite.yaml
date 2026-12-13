@@ -1,5 +1,5 @@
 name: Lion Factory Core Bench
-description: Reproducible benchmark comparing Antigravity ACP model configurations on real Lion verification and OFS tasks.
+description: Reproducible benchmark comparing Antigravity and Codex over ACP on real Lion verification and OFS tasks.
 stage: implement
 configurations:
   - name: neon-high
@@ -10,6 +10,13 @@ configurations:
     workers:
       - worker: implementer
         model: gemini-4-carbon-medium
+  - name: astra-xhigh
+    workers:
+      - worker: implementer
+        harness:
+          type: codex
+          model: gpt-6.3-astra
+          reasoningLevel: xhigh
 tasks:
   - eliminate-vacuous-proofs
   - verify-ofs-dominators

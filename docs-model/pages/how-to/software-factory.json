@@ -8,7 +8,7 @@
       "how-to",
       29,
       "Verify and run an Open Factory Spec software factory",
-      "Verify an Open Factory Spec v0.1 tree with Lion Datalog and non-vacuous proofs, audit operator guardrails in the Intent Fact DB, and run isolated Antigravity ACP worker stages from the CLI or operational web console."
+      "Verify an Open Factory Spec v0.1 tree with Lion Datalog and non-vacuous proofs, audit operator guardrails in the Intent Fact DB, and run isolated Antigravity and Codex worker stages over ACP from the CLI or operational web console."
     ]
   ],
   [
@@ -34,7 +34,7 @@
                 "quote",
                 {
                   "text": [
-                    "`@lionlang/factory` implements an Open Factory Spec v0.1 verifier, durable reconciler runtime, Intent Fact DB, and 3-tab `@lionlang/ui` operational console (`Runs`, `Guardrails`, `Factory`) executing isolated git-worktree worker stages exclusively over Antigravity ACP (`agy acp --stdio`)."
+                    "`@lionlang/factory` implements an Open Factory Spec v0.1 verifier, durable reconciler runtime, Intent Fact DB, and 3-tab `@lionlang/ui` operational console (`Runs`, `Guardrails`, `Factory`) running each task in an isolated Git worktree. Each worker uses its own ACP session."
                   ]
                 }
               ]
@@ -47,6 +47,10 @@
                   "items": [
                     "**Static & counterfactual OFS verification**: loads `factory/` without following symlinks into Lion Datalog (`ofs-rules.json`), checks cross-file references, dual model/runner/secret inheritance, secret isolation, and blueprint dominators, and seals verdicts in Ed25519 `ProofEnvelope`s under cooperative `ExecutionLimits` budgets.",
                     "**Intent Fact DB (`factory/intent/intent-db.json`)**: catalogs operator guardrails with provenance, secret-redaction checks, and non-vacuous conflict/coverage proofs, injecting active rules into every worker prompt.",
+                    "Run `bun install --frozen-lockfile` and sign in to both Antigravity and Codex. The pinned Codex ACP adapter uses the ChatGPT app’s CLI when installed in `/Applications/ChatGPT.app` on macOS. Elsewhere it uses its bundled Codex. Check the account with `codex login status`. Keep credentials out of worker files.",
+                    "Use `model: gemini-4-carbon-medium` in `workerDefaults` or worker frontmatter for Antigravity. For Codex, use the harness block from `factory/workers/implementer/worker.md` shown below. Choose one form. An omitted worker selection inherits the default. An omitted Codex reasoning level inherits the Codex default when present. Set `reasoningLevel: null` to clear it. A plain model always selects Antigravity.",
+                    "In Factory Studio, check Workers for the provider, model and effort. The checked-in workflow uses GPT-6.3 Astra Extra High for spec, implement and review. Triage, verify and handoff use Gemini. Review and triage use read-only mode on Codex. Other Codex stages use agent mode with automatic approval review. Factory stops before prompting if Codex does not confirm the requested settings.",
+                    "Compare the same two pinned tasks with the neon-high, carbon-medium and astra-xhigh configurations in `lion-factory-bench`. Each configuration declares its worker selection independently. Start with the dry run below. Executing this suite requests 18 worker turns before any retries.",
                     "Factory routes by the event in `x-lion-on`. The supported events are success, answered, failure, changes_requested and revise. Gates always run. The `when` field describes a route. Unsupported and multiple gates are rejected. In TypeScript, use `resolveNextStage(routes, event)` and `routes.success` in place of the old nextStage field.",
                     "Inspect older reports as history. Merge requires fresh evidence of the terminal handoff for the current task and revision. A failed or interrupted worker cannot supply that evidence."
                   ]
@@ -326,11 +330,21 @@
       "software-factory",
       4,
       "code",
+      ["quote", {"lang":"yaml","code":"harness:\n  type: codex\n  model: gpt-6.3-astra\n  reasoningLevel: xhigh"}]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "software-factory",
+      5,
+      "code",
       [
         "quote",
         {
-          "language": "bash",
-          "source": "# Verify Open Factory Spec v0.1 compliance, dominators, and non-vacuous proofs\nbun run packages/factory/src/cli.ts validate factory\n\n# Audit active guardrails and proof obligations in the Intent Fact DB\nbun run packages/factory/src/cli.ts intent-verify factory/intent/intent-db.json\n\n# Run the health scout and validate benchmark pins without starting workers. Replace --dry-run with --execute to run three attempts per task and model.\nbun run packages/factory/src/cli.ts scout factory\nprintf '%s\\n' '[\"query\",[\"follow_up\",\"?task\",\"?id\",\"?stage\",\"?action\",\"?target\"]]' > .lion/factory/next.json\nbun packages/cli/dist/bin.mjs .lion/factory/next.json --database .lion/factory/engineering.json\nbun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run\n\n# Start Factory Studio with its graph inspector at /inspect/ (--manual disables auto-merge)\nbun run packages/factory/src/cli.ts start --port 4177"
+          "lang": "bash",
+          "code": "# Verify Open Factory Spec v0.1 compliance, dominators, and non-vacuous proofs\nbun run packages/factory/src/cli.ts validate factory\n\n# Audit active guardrails and proof obligations in the Intent Fact DB\nbun run packages/factory/src/cli.ts intent-verify factory/intent/intent-db.json\n\n# Run the health scout and validate benchmark pins without starting workers. Replace --dry-run with --execute to run three attempts per task and model.\nbun run packages/factory/src/cli.ts scout factory\nprintf '%s\\n' '[\"query\",[\"follow_up\",\"?task\",\"?id\",\"?stage\",\"?action\",\"?target\"]]' > .lion/factory/next.json\nbun packages/cli/dist/bin.mjs .lion/factory/next.json --database .lion/factory/engineering.json\nbun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run\n\n# Start Factory Studio with its graph inspector at /inspect/ (--manual disables auto-merge)\nbun run packages/factory/src/cli.ts start --port 4177"
         }
       ]
     ]

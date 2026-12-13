@@ -135,7 +135,7 @@
                   "ui/card",
                   {
                     "key": ["quote", "new-task-card"],
-                    "subtitle": ["quote", "Dispatches Antigravity (agy acp) in an isolated git worktree branch."],
+                    "subtitle": ["quote", "Each task runs in an isolated Git worktree with the provider configured for each worker."],
                     "title": ["quote", "New Task"]
                   },
                   [
@@ -526,7 +526,7 @@
                       [
                         "ui/text",
                         { "key": ["quote", "run-output-empty"], "tone": ["quote", "muted"] },
-                        ["quote", "Starting Antigravity ACP session..."]
+                        ["quote", "Starting ACP session..."]
                       ]
                     ]
                   ]
@@ -679,7 +679,7 @@
               "ui/card",
               {
                 "key": ["quote", "gr-list-card"],
-                "subtitle": ["quote", "Rules and preferences injected into Antigravity workers. Select a row to inspect or disable."],
+                "subtitle": ["quote", "Rules and preferences injected into worker prompts. Select a row to inspect or disable."],
                 "title": ["object/get", "gr", ["quote", "tableTitle"]]
               },
               [
@@ -941,7 +941,7 @@
           "ui/card",
           {
             "key": ["quote", "fac-workers-card"],
-            "subtitle": ["quote", "Executed over Antigravity ACP with OFS-derived models and secret isolation."],
+            "subtitle": ["quote", "Factory uses these ACP settings for each worker."],
             "title": ["quote", "Workers"]
           },
           [
@@ -952,7 +952,8 @@
                 [
                   { "key": "name", "label": "Worker" },
                   { "key": "role", "label": "Role" },
-                  { "key": "model", "label": "Model" },
+                  { "key": "provider", "label": "Provider" },
+                  { "key": "model", "label": "Model and effort" },
                   { "key": "secrets", "label": "Secrets" }
                 ]
               ],

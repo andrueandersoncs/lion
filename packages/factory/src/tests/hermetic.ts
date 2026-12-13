@@ -1,7 +1,8 @@
 import type { AcpServerCommand } from "../index.ts";
 export const makeHermeticAcpCommand = (
   commitSlug?: string,
-  reports?: Readonly<Record<string, string>>
+  reports?: Readonly<Record<string, string>>,
+  mismatch?: string
 ): AcpServerCommand => {
   const script = `
 import { spawnSync } from "node:child_process";
@@ -11,6 +12,8 @@ const reports = ${JSON.stringify(reports ?? {})};
 let buf = "";
 let cwd = process.cwd();
 let model = "";
+let mode = "";
+const mismatch = ${JSON.stringify(mismatch ?? "")};
 const send = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
 process.stdin.on("data", (d) => {
   buf += d.toString("utf8");
@@ -23,13 +26,26 @@ process.stdin.on("data", (d) => {
       send({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1, agentInfo: { name: "Antigravity ACP Test Server", version: "1.5.29" } } });
     } else if (msg.method === "session/new") {
       cwd = msg.params.cwd;
+      if (msg.params.configOptions) {
+        if (!Array.isArray(msg.params.additionalDirectories) || process.env.AGY_SESSION_MARKER) process.exit(3);
+        const configOptions = msg.params.configOptions.map(({configId, value}) => ({id:configId, currentValue:configId===mismatch?"wrong":value}));
+        model = configOptions.find(o => o.id === "model")?.currentValue;
+        mode = configOptions.find(o => o.id === "mode")?.currentValue;
+        if (process.env.INITIAL_AGENT_MODE !== mode && !mismatch) process.exit(4);
+        send({jsonrpc:"2.0",id:msg.id,result:{sessionId:"acp-test-0001",configOptions, modes:{currentModeId:mismatch === "active mode" ? "wrong" : mode}}});
+        continue;
+      }
       send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "acp-test-0001", models: { currentModelId: "gemini-4-neon-high" } } });
     } else if (msg.method === "session/set_model") {
       model = msg.params.modelId;
       send({ jsonrpc: "2.0", id: msg.id, result: {} });
     } else if (msg.method === "session/set_mode") {
+      mode = msg.params.modeId;
       send({ jsonrpc: "2.0", id: msg.id, result: {} });
     } else if (msg.method === "session/prompt") {
+      if (mode === "auto" && process.env.INITIAL_AGENT_MODE) process.exit(5);
+      if (mismatch) writeFileSync(cwd + "/prompt-sent", "unexpected");
+      if (mode !== "auto" && !["read-only","agent"].includes(mode)) process.exit(2);
       const text = msg.params?.prompt?.[0]?.text ?? "";
       if (commitSlug && text.includes("Stage: implement")) {
         writeFileSync(cwd + "/" + commitSlug + ".txt", "delivered " + commitSlug + "\\n", "utf8");

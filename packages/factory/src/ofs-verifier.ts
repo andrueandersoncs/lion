@@ -77,6 +77,7 @@ const OFS_PROOFS_PATH = join(import.meta.dirname, "lion", "ofs-proofs.json");
 const TRACKED_DIFF_RELATIONS: readonly string[] = [
   "ofs_violation",
   "effective_worker_model",
+  "effective_worker_acp",
   "effective_worker_runner",
   "effective_worker_secret",
   "effective_worker_skill",

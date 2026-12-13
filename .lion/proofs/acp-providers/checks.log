@@ -1,0 +1,25 @@
+ACP verification for the base commit plus the binary Git diff excluding .lion/proofs/acp-providers*.
+The transcript records command exits and SHA-256 of the original output. These excerpts omit session IDs and local paths.
+The negotiation model uses 0 for pending, 1 for confirmed, 2 for prompted and 3 for rejected. The bypass prompts directly from pending.
+The dispatch bound counts one possible prompt per session across two independent sessions.
+[before] neon-high, carbon-medium x 2 pinned tasks x 3 rollouts (dry run) | @lionlang/factory:test:       Tests  101 passed (101)
+[install] Checked 212 installs across 293 packages (no changes) [13.00ms] | 1 file changed, 61 insertions(+)
+[red] Test Files  4 failed (4) | Tests  4 failed | 15 skipped (19)
+[write] [acp:init] provider=codex server="@agentclientprotocol/codex-acp 2.14.1" session=… mode=workspace-write effort=xhigh model=gpt-6.3-astra | {"model":"gpt-6.3-astra","provider":"codex","effort":"xhigh","stop":"cancelled","committed":false,"originalClean":true}
+[redDocs] Test Files  1 failed (1) | Tests  1 failed | 5 skipped (6)
+[docsecond] 0 of 25 programs give something else. | Tasks:    3 successful, 3 total
+[doccheck] Test Files  1 passed (1) | Tests  1 passed | 5 skipped (6)
+[docscompare] 0 of 25 programs give something else.
+[buildfirst] Tasks:    8 successful, 8 total
+[tests] Test Files  17 passed (17) | Tests  104 passed (104)
+[validate] neon-high, carbon-medium, astra-xhigh x 2 pinned tasks x 3 rollouts (dry run) | "ok": true, | "violations": [] | "conflicts": [], | "missingEvidence": [], | "ok": true | 13 valid obligations
+[routes] foreman=antigravity/gemini-4-carbon-medium | triage=antigravity/gemini-4-carbon-medium | verifier=antigravity/gemini-4-carbon-medium | architect=codex/gpt-6.3-astra/xhigh | implementer=codex/gpt-6.3-astra/xhigh | reviewer=codex/gpt-6.3-astra/xhigh
+[liveFinal] [acp:init] provider=codex server="@agentclientprotocol/codex-acp 2.14.1" session=… mode=read-only effort=xhigh model=gpt-6.3-astra LION_REVIEWER_OK [acp:result] stopReason=end_turn tokens=15025 | [acp:init] provider=antigravity server="Antigravity ACP Server 1.5.30" session=… mode=auto model=gemini-4-carbon-medium LION_TRIAGE_OK [acp:result] stopReason=end_turn tokens=12129
+[writeFinal] [acp:init] provider=codex server="@agentclientprotocol/codex-acp 2.14.1" session=… mode=agent effort=xhigh model=gpt-6.3-astra | {"model":"gpt-6.3-astra","provider":"codex","effort":"xhigh","stop":"end_turn","committed":true,"originalClean":true}
+[makeTrue] {"status":"optimal","cost":2,"visited":5,"steps":["Assign release role","Lift suspension"]} | {"program":["lambda",["x"],["number/add",["number/add","x","x"],3]],"cost":4,"rejected":3,"output":21}
+[audit] Decision audit (gemini-4-hydrogen-low, 6.1s, 10 file(s)): 0 blocker(s), 0 warning(s), 0 ungrounded dropped.
+[stats] Total audit runs 32 — | Unique audited diffs 25 Review at >= 20 | Cache hit rate 15.6% 65%–85% | Median cold latency 8.7s 4–15s | Avg cold tokens 45771 — | Blocker run rate 3.1% 5%–35% | Grounding rate 100.0% >= 95% | Code-fix-after-blocker 100.0% (1 code / 0 prose) 25%–50% | Model-override false positives 0.0% (0) < 15%
+[verify] error: Tracked inputs changed during bun run build. Inspect git diff, regenerate any stale artifacts and rerun verification.
+[reject] [acp:error] Codex did not confirm reasoning_effort=lion-invalid
+[studioFinal] {"width":1440,"pageWidth":1440,"workers":6,"counts":[3,3,3,3,3]} | {"width":390,"pageWidth":390,"workers":6,"counts":[3,3,3,3,3]}
+[verify2] 1800 workspace tests | Tasks:    4 successful, 4 total | Lion verified extraction CHECK PASSED (99 specs, 623 kernel-checked theorems) [cache: 99 hit, 0 backdated, 0 verified] | Tasks:    23 successful, 23 total | Tasks:    13 successful, 13 total | solver disagreements, oracle: 0 | Pairs of the grid's rows: 20164, in 362952 cells | surprising pairs, grid: 0 | Release verify PASSED (8 public packages packed and verified cleanly, bun.lock in sync). | @lionlang/factory:test:       Tests  104 passed (104) | Tasks:    24 successful, 24 total | 28 passed (31.4s) | 19 local checks passed

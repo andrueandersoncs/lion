@@ -1,5 +1,5 @@
 /**
- * Real Open Factory Spec prompt assembly for Antigravity ACP workers.
+ * Real Open Factory Spec prompt assembly for ACP workers.
  * Reads factory/workers/<worker>/worker.md, factory/stages/<stage>.md, resolved OFS §4
  * skills (including worker-scoped shadows such as reviewer/adversarial-review), and
  * active mandatory intents from factory/intent/intent-db.json.
