@@ -27,10 +27,25 @@ const gotoEditor = async (page: Page) => {
   await expect(page.locator('main[data-hydrated="true"]')).toBeVisible();
 };
 
+// Before ELK finishes, the initial child nodes have negative placeholder x
+// coordinates. The layout pass replaces the inputs and fits the camera.
+const gotoLaidOutEditor = async (page: Page) => {
+  await gotoEditor(page);
+  await expect
+    .poll(() =>
+      page
+        .locator('.graph-node[aria-label="primitive: 1"]')
+        .evaluate(
+          (node) => node.closest<HTMLElement>(".graph-node-wrap")?.offsetLeft
+        )
+    )
+    .toBeGreaterThanOrEqual(0);
+};
+
 test("new, edit, graph mutation, run, and shared undo remain synchronized", async ({
   page,
 }) => {
-  await gotoEditor(page);
+  await gotoLaidOutEditor(page);
   await expect(page.getByText("Lion Fold Map")).toBeVisible();
   await expect(page.getByTestId("semantic-graph")).toBeVisible();
   await expect(page.getByText("Open", { exact: true })).toBeVisible();
@@ -114,10 +129,9 @@ test("graph keyboard navigation replaces the detached outline", async ({
 test("selecting an already visible graph node preserves the camera", async ({
   page,
 }) => {
-  await gotoEditor(page);
+  await gotoLaidOutEditor(page);
   const viewport = page.getByTestId("graph-viewport");
   await expect(viewport).toBeVisible();
-  await page.waitForTimeout(700);
   await page.getByRole("button", { name: "Fit view" }).click();
   const bounds = await page
     .locator('.graph-node[aria-label="primitive: 1"]')

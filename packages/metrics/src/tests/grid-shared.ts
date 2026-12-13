@@ -27,7 +27,7 @@ export const FULL_OPTIONS = {
 };
 
 /** The evaluator of the working tree, loaded once per worker. */
-const lion = Effect.runPromise(load(join(REPOSITORY, CORE)));
+const lion = Effect.runSync(Effect.cached(load(join(REPOSITORY, CORE))));
 
 export const value = between(0, 4);
 
@@ -43,10 +43,7 @@ export const world: Arbitrary.Arbitrary<World> = Arbitrary.all({
 });
 
 export const gridOf = (facts: World) =>
-  Effect.flatMap(
-    Effect.promise(() => lion),
-    (evaluator) => runGrid(evaluator, facts)
-  );
+  Effect.flatMap(lion, (evaluator) => runGrid(evaluator, facts));
 
 export const isKnown = ({ expression, position }: Cell) =>
   KNOWN.some(
@@ -83,7 +80,7 @@ export const registerGridShard = (file: string) => {
       { facts: world },
       ({ facts }) =>
         Effect.gen(function* () {
-          const evaluator = yield* Effect.promise(() => lion);
+          const evaluator = yield* lion;
           const cells = yield* rowOf(evaluator, expression, facts);
           expect(cells).toHaveLength(POSITIONS.length);
           assertSkippedExactness(cells);
