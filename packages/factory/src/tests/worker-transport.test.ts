@@ -29,8 +29,8 @@ it.effect.prop(
       prefix[prefix.indexOf("CHANGES")] = 255;
       for (const frame of [
         prefix,
-        Buffer.from("null"),
         Buffer.from(JSON.stringify({ ...msg, jsonrpc: "1.0" })),
+        Buffer.from("null"),
         Buffer.from('{"jsonrpc":"2.0"}'),
       ]) {
         const server = makeHermeticAcpCommand();
