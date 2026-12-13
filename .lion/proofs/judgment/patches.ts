@@ -40,13 +40,19 @@ const sample = (skip: number) => {
     "rev-list",
     "--first-parent",
     "--no-merges",
-    "--skip=" + skip,
+    `--skip=${skip}`,
     "--max-count=150",
     "9b4e7a76b6a2b14a6201cdca51862182f8de7664"
   )
     .trim()
     .split("\n");
-  const rows = [];
+  const rows: {
+    id: string;
+    label: boolean;
+    cue: boolean;
+    narrow: boolean;
+    diagnosis: boolean;
+  }[] = [];
   for (const id of ids) {
     const gitDiff = git(
       "show",
@@ -63,11 +69,15 @@ const sample = (skip: number) => {
       .filter((s) => s.startsWith("+") && !s.startsWith("+++"))
       .map((s) => s.slice(1))
       .join("\n");
-    if (!added.trim()) continue;
+    if (!added.trim()) {
+      continue;
+    }
     const label = syntax(
-      ts.createSourceFile(id + ".ts", added, ts.ScriptTarget.Latest, true)
+      ts.createSourceFile(`${id}.ts`, added, ts.ScriptTarget.Latest, true)
     );
-    if (rows.filter((r) => r.label === label).length >= 8) continue;
+    if (rows.filter((r) => r.label === label).length >= 8) {
+      continue;
+    }
     const task = buildInitialFactoryTask({
       id,
       input: { goal: "Assess this patch.", title: "review" },
@@ -82,7 +92,9 @@ const sample = (skip: number) => {
     });
     const cue = plan.signals.some((s) => s.feature === "concurrency");
     const narrow = narrower(added);
-    if (!(plan.valid && typeof narrow === "boolean")) throw new Error(id);
+    if (!(plan.valid && typeof narrow === "boolean")) {
+      throw new Error(id);
+    }
     rows.push({
       id,
       label,
@@ -90,9 +102,13 @@ const sample = (skip: number) => {
       narrow,
       diagnosis: plan.best.ids.includes("diagnosis"),
     });
-    if (rows.length === 16) break;
+    if (rows.length === 16) {
+      break;
+    }
   }
-  if (rows.length !== 16) throw new Error("Incomplete sample");
+  if (rows.length !== 16) {
+    throw new Error("Incomplete sample");
+  }
   return rows;
 };
 for (const skip of [60, 220]) {
