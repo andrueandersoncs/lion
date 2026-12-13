@@ -5,6 +5,7 @@ export {
   bindPlanSource,
   openPlanner,
   openPlanTarget,
+  planFromSnapshot,
   planSource,
 } from "./why-plan.ts";
 
@@ -358,6 +359,7 @@ export interface MountArtifactOptions extends RenderUiOptions {
   readonly onPortError?: (portName: string, error: unknown) => void;
   readonly onPortResult?: (portName: string, result: unknown) => void;
   readonly onProgramLoaded?: (source: string) => void;
+  readonly planWorker?: () => Worker;
   readonly ports?: Readonly<Record<string, BrowserPortHandler>>;
   readonly shortcuts?: readonly KeyboardShortcutSpec[];
   readonly shortcutTarget?: ShortcutTarget | null;
@@ -375,12 +377,16 @@ export const mountLionArtifact = (
   options: MountArtifactOptions = {}
 ) => {
   const session = createUiSession();
-  bindPlanSource(container, () => ({
-    revision: String(session.database.revision),
-    program: createSession({
-      database: session.database,
-    }).snapshot() as readonly unknown[],
-  }));
+  bindPlanSource(
+    container,
+    () => ({
+      revision: String(session.database.revision),
+      program: createSession({
+        database: session.database,
+      }).snapshot({ preserveHistory: true }) as readonly unknown[],
+    }),
+    options.planWorker
+  );
   const showError = (err: unknown) => {
     const msg = err instanceof Error ? err.message : String(err);
     options.onError?.(msg);

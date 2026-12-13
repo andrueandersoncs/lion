@@ -32,7 +32,7 @@ The following invariants are enforced as executable Lion Datalog rules (`in_cycl
 
 Whenever a PR adds a new package, moves a dependency across layers, or refactors an anchored file:
 1. Surgically update only the affected facts in `.lion/model.json` and anchors in `.lion/evidence.json`.
-2. Run `lion fmt .lion/model.json .lion/evidence.json` and `lion anchor check --root . --reflexion`.
+2. Run `lion fmt .lion/model.json .lion/evidence.json` and `bun run policy` from the checkout to verify anchors and architecture edges.
 3. Never weaken or remove a `forbidden_edge` invariant to silence a failing check — fix the violating import or record an explicit design decision in `DECISIONS.md` first.
 
 ## 5. Component-Level `file_exposed` Surfaces, Cycle Baseline & Advisory Cohesion

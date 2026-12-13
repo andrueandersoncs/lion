@@ -711,6 +711,15 @@ describe("Shared share-codec, proof-inspect, and worker-rpc properties", () => {
       expect(inspected?.kind).toBe(kind);
       expect(inspected?.verdict).toBe(proved ? "proved" : "counterexample");
       expect(inspected?.kernelValid).toBe(true);
+      const proof = { kind: "dpll-t", lemmas: [{ certificate: { kind } }] };
+      expect(
+        inspectProofCertificate({ proof, proved })?.lemmas[0]?.valid
+      ).toBeUndefined();
+      for (const valid of [true, false]) {
+        const replay = inspectProofCertificate({ proof, proved }, () => valid);
+        expect(replay?.lemmas[0]?.valid).toBe(valid);
+        expect(replay?.kernelValid).toBe(valid);
+      }
     },
     { arbitrary: { runs: 20 } }
   );

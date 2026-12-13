@@ -9,13 +9,13 @@ export interface ProofLemmaSummary {
   readonly detail: string;
   readonly index: number;
   readonly kind: string;
-  readonly valid: boolean;
+  readonly valid: boolean | undefined;
 }
 
 export interface ProofSubstepSummary {
   readonly kind: string;
   readonly label: string;
-  readonly valid: boolean;
+  readonly valid: boolean | undefined;
 }
 
 export interface ProofInspection {
@@ -109,74 +109,65 @@ export const summarizeLemmaDetail = (cert: unknown): string => {
   return kind;
 };
 
-/** Classifies a proof result record into a [label, tone] badge tuple for UI rendering. */
-export const classifyProofBadge = (
-  data: Readonly<Record<string, unknown>> | null,
-  validProp: unknown = undefined
-): readonly [label: string, tone: string] => {
-  if (validProp === true) {
-    return ["kernel verified", "is-ok"];
+const proofOutcome = (data: unknown): string => {
+  if (!isRecord(data)) {
+    return "unknown";
   }
-  if (data?.kind === "optimize") {
-    if (data.status === "optimal") {
-      return validProp === false
-        ? ["tampered", "is-error"]
-        : ["optimal certified", "is-ok"];
-    }
-    const statusText =
-      typeof data.status === "string" ? data.status : "optimize";
-    return [statusText, "is-warn"];
+  if (data.kind === "optimize" && typeof data.status === "string") {
+    return data.status;
   }
-  if (data?.holds === true || data?.refines === true) {
-    return ["proved", "is-ok"];
+  if (data.holds === false || data.refines === false) {
+    return "counterexample";
   }
-  if (data?.holds === false || data?.refines === false) {
-    return ["counterexample", "is-error"];
+  if (data.holds === true) {
+    return "holds";
   }
-  if (data?.satisfiable === false) {
-    return ["unsat · proved", "is-ok"];
+  if (data.refines === true) {
+    return "refines";
   }
-  if (data?.satisfiable === true && !("min" in data)) {
-    return ["sat · counterexample", "is-error"];
+  if (data.satisfiable === false || data.status === "unsat") {
+    return "unsat";
   }
-  if (data?.proved === true) {
-    return ["proved", "is-ok"];
+  if ("min" in data && "max" in data) {
+    return "bounds";
   }
-  if (data?.proved === false) {
-    return ["refuted", "is-error"];
+  if (data.satisfiable === true) {
+    return "sat";
   }
-  if (data !== null && "min" in data && "max" in data) {
-    return validProp === false
-      ? ["bound failed", "is-error"]
-      : ["exact bounds", "is-ok"];
+  if (data.proved === true) {
+    return "proved";
   }
-  return ["unchecked", "is-muted"];
+  if (data.proved === false) {
+    return "refuted";
+  }
+  return "certificate";
 };
 
-/** Summarizes a proof certificate record into { ok, text } for Markdown and static summaries. */
-export const summarizeProofStatus = (
-  data: unknown
-): { readonly ok: boolean; readonly text: string } => {
-  if (!isRecord(data)) {
-    return { ok: false, text: "unknown" };
-  }
-  if (data.proved === true || data.holds === true || data.refines === true) {
-    return { ok: true, text: "verified" };
-  }
-  if (data.status === "unsat") {
-    return { ok: true, text: "unsat (verified)" };
-  }
-  if (data.proved === false || data.holds === false || data.refines === false) {
-    return { ok: false, text: "refuted" };
-  }
-  const fallback = data.kind ?? data.status ?? "certificate";
-  const text = typeof fallback === "string" ? fallback : "certificate";
-  return { ok: true, text: text || "certificate" };
+/** Replay checks the evidence. A valid counterexample can still refute the claim. */
+export const summarizeProofStatus = (data: unknown, valid?: unknown) => {
+  const status =
+    valid === true ? "verified" : valid === false ? "rejected" : "unchecked";
+  const tone =
+    valid === true ? "is-ok" : valid === false ? "is-error" : "is-muted";
+  return {
+    ok: valid === true,
+    status,
+    text: `${proofOutcome(data)} · ${status}`,
+    tone,
+  };
+};
+
+export const classifyProofBadge = (
+  data: Readonly<Record<string, unknown>> | null,
+  valid?: unknown
+): readonly [label: string, tone: string] => {
+  const { text, tone } = summarizeProofStatus(data, valid);
+  return [text, tone];
 };
 
 const extractDpllTLemmas = (
   proof: unknown,
-  checkCert: (cert: unknown) => boolean
+  checkCert: ((cert: unknown) => boolean) | undefined
 ): readonly ProofLemmaSummary[] => {
   if (
     !(isRecord(proof) && proof.kind === "dpll-t" && Array.isArray(proof.lemmas))
@@ -196,14 +187,14 @@ const extractDpllTLemmas = (
       detail: summarizeLemmaDetail(cert),
       index,
       kind: proofKindOf(cert),
-      valid: checkCert(cert),
+      valid: checkCert?.(cert),
     };
   });
 };
 
 const extractSubsteps = (
   proof: unknown,
-  checkCert: (cert: unknown) => boolean
+  checkCert: ((cert: unknown) => boolean) | undefined
 ): readonly ProofSubstepSummary[] => {
   if (!isRecord(proof)) {
     return [];
@@ -211,7 +202,7 @@ const extractSubsteps = (
   const mkStep = (label: string, cert: unknown) => ({
     kind: proofKindOf(cert),
     label,
-    valid: checkCert(cert),
+    valid: checkCert?.(cert),
   });
   if (proof.kind === "inductive-invariant") {
     const steps = [
@@ -251,13 +242,12 @@ export const inspectProofCertificate = (
   if (!isRecord(value)) {
     return null;
   }
-  const checkCert =
-    verifyCert === undefined ? (_cert: unknown) => true : verifyCert;
   const hasDirectProof =
     typeof value.kind === "string" && PROOF_CERTIFICATE_KINDS.has(value.kind);
   const hasEnvelope =
     "proved" in value ||
     "holds" in value ||
+    "refines" in value ||
     "satisfiable" in value ||
     "proof" in value;
   if (!(hasDirectProof || hasEnvelope)) {
@@ -277,7 +267,11 @@ export const inspectProofCertificate = (
   const kernelValid =
     hasProof && verifyCert !== undefined ? verifyCert(proofObj) : undefined;
   let verdict = "proved" as ProofInspection["verdict"];
-  if (value.proved === false || value.holds === false) {
+  if (
+    value.proved === false ||
+    value.holds === false ||
+    value.refines === false
+  ) {
     verdict = "counterexample";
   }
   if (value.satisfiable === true) {
@@ -320,12 +314,12 @@ export const inspectProofCertificate = (
           : undefined,
     kernelValid,
     kind,
-    lemmas: extractDpllTLemmas(proofObj, checkCert),
+    lemmas: extractDpllTLemmas(proofObj, verifyCert),
     model,
     phase: typeof value.phase === "string" ? value.phase : undefined,
     rupClauses,
     rupSteps,
-    substeps: extractSubsteps(proofObj, checkCert),
+    substeps: extractSubsteps(proofObj, verifyCert),
     trace,
     verdict,
   };

@@ -72,4 +72,5 @@ export const LOCAL_GATES = [
   ["run", "packages/metrics/variants.ts"],
   ["run", "release", "verify"],
   ["run", "test"],
+  ["run", "--cwd", "packages/repl", "test:e2e"],
 ] as const;

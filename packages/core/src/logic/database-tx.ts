@@ -8,6 +8,35 @@ import { isValidTimeWindow } from "@/logic/bitemporal-kernel";
 import type { Tuple, TupleSet } from "@/logic/model";
 import type { SecondaryIndexRegistry } from "@/logic/secondary-index";
 
+import { isPlainObject } from "@/logic/terms";
+
+// A tuple can escape via a query, a history record, or an assumption.
+// Own immutable compound data once at insertion, leaving host values untouched.
+const owned = new WeakSet<object>();
+const immutableData = (x: unknown): unknown => {
+  if (typeof x !== "object" || x === null || owned.has(x)) {
+    return x;
+  }
+  if (!(Array.isArray(x) || isPlainObject(x))) {
+    return x;
+  }
+  const copy = Array.isArray(x)
+    ? x.map(immutableData)
+    : Object.fromEntries(
+        Object.entries(x).map(([k, v]) => [k, immutableData(v)])
+      );
+  owned.add(copy);
+  return Object.freeze(copy);
+};
+export const immutableTuple = (row: Tuple): Tuple => {
+  for (const x of row) {
+    if (typeof x === "object" && x !== null && !owned.has(x)) {
+      return immutableData(row) as Tuple;
+    }
+  }
+  return row;
+};
+
 export interface TxDatomLike {
   readonly added: boolean;
   readonly relation: string;
@@ -196,7 +225,11 @@ export const exciseDatabaseRecords = (
           kept.push(datom);
         }
       }
-      nextLog.push({ ...rec, txData: kept });
+      // A transaction's user metadata can repeat the deleted values.
+      const { meta: _, ...header } = rec;
+      nextLog.push(
+        kept.length === rec.txData.length ? rec : { ...header, txData: kept }
+      );
     }
     database.txLog = nextLog;
     invalidate();

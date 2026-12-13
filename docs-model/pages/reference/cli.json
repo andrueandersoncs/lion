@@ -509,7 +509,7 @@
       [
         "quote",
         {
-          "code": "lion mcp [--store <spec>] [--replica] [--read-only] [--max-steps <n>] [--max-facts <n>] [--operator-token <secret>]",
+          "code": "lion mcp [--read-only] [--max-steps <n>] [--max-facts <n>] [--max-ms <ms>] [--scope-domain <name>]",
           "lang": "shell"
         }
       ]
@@ -561,7 +561,7 @@
       [
         "quote",
         {
-          "code": "lion diff [--derived] [--format json|markdown] [--git-base <ref>] [--evidence-before <path>] [--evidence-after <path>] [--link] [--viewer-url <url>] <left> [<right>]",
+          "code": "lion diff [--derived] [--format json|markdown] [--git-base <ref>] [--apply <file>] [--eval <json>] <left> [<right>]",
           "lang": "shell"
         }
       ]
@@ -584,7 +584,7 @@
                 "quote",
                 {
                   "text": [
-                    "Compares two saved Lion database snapshots (or compares a working-tree file against `--git-base <ref>`, treating absent base files on adoption PRs as an empty baseline) and prints added and removed relations, rules, invariants, base facts, and (with `--derived`) derived rows. Pass `--format markdown` for a PR change report separating semantic and derived impact from collapsed `<details>` anchor churn (with credential scrubbing and 120-char snippet capping), and pass `--link` to emit a zero-server `#deflate-raw` viewer share URL (warning if over the 16 KiB URL budget)."
+                    "Compare two snapshots, or preview a program with `--apply` or `--eval`. The diff includes persisted definitions, relation metadata, facts, schemas, rules and invariants. Use `--derived` to compare derived rows. With `--git-base`, an absent path at a verified commit starts empty. An invalid revision or unreadable object stops the comparison."
                   ]
                 }
               ]
@@ -804,7 +804,7 @@
       [
         "quote",
         {
-          "code": "lion ingest [--contract|--csv] <manifest-csv-or-contract> [--root <dir>] [--delimiter <char>] [--no-header] [--relation <name>] [--store-rejects] [--database <path>] [--program]",
+          "code": "lion ingest [--csv] <manifest-or-csv> [--root <dir>] [--delimiter <char>] [--no-header] [--relation <name>] [--database <path>] [--program]",
           "lang": "shell"
         }
       ]
@@ -827,7 +827,7 @@
                 "quote",
                 {
                   "text": [
-                    "Ingests JSON, JSONL, CSV, and TSV sources declaratively from a manifest or directly from standalone `.csv`/`.tsv` files (`--csv`, `--delimiter`, `--no-header`, `--relation`, `--store-rejects`) without aborting on malformed rows or missing files, retaining all valid rows while deriving canonical completeness and diagnostic findings in Lion. For CSV/TSV sources, a multi-phase sniffer detects delimiter, quote/escape rules, headers, and join-semilattice column types, surfaces explicit DuckDB-style `MatchAndReplace` mismatches and ambiguity confidence warnings, and routes every rejected row into the queryable `ingest_reject` relation alongside `ingest_finding` with Unicode grapheme-width source-span caret diagnostics. Loss findings (`missing`, `coverage`, `unread`, `unreadable`, `unbacked`) set `ok: false`; diagnostic findings (`contested`, `orphan`, `unchecked` for declared checks under absent optional landmarks) keep `ok: true` and set `quiet: false`. Pass `--database` to assert valid rows, `ingest_finding`, and `ingest_reject` facts into a Lion database, or `--program` to print the generated Lion program. Both `lion` and `lion check` also format JSON parse errors and RFC 6901 JSON Pointer analysis errors with Unicode grapheme-width source-span carets on stderr."
+                    "Ingest JSON, JSONL, CSV or TSV with a manifest, or use a standalone CSV or TSV file. Values are data, including strings that look like variable or function names. Use `--program` to inspect the generated Lion forms. For API compatibility checks, use `diffContracts` from `@lionlang/contracts`."
                   ]
                 }
               ]
@@ -860,7 +860,7 @@
                     {
                       "cells": [
                         "`lion fmt [--check] [--separate-evidence] <file...>`",
-                        "Canonically formats declarative Lion JSON programs (idempotent, sorted commutative fact/relation/rule blocks while strictly preserving imperative `define`/`set!` order). Pass `--separate-evidence` to split `anchor`/`known_anchor` facts into a sibling `evidence.json` file."
+                        "Reformat whitespace while preserving evaluation order and exact numbers. Use `--check` for a dry run. With `--separate-evidence`, anchor facts move to a sibling evidence.json. A conflicting destination stops the operation before the source is replaced."
                       ],
                       "entry": "lion fmt"
                     },
@@ -874,7 +874,7 @@
                     {
                       "cells": [
                         "`lion dis <branches|commit|branch|delete-branch|diff|merge|audit|gc> --store <spec>`",
-                        "Manages Distributed Index Space (DIS) branches, content-addressed Prolly commits (with optional `--fuse-roots` and `--commit-graph`), O(delta) Merkle diffs, CALM-guarded 3-way merges (`--allow-coordinated`), cryptographic audits (`--deep`), and mark-and-sweep GC (`--dry-run`, `--max-history-depth`)."
+                        "Use the command for the required branch, commit, diff, merge, audit or garbage collection operation. Run `lion dis <command> --help` to inspect its store and revision flags."
                       ],
                       "entry": "lion dis"
                     },

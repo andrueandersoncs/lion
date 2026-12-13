@@ -8,7 +8,7 @@
       "explanation",
       6,
       "How Lion's proof kernel and solvers fit together",
-      "Why Lion separates untrusted search procedures (DPLL(T), LRAT SAT, IC3/PDR, Büchi LTL, symbolic refinement) from a small trusted proof kernel (proof/valid?) that replays self-certifying JSON proofs."
+      "What Lion checks when it receives a certificate, which inputs it needs and where its guarantees end."
     ]
   ],
   [
@@ -34,8 +34,8 @@
                 "quote",
                 {
                   "text": [
-                    "Formal verification tools usually force a choice: either trust a large, fast automated solver (like an SMT solver or explicit-state model checker) with no independently checkable output, or write detailed interactive proof scripts checked by a tiny type-theoretic kernel (like Lean 4).",
-                    "Lion follows the **de Bruijn criterion** inside a JSON Lisp: every search procedure — linear Fourier-Motzkin / Pugh's Omega, CDCL SAT, DPLL(T), EUF congruence closure, IC3/PDR with Farkas interpolation, Generalized Büchi LTL, term rewriting, and symbolic refinement — is treated as *untrusted*. Its job is to search for either a concrete counterexample or a compact, self-contained JSON certificate. Only [`proof/valid?`](#module-proof) is trusted."
+                    "A solver can discover an answer in many ways. The checker needs enough information to reconstruct why the answer holds. A count of successful steps alone leaves the proposition unspecified.",
+                    "Lion uses different checks for different proof kinds. Arithmetic certificates use local inference checks. Rule explanations, finite domains and execution traces also rely on the Lion evaluator. An accepted derivation establishes a consequence of its recorded rules, given facts and absence assumptions. When the current database declares the relation, Lion replays the conclusion there, including when you omit the claim. Check hypothetical results within their assumptions. Portable chase evidence can include additional base rows from related predicates. Review those rows before sharing."
                   ]
                 }
               ]
@@ -56,7 +56,7 @@
                 "quote",
                 {
                   "text": [
-                    "Because every Lion program and value is valid JSON, a proof certificate is an ordinary data value that can be stored in a database, transmitted over HTTP, signed with Ed25519 (`ProofEnvelope`), inspected interactively with `ui/proof`, and re-verified in a browser Web Worker without running the solver again."
+                    "A portable trace includes its initial predicate, transition system, states and labels. The checker repeats the transitions and checks the step counts. Predicates requiring unavailable host bindings cannot be replayed. A finite exhaustion needs the absent proposition and a repeatable domain. Empty quantifier domains remain vacuous. Empty declared relations carry an explicit closed-world assumption. Legacy count-only records remain readable but cannot authorize a decision."
                   ]
                 }
               ]
@@ -162,7 +162,7 @@
                       "Temporal & Refinement",
                       "Generalized Büchi LTL, ranking variant, symbolic refines",
                       "liveness / ltl / symbolic-liveness / refinement / trace",
-                      "Independent SCC fair-cycle, simulation, or SMT replay"
+                      "Fair-cycle, simulation or SMT checks, and predicate replay for traces"
                     ]
                   ]
                 ]

@@ -75,7 +75,7 @@ describe("non-vacuity and trusted proof-kernel soundness", () => {
         })
       ).toBe(false);
 
-      // 3. finite-exhaustion requires checkedCases >= 1.
+      // 3. Counts alone cannot establish exhaustion of a proposition.
       expect(
         verifyProof({
           checkedCases: badCount,
@@ -87,7 +87,7 @@ describe("non-vacuity and trusted proof-kernel soundness", () => {
           checkedCases: goodCount,
           kind: "finite-exhaustion",
         })
-      ).toBe(true);
+      ).toBe(false);
 
       // 4. 0-state finite-state-check, liveness, ltl, and refinement certificates must be rejected.
       expect(

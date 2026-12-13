@@ -7,7 +7,7 @@ This document gives the essential rules, commands, and guideline index for codin
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 47 of its 218 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 171-file TypeScript host boundary (99 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 47 of its 219 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 172-file TypeScript host boundary (99 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` private Factory Studio inspector on Vite with `<lion-semantic-graph>` Custom Element inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/factory** (Open Factory Spec v0.1 verifier, Antigravity ACP durable runtime, intent fact DB, and `@lionlang/ui` operational console for `factory/`), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, **@lionlang/metrics** (verified-kernel extraction, complexity/speed/mutation/oracle/capability instruments, policy checker, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.
@@ -64,7 +64,8 @@ Run all commands from the repository root using Bun or Turbo (`NEVER` use `npx` 
 
 ```bash
 bun install --frozen-lockfile                          # install workspace dependencies
-bun run verify                                        # full local verification, including packed consumer checks
+bun x playwright install chromium                     # install the browser for local verification
+bun run verify                                        # includes packed consumers and desktop and narrow browser tests
 bun run context <file-or-topic>                        # owning specs, layer, policies, and test commands
 bun run test && bun run build && bun run typecheck     # workspace tests, build, typecheck
 bun run check && bun run fix                           # ultracite lint/format check & fix

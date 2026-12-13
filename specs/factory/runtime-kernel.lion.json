@@ -4,6 +4,7 @@
   "tier": "verified-kernel",
   "description": "Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, Antigravity ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.",
   "interfaces": {
+    "StageRoutes": "{\n  readonly success: string;\n  readonly failure: string;\n  readonly changes_requested: string;\n  readonly revise: string;\n  readonly answered: string;\n}",
     "AcpPermissionOption": "{\n  readonly kind?: string;\n  readonly name?: string;\n  readonly optionId?: string;\n}"
   },
   "types": {
@@ -261,42 +262,23 @@
     {
       "name": "resolveNextStage",
       "export": true,
-      "doc": "Pure OFS blueprint stage transition router covering review rejection loops, verify failure loops, spec revision loops, triage short-circuit to end, and normal progression.",
-      "params": [
-        ["currentStage", "string"],
-        ["defaultNextStage", "string"],
-        ["stageOk", "boolean"],
-        ["reviewVerdict", "string"],
-        ["gateDecision", "string"],
-        ["requestedNextStage", "string"]
-      ],
+      "doc": "Select the configured successor by a normalized outcome. Unsupported outcomes and absent edges have no successor.",
+      "params": [["routes", "StageRoutes"], ["event", "string"]],
       "returns": "string",
       "body": [
         "cond",
-        [
-          ["and", ["=", "currentStage", ["quote", "spec"]], ["=", "gateDecision", ["quote", "revise"]]],
-          ["quote", "spec"]
-        ],
-        [
-          ["and", ["=", "currentStage", ["quote", "review"]], ["=", "reviewVerdict", ["quote", "changes_requested"]]],
-          ["quote", "implement"]
-        ],
-        [
-          ["and", ["=", "currentStage", ["quote", "verify"]], ["value/equals?", "stageOk", false]],
-          ["quote", "implement"]
-        ],
-        [
-          ["and", ["=", "currentStage", ["quote", "triage"]], ["=", "requestedNextStage", ["quote", "end"]]],
-          ["quote", "end"]
-        ],
-        [["value/equals?", "stageOk", true], "defaultNextStage"],
-        ["else", "currentStage"]
+        [["=", "event", ["quote", "success"]], ["object/get", "routes", ["quote", "success"]]],
+        [["=", "event", ["quote", "failure"]], ["object/get", "routes", ["quote", "failure"]]],
+        [["=", "event", ["quote", "revise"]], ["object/get", "routes", ["quote", "revise"]]],
+        [["=", "event", ["quote", "answered"]], ["object/get", "routes", ["quote", "answered"]]],
+        [["=", "event", ["quote", "changes_requested"]], ["object/get", "routes", ["quote", "changes_requested"]]],
+        ["else", ["quote", ""]]
       ]
     },
     {
       "name": "isProtectedPath",
       "export": true,
-      "doc": "Fail-closed check returning true for empty paths or protected blast-radius surfaces (core/factory specs, core/factory non-test source, docs-model, policies, factory config, metrics, workflows, root manifests).",
+      "doc": "Fail-closed check returning true for empty paths or protected blast-radius surfaces (specs, core/factory non-test source, docs-model, policies, factory config, metrics, workflows, root manifests).",
       "params": [["filePath", "string"]],
       "returns": "boolean",
       "body": [
@@ -305,8 +287,7 @@
         [
           "or",
           ["=", ["string/length", "p"], 0],
-          ["string/startsWith", "p", ["quote", "specs/core/"]],
-          ["string/startsWith", "p", ["quote", "specs/factory/"]],
+          ["string/startsWith", "p", ["quote", "specs/"]],
           ["and", ["string/startsWith", "p", ["quote", "packages/core/src/"]], ["not", ["string/startsWith", "p", ["quote", "packages/core/src/tests/"]]]],
           ["and", ["string/startsWith", "p", ["quote", "packages/factory/src/"]], ["not", ["string/startsWith", "p", ["quote", "packages/factory/src/tests/"]]]],
           ["string/startsWith", "p", ["quote", "docs-model/"]],
@@ -579,7 +560,7 @@
     {"name":"Only comparable later observations on descendants can establish survival or recurrence.","goal":["and",["value/equals?",["repairOutcome",true,true,true,true,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,true,true,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,true,false,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,true,false,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,false,true,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,false,true,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,false,false,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,true,false,false,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,true,true,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,true,true,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,true,false,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,true,false,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,false,true,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,false,true,false],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,false,false,true],["quote","reverted"]],["value/equals?",["repairOutcome",true,false,false,false,false],["quote","reverted"]],["value/equals?",["repairOutcome",false,true,true,true,true],["quote","regressed"]],["value/equals?",["repairOutcome",false,true,true,true,false],["quote","survived"]],["value/equals?",["repairOutcome",false,true,true,false,true],["quote","incomparable"]],["value/equals?",["repairOutcome",false,true,true,false,false],["quote","incomparable"]],["value/equals?",["repairOutcome",false,true,false,true,true],["quote","pending"]],["value/equals?",["repairOutcome",false,true,false,true,false],["quote","pending"]],["value/equals?",["repairOutcome",false,true,false,false,true],["quote","pending"]],["value/equals?",["repairOutcome",false,true,false,false,false],["quote","pending"]],["value/equals?",["repairOutcome",false,false,true,true,true],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,true,true,false],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,true,false,true],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,true,false,false],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,false,true,true],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,false,true,false],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,false,false,true],["quote","unreachable"]],["value/equals?",["repairOutcome",false,false,false,false,false],["quote","unreachable"]]]},
     {"name":"A recurring regression takes priority over a new high-severity finding, then maintenance.","goal":["and",["value/equals?",["findingPriority",true,true],0],["value/equals?",["findingPriority",true,false],0],["value/equals?",["findingPriority",false,true],1],["value/equals?",["findingPriority",false,false],2]]},
     {"name":"Only a distinct, current, independently accepted and unreverted commit earns credit.","goal":["and",["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","land"],["quote","land"],["quote","land"],true,false],true],["value/equals?",["verifiedLanding",["quote","land"],["quote","land"],["quote","land"],["quote","land"],["quote","land"],true,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","other"],["quote","land"],["quote","land"],["quote","land"],true,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","other"],["quote","land"],["quote","land"],true,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","land"],["quote","other"],["quote","land"],true,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","land"],["quote","land"],["quote","other"],true,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","land"],["quote","land"],["quote","land"],false,false],false],["value/equals?",["verifiedLanding",["quote","base"],["quote","land"],["quote","land"],["quote","land"],["quote","land"],true,true],false],["value/equals?",["verifiedLanding",["quote","base"],["quote",""],["quote",""],["quote",""],["quote",""],true,false],false]]},
-    {"name": "isProtectedPath agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isProtectedPath", ["quote", "specs/factory/runtime-kernel.lion.json"]], true], ["=", ["isProtectedPath", ["quote", ""]], true], ["=", ["isProtectedPath", ["quote", "docs/notes.md"]], false]]},
+    {"name": "isProtectedPath agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isProtectedPath", ["quote", "specs/factory/runtime-kernel.lion.json"]], true], ["=", ["isProtectedPath", ["quote", "specs/proof-kernel.lion.json"]], true], ["=", ["isProtectedPath", ["quote", ""]], true], ["=", ["isProtectedPath", ["quote", "docs/notes.md"]], false]]},
     {
       "name": "acceptRollout rejects any missing evidence and accepts the complete witness",
       "goal": ["forall", [["?a", "value/boolean?"], ["?b", "value/boolean?"], ["?c", "value/boolean?"]], ["=", ["acceptRollout", "?a", "?b", "?c"], ["not", ["or", ["=", "?a", false], ["=", "?b", false], ["=", "?c", false]]]]]
@@ -648,12 +629,13 @@
         ["=", ["isAcpSuccessStopReason", ["quote", "max_tokens"]], false],
         ["=", ["isAcpSuccessStopReason", ["quote", "refusal"]], false],
         ["=", ["isAcpSuccessStopReason", ["quote", ""]], false],
-        ["=", ["resolveNextStage", ["quote", "review"], ["quote", "verify"], true, ["quote", "changes_requested"], ["quote", ""], ["quote", ""]], ["quote", "implement"]],
-        ["=", ["resolveNextStage", ["quote", "verify"], ["quote", "handoff"], false, ["quote", "approved"], ["quote", ""], ["quote", ""]], ["quote", "implement"]],
-        ["=", ["resolveNextStage", ["quote", "spec"], ["quote", "implement"], true, ["quote", ""], ["quote", "revise"], ["quote", ""]], ["quote", "spec"]],
-        ["=", ["resolveNextStage", ["quote", "triage"], ["quote", "spec"], true, ["quote", ""], ["quote", ""], ["quote", "end"]], ["quote", "end"]],
-        ["=", ["resolveNextStage", ["quote", "implement"], ["quote", "review"], true, ["quote", ""], ["quote", ""], ["quote", ""]], ["quote", "review"]],
-        ["=", ["resolveNextStage", ["quote", "implement"], ["quote", "review"], false, ["quote", ""], ["quote", ""], ["quote", ""]], ["quote", "implement"]]
+        ["=", ["resolveNextStage", ["quote", {"changes_requested": "implement"}], ["quote", "changes_requested"]], ["quote", "implement"]],
+        ["=", ["resolveNextStage", ["quote", {"failure": "implement"}], ["quote", "failure"]], ["quote", "implement"]],
+        ["=", ["resolveNextStage", ["quote", {"revise": "spec"}], ["quote", "revise"]], ["quote", "spec"]],
+        ["=", ["resolveNextStage", ["quote", {"answered": "end"}], ["quote", "answered"]], ["quote", "end"]],
+        ["=", ["resolveNextStage", ["quote", {"success": "review"}], ["quote", "success"]], ["quote", "review"]],
+        ["=", ["resolveNextStage", ["quote", {"failure": "retry"}], ["quote", "failure"]], ["quote", "retry"]],
+        ["=", ["resolveNextStage", ["quote", {"other": "bad"}], ["quote", "other"]], ["quote", ""]]
       ]
     },
     {

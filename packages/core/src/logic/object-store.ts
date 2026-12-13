@@ -3,18 +3,24 @@
  */
 
 import { Effect, Result } from "effect";
-import { ConflictError, errorMessage, LogicError } from "@/errors/evaluation";
+import {
+  asLogicFailure,
+  ConflictError,
+  errorMessage,
+  LogicError,
+  logicError,
+} from "@/errors/evaluation";
 import {
   type JournalCheckpoint,
   type JournalEntry,
   type JournalStore,
   selectLatestCheckpoint,
 } from "@/logic/journal";
+import { entryInRange } from "@/logic/journal-kernel";
 import {
   type BlockStore,
   collectProllyBlockHashes,
   type ProllyNode,
-  type ProllyRoot,
   verifyProllyBlock,
 } from "@/logic/prolly";
 import { sha256HexBytes, sha256Utf8 } from "@/modules/lib/encoding";
@@ -28,15 +34,8 @@ export interface BlockCodec {
 }
 
 const jsonBlockCodec: BlockCodec = {
-  decode: (bytes, label) =>
-    Effect.try({
-      catch: (error) =>
-        new LogicError({
-          message: `Cannot decode ${label}: ${errorMessage(error)}.`,
-        }),
-      try: () => JSON.parse(decoder.decode(bytes)) as ProllyNode,
-    }),
-  encode: (node) => Effect.sync(() => encoder.encode(JSON.stringify(node))),
+  decode: (bytes, label) => decodeJson<ProllyNode>(bytes, label),
+  encode: (node) => Effect.sync(() => encodeJson(node)),
 };
 
 export interface ObjectStore {
@@ -101,12 +100,15 @@ export interface ObjectStoreManifest {
   readonly manifestId: number;
   readonly pins: readonly SnapshotPin[];
   readonly retired?: readonly RetiredObject[];
+  /** Version 2 WAL tip. Absence selects the legacy revision-only key. */
+  readonly walEpoch?: number;
   readonly writerEpoch: number;
 }
 
 interface StoredWalRecord {
   readonly entries?: readonly JournalEntry[];
   readonly entry?: JournalEntry;
+  readonly previousEpoch?: number;
   readonly writeId?: string;
   readonly writerEpoch: number;
 }
@@ -251,69 +253,31 @@ export const isObjectStoreFenceError = (err: unknown): boolean => {
 const normalizePrefix = (prefix: string): string =>
   prefix === "" || prefix.endsWith("/") ? prefix : `${prefix}/`;
 
-const parseSeqFromPath = (path: string): number => {
-  const file = path.slice(path.lastIndexOf("/") + 1);
-  const dot = file.indexOf(".");
-  return Number.parseInt(dot >= 0 ? file.slice(0, dot) : file, 10);
-};
+const parseSeqFromPath = (path: string): number =>
+  Number.parseInt(path.slice(path.lastIndexOf("/") + 1), 10);
 
-const collectWalEntries = (
-  rec: StoredWalRecord,
-  afterRevision: number,
-  upToRevision: number | undefined,
-  out: JournalEntry[]
-): void => {
-  for (const item of rec.entries ?? (rec.entry ? [rec.entry] : [])) {
-    if (
-      item.revision > afterRevision &&
-      (upToRevision === undefined || item.revision <= upToRevision)
-    ) {
-      out.push(item);
-    }
-  }
-};
+const replaceMemoryJournal = Symbol("replaceMemoryJournal");
+const journalPath =
+  /^(?:wal\/\d{20}(?:\.v2-\d+)?|checkpoints\/\d{20}(?:\.[a-f0-9-]{36})?|manifest\/\d{20})\.json$/u;
+const checkpointKey = (prefix: string, rev: number) =>
+  `${prefix}checkpoints/${padSeq(rev)}.${globalThis.crypto.randomUUID()}.json`;
 
-const retainedCheckpointsFor = (manifest: ObjectStoreManifest): Set<string> => {
-  const retained = new Set<string>();
-  const latest = manifest.checkpoints.at(-1);
-  if (latest !== undefined) {
-    retained.add(latest.path);
-  }
-  for (const pin of manifest.pins) {
-    const pinCp = selectLatestCheckpoint(manifest.checkpoints, pin.revision);
-    if (pinCp !== undefined) {
-      retained.add(pinCp.path);
-    }
-  }
-  return retained;
-};
+const manifestFile = /(?:^|\/)manifest\/[^/]+\.json$/u;
 
-const hasDirSegment = (path: string, dir: string): boolean =>
-  (path.startsWith(`${dir}/`) || path.includes(`/${dir}/`)) &&
-  path.endsWith(".json");
-
-const markRootsFromPaths = <T>(
-  objectStore: ObjectStore,
-  blockStore: ObjectStoreBlockStore,
-  paths: Iterable<string>,
-  labelPrefix: string,
-  rootsOf: (doc: T) => readonly ProllyRoot[],
-  liveHashes: Set<string>
-): Effect.Effect<void, LogicError> =>
+const markCheckpoints = (
+  store: ObjectStore,
+  blocks: ObjectStoreBlockStore,
+  paths: Iterable<string>
+) =>
   Effect.gen(function* () {
+    const live = new Set<string>();
     for (const path of paths) {
-      const doc = yield* readJsonObject<T>(
-        objectStore,
-        path,
-        `${labelPrefix} ${path}`
-      );
-      if (doc === undefined) {
-        continue;
-      }
-      for (const root of rootsOf(doc)) {
-        yield* collectProllyBlockHashes(root, blockStore, liveHashes);
+      const cp = yield* readJsonObject<JournalCheckpoint>(store, path, path);
+      if (cp?.prollyRoot !== undefined) {
+        yield* collectProllyBlockHashes(cp.prollyRoot, blocks, live);
       }
     }
+    return live;
   });
 
 /** Global mark-and-sweep garbage collector for shared content-addressed `blocks/<hash>.json` Prolly chunks across all prefixes (clones, tenants, checkpoints, and persisted spines) in `objectStore`. */
@@ -335,7 +299,7 @@ export const sweepUnreferencedBlocks = (
     }
     const referencedCheckpoints = new Set<string>();
     for (const path of allKeys) {
-      if (!hasDirSegment(path, "manifest")) {
+      if (!manifestFile.test(path)) {
         continue;
       }
       const manifest = yield* readJsonObject<ObjectStoreManifest>(
@@ -351,14 +315,10 @@ export const sweepUnreferencedBlocks = (
       }
     }
     const blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
-    const liveHashes = new Set<string>();
-    yield* markRootsFromPaths<JournalCheckpoint>(
+    const liveHashes = yield* markCheckpoints(
       objectStore,
       blockStore,
-      referencedCheckpoints,
-      "checkpoint",
-      (cp) => (cp.prollyRoot === undefined ? [] : [cp.prollyRoot]),
-      liveHashes
+      referencedCheckpoints
     );
     const orphanGraceMs = options.orphanGraceMs ?? 0;
     const nowMs = options.nowMs ?? Date.now();
@@ -378,51 +338,6 @@ export const sweepUnreferencedBlocks = (
       deletedBlocks += 1;
     }
     return deletedBlocks;
-  });
-
-const computeWalCutoff = (manifest: ObjectStoreManifest): number => {
-  let walCutoff = manifest.lastCompactedRevision;
-  for (const pin of manifest.pins) {
-    const neededFrom =
-      selectLatestCheckpoint(manifest.checkpoints, pin.revision)?.revision ?? 0;
-    if (neededFrom < walCutoff) {
-      walCutoff = neededFrom;
-    }
-  }
-  return walCutoff;
-};
-
-const deleteMatchingFiles = (
-  store: ObjectStore,
-  prefix: string,
-  shouldDelete: (seq: number) => boolean,
-  dryRun = false,
-  graceMs = 0,
-  nowMs: number = Date.now()
-): Effect.Effect<
-  { readonly deleted: number; readonly skippedGrace: number },
-  LogicError
-> =>
-  Effect.gen(function* () {
-    let deleted = 0;
-    let skippedGrace = 0;
-    const files = yield* store.list(prefix);
-    for (const path of files) {
-      if (shouldDelete(parseSeqFromPath(path))) {
-        if (graceMs > 0 && store.stat !== undefined) {
-          const meta = yield* store.stat(path);
-          if (meta !== undefined && nowMs - meta.modifiedAtMs < graceMs) {
-            skippedGrace += 1;
-            continue;
-          }
-        }
-        if (!dryRun) {
-          yield* store.delete(path);
-        }
-        deleted += 1;
-      }
-    }
-    return { deleted, skippedGrace };
   });
 
 /** Opens an `ObjectStoreJournalStore` and claims writer ownership by incrementing `writerEpoch` via CAS. */
@@ -475,7 +390,7 @@ const checkFailpoint = (name: string): Effect.Effect<void, LogicError> => {
   }
   fp.hits += 1;
   if (fp.hits === fp.triggerAt) {
-    return Effect.fail(new LogicError({ message: fp.message }));
+    return logicError(fp.message);
   }
   return Effect.void;
 };
@@ -492,10 +407,8 @@ export const writeCommitMarker = (
     for (const name of fileNames) {
       const bytes = yield* store.get(`${norm}${name}`);
       if (bytes === undefined) {
-        return yield* Effect.fail(
-          new LogicError({
-            message: objectStoreMsg("commit", `missing ${norm}${name}`),
-          })
+        return yield* logicError(
+          objectStoreMsg("commit", `missing ${norm}${name}`)
         );
       }
       const digest = sha256HexBytes(bytes);
@@ -564,9 +477,7 @@ export const sliceByteRange = (
     (end !== undefined && end < start)
   ) {
     const detail = `range[${start},${end ?? "EOF"})`;
-    return Effect.fail(
-      new LogicError({ message: objectStoreMsg("io", detail) })
-    );
+    return logicError(objectStoreMsg("io", detail));
   }
   if (start < 0) {
     const from = Math.max(0, data.byteLength + Math.trunc(start));
@@ -591,11 +502,18 @@ export const readObjectRange = (
     return store.getRange(path, start, end);
   }
   return Effect.flatMap(store.get(path), (bytes) =>
-    bytes === undefined
-      ? Effect.succeed(undefined)
-      : sliceByteRange(bytes, start, end)
+    optionalRange(bytes, start, end)
   );
 };
+
+const optionalRange = (
+  bytes: Uint8Array | undefined,
+  start: number,
+  end?: number
+) =>
+  bytes === undefined
+    ? Effect.succeed(undefined)
+    : sliceByteRange(bytes, start, end);
 
 /** Verifies at writable startup whether `store` enforces `putIfNotExists` (`If-None-Match: *`) by creating a unique scratch key twice and deleting it afterward. */
 export const probeObjectStoreConditionalWrites = (
@@ -604,49 +522,38 @@ export const probeObjectStoreConditionalWrites = (
 ): Effect.Effect<ConditionalWriteProbeResult, LogicError> => {
   const probePath = `${normalizePrefix(prefix)}_lion_cas_probe/${globalThis.crypto.randomUUID()}.json`;
   const payload = encodeJson({ probe: true });
-  const runProbe = Effect.gen(function* () {
-    const first = yield* Effect.result(
-      store.putIfNotExists(probePath, payload)
-    );
-    if (Result.isFailure(first)) {
-      return yield* Effect.fail(
-        new LogicError({
-          message: objectStoreMsg("io", errorMessage(first.failure)),
-        })
-      );
-    }
-    const second = yield* Effect.result(
-      store.putIfNotExists(probePath, payload)
-    );
-    if (Result.isFailure(second)) {
-      if (second.failure._tag === "ConflictError") {
-        return {
-          mode: "multi_writer",
-          supported: true,
-        } as ConditionalWriteProbeResult;
-      }
-      return yield* Effect.fail(second.failure);
-    }
-    return {
-      mode: "single_writer",
-      supported: false,
-    } as ConditionalWriteProbeResult;
-  });
-  return Effect.ensuring(runProbe, Effect.ignore(store.delete(probePath)));
+  const insert = () => store.putIfNotExists(probePath, payload);
+  const result = (supported: boolean) =>
+    Effect.succeed<ConditionalWriteProbeResult>({
+      mode: supported ? "multi_writer" : "single_writer",
+      supported,
+    });
+  return Effect.acquireUseRelease(
+    Effect.mapError(insert(), asLogicFailure),
+    () =>
+      Effect.matchEffect(insert(), {
+        onFailure: (e) =>
+          e._tag === "ConflictError" ? result(true) : Effect.fail(e),
+        onSuccess: () => result(false),
+      }),
+    () => Effect.ignore(store.delete(probePath))
+  );
 };
 
 /** Pure in-memory `ObjectStore` with atomic `putIfNotExists` CAS. */
 export class MemoryObjectStore implements ObjectStore {
-  private readonly objects = new Map<string, Uint8Array>();
-
-  private readonly modifiedAt = new Map<string, number>();
+  private readonly objects = new Map<
+    string,
+    { readonly bytes: Uint8Array; readonly modifiedAtMs: number }
+  >();
+  private generation = 0;
 
   get size(): number {
     return this.objects.size;
   }
 
   get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return Effect.sync(() => copyBytes(this.objects.get(path)));
+    return Effect.sync(() => copyBytes(this.objects.get(path)?.bytes));
   }
 
   getRange(
@@ -654,20 +561,21 @@ export class MemoryObjectStore implements ObjectStore {
     start: number,
     end?: number
   ): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return Effect.suspend(() => {
-      const bytes = this.objects.get(path);
-      if (bytes === undefined) {
-        return Effect.succeed(undefined);
-      }
-      return sliceByteRange(bytes, start, end);
+    return Effect.suspend(() =>
+      optionalRange(this.objects.get(path)?.bytes, start, end)
+    );
+  }
+
+  private write(path: string, data: Uint8Array) {
+    this.objects.set(path, {
+      bytes: new Uint8Array(data),
+      modifiedAtMs: Date.now(),
     });
+    this.generation++;
   }
 
   put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
-    return Effect.sync(() => {
-      this.objects.set(path, new Uint8Array(data));
-      this.modifiedAt.set(path, Date.now());
-    });
+    return Effect.sync(() => this.write(path, data));
   }
 
   putIfNotExists(
@@ -678,9 +586,58 @@ export class MemoryObjectStore implements ObjectStore {
       if (this.objects.has(path)) {
         return Effect.fail(casConflict(path));
       }
-      this.objects.set(path, new Uint8Array(data));
-      this.modifiedAt.set(path, Date.now());
+      this.write(path, data);
       return Effect.void;
+    });
+  }
+
+  /** No other journal, pin or unowned block may share an erased allocation. */
+  [replaceMemoryJournal](
+    journal: ObjectStoreJournalStore,
+    cp: JournalCheckpoint
+  ) {
+    return Effect.gen({ self: this }, function* () {
+      const before = this.generation;
+      const { prefix, blockStore } = journal;
+      const current = yield* journal.readLatestManifest();
+      if (
+        current.pins.length ||
+        current.latestRevision + 1 !== cp.revision ||
+        current.writerEpoch !== journal.writerEpoch
+      ) {
+        return yield* logicError(
+          "Cannot erase a pinned or changed object journal."
+        );
+      }
+      const keys = [...this.objects.keys()];
+      const checkpoints = keys.filter((k) =>
+        k.startsWith(`${prefix}checkpoints/`)
+      );
+      const owned = yield* markCheckpoints(this, blockStore, checkpoints);
+      const exclusive = keys.every(
+        (k) =>
+          (k.startsWith(prefix) && journalPath.test(k.slice(prefix.length))) ||
+          (k.startsWith("blocks/") &&
+            k.endsWith(".json") &&
+            owned.has(k.slice(7, -5)))
+      );
+      const path = checkpointKey(prefix, cp.revision);
+      const manifestId = current.manifestId + 1;
+      const state = encodeJson(cp);
+      const manifest = encodeJson({
+        ...withCheckpoint(EMPTY_MANIFEST, path, cp),
+        manifestId,
+        writerEpoch: current.writerEpoch,
+      });
+      if (!exclusive || before !== this.generation) {
+        return yield* logicError(
+          "Physical excision requires an exclusive object store."
+        );
+      }
+      this.objects.clear();
+      this.write(path, state);
+      this.write(`${prefix}manifest/${padSeq(manifestId)}.json`, manifest);
+      blockStore.clearKnown();
     });
   }
 
@@ -692,29 +649,37 @@ export class MemoryObjectStore implements ObjectStore {
 
   delete(path: string): Effect.Effect<void, LogicError> {
     return Effect.sync(() => {
+      this.generation++;
       this.objects.delete(path);
-      this.modifiedAt.delete(path);
     });
   }
 
-  stat(
-    path: string
-  ): Effect.Effect<
-    { readonly modifiedAtMs: number; readonly size: number } | undefined,
-    LogicError
-  > {
+  stat(path: string) {
     return Effect.sync(() => {
-      const bytes = this.objects.get(path);
-      if (bytes === undefined) {
-        return undefined;
-      }
-      return {
-        modifiedAtMs: this.modifiedAt.get(path) ?? 0,
-        size: bytes.byteLength,
-      };
+      const obj = this.objects.get(path);
+      return obj === undefined
+        ? undefined
+        : { modifiedAtMs: obj.modifiedAtMs, size: obj.bytes.byteLength };
     });
   }
 }
+
+const withCheckpoint = (
+  state: ObjectStoreManifest,
+  path: string,
+  { revision, timestampMs }: JournalCheckpoint
+): ObjectStoreManifest => {
+  const checkpoints = state.checkpoints.filter(
+    (cp) => cp.revision !== revision
+  );
+  checkpoints.push({ path, revision, timestampMs });
+  return {
+    ...state,
+    checkpoints: checkpoints.sort((a, b) => a.revision - b.revision),
+    lastCompactedRevision: Math.max(state.lastCompactedRevision, revision),
+    latestRevision: Math.max(state.latestRevision, revision),
+  };
+};
 
 /** `JournalStore` backed by an `ObjectStore` using SlateDB's manifest, `writerEpoch` CAS fencing, snapshot pins, and background compaction/GC. */
 export class ObjectStoreJournalStore implements JournalStore {
@@ -729,13 +694,12 @@ export class ObjectStoreJournalStore implements JournalStore {
 
   private _fenced = false;
 
-  private readonly writerInstanceId: string;
+  private readonly writerInstanceId = globalThis.crypto.randomUUID();
 
   constructor(objectStore: ObjectStore, prefix = "", writerEpoch = 0) {
     this.objectStore = objectStore;
     this.prefix = normalizePrefix(prefix);
     this._writerEpoch = writerEpoch;
-    this.writerInstanceId = globalThis.crypto.randomUUID();
     this.blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
   }
 
@@ -747,40 +711,59 @@ export class ObjectStoreJournalStore implements JournalStore {
     return this._fenced;
   }
 
-  private seqPath(dir: string, seq: number): string {
-    return `${this.prefix}${dir}/${padSeq(seq)}.json`;
+  private seqPath(dir: string, seq: number, epoch?: number): string {
+    const version = epoch === undefined ? "" : `.v2-${epoch}`;
+    return `${this.prefix}${dir}/${padSeq(seq)}${version}.json`;
+  }
+
+  private read<T>(path: string) {
+    return readJsonObject<T>(this.objectStore, path, path);
+  }
+
+  private fence() {
+    this._fenced = true;
+    return Effect.fail(fencedError(this._writerEpoch));
   }
 
   /** Reads the highest-numbered manifest from object storage. */
   readLatestManifest(): Effect.Effect<ObjectStoreManifest, LogicError> {
-    return Effect.flatMap(
-      this.objectStore.list(`${this.prefix}manifest/`),
-      (files) => {
-        const latest = files.at(-1);
-        return latest === undefined
-          ? Effect.succeed(EMPTY_MANIFEST)
-          : Effect.map(
-              readJsonObject<ObjectStoreManifest>(
-                this.objectStore,
-                latest,
-                `manifest ${latest}`
-              ),
-              (m) => m ?? EMPTY_MANIFEST
-            );
+    return Effect.gen({ self: this }, function* () {
+      const latest = (yield* this.objectStore.list(
+        `${this.prefix}manifest/`
+      )).at(-1);
+      if (latest === undefined) {
+        return EMPTY_MANIFEST;
       }
-    );
+      const state = yield* this.read<ObjectStoreManifest>(latest);
+      if (
+        !(state && Number.isSafeInteger(state.latestRevision)) ||
+        state.latestRevision < 0
+      ) {
+        return yield* logicError("Missing listed journal manifest.");
+      }
+      return state;
+    });
   }
 
   private updateManifest(
     mutate: (current: ObjectStoreManifest) => ObjectStoreManifest,
-    enforceEpoch = false
+    enforceEpoch = false,
+    expected?: number,
+    base?: number
   ): Effect.Effect<ObjectStoreManifest, LogicError> {
     return Effect.gen({ self: this }, function* () {
       for (let attempt = 0; attempt < 32; attempt += 1) {
         const current = yield* this.readLatestManifest();
-        if (enforceEpoch && current.writerEpoch > this._writerEpoch) {
-          this._fenced = true;
-          return yield* Effect.fail(fencedError(this._writerEpoch));
+        if (base !== undefined && current.manifestId !== base) {
+          return yield* logicError(
+            objectStoreMsg("manifest", "CAS update failed")
+          );
+        }
+        if (
+          (enforceEpoch && current.writerEpoch !== this._writerEpoch) ||
+          (expected !== undefined && current.latestRevision !== expected)
+        ) {
+          return yield* this.fence();
         }
         const next: ObjectStoreManifest = {
           ...mutate(current),
@@ -799,11 +782,7 @@ export class ObjectStoreJournalStore implements JournalStore {
           return yield* Effect.fail(outcome.failure);
         }
       }
-      return yield* Effect.fail(
-        new LogicError({
-          message: objectStoreMsg("manifest", "CAS max retries"),
-        })
-      );
+      return yield* logicError(objectStoreMsg("manifest", "CAS max retries"));
     });
   }
 
@@ -822,20 +801,20 @@ export class ObjectStoreJournalStore implements JournalStore {
     );
   }
 
-  private ensureActiveWriter(): Effect.Effect<void, LogicError> {
+  private ensureActiveWriter(expected?: number) {
     return Effect.gen({ self: this }, function* () {
-      if (this._fenced) {
-        return yield* Effect.fail(fencedError(this._writerEpoch));
-      }
-      const current = yield* this.readLatestManifest();
       if (this._writerEpoch === 0) {
         yield* this.claimWriter();
-        return;
       }
-      if (current.writerEpoch > this._writerEpoch) {
-        this._fenced = true;
-        return yield* Effect.fail(fencedError(this._writerEpoch));
+      const head = yield* this.readLatestManifest();
+      if (
+        this._fenced ||
+        head.writerEpoch !== this._writerEpoch ||
+        (expected !== undefined && head.latestRevision !== expected)
+      ) {
+        return yield* this.fence();
       }
+      return head;
     });
   }
 
@@ -843,7 +822,7 @@ export class ObjectStoreJournalStore implements JournalStore {
     return this.appendBatch([entry]);
   }
 
-  /** Persists a group-committed batch of journal entries in a single atomic object-store PUT (`wal/<lastRev>.json`) and one manifest update. */
+  /** A batch lands at its revision and epoch. Only manifest CAS commits it. */
   appendBatch(
     entries: readonly JournalEntry[]
   ): Effect.Effect<void, LogicError> {
@@ -852,56 +831,49 @@ export class ObjectStoreJournalStore implements JournalStore {
       return Effect.void;
     }
     return Effect.gen({ self: this }, function* () {
-      yield* this.ensureActiveWriter();
+      const { walEpoch: previousEpoch } = yield* this.ensureActiveWriter(
+        entries[0]?.baseRevision
+      );
       yield* checkFailpoint("wal.put.before");
       const writeId = sha256Utf8(
         JSON.stringify({
-          entries: entries.map((entry) => ({
-            baseRevision: entry.baseRevision,
-            idempotencyKey: entry.idempotencyKey,
-            meta: entry.meta,
-            program: entry.program,
-            result: entry.result,
-            revision: entry.revision,
-          })),
+          entries: entries.map(({ timestampMs: _, ...entry }) => entry),
           writerEpoch: this._writerEpoch,
           writerInstanceId: this.writerInstanceId,
         })
       );
-      const record = (
-        entries.length === 1
-          ? { entry: last, writeId, writerEpoch: this._writerEpoch }
-          : { entries, writeId, writerEpoch: this._writerEpoch }
-      ) as StoredWalRecord;
-      const walPath = this.seqPath("wal", last.revision);
+      const record: StoredWalRecord = {
+        ...(previousEpoch === undefined ? {} : { previousEpoch }),
+        ...(entries.length === 1 ? { entry: last } : { entries }),
+        writeId,
+        writerEpoch: this._writerEpoch,
+      };
+      const walPath = this.seqPath("wal", last.revision, this._writerEpoch);
       const putResult = yield* Effect.result(
         this.objectStore.putIfNotExists(walPath, encodeJson(record))
       );
       if (Result.isFailure(putResult)) {
-        if (putResult.failure._tag === "ConflictError") {
-          const existing = yield* readJsonObject<StoredWalRecord>(
-            this.objectStore,
-            walPath,
-            `WAL ${walPath}`
-          );
-          const ownRetry =
-            existing !== undefined &&
-            existing.writerEpoch === this._writerEpoch &&
-            existing.writeId === writeId;
-          if (!ownRetry) {
-            this._fenced = true;
-            return yield* Effect.fail(fencedError(this._writerEpoch));
-          }
-        } else {
+        if (putResult.failure._tag !== "ConflictError") {
           return yield* Effect.fail(putResult.failure);
+        }
+        const prior = yield* this.read<StoredWalRecord>(walPath);
+        if (
+          prior?.writeId !== writeId ||
+          prior.writerEpoch !== this._writerEpoch
+        ) {
+          return yield* this.fence();
         }
       }
       yield* checkFailpoint("wal.put.after_before_manifest");
-      const bump = (c: ObjectStoreManifest): ObjectStoreManifest => ({
-        ...c,
-        latestRevision: Math.max(c.latestRevision, last.revision),
-      });
-      return yield* this.updateManifest(bump, true);
+      return yield* this.updateManifest(
+        (c) => ({
+          ...c,
+          latestRevision: last.revision,
+          walEpoch: this._writerEpoch,
+        }),
+        true,
+        entries[0]?.baseRevision
+      );
     });
   }
 
@@ -917,76 +889,84 @@ export class ObjectStoreJournalStore implements JournalStore {
       if (best === undefined) {
         return undefined;
       }
-      const cp = yield* readJsonObject<JournalCheckpoint>(
-        this.objectStore,
-        best.path,
-        `checkpoint ${best.path}`
-      );
-      if (cp === undefined) {
-        return yield* Effect.fail(
-          new LogicError({
-            message: objectStoreMsg("checkpoint", `missing ${best.path}`),
-          })
-        );
+      const cp = yield* this.read<JournalCheckpoint>(best.path);
+      if (cp?.revision !== best.revision) {
+        return yield* logicError("Missing or mismatched checkpoint.");
       }
       return cp;
     });
   }
 
+  /** Follow only the manifest-published batch chain. WAL PUTs can outlive failed updates. */
   readRange(
     afterRevision: number,
-    upToRevision?: number
+    upToRevision?: number,
+    /** Visited committed chunks in reverse order, for projection cursors. */
+    onChunk?: (path: string) => void
   ): Effect.Effect<readonly JournalEntry[], LogicError> {
     return Effect.gen({ self: this }, function* () {
-      const files = yield* this.objectStore.list(`${this.prefix}wal/`);
+      const manifest = yield* this.readLatestManifest();
       const entries: JournalEntry[] = [];
-      for (const path of files) {
-        if (parseSeqFromPath(path) <= afterRevision) {
-          continue;
+      let { latestRevision: cursor, walEpoch: epoch } = manifest;
+      while (cursor > afterRevision) {
+        const path = this.seqPath("wal", cursor, epoch);
+        const rec = yield* this.read<StoredWalRecord>(path);
+        if (rec === undefined && cursor <= manifest.lastCompactedRevision) {
+          break;
         }
-        const rec = yield* readJsonObject<StoredWalRecord>(
-          this.objectStore,
-          path,
-          `WAL ${path}`
-        );
-        if (rec !== undefined) {
-          collectWalEntries(rec, afterRevision, upToRevision, entries);
+        if (epoch !== undefined && rec?.writerEpoch !== epoch) {
+          return yield* logicError("Invalid WAL epoch.");
         }
+        epoch = rec?.previousEpoch;
+        const batch = rec?.entries ?? (rec?.entry ? [rec.entry] : []);
+        if (batch.length === 0) {
+          return yield* logicError("Missing committed WAL batch.");
+        }
+        for (let i = batch.length - 1; i >= 0; i--) {
+          const entry = batch[i] as JournalEntry;
+          if (entry.revision !== cursor || entry.baseRevision !== cursor - 1) {
+            return yield* logicError("Invalid WAL chain.");
+          }
+          if (entryInRange(cursor, afterRevision, upToRevision)) {
+            entries.push(entry);
+          }
+          cursor -= 1;
+        }
+        onChunk?.(path);
       }
-      return entries.sort((a, b) => a.revision - b.revision);
+      return entries.reverse();
     });
+  }
+
+  replaceHistory(cp: JournalCheckpoint): Effect.Effect<void, LogicError> {
+    const store = this.objectStore;
+    if (!(store instanceof MemoryObjectStore)) {
+      return logicError("This adapter cannot atomically erase history.");
+    }
+    return Effect.andThen(
+      this.ensureActiveWriter(),
+      store[replaceMemoryJournal](this, cp)
+    );
   }
 
   saveCheckpoint(
     checkpoint: JournalCheckpoint
   ): Effect.Effect<void, LogicError> {
     return Effect.gen({ self: this }, function* () {
-      yield* this.ensureActiveWriter();
+      const head = yield* this.ensureActiveWriter();
       yield* checkFailpoint("checkpoint.put.before");
-      const path = this.seqPath("checkpoints", checkpoint.revision);
-      yield* this.objectStore.put(path, encodeJson(checkpoint));
+      const path = checkpointKey(this.prefix, checkpoint.revision);
+      yield* Effect.mapError(
+        this.objectStore.putIfNotExists(path, encodeJson(checkpoint)),
+        asLogicFailure
+      );
       yield* checkFailpoint("checkpoint.put.after_before_manifest");
-      return yield* this.updateManifest((current) => {
-        const filtered = current.checkpoints.filter(
-          (cp) => cp.revision !== checkpoint.revision
-        );
-        return {
-          ...current,
-          checkpoints: [
-            ...filtered,
-            {
-              path,
-              revision: checkpoint.revision,
-              timestampMs: checkpoint.timestampMs,
-            },
-          ].sort((a, b) => a.revision - b.revision),
-          lastCompactedRevision: Math.max(
-            current.lastCompactedRevision,
-            checkpoint.revision
-          ),
-          latestRevision: Math.max(current.latestRevision, checkpoint.revision),
-        };
-      }, true);
+      return yield* this.updateManifest(
+        (current) => withCheckpoint(current, path, checkpoint),
+        true,
+        undefined,
+        head.manifestId
+      );
     });
   }
 
@@ -1019,62 +999,86 @@ export class ObjectStoreJournalStore implements JournalStore {
     );
   }
 
+  /** A pin references a published manifest, even after a replacement at the same revision. */
+  private retention(head: ObjectStoreManifest) {
+    return Effect.gen({ self: this }, function* () {
+      const retained = new Set(head.checkpoints.slice(-1).map((cp) => cp.path));
+      let cutoff = head.lastCompactedRevision;
+      for (const pin of head.pins) {
+        const path = this.seqPath("manifest", pin.manifestId);
+        const state =
+          pin.manifestId === 0
+            ? EMPTY_MANIFEST
+            : yield* this.read<ObjectStoreManifest>(path);
+        if (!state) {
+          return yield* logicError("Missing listed journal manifest.");
+        }
+        const cp = selectLatestCheckpoint(state.checkpoints, pin.revision);
+        if (cp) {
+          retained.add(cp.path);
+        }
+        cutoff = Math.min(cutoff, cp?.revision ?? 0);
+      }
+      return { retained, cutoff };
+    });
+  }
+
   private retireAndReapCheckpoints(
     manifest: ObjectStoreManifest,
     graceMs: number,
     nowMs: number,
     dryRun: boolean
-  ): Effect.Effect<
-    {
-      readonly deletedCheckpoints: number;
-      readonly manifest: ObjectStoreManifest;
-      readonly skippedGrace: number;
-    },
-    LogicError
-  > {
+  ) {
     return Effect.gen({ self: this }, function* () {
-      const retained = retainedCheckpointsFor(manifest);
-      const obsolete = manifest.checkpoints.filter(
-        (cp) => !retained.has(cp.path)
+      const { retained, cutoff } = yield* this.retention(manifest);
+      let published = manifest;
+      const previous = new Map(manifest.retired?.map((r) => [r.path, r]));
+      const due: string[] = [];
+      const retired: RetiredObject[] = [];
+      const files = yield* this.objectStore.list(`${this.prefix}checkpoints/`);
+      for (const path of files) {
+        if (
+          retained.has(path) ||
+          !journalPath.test(path.slice(this.prefix.length))
+        ) {
+          continue;
+        }
+        const record = previous.get(path) ?? {
+          path,
+          retiredAtMs: nowMs,
+          retiredInManifest: manifest.manifestId,
+        };
+        if (nowMs - record.retiredAtMs >= graceMs) {
+          due.push(path);
+        } else {
+          retired.push(record);
+        }
+      }
+      // Advance this exact manifest before reaping. A pending checkpoint then cannot publish a deleted object.
+      const checkpoints = manifest.checkpoints.filter((cp) =>
+        retained.has(cp.path)
       );
-      const existingRetired = manifest.retired ?? [];
-      const newlyRetired = obsolete.map((cp) => ({
-        path: cp.path,
-        retiredAtMs: nowMs,
-        retiredInManifest: manifest.manifestId,
-      }));
-      const allRetired = [...existingRetired, ...newlyRetired];
-      const due = allRetired.filter((r) => nowMs - r.retiredAtMs >= graceMs);
-      const keptRetired = allRetired.filter(
-        (r) => nowMs - r.retiredAtMs < graceMs
-      );
-      let nextManifest = manifest;
       if (
         !dryRun &&
-        manifest.manifestId > 0 &&
-        (obsolete.length > 0 || due.length > 0)
+        (due.length ||
+          retired.length !== previous.size ||
+          checkpoints.length !== manifest.checkpoints.length)
       ) {
-        nextManifest = yield* this.updateManifest((current) => ({
-          ...current,
-          checkpoints: current.checkpoints.filter((cp) =>
-            retained.has(cp.path)
-          ),
-          retired: keptRetired,
-        }));
-      }
-      let deletedCheckpoints = 0;
-      for (const r of due) {
-        if (r.path.startsWith(`${this.prefix}checkpoints/`)) {
-          if (!dryRun) {
-            yield* this.objectStore.delete(r.path);
-          }
-          deletedCheckpoints += 1;
+        published = yield* this.updateManifest(
+          (current) => ({ ...current, checkpoints, retired }),
+          false,
+          undefined,
+          manifest.manifestId
+        );
+        for (const path of due) {
+          yield* this.objectStore.delete(path);
         }
       }
       return {
-        deletedCheckpoints,
-        manifest: nextManifest,
-        skippedGrace: keptRetired.length,
+        cutoff,
+        deletedCheckpoints: due.length,
+        manifest: published,
+        skippedGrace: retired.length,
       };
     });
   }
@@ -1107,27 +1111,33 @@ export class ObjectStoreJournalStore implements JournalStore {
           skippedGrace: reaped.skippedGrace,
         };
       }
-      const activeManifestIds = new Set<number>([
-        manifest.manifestId,
-        ...manifest.pins.map((p) => p.manifestId),
-      ]);
-      const walCutoff = computeWalCutoff(manifest);
-      const manifestSweep = yield* deleteMatchingFiles(
-        this.objectStore,
-        `${this.prefix}manifest/`,
-        (id) => !activeManifestIds.has(id),
-        dryRun,
-        graceMs,
-        nowMs
+      const { objectStore: store, prefix } = this;
+      let skippedGrace = reaped.skippedGrace;
+      const sweep = (dir: string, obsolete: (id: number) => boolean) =>
+        Effect.gen(function* () {
+          let count = 0;
+          for (const path of yield* store.list(prefix + dir)) {
+            if (!obsolete(parseSeqFromPath(path))) {
+              continue;
+            }
+            if (yield* isWithinOrphanGrace(store, path, graceMs, nowMs)) {
+              skippedGrace++;
+              continue;
+            }
+            if (!dryRun) {
+              yield* store.delete(path);
+            }
+            count++;
+          }
+          return count;
+        });
+      const pinned = new Set(manifest.pins.map((p) => p.manifestId));
+      const deletedManifests = yield* sweep(
+        "manifest/",
+        (id) => id < manifest.manifestId && !pinned.has(id)
       );
-      const walSweep = yield* deleteMatchingFiles(
-        this.objectStore,
-        `${this.prefix}wal/`,
-        (rev) => rev <= walCutoff,
-        dryRun,
-        graceMs,
-        nowMs
-      );
+      const cutoff = reaped.cutoff;
+      const deletedWalObjects = yield* sweep("wal/", (rev) => rev <= cutoff);
       const deletedBlocks =
         options.sweepBlocks === false
           ? 0
@@ -1142,14 +1152,11 @@ export class ObjectStoreJournalStore implements JournalStore {
       return {
         deletedBlocks,
         deletedCheckpoints: reaped.deletedCheckpoints,
-        deletedManifests: manifestSweep.deleted,
-        deletedWalObjects: walSweep.deleted,
+        deletedManifests,
+        deletedWalObjects,
         dryRun,
         manifestId: manifest.manifestId,
-        skippedGrace:
-          reaped.skippedGrace +
-          manifestSweep.skippedGrace +
-          walSweep.skippedGrace,
+        skippedGrace,
       };
     });
   }
@@ -1176,20 +1183,11 @@ export class ObjectStoreJournalStore implements JournalStore {
         pins: [],
         writerEpoch: 1,
       };
-      yield* this.objectStore
-        .putIfNotExists(clone.seqPath("manifest", 1), encodeJson(seedManifest))
-        .pipe(
-          Effect.mapError((err) =>
-            err._tag === "ConflictError"
-              ? new LogicError({
-                  message: objectStoreMsg(
-                    "clone",
-                    `${clonePrefix} initialized`
-                  ),
-                })
-              : err
-          )
-        );
+      const path = clone.seqPath("manifest", 1);
+      yield* Effect.mapError(
+        this.objectStore.putIfNotExists(path, encodeJson(seedManifest)),
+        asLogicFailure
+      );
       return clone;
     });
   }

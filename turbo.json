@@ -11,6 +11,16 @@
       ],
       "outputs": [".output/**", "dist/**"]
     },
+    "@lionlang/factory#build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/**/tests/**",
+        "../../factory/factory.yaml",
+        "../../policy/spec-targets.json"
+      ],
+      "outputs": ["dist/**"]
+    },
     "@lionlang/site-runtime#build": {
       "dependsOn": ["^build"],
       "inputs": [

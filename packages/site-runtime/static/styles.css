@@ -11,7 +11,7 @@
   --background: #09090b;
   --foreground: #fafafa;
   --muted: #a1a1aa;
-  --muted-foreground: #71717a;
+  --muted-foreground: #95959e;
   --border: #27272a;
   --border-strong: #3f3f46;
   --card: rgba(18, 18, 20, 0.82);
@@ -4013,5 +4013,170 @@ html:not(.js) .doc + .doc {
   .lion-ui-grid,
   .packages-grid-2x2 {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.landing-page .hero-calm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.91fr);
+  gap: clamp(2rem, 5vw, 6rem);
+  width: min(100%, 1170px);
+  min-height: min(88vh, 820px);
+  padding-top: 8rem;
+  margin: auto;
+}
+.hero-intro .hero-title {
+  margin: 1rem 0 1.3rem;
+  font-size: clamp(2.4rem, 4.95vw, 4.35rem);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+.hero-intro .hero-description {
+  max-width: 42ch;
+  margin: 0 0 1.6rem;
+}
+.hero-step {
+  max-width: 41ch;
+  line-height: 1.65;
+  color: #e3e0d9;
+}
+.hero-paths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.65rem;
+  font-size: 0.88rem;
+}
+.hero-paths a,
+.starter-code {
+  color: #c6c9f5;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.hero-example {
+  padding: clamp(1.15rem, 3vw, 2rem);
+  background: linear-gradient(140deg, #22212a, #111115 75%);
+  border: 1px solid #41404a;
+  border-radius: 18px;
+  box-shadow: 0 30px 80px #0005;
+}
+.starter-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  font: 0.76rem var(--font-mono);
+  color: #b1b1bc;
+}
+#task-example .lion-ui-heading {
+  font-size: clamp(1.4rem, 3vw, 1.85rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+#task-example .lion-ui-why-trigger {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.8rem 0.75rem;
+  cursor: pointer;
+  background: #ffffff08;
+  border: 1px solid #43434c;
+  border-radius: 0.65rem;
+}
+#task-example .lion-ui-why-trigger:hover {
+  background: #ffffff11;
+}
+#task-example .lion-ui-why-trigger .lion-ui-text {
+  flex: 1;
+  font-size: 1rem;
+}
+#task-example .lion-ui-why-hint {
+  color: #ced1ff;
+}
+#task-example .lion-ui-why-title {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  color: #fafafa;
+}
+#task-example .lion-ui-badge.is-warn {
+  color: #ffd4a6;
+  background: #dda3691b;
+}
+#task-example .lion-ui-badge.is-ok {
+  color: #98ebcc;
+  background: #6ee7b71a;
+}
+#task-example .lion-ui-toggle {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem;
+  font-weight: 650;
+  color: #221e34;
+  cursor: pointer;
+  background: #ebe9ff;
+  border-radius: 0.65rem;
+}
+#task-example .lion-ui-toggle:focus-within {
+  outline: 2px solid #c5c3fb;
+  outline-offset: 4px;
+}
+#task-example .lion-ui-toggle-label {
+  font-size: 1rem;
+  font-weight: 600;
+  color: inherit;
+}
+#task-example .lion-ui-why {
+  padding: 0;
+  background: none;
+  border: none;
+}
+#task-example .lion-ui-why-title {
+  text-transform: none;
+  letter-spacing: normal;
+}
+#task-example input {
+  position: static;
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: #5245a3;
+  opacity: 1;
+}
+#task-example .lion-ui-toggle-track {
+  display: none;
+}
+#task-example [data-ui-key="change"] {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.starter-code {
+  display: inline-block;
+  margin-top: 1rem;
+  font-size: 0.87rem;
+}
+.hero-next {
+  padding: 0 1rem;
+  margin: auto;
+}
+@media (max-width: 800px) {
+  .landing-page .hero-calm {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    padding: 6rem 1rem 2.25rem;
+  }
+  .hero-intro .hero-title {
+    margin: 0.65rem 0 1rem;
+  }
+  .hero-intro .hero-description {
+    margin-bottom: 0.9rem;
+    font-size: 1rem;
+  }
+  .hero-step {
+    font-size: 0.94rem;
+  }
+  .hero-paths {
+    gap: 0.75rem;
+    margin-top: 0.8rem;
+    font-size: 0.8rem;
   }
 }

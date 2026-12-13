@@ -138,7 +138,7 @@ export const renderUiNodeToMarkdown = (node: UiNode): string => {
     }
     case "proof": {
       const title = asText(props.title) || "Proof certificate";
-      const status = summarizeProofStatus(props.data);
+      const status = summarizeProofStatus(props.data, props.valid);
       return `- **${title}**: ${status.text}`;
     }
     case "why": {

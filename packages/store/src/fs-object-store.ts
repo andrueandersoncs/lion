@@ -1,10 +1,11 @@
 /**
- * Local filesystem ObjectStore adapter using atomic wx (O_CREAT | O_EXCL) creation for putIfNotExists CAS, temp-file rename for put, and verified byte-range clamping from storage-kernel.
+ * Local filesystem ObjectStore with same-directory staging and verified byte-range clamping.
  */
 
 import { randomUUID } from "node:crypto";
 import type { Dirent } from "node:fs";
 import {
+  link,
   mkdir,
   open,
   readdir,
@@ -12,7 +13,6 @@ import {
   rename,
   stat,
   unlink,
-  writeFile,
 } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { ConflictError, type LogicError } from "@lionlang/core/errors";
@@ -25,7 +25,7 @@ import {
 } from "./storage-helpers.ts";
 import { clampByteRangeEnd, clampByteRangeStart } from "./storage-kernel.ts";
 
-/** Local filesystem `ObjectStore` using atomic `wx` (`O_CREAT | O_EXCL`) creation for `putIfNotExists` CAS and temp-file rename for `put`. */
+/** Publish a complete inode via link (conditional create) or rename (replacement). */
 export class FsObjectStore implements ObjectStore {
   readonly rootDir: string;
 
@@ -114,18 +114,43 @@ export class FsObjectStore implements ObjectStore {
     });
   }
 
+  private async publish(
+    path: string,
+    data: Uint8Array,
+    exclusive: boolean,
+    signal: AbortSignal
+  ): Promise<void> {
+    const target = this.resolvePath(path);
+    const parent = dirname(target);
+    await mkdir(parent, { recursive: true });
+    const tmp = join(parent, `.${randomUUID()}.tmp`);
+    const file = await open(tmp, "wx");
+    let moved = false;
+    try {
+      try {
+        await file.writeFile(data, { signal });
+      } finally {
+        await file.close();
+      }
+      signal.throwIfAborted();
+      if (exclusive) {
+        await link(tmp, target);
+      } else {
+        await rename(tmp, target);
+        moved = true;
+      }
+    } finally {
+      if (!moved) {
+        await unlink(tmp);
+      }
+    }
+  }
+
   put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
     return Effect.tryPromise({
       catch: (error: unknown) =>
         toLogicError(`FsObjectStore.put("${path}")`, error),
-      try: async () => {
-        const target = this.resolvePath(path);
-        const parent = dirname(target);
-        await mkdir(parent, { recursive: true });
-        const tmp = `${target}.${randomUUID()}.tmp`;
-        await writeFile(tmp, data);
-        return await rename(tmp, target);
-      },
+      try: (signal) => this.publish(path, data, false, signal),
     });
   }
 
@@ -144,11 +169,7 @@ export class FsObjectStore implements ObjectStore {
         }
         return toLogicError(`FsObjectStore.putIfNotExists("${path}")`, error);
       },
-      try: async () => {
-        const target = this.resolvePath(path);
-        await mkdir(dirname(target), { recursive: true });
-        return await writeFile(target, data, { flag: "wx" });
-      },
+      try: (signal) => this.publish(path, data, true, signal),
     });
   }
 

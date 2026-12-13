@@ -5,6 +5,8 @@
 
 import { timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
+import { readJson } from "@lionlang/core/evaluation";
+import { Effect } from "effect";
 
 export type LoopbackAdmissionVerdict =
   | "admit"
@@ -414,13 +416,23 @@ export const readBody = (
       })
   );
 
+export const parseBody = (raw: string): unknown =>
+  Effect.runSync(
+    Effect.match(readJson(raw), {
+      onSuccess: (value) => value,
+      onFailure: (error) => {
+        throw new ApiError({ code: "bad_request", message: error.message });
+      },
+    })
+  );
+
 /** Reads an optional JSON object body under `maxBodyBytes`, returning `{}` for empty payloads. */
 export const readOptionalJson = async (
   req: IncomingMessage,
   maxBodyBytes: number
 ): Promise<Record<string, unknown>> => {
   const raw = (await readBody(req, maxBodyBytes)).trim();
-  return raw === "" ? {} : (JSON.parse(raw) as Record<string, unknown>);
+  return raw === "" ? {} : (parseBody(raw) as Record<string, unknown>);
 };
 
 export interface SseHub<TMeta = undefined> {

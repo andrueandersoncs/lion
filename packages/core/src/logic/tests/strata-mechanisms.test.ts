@@ -483,6 +483,7 @@ describe("Strata verified kernels and core mechanisms", () => {
             codeHash: "abc12345",
             interfaceHash: "def67890",
             name: payload,
+            proof: { kind: "trivial", value: true },
             verdict: "proven",
           },
         ]);

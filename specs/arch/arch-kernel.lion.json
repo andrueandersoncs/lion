@@ -2,7 +2,7 @@
   "module": "cli-arch-kernel",
   "target": "packages/arch/src/arch-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Formally verified pure kernel for CLI architecture-as-code workflows: Reflexion edge classification, commutative declarative head detection, and snippet capping. Re-exports the single-source share contract from @lionlang/ui/artifact.",
+  "description": "Formally verified pure kernel for CLI architecture-as-code workflows: Reflexion edge classification and snippet capping. Re-exports the single-source share contract from @lionlang/ui/artifact.",
   "reExports": [
     {
       "from": "@lionlang/ui/artifact",
@@ -24,21 +24,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "isDeclarativeCommutativeHead",
-      "export": true,
-      "doc": "Returns true iff a Lion top-level form head is pure declarative and order-independent for canonical formatting.",
-      "params": [["head", "string"]],
-      "returns": "boolean",
-      "body": [
-        "or",
-        ["=", "head", "schema"],
-        ["=", "head", "relation"],
-        ["=", "head", "fact"],
-        ["=", "head", "rule"],
-        ["=", "head", "invariant"]
-      ]
-    },
     {
       "name": "classifyReflexionEdgeStatus",
       "export": true,
@@ -71,7 +56,6 @@
     }
   ],
   "theorems": [
-    {"name": "isDeclarativeCommutativeHead agrees with its boundary and decision cases", "kind": "prove", "goal": ["and", ["=", ["isDeclarativeCommutativeHead", ["quote", "schema"]], true], ["=", ["isDeclarativeCommutativeHead", ["quote", "rule"]], true], ["=", ["isDeclarativeCommutativeHead", ["quote", "set!"]], false], ["=", ["isDeclarativeCommutativeHead", ["quote", "find"]], false]]},
     {
       "name": "classifyReflexionEdgeStatus detects every unmodeled static edge as divergent and every modeled static edge as convergent",
       "goal": [
@@ -80,21 +64,6 @@
         ["=", ["classifyReflexionEdgeStatus", false, true], "divergent"],
         ["=", ["classifyReflexionEdgeStatus", true, false], "absent"],
         ["=", ["classifyReflexionEdgeStatus", false, false], "none"]
-      ]
-    },
-    {
-      "name": "isDeclarativeCommutativeHead never marks imperative forms (define, set!, begin, let) as reorderable",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?h"],
-          [
-            "and",
-            ["in", "?h", ["quote", ["define", "set!", "begin", "let", "console/log", "cond"]]],
-            ["=", ["isDeclarativeCommutativeHead", "?h"], true]
-          ]
-        ]
       ]
     },
     {

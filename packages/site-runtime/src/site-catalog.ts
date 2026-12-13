@@ -41,6 +41,18 @@ export const GITHUB_ICON =
 
 export const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
   {
+    category: "Start here",
+    description:
+      "Explore a decision, inspect the rule, and change a fact to see who qualifies.",
+    exampleFile: "approval-tasks.json",
+    group: "building-blocks",
+    id: "approval-tasks",
+    shortTitle: "Task approvals",
+    slug: "approval-tasks.html",
+    summary: "Approve one task to change who can start.",
+    title: "Who can start work?",
+  },
+  {
     category: "SMT Pricing Proof",
     description:
       "Unbounded DPLL(T) proof across every possible order ($100-$5k) exposing stackable promo-margin loopholes or certifying zero revenue leakage.",

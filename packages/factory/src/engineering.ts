@@ -22,6 +22,7 @@ import {
   policyDigest,
   readExperiments,
 } from "./judgment.ts";
+import { isRecord } from "./ofs-emit.ts";
 import { DEFAULT_FACTORY_LIMITS, quoteFactTuple } from "./ofs-loader.ts";
 
 const text = Schema.Trimmed.check(Schema.isMinLength(1));
@@ -150,11 +151,16 @@ const revision = (task: LiveFactoryTask, digest: string) =>
 export const methodRevision = (task: LiveFactoryTask, path?: string) =>
   revision(task, intentDigest(path));
 
-// The trace kernel checks internal balance. The registry supplies the association with the task.
+// A prefix or legacy summary cannot establish completion.
 const traceSummary = (task: LiveFactoryTask) => {
   const report = task.traceReport;
   if (
-    !(report?.proved && report.kernelValid && task.envelopeHash) ||
+    !(
+      report?.completed &&
+      report.proved &&
+      report.kernelValid &&
+      task.envelopeHash
+    ) ||
     task.status !== "completed" ||
     task.gate?.decision !== "approved" ||
     task.gate.stage !== "spec" ||
@@ -163,12 +169,35 @@ const traceSummary = (task: LiveFactoryTask) => {
     return false;
   }
   const proof = report.proof;
+  if (
+    !isRecord(proof) ||
+    proof.kind !== "trace" ||
+    !isRecord(proof.spec) ||
+    !Array.isArray(proof.spec.trace)
+  ) {
+    return false;
+  }
+  const [quote, entries] = proof.spec.trace;
+  if (quote !== "quote" || !Array.isArray(entries)) {
+    return false;
+  }
+  const events = entries.map((row) => row?.state);
+  const last = events.at(-1)?.state;
+  const approved = events.findLast(
+    (entry) => entry?.event?.action === "approve_gate"
+  );
   return (
-    typeof proof === "object" &&
-    proof !== null &&
-    "kind" in proof &&
-    proof.kind === "trace" &&
-    "matchedActions" in proof &&
+    entries.length === report.steps + 1 &&
+    events.every((entry) => entry?.taskId === task.id) &&
+    events[0]?.event?.action === "init" &&
+    events[0]?.state?.headSha === task.baseSha &&
+    last?.headSha === task.headSha &&
+    last.status === "completed" &&
+    last.stage === "handoff" &&
+    approved?.event?.decision === "approved" &&
+    approved.event.headSha === task.gate.requiredSha &&
+    approved.event.gateName === task.gate.gateName &&
+    approved.state?.stage === task.gate.stage &&
     report.steps === report.matchedActions.length &&
     report.matchedActions.includes("approve_gate") &&
     report.matchedActions.filter((a) => a === "dispatch_stage").length >=

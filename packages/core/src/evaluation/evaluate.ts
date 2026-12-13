@@ -179,6 +179,10 @@ export const watch = (
   database: LogicDatabase,
   onChange: (watched: Watched) => void
 ) =>
-  watchQuery(database, () => run(query, environment, { database }), onChange);
+  watchQuery(
+    database,
+    (current) => run(query, environment, { database: current }),
+    onChange
+  );
 
 const _compilerRegistered = registerCompiler(compileExpr);

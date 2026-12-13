@@ -2,7 +2,7 @@
  * Property-based tests for Wave 1 & Wave 2 living-architecture tooling in `@lionlang/cli`:
  * - Symlink/case/self-ref safe code-snippet anchor verification & credential linting
  * - Two-sided Reflexion static-import divergence checking
- * - Canonical declarative Lion JSON formatting (idempotence, commutativity, imperative order)
+ * - Canonical declarative Lion JSON formatting (idempotence, fact and imperative order)
  * - Separated model.json + evidence.json formatting & Markdown PR diff reports
  * - Zero-server #deflate-raw fragment encode/decode round-trip & allowlist validation
  * - Recursive skill installation (including lion-arch) & runnable arch-rules.json kernel
@@ -33,7 +33,6 @@ import {
   SNIPPET_MAX_CHARS,
 } from "../arch-kernel.ts";
 import {
-  canonicalizeDeclarativeForm,
   cleanGitEnv,
   containsCredentialSecret,
   decodeShareFragment,
@@ -170,7 +169,7 @@ describe("@lionlang/cli architecture anchor verification & reflexion", () => {
 
 describe("@lionlang/cli canonical formatter & separated evidence", () => {
   it.prop(
-    "formatCanonicalLionJson is idempotent, permutation-invariant on declarative facts, and preserves imperative order",
+    "formatCanonicalLionJson is idempotent, preserves both fact and imperative order",
     {
       names: Arbitrary.array(identArb, { maxLength: 6, minLength: 2 }),
     },
@@ -191,7 +190,9 @@ describe("@lionlang/cli canonical formatter & separated evidence", () => {
 
       const fmtA = formatCanonicalLionJson(progA);
       const fmtB = formatCanonicalLionJson(progB);
-      expect(fmtA).toBe(fmtB);
+      expect(JSON.parse(fmtA)).toEqual(progA);
+      expect(JSON.parse(fmtB)).toEqual(progB);
+      expect(fmtA).not.toBe(fmtB);
       // Idempotence
       expect(formatCanonicalLionJson(JSON.parse(fmtA))).toBe(fmtA);
 
@@ -202,7 +203,9 @@ describe("@lionlang/cli canonical formatter & separated evidence", () => {
         ["set!", "x", 2],
         ["define", "y", "x"],
       ];
-      const canonImp = canonicalizeDeclarativeForm(imperative) as unknown[];
+      const canonImp = JSON.parse(
+        formatCanonicalLionJson(imperative)
+      ) as unknown[];
       expect(canonImp).toEqual(imperative);
     },
     FAST_OPTIONS
@@ -241,6 +244,28 @@ describe("@lionlang/cli canonical formatter & separated evidence", () => {
         expect(first.changed.length).toBeGreaterThan(0);
         expect(existsSync(join(dir, "evidence.json"))).toBe(true);
 
+        expect(JSON.parse(readFileSync(modelPath, "utf8"))).toEqual(
+          split.model
+        );
+        const evPath = join(dir, "evidence.json");
+        const run = () =>
+          runFmtCli({
+            check: false,
+            files: [modelPath],
+            separateEvidence: true,
+          });
+        writeFileSync(modelPath, JSON.stringify(combined));
+        expect(run().writtenEvidence).toEqual([]);
+        writeFileSync(modelPath, JSON.stringify(combined));
+        writeFileSync(evPath, "[]");
+        expect(run).toThrow();
+        expect(readFileSync(evPath, "utf8")).toBe("[]");
+        expect(JSON.parse(readFileSync(modelPath, "utf8"))).toEqual(combined);
+        writeFileSync(evPath, formatCanonicalLionJson(split.evidence));
+        expect(() =>
+          runFmtCli({ check: false, files: [evPath], separateEvidence: true })
+        ).toThrow();
+        run();
         // Second check run is clean
         const second = runFmtCli({
           check: true,
@@ -343,6 +368,9 @@ describe("@lionlang/cli Markdown PR diff & #deflate-raw share links", () => {
 
         const baseText = loadGitRefFile(repoDir, "HEAD", "model.json");
         expect(baseText).toContain(svc);
+        expect(() =>
+          loadGitRefFile(repoDir, `missing-${svc}`, "model.json")
+        ).toThrow();
         // Adoption PR: file absent at base returns undefined cleanly
         expect(
           loadGitRefFile(repoDir, "HEAD", "nonexistent-model.json")

@@ -604,7 +604,7 @@ export const formatPolicyHint = (
   return undefined;
 };
 
-/** Creates and verifies a signed Ed25519 ProofEnvelope and lion check-certificate release certificate over a PolicyReport using ephemeral or env signing keys. */
+/** Creates and verifies a signed Ed25519 ProofEnvelope and summary attestation over a PolicyReport using ephemeral or env signing keys. */
 export const createPolicyProofEnvelope = (
   report: PolicyReport,
   options: {
@@ -629,7 +629,7 @@ export const createPolicyProofEnvelope = (
     const entry = yield* buildAttestationCertEntry(
       "policy-invariants",
       summary,
-      report.ok ? "proven" : "failed"
+      report.ok ? "attested" : "failed"
     );
     const previewEnvelope = yield* createProofEnvelope({
       database: db,
@@ -651,7 +651,7 @@ export const createPolicyProofEnvelope = (
     if (options.writeDir !== undefined) {
       return {
         bundle,
-        written: writeAndCheckAttestationBundle(
+        written: yield* writeAndCheckAttestationBundle(
           options.writeDir,
           "policy-attestation",
           bundle

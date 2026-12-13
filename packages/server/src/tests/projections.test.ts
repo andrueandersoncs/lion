@@ -27,6 +27,7 @@ import {
   materializedEntityPath,
   type ProjectionDelivery,
 } from "../projections-selectors.ts";
+import { readWalWindowUpToWatermark } from "../projections-wal.ts";
 import { startLionServer } from "../server.ts";
 
 const intArb = Arbitrary.schema(
@@ -183,7 +184,7 @@ describe("ProjectionManager durable watermark projections", () => {
       },
     });
 
-    // Group-commit 4 transactions into ONE WAL chunk (00000000000000000004.json).
+    // Group-commit 4 transactions into ONE WAL chunk (00000000000000000004.v2-1.json).
     await Effect.runPromise(
       journal.commitBatch([
         {
@@ -203,7 +204,7 @@ describe("ProjectionManager durable watermark projections", () => {
     await manager.tick("checkpoint-stream");
     expect(delivered).toHaveLength(0);
 
-    // Publish an intermediate checkpoint at revision 2 (mid-chunk inside 00000000000000000004.json).
+    // Publish an intermediate checkpoint at revision 2 (mid-chunk inside 00000000000000000004.v2-1.json).
     await Effect.runPromise(
       osj.saveCheckpoint({
         revision: 2,
@@ -232,7 +233,7 @@ describe("ProjectionManager durable watermark projections", () => {
     const finalStatus = await manager.getProjectionStatus("checkpoint-stream");
     expect(finalStatus.walCursor.lastSeq).toBe(4);
     expect(finalStatus.walCursor.lastChunkKey).toContain(
-      "00000000000000000004.json"
+      "00000000000000000004.v2-1.json"
     );
     expect(finalStatus.lag).toBe(0);
   });
@@ -922,3 +923,101 @@ describe("HTTP /v1/projections routes and bearer auth", () => {
     }
   });
 });
+
+it.effect.prop(
+  "watermark projections ignore unpublished chunks and reject collected history",
+  { id: smallPosArb },
+  ({ id }) =>
+    Effect.promise(async () => {
+      const store = new MemoryObjectStore();
+      const osj = await Effect.runPromise(
+        openObjectStoreJournal(store, "cursor")
+      );
+      const journal = await Effect.runPromise(
+        openJournal(osj, { ...safeStdlib })
+      );
+      await Effect.runPromise(journal.commit(["relation", "item", ["id"]]));
+      await Effect.runPromise(journal.commit(["fact", ["item", id]]));
+      const cursor = { lastChunkKey: "", lastSeq: 1 };
+      const committed = (await Effect.runPromise(store.list("cursor/wal/"))).at(
+        -1
+      );
+      const orphan = "cursor/wal/00000000000000000002.v2-99.json";
+      const payload = {
+        entry: {
+          baseRevision: 1,
+          revision: 2,
+          timestampMs: 1,
+          program: ["fact", ["item", id + 1]],
+        },
+        writerEpoch: 99,
+      };
+      await Effect.runPromise(
+        store.put(orphan, new TextEncoder().encode(JSON.stringify(payload)))
+      );
+      const window = await readWalWindowUpToWatermark(osj, osj, cursor, 2);
+      expect(window.entries.map((item) => item.program)).toEqual([
+        ["fact", ["item", id]],
+      ]);
+      expect(window.nextCursor.lastChunkKey).toBe(committed);
+      await Effect.runPromise(journal.compact());
+      await Effect.runPromise(osj.gc());
+      await expect(
+        readWalWindowUpToWatermark(osj, osj, cursor, 2)
+      ).rejects.toThrow(/history/);
+    }),
+  { arbitrary: { runs: 10 } }
+);
+
+it.effect.prop(
+  "each backfill page is due in the tick that reads it even when storage advances the clock",
+  { id: smallPosArb },
+  ({ id }) =>
+    Effect.promise(async () => {
+      const store = new MemoryObjectStore();
+      const osj = await Effect.runPromise(
+        openObjectStoreJournal(store, "timed")
+      );
+      const journal = await Effect.runPromise(
+        openJournal(osj, { ...safeStdlib })
+      );
+      await Effect.runPromise(
+        journal.commit([
+          "begin",
+          ["relation", "doc", ["id"], { key: ["id"] }],
+          ["fact", ["doc", `id${id}`]],
+        ])
+      );
+      const seen: ProjectionDelivery[] = [];
+      let now = id;
+      const manager = await createProjectionManager({
+        now: () => ++now,
+        objectStore: store,
+        projections: [
+          {
+            autoStart: false,
+            name: "timed",
+            select: { relations: ["doc"] },
+            sink: {
+              handler: (b) => {
+                seen.push(b);
+              },
+              kind: "callback",
+            },
+          },
+        ],
+        source: {
+          database: journal.database,
+          environment: { ...safeStdlib },
+          journalStore: osj,
+          objectStoreJournal: osj,
+          revision: journal.revision,
+        },
+      });
+      await manager.backfill("timed");
+      await manager.start("timed");
+      await manager.tick("timed");
+      expect(seen.map((batch) => batch.entities)).toEqual([[`id${id}`]]);
+    }),
+  { arbitrary: { runs: 10 } }
+);

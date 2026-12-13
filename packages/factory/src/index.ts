@@ -25,6 +25,7 @@ export {
   loadBenchmarkSuite,
   runFactoryBenchmarkSuite,
 } from "./bench-runner.ts";
+export { classifyChangeRisk, isProtectedPath } from "./factory-exec.ts";
 export {
   type CreateFactoryTaskInput,
   createFactoryOrchestrator,
@@ -132,13 +133,11 @@ export {
   canDispatchStage,
   canDispatchWithBudget,
   canMergeOrDismiss,
-  classifyChangeRisk,
   computeIdempotencyKey,
   computePassPowK,
   executionModeForStage,
   isAcpSuccessStopReason,
   isCircuitBreakerOpen,
-  isProtectedPath,
   isTokenBudgetWarning,
   isTreeShaVerificationFresh,
   parseFailClosedReviewVerdict,
@@ -146,6 +145,7 @@ export {
   type RiskTier,
   resolveNextStage,
   type StageExecutionMode,
+  type StageRoutes,
   selectAcpPermissionOption,
   selectAcpPermissionOptionForRole,
 } from "./runtime-kernel.ts";

@@ -5,11 +5,17 @@
  */
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation";
+import { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { lowerWhy, lowerWhyTree } from "../lower-proof.ts";
 import type { DomElementVNode, DomVChild } from "../vdom.ts";
-import { whyAnswerNodes, whyAnswersOf, whyProgram } from "../why-answers.ts";
+import {
+  explainEvaluation,
+  whyAnswerNodes,
+  whyAnswersOf,
+  whyProgram,
+} from "../why-answers.ts";
 
 const NODES = ["a", "b", "c", "d", "e"] as const;
 
@@ -194,7 +200,7 @@ describe("ui/why: the derivation view", () => {
   );
 
   it.prop(
-    "only a program ending in a query of one relation call is explained",
+    "compound and hidden-variable queries are explained while arithmetic has no query",
     {
       last: Arbitrary.schema(
         Schema.Literals(["sum", "and", "hidden", "plain", "bare"])
@@ -223,7 +229,7 @@ describe("ui/why: the derivation view", () => {
         ["fact", ["edge", "a", "b"]],
         tail,
       ]);
-      expect(explained !== undefined).toBe(last === "plain" || last === "bare");
+      expect(explained !== undefined).toBe(last !== "sum");
     }
   );
 });
@@ -262,4 +268,136 @@ it.prop(
     }
   },
   { arbitrary: { runs: 3 } }
+);
+
+it.effect.prop(
+  "explanations preserve all generated rows, hidden witnesses, absent goals and join bindings",
+  { k: node },
+  ({ k }) =>
+    Effect.gen(function* () {
+      const rows = Array.from({ length: 101 + NODES.indexOf(k) }, (_, i) => [
+        "edge",
+        k,
+        i,
+      ]);
+      const base = [
+        "begin",
+        ["relation", "edge", ["key", "value"]],
+        ["fact", ...rows],
+      ];
+      for (const goal of [
+        ["edge", k, "?n"],
+        ["and", ["edge", "?x", "?n"], ["edge", k, "?n"]],
+        ["edge", "?x", "?_"],
+      ]) {
+        const program = [...base, ["query", goal]];
+        const answers = yield* explain(program);
+        expect(answers.map((a) => a.answer)).toEqual(
+          yield* run(program, stdlib)
+        );
+        for (const { answer, tree } of answers) {
+          const leaves = givenFacts(tree);
+          expect(leaves.length).toBeGreaterThan(0);
+          for (const leaf of leaves) {
+            expect(leaf).toEqual(["edge", k, answer.n ?? expect.any(Number)]);
+          }
+        }
+      }
+      for (const goal of [
+        ["edge", "missing", "?n"],
+        ["and", ["edge", "?x", 0], ["edge", "?x", -1]],
+      ]) {
+        const answers = yield* explain([...base, ["query", goal]]);
+        expect(answers).toHaveLength(1);
+        expect(answers[0]?.tree).toHaveProperty("absent", goal);
+      }
+    }),
+  { arbitrary: { runs: 4 } }
+);
+
+it.effect.prop(
+  "capture explains exactly the original rows without repeating earlier writes or calls",
+  { k: node },
+  ({ k }) =>
+    Effect.gen(function* () {
+      const db = new LogicDatabase();
+      let count = 0;
+      const environment = {
+        ...stdlib,
+        produce: () => {
+          count++;
+          return k;
+        },
+      };
+      const program = [
+        "begin",
+        ["relation", "target", ["key"]],
+        ["fact", ["target", ["produce"]]],
+        ["query", ["target", "?x"]],
+      ];
+      const result = yield* run(program, environment, { database: db });
+      const revision = db.revision;
+      const answers = yield* explainEvaluation(
+        program,
+        result,
+        db,
+        environment
+      );
+      expect(answers).toEqual([
+        {
+          answer: { x: k },
+          tree: expect.objectContaining({ fact: ["target", k] }),
+        },
+      ]);
+      expect(count).toBe(1);
+      expect(db.revision).toBe(revision);
+      for (const options of [
+        { stats: true },
+        { limit: 1 },
+        { offset: 2 },
+        { explain: true },
+      ]) {
+        const question = ["query", ["target", "?x"], options];
+        const rows = yield* run(question, environment, { database: db });
+        const explanations = yield* explainEvaluation(
+          question,
+          rows,
+          db,
+          environment
+        );
+        if (options.explain || options.offset) {
+          expect(explanations[0]?.notice).toContain(
+            options.explain ? "execution plan" : "no rows"
+          );
+        } else {
+          expect(explanations[0]?.answer).toEqual({ x: k });
+        }
+        if (options.limit) {
+          expect(explanations.at(-1)?.notice).toContain("requested page");
+        }
+      }
+      const skipped = yield* explainEvaluation(
+        program,
+        result,
+        db,
+        environment,
+        "Incomplete"
+      );
+      expect(skipped[0]?.notice).toBe("Incomplete");
+      const unsupported = yield* explainEvaluation(
+        ["query", k],
+        result,
+        db,
+        environment
+      );
+      expect(unsupported[0]?.notice).toContain("no supported explanation");
+      const failed = yield* explainEvaluation(
+        ["query", ["not_declared", "?x"]],
+        result,
+        db,
+        environment
+      );
+      expect(failed[0]?.notice).toContain("Explanation failed");
+    }),
+  { arbitrary: { runs: 4 } }
 );

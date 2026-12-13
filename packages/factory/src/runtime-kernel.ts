@@ -24,6 +24,14 @@
  * - [prove] parseFailClosedReviewVerdict, isTreeShaVerificationFresh, and computePassPowK are strictly fail-closed (proved: true, proof/valid?: true)
  */
 
+export interface StageRoutes {
+  readonly success: string;
+  readonly failure: string;
+  readonly changes_requested: string;
+  readonly revise: string;
+  readonly answered: string;
+}
+
 export interface AcpPermissionOption {
   readonly kind?: string;
   readonly name?: string;
@@ -147,30 +155,30 @@ export const selectAcpPermissionOption = (options: readonly AcpPermissionOption[
   return null;
 };
 
-/** Pure OFS blueprint stage transition router covering review rejection loops, verify failure loops, spec revision loops, triage short-circuit to end, and normal progression. */
-export const resolveNextStage = (currentStage: string, defaultNextStage: string, stageOk: boolean, reviewVerdict: string, gateDecision: string, requestedNextStage: string): string => {
-  if ((currentStage === "spec") && (gateDecision === "revise")) {
-    return "spec";
+/** Select the configured successor by a normalized outcome. Unsupported outcomes and absent edges have no successor. */
+export const resolveNextStage = (routes: StageRoutes, event: string): string => {
+  if (event === "success") {
+    return (routes).success;
   }
-  if ((currentStage === "review") && (reviewVerdict === "changes_requested")) {
-    return "implement";
+  if (event === "failure") {
+    return (routes).failure;
   }
-  if ((currentStage === "verify") && (stageOk === false)) {
-    return "implement";
+  if (event === "revise") {
+    return (routes).revise;
   }
-  if ((currentStage === "triage") && (requestedNextStage === "end")) {
-    return "end";
+  if (event === "answered") {
+    return (routes).answered;
   }
-  if (stageOk === true) {
-    return defaultNextStage;
+  if (event === "changes_requested") {
+    return (routes).changes_requested;
   }
-  return currentStage;
+  return "";
 };
 
-/** Fail-closed check returning true for empty paths or protected blast-radius surfaces (core/factory specs, core/factory non-test source, docs-model, policies, factory config, metrics, workflows, root manifests). */
+/** Fail-closed check returning true for empty paths or protected blast-radius surfaces (specs, core/factory non-test source, docs-model, policies, factory config, metrics, workflows, root manifests). */
 export const isProtectedPath = (filePath: string): boolean => {
   const p = (filePath).trim();
-  return ((p).length === 0) || (p).startsWith("specs/core/") || (p).startsWith("specs/factory/") || ((p).startsWith("packages/core/src/") && !((p).startsWith("packages/core/src/tests/"))) || ((p).startsWith("packages/factory/src/") && !((p).startsWith("packages/factory/src/tests/"))) || (p).startsWith("docs-model/") || (p).startsWith("policy/") || (p).startsWith("factory/") || (p).startsWith("packages/metrics/") || (p).startsWith(".github/") || (p === "package.json") || (p === "bun.lock") || (p === "turbo.json") || (p === "tsconfig.json");
+  return ((p).length === 0) || (p).startsWith("specs/") || ((p).startsWith("packages/core/src/") && !((p).startsWith("packages/core/src/tests/"))) || ((p).startsWith("packages/factory/src/") && !((p).startsWith("packages/factory/src/tests/"))) || (p).startsWith("docs-model/") || (p).startsWith("policy/") || (p).startsWith("factory/") || (p).startsWith("packages/metrics/") || (p).startsWith(".github/") || (p === "package.json") || (p === "bun.lock") || (p === "turbo.json") || (p === "tsconfig.json");
 };
 
 /** Scans changedPaths from index idx and returns true iff any entry is a protected path. */

@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
+import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   analyze,
@@ -84,16 +85,34 @@ const loadGitBaseText = (
   gitRef: string,
   relPath: string
 ): string | undefined => {
-  try {
-    return execFileSync("git", ["show", `${gitRef}:${relPath}`], {
+  const git = (...args: string[]) =>
+    execFileSync("git", args, {
       cwd: repoRoot,
       encoding: "utf8",
       env: cleanGitEnv(),
-      stdio: ["ignore", "pipe", "ignore"],
+      stdio: ["ignore", "pipe", "pipe"],
     });
-  } catch {
-    return undefined;
-  }
+  const commit = git(
+    "rev-parse",
+    "--verify",
+    "--end-of-options",
+    `${gitRef}^{commit}`
+  ).trim();
+  const file = relative(
+    git("rev-parse", "--show-toplevel").trim(),
+    resolve(repoRoot, relPath)
+  )
+    .split("\\")
+    .join("/");
+  const entry = git(
+    "ls-tree",
+    "-z",
+    "--full-tree",
+    commit,
+    "--",
+    `:(top,literal)${file}`
+  );
+  return entry === "" ? undefined : git("show", `${commit}:${file}`);
 };
 
 export const VERSION: string = cliPackageJson.version;
@@ -790,7 +809,9 @@ const diffCommand = Command.make(
       let afterStore: LogicDatabase;
       if (gitRef !== undefined) {
         afterStore = yield* loadExistingDatabase(beforePath);
-        const baseText = loadGitBaseText(process.cwd(), gitRef, beforePath);
+        const baseText = yield* Effect.try(() =>
+          loadGitBaseText(process.cwd(), gitRef, beforePath)
+        );
         beforeStore =
           baseText === undefined
             ? new LogicDatabase()

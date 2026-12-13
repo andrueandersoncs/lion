@@ -159,16 +159,35 @@ const setupPlayground = (root, evaluate) => {
   );
   const ui = buildOutput(output, initialResult);
 
+  let basis;
   ui.why.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-plan-goal]");
     if (!button) {
       return;
     }
     event.preventDefault();
-    const { openPlanTarget, planSource } = await import(
+    const captured = basis;
+    const { openPlanTarget, planFromSnapshot } = await import(
       `./lion-artifact-runtime.js${VERSION}`
     );
-    openPlanTarget(button, () => planSource(input.value, latest));
+    openPlanTarget(
+      button,
+      () => {
+        if (
+          !captured ||
+          basis !== captured ||
+          latest !== captured.revision ||
+          input.value !== captured.source
+        ) {
+          throw new Error("The document changed. Run it again.");
+        }
+        if (!captured.program) {
+          throw new Error(captured.error ?? "No evaluated database.");
+        }
+        return planFromSnapshot(captured.program, captured.revision);
+      },
+      () => new Worker(WORKER_URL, { type: "module" })
+    );
   });
   let latest = 0;
   let debounce = 0;
@@ -221,11 +240,18 @@ const setupPlayground = (root, evaluate) => {
         ui.time.textContent = "";
       }
     }, SHOW_RUNNING_AFTER_MS);
-    const response = await evaluate(input.value);
+    const source = input.value;
+    const response = await evaluate(source);
     if (request !== latest) {
       return;
     }
     clearTimeout(runningTimer);
+    basis = {
+      source,
+      revision: request,
+      program: response.planProgram,
+      error: response.planError,
+    };
     show(response);
     if (ripple) {
       const rect = ui.result.getBoundingClientRect();
@@ -238,6 +264,8 @@ const setupPlayground = (root, evaluate) => {
   };
 
   input.addEventListener("input", () => {
+    basis = undefined;
+    latest++;
     render();
     clearTimeout(debounce);
     debounce = setTimeout(runNow, DEBOUNCE_MS);

@@ -3,7 +3,7 @@
  */
 
 import { run } from "@lionlang/core/evaluation";
-import { LogicDatabase, verifyProof } from "@lionlang/core/logic";
+import { LogicDatabase, sameValue, verifyProof } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { elementOverflowsContainerX } from "./oracle-physics-kernel.ts";
@@ -151,17 +151,13 @@ const applyTransitionLocally = (
   state: Readonly<Record<string, number | boolean | string>>,
   t: TransitionDescriptor
 ): Record<string, number | boolean | string> | null => {
-  for (const __item0 of Object.entries(t.guard)) {
-    const k = __item0[0];
-    const expected = __item0[1];
+  for (const [k, expected] of Object.entries(t.guard)) {
     if (state[k] !== expected) {
       return null;
     }
   }
   const next = { ...state };
-  for (const __item1 of Object.entries(t.update)) {
-    const k = __item1[0];
-    const upd = __item1[1];
+  for (const [k, upd] of Object.entries(t.update)) {
     if (typeof upd === "object" && upd !== null && "op" in upd) {
       next[k] =
         upd.op === "add"
@@ -180,15 +176,7 @@ const initialFlowState = (
   const initial = {} as Record<string, number | boolean | string>;
   for (const v of flow.vars) {
     initial[v] =
-      (flow.initialValues ?? ({} as Record<string, number | boolean | string>))[
-        v
-      ] ??
-      (!(
-        (flow.stateSchema ?? ({} as Record<string, number | boolean | string>))[
-          v
-        ] === "bool"
-      ) &&
-        0);
+      flow.initialValues?.[v] ?? (flow.stateSchema?.[v] === "bool" ? false : 0);
   }
   return initial;
 };
@@ -214,28 +202,23 @@ const generateFlowCases = (
     }
     for (const desc of descriptors) {
       const next = applyTransitionLocally(current.state, desc);
-      const trace = [...current.actions, desc.name];
-      if (next === null) {
-        out.push({
-          actions: trace,
-          id: `adversarial-${current.actions.join("_") || "init"}-${desc.name}`,
-          kind: "adversarial-action",
-          sampleText: "Adversarial probe",
-          viewport: { height: 800, width: Math.max(vpMin, 1024) },
-        });
+      const actions = [...current.actions, desc.name];
+      const key = JSON.stringify(next);
+      if (next && seen.has(key)) {
         continue;
       }
-      const key = JSON.stringify(next);
-      if (!seen.has(key)) {
+      out.push({
+        actions,
+        id: next
+          ? `flow-${actions.join("_")}`
+          : `adversarial-${current.actions.join("_") || "init"}-${desc.name}`,
+        kind: next ? "flow-trace" : "adversarial-action",
+        sampleText: next ? "Flow probe" : "Adversarial probe",
+        viewport: { height: 800, width: Math.max(vpMin, 1024) },
+      });
+      if (next) {
         seen.add(key);
-        out.push({
-          actions: trace,
-          id: `flow-${trace.join("_")}`,
-          kind: "flow-trace",
-          sampleText: "Flow probe",
-          viewport: { height: 800, width: Math.max(vpMin, 1024) },
-        });
-        queue.push({ actions: trace, state: next });
+        queue.push({ actions, state: next });
       }
     }
   }
@@ -841,10 +824,7 @@ const combineInvariants = (
   invariants: Readonly<Record<string, unknown>>
 ): unknown | undefined => {
   const entries = Object.values(invariants);
-  if (entries.length === 0) {
-    return undefined;
-  }
-  if (entries.length === 1) {
+  if (entries.length <= 1) {
     return entries[0];
   }
   return ["lambda", ["s"], ["and", ...entries.map((inv) => [inv, "s"])]];
@@ -871,31 +851,36 @@ const formatTraceVerification = (
   };
 };
 
+const missingTrace = {
+  certificate: null,
+  kernelValid: false,
+  proved: false,
+  reason: "Missing or mismatched browser flow evidence",
+};
 export const verifyBrowserTrace = (
   spec: UiUxSpec,
   trace: readonly TraceEvent[]
 ): Effect.Effect<BrowserTraceVerification, unknown> =>
   Effect.gen(function* () {
-    if (!spec.flow) {
-      return { certificate: null, kernelValid: true, proved: true };
+    if (!(spec.flow && trace.length)) {
+      return missingTrace;
     }
     const flow = spec.flow;
-    const combinedInvariant = combineInvariants(flow.invariants);
+    const invariant = combineInvariants(flow.invariants);
     const traceSpec = {
       actions: flow.actions,
       init: flow.init,
       stuttering: true,
       trace: ["quote", trace],
-      ...(combinedInvariant === undefined
-        ? {}
-        : { invariant: combinedInvariant }),
+      ...(invariant === undefined ? {} : { invariant }),
       ...(flow.actionProperty === undefined
         ? {}
         : { actionProperty: flow.actionProperty }),
     };
-    const res = (yield* run(["proof/prove", traceSpec], {
-      ...stdlib,
-    })) as Record<string, unknown>;
+    const res = (yield* run(["proof/prove", traceSpec], stdlib)) as Record<
+      string,
+      unknown
+    >;
     return formatTraceVerification(res);
   });
 
@@ -960,20 +945,35 @@ export const runGenericBrowserOracle = (
   Effect.gen(function* () {
     const cases = generateOracleCases(spec, options);
     const snapshots = [] as BrowserSnapshot[];
-    const traceReports = [] as Array<{
-      readonly caseId: string;
-      readonly result: BrowserTraceVerification;
-    }>;
+    const traceReports: GenericOracleRunReport["traceReports"][number][] = [];
     for (const c of cases) {
       const captured = yield* driver.capture(c);
       if (captured.beforeSnapshot) {
         snapshots.push(captured.beforeSnapshot);
       }
       snapshots.push(captured.snapshot);
-      if (captured.trace && captured.trace.length > 0) {
-        const traceResult = yield* verifyBrowserTrace(spec, captured.trace);
-        traceReports.push({ caseId: c.id, result: traceResult });
+      if (!(spec.flow && (c.actions.length || captured.trace))) {
+        continue;
       }
+      const trace = [...(captured.trace ?? [])];
+      const n = c.actions.length;
+      let matches =
+        trace.length === n + 1 &&
+        trace[0]?.action === undefined &&
+        c.actions.every((a, i) => trace[i + 1]?.action === a);
+      if (matches && c.kind === "adversarial-action") {
+        // A disabled dispatch must leave the state unchanged. Only that
+        // observed no-op is a stutter, never an accepted named transition.
+        const last = trace.at(-1);
+        matches = !!last && sameValue(trace.at(-2)?.state, last.state);
+        if (matches && last) {
+          trace[n] = { state: last.state, action: "stutter" };
+        }
+      }
+      const result = matches
+        ? yield* verifyBrowserTrace(spec, trace)
+        : missingTrace;
+      traceReports.push({ caseId: c.id, result });
     }
     const snapshotReport = yield* verifyBrowserSnapshots(spec, snapshots);
     const tracesOk = traceReports.every((r) => r.result.proved);

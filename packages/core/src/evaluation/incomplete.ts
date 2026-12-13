@@ -59,6 +59,7 @@ export interface IncompleteEvalOptions {
   readonly invalidPointers?: Readonly<Record<string, string>>;
   readonly limits?: RunOptions["limits"];
   readonly maxMembranes?: number;
+  readonly onTopEnvironment?: (top: Environment) => void;
   readonly permissions?: RunOptions["permissions"];
 }
 
@@ -1139,14 +1140,13 @@ export const runIncomplete = (
       }
     );
     let partialResult: unknown = null;
-    let liveBindings: Readonly<Record<string, string>> = {} as Readonly<
-      Record<string, string>
-    >;
+    let liveBindings: Readonly<Record<string, string>> = {};
     let completeCount = lowered.completeCount;
     if (direct.ok) {
       partialResult = direct.value;
       if (capturedTop !== undefined) {
         liveBindings = snapshotLexicalBindings(capturedTop, builtinKeys);
+        options.onTopEnvironment?.(capturedTop);
       }
     } else if (
       Array.isArray(lowered.loweredAst) &&

@@ -37,6 +37,7 @@ import {
   LOOPBACK_HTTP_REQUEST_TIMEOUT_MS,
   listenHttpServer,
   mapTagToErrorCode,
+  parseBody,
   readBody,
   readOptionalJson,
   toErrorBody,
@@ -193,7 +194,7 @@ const handleWatchRoute = async (
   res: http.ServerResponse,
   ctx: RequestContext
 ): Promise<void> => {
-  const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+  const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
     readonly branch?: string;
     readonly query: unknown;
   };
@@ -418,7 +419,7 @@ const handleOntologyPostRoute = async (
 ): Promise<boolean> => {
   switch (pathname) {
     case "/v1/ontology/search": {
-      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+      const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly limit?: number;
         readonly query: string;
@@ -438,7 +439,7 @@ const handleOntologyPostRoute = async (
       return true;
     }
     case "/v1/ontology/answerable": {
-      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+      const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly concepts?: readonly string[];
         readonly question?: string;
@@ -460,7 +461,7 @@ const handleEvalPostRoute = async (
   res: http.ServerResponse,
   ctx: RequestContext
 ): Promise<boolean> => {
-  const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+  const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
     readonly allowFallback?: boolean;
     readonly branch?: string;
     readonly consistency?: ReadConsistency;
@@ -520,7 +521,7 @@ const handleCommitPostRoute = async (
   res: http.ServerResponse,
   ctx: RequestContext
 ): Promise<boolean> => {
-  const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+  const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
     readonly branch?: string;
     readonly expectedRevision?: number;
     readonly idempotencyKey?: string;
@@ -556,7 +557,7 @@ const handlePostRoute = async (
   }
   switch (pathname) {
     case "/v1/check": {
-      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+      const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
         readonly applyFixes?: boolean;
         readonly program: unknown;
       };
@@ -572,7 +573,7 @@ const handlePostRoute = async (
     case "/v1/commit":
       return handleCommitPostRoute(session, req, res, ctx);
     case "/v1/preview-acts": {
-      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+      const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly program: unknown;
         readonly wantRelation?: string;
@@ -590,7 +591,7 @@ const handlePostRoute = async (
       return true;
     }
     case "/v1/branches": {
-      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+      const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
         readonly action: "fork" | "list" | "merge" | "delete";
         readonly name?: string;
         readonly requireBaseRevision?: boolean;
@@ -599,7 +600,7 @@ const handlePostRoute = async (
       return true;
     }
     case "/v1/delta": {
-      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+      const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly delta: MonotonicDelta;
       };
@@ -610,7 +611,7 @@ const handlePostRoute = async (
       await handleEffect(res, ctx, session.syncReplica());
       return true;
     case "/v1/prolly/blocks": {
-      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+      const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly hashes: readonly string[];
       };
@@ -622,7 +623,7 @@ const handlePostRoute = async (
       return true;
     }
     case "/v1/prolly/diff": {
-      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+      const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly peerBranch?: string;
         readonly peerUrl?: string;
@@ -632,7 +633,7 @@ const handlePostRoute = async (
       return true;
     }
     case "/v1/sync/prolly": {
-      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+      const body = parseBody(await readBody(req, ctx.maxBodyBytes)) as {
         readonly blocks?: Readonly<Record<string, ProllyNode>>;
         readonly branch?: string;
         readonly peerUrl?: string;
@@ -649,7 +650,7 @@ const handlePostRoute = async (
         ctx,
         session.cloneStore(
           (
-            JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+            parseBody(await readBody(req, ctx.maxBodyBytes)) as {
               readonly prefix: string;
             }
           ).prefix
@@ -660,7 +661,7 @@ const handlePostRoute = async (
       await handleWatchRoute(session, req, res, ctx);
       return true;
     case "/v1/mcp": {
-      const rpc = JSON.parse(
+      const rpc = parseBody(
         await readBody(req, ctx.maxBodyBytes)
       ) as JsonRpcRequest;
       const response = await Effect.runPromise(handleMcpRequest(session, rpc));

@@ -465,7 +465,7 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
   );
 
   it.effect.prop(
-    "EditorController defaults to strict core mode (holePreview=false) and isolates invalid-lion documents only when opt-in holePreview is enabled",
+    "EditorController previews holes by default and rejects invalid programs with strict evaluation",
     {
       a: intBetween(-100, 100),
       b: intBetween(-100, 100),
@@ -504,6 +504,9 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
           await controller.runEvaluation("explicit");
           expect(controller.evaluation.status).toBe("succeeded");
           expect(controller.evaluation.result).toBe(a + b);
+          expect(controller.evaluation.plan).toBeUndefined();
+          controller.setLive(true);
+          expect(controller.evaluation.status).toBe("succeeded");
           expect(controller.evaluation.holeReport?.holes.length).toBe(1);
           expect(controller.evaluation.holeReport?.holes[0]?.kind).toBe(
             "non_empty_error"

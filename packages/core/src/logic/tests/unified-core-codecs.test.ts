@@ -297,6 +297,7 @@ describe("unified @lionlang/core codecs and byte-safe SHA-256", () => {
             codeHash: "aaaa1111",
             interfaceHash: "bbbb2222",
             name: payload,
+            proof: { kind: "trivial", value: true },
             verdict: "proven",
           },
         ]);

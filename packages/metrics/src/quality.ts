@@ -770,13 +770,13 @@ export const runQualityCli = async (
     const att = await Effect.runPromise(
       createQualityProofEnvelope(report, { writeDir: options.attestDir })
     );
-    if (!att.bundle.ok) {
+    if (!(att.bundle.ok && att.written?.ok)) {
       process.exitCode = 1;
     }
   }
 };
 
-/** Creates and verifies a signed Ed25519 ProofEnvelope and lion check-certificate release certificate over the 6-cell QualityReport using ephemeral or env signing keys. */
+/** Creates and verifies a signed Ed25519 ProofEnvelope and summary attestation over the 6-cell QualityReport using ephemeral or env signing keys. */
 export const createQualityProofEnvelope = (
   report: QualityReport,
   options: {
@@ -805,7 +805,7 @@ export const createQualityProofEnvelope = (
     const entry = yield* buildAttestationCertEntry(
       "quality-6-cell-proof",
       summary,
-      allHolds ? "proven" : "failed"
+      allHolds ? "attested" : "failed"
     );
     const previewEnvelope = yield* createProofEnvelope({
       database: db,
@@ -827,7 +827,7 @@ export const createQualityProofEnvelope = (
     if (options.writeDir !== undefined) {
       return {
         bundle,
-        written: writeAndCheckAttestationBundle(
+        written: yield* writeAndCheckAttestationBundle(
           options.writeDir,
           "quality-attestation",
           bundle

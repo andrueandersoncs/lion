@@ -3,7 +3,7 @@
  */
 
 import { run } from "@lionlang/core/evaluation";
-import { isPlainObject } from "@lionlang/core/logic";
+import { canonicalSortedJson, isPlainObject } from "@lionlang/core/logic";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import {
@@ -24,6 +24,7 @@ import {
 export interface ArchCatalogMessage {
   readonly consumers: readonly string[];
   readonly id: string;
+  readonly operation?: unknown;
   readonly ownerTeam?: string | undefined;
   readonly producers: readonly string[];
   readonly rawSchema?: Record<string, unknown> | undefined;
@@ -48,7 +49,7 @@ export interface ArchDiffChangeRecord {
   readonly detail: string;
   readonly impactedConsumers: readonly string[];
   readonly impactedTeams: readonly string[];
-  readonly kind: ArchImpactKind;
+  readonly kind: ArchImpactKind | "operation_changed" | "schema_unknown";
   readonly messageId: string;
   readonly schemaUnknown?: boolean | undefined;
 }
@@ -117,6 +118,78 @@ export const normalizeSchemaForCompat = (
   return { known: false, lionSchema: undefined };
 };
 
+// Preserve constraints lost by schema conversion. Compare common numeric
+// fields directionally and propagate uncertainty for unmodeled keywords.
+const compareConstraints = (before: unknown, after: unknown) => {
+  const result = { known: true, oldSubNew: true, newSubOld: true };
+  const visit = (a: unknown, b: unknown): void => {
+    if (canonicalSortedJson(a) === canonicalSortedJson(b)) {
+      return;
+    }
+    if (!(isPlainObject(a) && isPlainObject(b))) {
+      result.known = false;
+      return;
+    }
+    const numeric =
+      ["integer", "number"].includes(String(a.type)) && a.type === b.type;
+    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      if (
+        [
+          "description",
+          "title",
+          "examples",
+          "default",
+          "required",
+          "type",
+          "$schema",
+        ].includes(key)
+      ) {
+        continue;
+      }
+      const left = a[key],
+        right = b[key];
+      if (key === "properties" && isPlainObject(left) && isPlainObject(right)) {
+        for (const name of Object.keys(left)) {
+          if (Object.hasOwn(right, name)) {
+            visit(left[name], right[name]);
+          }
+        }
+      } else if (key === "items" && left && right) {
+        visit(left, right);
+      } else if (numeric && (key === "minimum" || key === "maximum")) {
+        const direction = key === "minimum" ? 1 : -1;
+        const limit = (v: unknown) =>
+          v === undefined
+            ? Number.NEGATIVE_INFINITY
+            : typeof v === "number" && Number.isFinite(v)
+              ? v * direction
+              : Number.NaN;
+        const x = limit(left),
+          y = limit(right);
+        if (Number.isNaN(x) || Number.isNaN(y)) {
+          result.known = false;
+        }
+        result.oldSubNew &&= x >= y;
+        result.newSubOld &&= y >= x;
+      } else if (
+        key === "fields" &&
+        a.type === "record" &&
+        b.type === "record"
+      ) {
+      } else if (
+        left === undefined ||
+        right === undefined ||
+        canonicalSortedJson(left) !== canonicalSortedJson(right)
+      ) {
+        result.known = false;
+      }
+    }
+  };
+  if (before !== undefined && after !== undefined) {
+    visit(before, after);
+  }
+  return result;
+};
 /** Evaluates directional BACKWARD/FORWARD/FULL/NONE schema compatibility directly via @lionlang/core native schema/includes? after reader-default normalization. */
 export const checkDirectionalSchemaCompat = (
   oldSchema: unknown,
@@ -136,7 +209,8 @@ export const checkDirectionalSchemaCompat = (
   }
   const oldNorm = normalizeSchemaForCompat(oldSchema);
   const newNorm = normalizeSchemaForCompat(newSchema);
-  const known = oldNorm.known && newNorm.known;
+  const constraints = compareConstraints(oldSchema, newSchema);
+  const known = oldNorm.known && newNorm.known && constraints.known;
   if (!known) {
     return {
       breaking: null,
@@ -161,8 +235,8 @@ export const checkDirectionalSchemaCompat = (
       readonly newSubOld: boolean;
       readonly oldSubNew: boolean;
     };
-    const oldSubNew = res.oldSubNew === true;
-    const newSubOld = res.newSubOld === true;
+    const oldSubNew = res.oldSubNew === true && constraints.oldSubNew;
+    const newSubOld = res.newSubOld === true && constraints.newSubOld;
     const verdict = classifySchemaCompatDirection(
       oldSubNew,
       newSubOld,
@@ -291,6 +365,24 @@ export const computeArchitectureDiffBlastRadius = (
         });
       }
     }
+    if (
+      (bm.operation !== undefined || pm.operation !== undefined) &&
+      strategy !== "NONE" &&
+      canonicalSortedJson(bm.operation ?? null) !==
+        canonicalSortedJson(pm.operation ?? null)
+    ) {
+      unknownSchemaCount++;
+      changes.push({
+        breaking: null,
+        kind: "operation_changed",
+        messageId: mid,
+        impactedConsumers: baseConsumers,
+        impactedTeams: baseTeams,
+        detail:
+          "HTTP operation changed. Request and response compatibility needs review.",
+        schemaUnknown: true,
+      });
+    }
     if (bm.rawSchema !== undefined || pm.rawSchema !== undefined) {
       const compat = checkDirectionalSchemaCompat(
         bm.rawSchema,
@@ -304,7 +396,7 @@ export const computeArchitectureDiffBlastRadius = (
           detail: `Schema for \`${mid}\` could not be parsed cleanly (breaking=null)`,
           impactedConsumers: baseConsumers,
           impactedTeams: baseTeams,
-          kind: "non_breaking",
+          kind: "schema_unknown",
           messageId: mid,
           schemaUnknown: true,
         });
@@ -395,6 +487,16 @@ export const contractReportToCatalogSnapshot = (
       producers: Array.from(prods).sort(),
       rawSchema: m.rawSchema,
     });
+  }
+  for (const edge of report.edges) {
+    if (edge.role === "http_operation") {
+      messages.push({
+        id: edge.messageId,
+        consumers: [],
+        producers: [edge.from],
+        operation: edge.operation,
+      });
+    }
   }
   return { messages, serviceOwners };
 };

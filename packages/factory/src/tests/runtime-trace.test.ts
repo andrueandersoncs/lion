@@ -265,38 +265,35 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, Antigravity
       Effect.promise(async () => {
         const policies = await loadStagePoliciesFromFactory(REPO_FACTORY_DIR);
         const byStage = new Map(policies.map((p) => [p.stage, p]));
-        expect(byStage.get("triage")?.nextStage).toBe("spec");
+        expect(byStage.get("triage")?.routes.success).toBe("spec");
         expect(byStage.get("spec")?.requiresGate).toBe(true);
         expect(byStage.get("spec")?.gateName).toBe(
           "proof_architecture_signoff"
         );
-        expect(byStage.get("review")?.nextStage).toBe("verify");
-        expect(byStage.get("verify")?.nextStage).toBe("handoff");
+        expect(byStage.get("review")?.routes.success).toBe("verify");
+        expect(byStage.get("verify")?.routes.success).toBe("handoff");
         expect(byStage.get("handoff")?.requiresReview).toBe(true);
 
         // Verified kernel routing & fail-closed ACP completion invariants
+        const route = (name: string, event: string) => {
+          const p = byStage.get(name);
+          if (!p) {
+            throw new Error(`Missing stage ${name}`);
+          }
+          return resolveNextStage(p.routes, event);
+        };
         expect(
-          resolveNextStage("review", "verify", true, verdict, "", requested)
+          route("review", verdict === "changes_requested" ? verdict : "success")
         ).toBe(verdict === "changes_requested" ? "implement" : "verify");
         expect(
-          resolveNextStage("triage", "spec", true, "none", "", requested)
+          route("triage", requested === "end" ? "answered" : "success")
         ).toBe(requested === "end" ? "end" : "spec");
+        expect(route("spec", "revise")).toBe("spec");
         expect(
-          resolveNextStage("spec", "implement", true, "none", "revise", "")
-        ).toBe("spec");
-        expect(
-          resolveNextStage(
-            "spec",
-            "implement",
-            true,
-            verdict,
-            gateDecision,
-            requested
-          )
+          route("spec", gateDecision === "revise" ? "revise" : "success")
         ).toBe(gateDecision === "revise" ? "spec" : "implement");
-        expect(
-          resolveNextStage("verify", "handoff", false, "none", "", "")
-        ).toBe("implement");
+        expect(route("verify", "failure")).toBe("implement");
+        expect(route("triage", "failure")).toBe("triage");
         expect(isAcpSuccessStopReason(stopReason)).toBe(
           stopReason === "end_turn"
         );

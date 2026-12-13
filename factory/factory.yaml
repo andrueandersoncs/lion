@@ -51,8 +51,10 @@ blueprint:
         file: stages/triage.md
       to:
         - stage: spec
+          x-lion-on: success
           when: Scoped engineering work requiring verified-kernel specs, proofs, or code changes.
         - stage: end
+          x-lion-on: answered
           when: Out-of-scope request or pure informational question answered directly.
 
     spec:
@@ -65,13 +67,16 @@ blueprint:
         file: stages/spec.md
       gates:
         proof_architecture_signoff:
-          when: Change modifies @lionlang/core semantics, proof kernels, or recorded architecture decisions.
+          x-lion-on: always
+          when: Every entry to this stage requires approval for the current head SHA.
           prompt: Review the Lion spec, non-vacuous proof plan, and intent alignment before implementation.
           outputs: "'approved' to proceed to implementation, or 'revise' with feedback."
       to:
         - stage: spec
+          x-lion-on: revise
           when: Gate returned 'revise' with requested changes.
         - stage: implement
+          x-lion-on: success
           when: Spec and proof plan are approved and ready to implement.
 
     implement:
@@ -94,8 +99,10 @@ blueprint:
         file: stages/review.md
       to:
         - stage: implement
+          x-lion-on: changes_requested
           when: Unambiguous blocker, vacuous proof, surviving critical mutant, or weakened baseline found.
         - stage: verify
+          x-lion-on: success
           when: Clean-context adversarial review passed with zero blockers.
 
     verify:
@@ -108,8 +115,10 @@ blueprint:
         file: stages/verify.md
       to:
         - stage: implement
+          x-lion-on: failure
           when: Any verification gate, proof certificate, or intent invariant fails.
         - stage: handoff
+          x-lion-on: success
           when: All local verify gates, trace conformance, and intent proofs pass cleanly.
 
     handoff:

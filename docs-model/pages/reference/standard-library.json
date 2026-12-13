@@ -5054,7 +5054,7 @@
                   "items": [
                     {
                       "label": "`proof/valid?`",
-                      "value": "Whether a proof value (linear refutation certificate, Omega integer split tree, case split, induction proof, lemma composition, CALM coordination-freedom certificate, `proof/prove`, `proof/bounds`, or `proof/optimize` result, or `why` derivation) checks out under the trusted kernel. With a second `claim` argument (such as `{\"atLeast\": 0.28}`, a relation name, or a ground fact), also checks that the proof establishes that exact claim."
+                      "value": "Checks evidence for the specified kind. With a second argument, the proposition must match, including negation. For a declared relation the evidence must replay against the current database even when you omit the claim. Check hypothetical results within their assumptions. Standalone verification in TypeScript does not authenticate the origin of premises."
                     },
                     {
                       "label": "`proof/prove`",

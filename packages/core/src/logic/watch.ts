@@ -20,21 +20,15 @@ export interface Watched {
 }
 
 interface Watcher {
-  readonly ask: () => Effect.Effect<unknown, EvaluationError>;
+  readonly ask: (
+    current: LogicDatabase
+  ) => Effect.Effect<unknown, EvaluationError>;
   last: ReadonlyMap<string, unknown>;
   readonly onChange: (watched: Watched) => void;
   readonly relations?: ReadonlySet<string>;
 }
 
-export interface DeferredWatch {
-  all: boolean;
-  dirty: boolean;
-  readonly relations: Set<string>;
-}
-
 const WATCHERS = new WeakMap<LogicDatabase, Set<Watcher>>();
-
-const DEFERRED = new WeakMap<LogicDatabase, DeferredWatch>();
 
 /** Normalizes a single answer or array of answers into an array. */
 const normalizeAnswerList = (answers: unknown): readonly unknown[] =>
@@ -56,14 +50,14 @@ const without = (
 /** Watches a query of a database and notifies `onChange` whenever committed changes alter its answers. */
 export const watchQuery = (
   database: LogicDatabase,
-  ask: () => Effect.Effect<unknown, EvaluationError>,
+  ask: (current: LogicDatabase) => Effect.Effect<unknown, EvaluationError>,
   onChange: (watched: Watched) => void,
   options?: WatchOptions
 ): Effect.Effect<
   { readonly answers: unknown; readonly stop: () => void },
   EvaluationError
 > =>
-  Effect.map(ask(), (answers) => {
+  Effect.map(ask(database), (answers) => {
     const watcher: Watcher = {
       ask,
       last: keyed(answers),
@@ -73,10 +67,10 @@ export const watchQuery = (
         : { relations: new Set(options?.relations) }),
     };
     addMapSet(WATCHERS, database, watcher);
+    const set = WATCHERS.get(database);
     return {
       answers,
       stop: () => {
-        const set = WATCHERS.get(database);
         if (set !== undefined) {
           set.delete(watcher);
         }
@@ -104,57 +98,20 @@ const watcherAffected = (
   return false;
 };
 
-/** Defers watcher notifications for `database` until the enclosing journal transaction commits or rolls back. */
-export const beginDeferredWatch = (database: LogicDatabase): void => {
-  DEFERRED.set(database, {
-    all: false,
-    dirty: false,
-    relations: new Set<string>(),
-  });
-};
-
-/** Ends deferral for `database` and returns any accumulated notification state. */
-export const takeDeferredWatch = (
-  database: LogicDatabase
-): DeferredWatch | undefined => {
-  const state = DEFERRED.get(database);
-  DEFERRED.delete(database);
-  return state;
-};
-
-/** Transfers registered query watchers from `from` to `to` when a journal replaces its backing `LogicDatabase` on rollback or snapshot install. */
+/** Keep stop handles valid as the journal publishes new snapshots. */
 export const transferWatchers = (
   from: LogicDatabase,
   to: LogicDatabase
 ): void => {
-  if (from === to) {
-    return;
-  }
-  const deferred = DEFERRED.get(from);
-  if (deferred !== undefined) {
-    DEFERRED.set(to, deferred);
-    DEFERRED.delete(from);
-  }
   const watchers = WATCHERS.get(from);
-  if (watchers === undefined) {
-    return;
+  if (watchers !== undefined && from !== to) {
+    WATCHERS.set(to, watchers);
+    WATCHERS.delete(from);
   }
-  for (const watcher of watchers) {
-    addMapSet(WATCHERS, to, watcher);
-  }
-  WATCHERS.delete(from);
 };
 
-/** Delivers a previously captured deferred notification after durable commit. */
-export const flushDeferredWatch = (
-  database: LogicDatabase,
-  state: DeferredWatch | undefined
-): Effect.Effect<void, EvaluationError> =>
-  state === undefined || !state.dirty
-    ? Effect.void
-    : notifyWatchers(database, state.all ? undefined : state.relations);
-
-const notifyWatchers = (
+/** Tells each watcher of a database what its query gives now, when its answers changed. */
+export const tellWatchers = (
   database: LogicDatabase,
   touched?: ReadonlySet<string>
 ): Effect.Effect<void, EvaluationError> =>
@@ -167,7 +124,7 @@ const notifyWatchers = (
       [...watchers],
       (watcher) =>
         watcherAffected(database, watcher, touched)
-          ? Effect.map(watcher.ask(), (answers) => {
+          ? Effect.map(watcher.ask(database), (answers) => {
               const now = keyed(answers);
               const added = without(now, watcher.last);
               const removed = without(watcher.last, now);
@@ -183,25 +140,4 @@ const notifyWatchers = (
           : Effect.void,
       { discard: true }
     );
-  });
-
-/** Tells each watcher of a database what its query gives now, when its answers changed. */
-export const tellWatchers = (
-  database: LogicDatabase,
-  touched?: ReadonlySet<string>
-): Effect.Effect<void, EvaluationError> =>
-  Effect.suspend(() => {
-    const deferred = DEFERRED.get(database);
-    if (deferred !== undefined) {
-      deferred.dirty = true;
-      if (touched === undefined) {
-        deferred.all = true;
-      } else {
-        for (const rel of touched) {
-          deferred.relations.add(rel);
-        }
-      }
-      return Effect.void;
-    }
-    return notifyWatchers(database, touched);
   });

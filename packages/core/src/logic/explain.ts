@@ -608,7 +608,11 @@ const missing = (
       return node;
     }
     telling.told.add(key);
-    return { ...node, because: yield* ways(telling, goal, vars) };
+    const because = yield* ways(telling, goal, vars);
+    if (goal instanceof Atom && !because.length && telling.told.size === 1) {
+      return { ...node, because, closedWorld: true };
+    }
+    return { ...node, because };
   });
 
 /** The one solver step a goal made only of goals about values plans to, if it plans to one: an `exists` or an `and` the solver decides as a whole. */
@@ -676,12 +680,7 @@ const makeTelling = (model: Model): Telling => ({
 
 /** How a fact holds, or why it does not. */
 export const why = (model: Model, atom: Atom): LogicEffect<unknown> =>
-  Effect.gen(function* () {
-    const telling = makeTelling(model);
-    return (yield* holds(model, atom, NO_VARS))
-      ? yield* explain(telling, atom.relation, atom.args)
-      : yield* missing(telling, atom, NO_VARS);
-  });
+  Effect.map(whyGoal(model, atom), (result) => result.tree);
 
 /** Explains how any closed goal holds, or why it does not (with certificates, induction, or why trees). */
 export const whyGoal = (

@@ -2,76 +2,40 @@
  * Standalone canonical formatter command (`lion fmt`) for Lion JSON programs.
  */
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import {
+  existsSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
-import { formatLionProgram, sortCanonicalValue } from "@lionlang/core/logic";
+import { readJson } from "@lionlang/core/evaluation";
+import { formatLionProgram } from "@lionlang/core/logic";
 import { Console, Effect } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 
-const COMMUTATIVE_HEADS = new Set([
-  "schema",
-  "relation",
-  "fact",
-  "rule",
-  "invariant",
-]);
-
-const orderRank = (x: unknown): number => {
-  if (!Array.isArray(x)) {
-    return 9;
+// Array and object order can affect executable programs. Only whitespace
+// changes here. Parsing the candidate before replacement also checks exact data.
+const parse = (source: string) => Effect.runSync(readJson(source));
+const formatCanonicalJson = (program: unknown) => {
+  const text = formatLionProgram(program, { mode: "canonical" });
+  if (JSON.stringify(parse(text)) !== JSON.stringify(program)) {
+    throw new Error("Formatter changed the program");
   }
-  if (x[0] === "schema") {
-    return 1;
-  }
-  if (x[0] === "relation") {
-    return 2;
-  }
-  if (x[0] === "fact") {
-    return 3;
-  }
-  if (x[0] === "rule") {
-    return 4;
-  }
-  if (x[0] === "invariant") {
-    return 5;
-  }
-  return 8;
+  return text;
 };
-
-const canonicalizeProgram = (program: unknown): unknown => {
-  if (!Array.isArray(program) || program[0] !== "begin") {
-    return sortCanonicalValue(program);
+const replaceSource = (path: string, text: string) => {
+  const temp = `${path}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(temp, text, { flag: "wx", mode: statSync(path).mode });
+    renameSync(temp, path);
+  } finally {
+    rmSync(temp, { force: true });
   }
-  const items = program.slice(1);
-  const allDeclarative = items.every(
-    (it) =>
-      typeof it === "string" ||
-      (Array.isArray(it) &&
-        typeof it[0] === "string" &&
-        COMMUTATIVE_HEADS.has(it[0]))
-  );
-  const mapped = items.map((form) => {
-    const sorted = sortCanonicalValue(form);
-    if (Array.isArray(sorted) && sorted[0] === "fact") {
-      const rows = sorted.slice(1);
-      rows.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
-      return ["fact", ...rows];
-    }
-    return sorted;
-  });
-  if (allDeclarative) {
-    mapped.sort((a, b) => {
-      const diff = orderRank(a) - orderRank(b);
-      return diff === 0
-        ? JSON.stringify(a).localeCompare(JSON.stringify(b))
-        : diff;
-    });
-  }
-  return ["begin", ...mapped];
 };
-
-const formatCanonicalJson = (program: unknown): string =>
-  formatLionProgram(canonicalizeProgram(program), { mode: "canonical" });
 
 const splitAnchors = (
   program: unknown
@@ -128,37 +92,30 @@ export const runFmtCli = (opts: FmtCliOptions): FmtCliResult => {
   const writtenEvidence: string[] = [];
   for (const filePath of opts.files) {
     const raw = readFileSync(filePath, "utf8");
-    const parsed = JSON.parse(raw);
-    if (opts.separateEvidence) {
-      const split = splitAnchors(parsed);
-      const formattedModel = formatCanonicalJson(split.model);
-      if (raw !== formattedModel) {
-        changed.push(filePath);
+    const parsed = parse(raw);
+    const { model, evidence } = opts.separateEvidence
+      ? splitAnchors(parsed)
+      : { model: parsed, evidence: null };
+    const formatted = formatCanonicalJson(model);
+    if (Array.isArray(evidence) && evidence.length > 1) {
+      const target = join(dirname(filePath), "evidence.json");
+      const text = formatCanonicalJson(evidence);
+      if (existsSync(target)) {
+        if (readFileSync(target, "utf8") !== text || filePath === target) {
+          throw new Error(`Refusing to replace existing evidence at ${target}`);
+        }
+      } else {
+        writtenEvidence.push(target);
+        changed.push(target);
         if (!opts.check) {
-          writeFileSync(filePath, formattedModel, "utf8");
+          writeFileSync(target, text, { flag: "wx" });
         }
       }
-      const evPath = join(dirname(filePath), "evidence.json");
-      const evFormatted = formatCanonicalJson(split.evidence);
-      const prevEv = existsSync(evPath) ? readFileSync(evPath, "utf8") : "";
-      if (
-        Array.isArray(split.evidence) &&
-        split.evidence.length > 1 &&
-        prevEv !== evFormatted
-      ) {
-        changed.push(evPath);
-        writtenEvidence.push(evPath);
-        if (!opts.check) {
-          writeFileSync(evPath, evFormatted, "utf8");
-        }
-      }
-    } else {
-      const formatted = formatCanonicalJson(parsed);
-      if (raw !== formatted) {
-        changed.push(filePath);
-        if (!opts.check) {
-          writeFileSync(filePath, formatted, "utf8");
-        }
+    }
+    if (raw !== formatted) {
+      changed.push(filePath);
+      if (!opts.check) {
+        replaceSource(filePath, formatted);
       }
     }
   }

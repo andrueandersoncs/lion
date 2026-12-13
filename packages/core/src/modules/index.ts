@@ -2,6 +2,7 @@
  * Lion standard library root registry aggregating all stdlib modules.
  */
 
+import { installReplay } from "@/logic/proof-replay";
 import { nameFunctions, readsOnlyArguments } from "@/logic/terms";
 import { createPlanner } from "@/modules/planning/make-true";
 import { planningModule } from "@/modules/planning/native";
@@ -87,6 +88,21 @@ const planningScope: Scope = Object.freeze(
   )
 );
 const runtime = runtimeFor(planScope);
+const replayScope = Object.freeze(
+  Object.fromEntries(
+    Object.entries(planningScope).filter(
+      ([key]) =>
+        !key.startsWith("db/") &&
+        (!key.startsWith("proof/") || key === "proof/prove")
+    )
+  )
+);
+const checker = runtimeFor(() => replayScope);
+installReplay((program, database) =>
+  database
+    ? runtime.evaluate(program, undefined, database, { readOnly: true })
+    : checker.evaluate(program)
+);
 const planner = createPlanner(runtime);
 export const { makeTrue, verifyChange, approveChange } = planner;
 export const { realizeChange, verifyRealization, approveRealization } =

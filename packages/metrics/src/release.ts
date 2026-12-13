@@ -518,11 +518,11 @@ export const runReleaseCli = async (
           writeDir: options.attestDir,
         })
       );
-      if (!att.bundle.ok) {
+      if (!(att.bundle.ok && att.written?.ok)) {
         process.exitCode = 1;
       }
       console.log(
-        `Release Ed25519 ProofEnvelope & lion check-certificate: ${att.bundle.gateVerdict} (mode=${att.bundle.signingMode})`
+        `Release Ed25519 ProofEnvelope and summary: ${att.bundle.gateVerdict} (mode=${att.bundle.signingMode})`
       );
     }
     return undefined;
@@ -602,7 +602,7 @@ export const runReleaseCli = async (
   }
 };
 
-/** Creates and verifies a signed Ed25519 ProofEnvelope and lion check-certificate release certificate over discovered public packages, lockfile sync, and packed tarballs using ephemeral or env signing keys. */
+/** Creates and verifies a signed Ed25519 ProofEnvelope and summary attestation over discovered public packages, lockfile sync, and packed tarballs using ephemeral or env signing keys. */
 export const createReleaseProofEnvelope = (
   packages: readonly PublicPackageInfo[],
   lockDrift: readonly string[],
@@ -631,7 +631,7 @@ export const createReleaseProofEnvelope = (
     const entry = yield* buildAttestationCertEntry(
       "release-verify",
       summary,
-      ok ? "proven" : "failed"
+      ok ? "attested" : "failed"
     );
     const previewEnvelope = yield* createProofEnvelope({
       database: db,
@@ -653,7 +653,7 @@ export const createReleaseProofEnvelope = (
     if (options.writeDir !== undefined) {
       return {
         bundle,
-        written: writeAndCheckAttestationBundle(
+        written: yield* writeAndCheckAttestationBundle(
           options.writeDir,
           "release-attestation",
           bundle

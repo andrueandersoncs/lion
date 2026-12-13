@@ -25,8 +25,7 @@ export type PlanRequest = Omit<MakeTrueProblem, "program" | "revision"> & {
 
 // A proposal in a live session belongs to that database instance. Copies (including
 // temporal/filter views and merged roots) never inherit the original approval.
-const instances = new WeakMap<LogicDatabase, number>();
-let next = 0;
+const instances = new WeakMap<LogicDatabase, string>();
 const currentProblem = (
   db: LogicDatabase,
   request: PlanRequest,
@@ -38,7 +37,7 @@ const currentProblem = (
     "The active database supplies the basis"
   );
   if (!instances.has(db)) {
-    instances.set(db, ++next);
+    instances.set(db, globalThis.crypto.randomUUID());
   }
   const revision = digest([
     commitRoots.get(db) ?? instances.get(db),

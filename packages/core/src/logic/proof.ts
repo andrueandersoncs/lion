@@ -56,8 +56,6 @@ import {
 import { type NumberSym, numberSym, polyIntegral } from "@/logic/polynomial";
 import {
   isAbsentProofRecord,
-  isExistentialUnknown,
-  isRuleHeader,
   unwrapInnerProof,
   verifyCasesProof,
   verifyFiniteExhaustionProof,
@@ -65,6 +63,17 @@ import {
   verifyLemmaProof,
   verifyTrivialProof,
 } from "@/logic/proof-kernel";
+import {
+  conclusion,
+  isLiveGoal,
+  isSolverResult,
+  isValidSamePremise,
+  refutationProgram,
+  replay,
+  sameEvidence,
+  verifyTree,
+  withChase,
+} from "@/logic/proof-replay";
 import { checkOptionRecord } from "@/logic/query-options";
 import {
   buildSmtInputFromGuards,
@@ -152,7 +161,6 @@ import {
   replaceVariables,
   sameValue,
   show,
-  Unknown,
   valueKey,
 } from "@/logic/terms";
 import { checkTraceCertificate } from "@/logic/trace";
@@ -248,157 +256,41 @@ type BoundEntry = BoundEnd<WitnessRecord>;
 
 type BoundAccumulator = BoundsAcc<WitnessRecord>;
 
-const proofRulesMsg = (subject: string, detail: string): string =>
-  proofRulesInductionFailedMsg(subject, detail);
-
-const verifyAbsentWay = (way: unknown): boolean => {
-  if (!isPlainObject(way)) {
+const verifyExplanation = (node: Record<string, unknown>): boolean => {
+  if ("fact" in node || "closedWorld" in node) {
+    return verifyTree(node);
+  }
+  if (!isAbsentProofRecord(node)) {
     return false;
-  }
-  if (
-    "because" in way &&
-    !(Array.isArray(way.because) && way.because.every(verifyWhyPremise))
-  ) {
-    return false;
-  }
-  return !("but" in way) || verifyWhyPremise(way.but);
-};
-
-const LOGIC_ABSENT_HEADS = new Set([
-  "=",
-  "and",
-  "exists",
-  "forall",
-  "implies",
-  "in",
-  "not",
-  "or",
-  "schema/fits?",
-]);
-
-const isGroundRelationAbsent = (absent: unknown): boolean =>
-  Array.isArray(absent) &&
-  absent.length > 0 &&
-  typeof absent[0] === "string" &&
-  !LOGIC_ABSENT_HEADS.has(absent[0]);
-
-const ABSENT_JUSTIFICATION_KEYS = [
-  "certificate",
-  "induction",
-  "exhaustion",
-] as const;
-
-const checkAbsentJustifications = (
-  node: Record<string, unknown>
-): "none" | "present" | "invalid" => {
-  let present = false;
-  for (const key of ABSENT_JUSTIFICATION_KEYS) {
-    if (key in node) {
-      if (!verifyProofValue(node[key])) {
-        return "invalid";
-      }
-      present = true;
-    }
-  }
-  return present ? "present" : "none";
-};
-
-const verifyAbsentNode = (node: Record<string, unknown>): boolean => {
-  if (node.vacuous === true) {
-    return false;
-  }
-  const justification = checkAbsentJustifications(node);
-  if (justification === "invalid") {
-    return false;
-  }
-  const hasJustification = justification === "present";
-  if (!("because" in node)) {
-    return hasJustification || isGroundRelationAbsent(node.absent);
-  }
-  if (!Array.isArray(node.because)) {
-    return false;
-  }
-  const emptyUnjustified =
-    node.because.length === 0 &&
-    !hasJustification &&
-    !isGroundRelationAbsent(node.absent);
-  return !emptyUnjustified && node.because.every(verifyAbsentWay);
-};
-
-const isPrimitive = (v: unknown): boolean =>
-  v === null ||
-  typeof v === "boolean" ||
-  typeof v === "number" ||
-  typeof v === "string" ||
-  isNumber(v);
-
-const isValidSamePremise = (pair: unknown): boolean => {
-  if (!Array.isArray(pair) || pair.length !== 2) {
-    return false;
-  }
-  const a = pair[0];
-  const b = pair[1];
-  return (
-    sameValue(a, b) ||
-    a instanceof Unknown ||
-    b instanceof Unknown ||
-    isExistentialUnknown(a) ||
-    isExistentialUnknown(b)
-  );
-};
-
-/** Checks a `why` premise node (fact, check, same, absent, or nested derivation). */
-const verifyWhyPremise = (node: unknown): boolean => {
-  if (!isPlainObject(node)) {
-    return false;
-  }
-  if ("check" in node) {
-    if (node.check === false) {
-      return false;
-    }
-    if (
-      Array.isArray(node.check) &&
-      node.check[0] === "=" &&
-      node.check.length === 3 &&
-      isPrimitive(node.check[1]) &&
-      isPrimitive(node.check[2])
-    ) {
-      return sameValue(node.check[1], node.check[2]);
-    }
-    return true;
   }
   if ("same" in node) {
-    return isValidSamePremise(node.same);
+    return Object.keys(node).length === 1 && isValidSamePremise(node.same);
   }
-  if ("absent" in node) {
-    return verifyAbsentNode(node);
-  }
-  return "fact" in node ? verifyDerivation(node) : false;
-};
-
-/** Checks a `why` derivation tree (`{ fact, given | computed | rule + because/matches }`). */
-const verifyDerivation = (rec: Record<string, unknown>): boolean => {
   if (
-    !Array.isArray(rec.fact) ||
-    rec.fact.length === 0 ||
-    typeof rec.fact[0] !== "string"
+    "exhaustion" in node &&
+    !(
+      isPlainObject(node.exhaustion) &&
+      verifyFiniteExhaustionProof(node.exhaustion, verifyProofValue)
+    )
   ) {
     return false;
   }
-  if (rec.given === true || rec.computed === true) {
-    return true;
+  if (["exhaustion", "induction", "certificate"].some((key) => key in node)) {
+    if (
+      ["certificate", "induction"].some(
+        (key) => key in node && !verifyProofValue(node[key])
+      )
+    ) {
+      return false;
+    }
+    const result = replay(refutationProgram(node));
+    return (
+      isPlainObject(result) &&
+      result.proved === true &&
+      sameEvidence(result.proof, node)
+    );
   }
-  if (!isRuleHeader(rec.rule, rec.fact[0])) {
-    return false;
-  }
-  if (Array.isArray(rec.because)) {
-    return rec.because.every(verifyWhyPremise);
-  }
-  return (
-    Array.isArray(rec.matches) &&
-    rec.matches.length > 0 &&
-    rec.matches.every((m) => Array.isArray(m) && m.every(verifyWhyPremise))
-  );
+  return verifyTree(node);
 };
 
 const lineMatchesBound = (
@@ -529,10 +421,7 @@ const verifyUnkindedProofRecord = (proof: Record<string, unknown>): boolean => {
   if ("constraints" in proof && "steps" in proof) {
     return checksProof(proof);
   }
-  if ("fact" in proof) {
-    return verifyDerivation(proof);
-  }
-  return isAbsentProofRecord(proof) ? verifyWhyPremise(proof) : false;
+  return verifyExplanation(proof);
 };
 
 const verifyProofValue = (proof: unknown): boolean => {
@@ -542,13 +431,22 @@ const verifyProofValue = (proof: unknown): boolean => {
   if (!isPlainObject(proof) || proof.vacuous === true) {
     return false;
   }
+  if (
+    ("absent" in proof || "fact" in proof) &&
+    (["kind", "proof", "satisfiable", "constraints"].some(
+      (key) => key in proof
+    ) ||
+      ("absent" in proof && "fact" in proof))
+  ) {
+    return false;
+  }
   const kindVerifier =
     typeof proof.kind === "string" &&
     Object.hasOwn(KINDED_PROOF_VERIFIERS, proof.kind)
       ? KINDED_PROOF_VERIFIERS[proof.kind]
       : undefined;
   return kindVerifier === undefined
-    ? verifyUnkindedProofRecord(proof)
+    ? !("kind" in proof) && verifyUnkindedProofRecord(proof)
     : kindVerifier(proof);
 };
 
@@ -618,7 +516,7 @@ const verifyArrayClaimBinding = (
   return (
     inner !== undefined &&
     (("fact" in inner && sameValue(inner.fact, claim)) ||
-      ("absent" in inner && sameValue(inner.absent, claim)))
+      ("absent" in inner && sameValue(["not", inner.absent], claim)))
   );
 };
 
@@ -681,6 +579,63 @@ const verifyClaimBinding = (proof: unknown, claim: unknown): boolean => {
   return false;
 };
 
+const isWrapper = (proof: Record<string, unknown>) =>
+  !("kind" in proof) && proof.proved === true && "proof" in proof;
+/** A live relation supplies a stronger check than the certificate's own premises. */
+export const verifyProofAt = (
+  proof: unknown,
+  claim: unknown,
+  db: LogicDatabase
+): boolean => {
+  const verifySub = (p: unknown) => verifyProofAt(p, undefined, db);
+  if (Array.isArray(proof)) {
+    return claim === undefined && proof.length > 0 && proof.every(verifySub);
+  }
+  if (!isPlainObject(proof) || proof.vacuous === true) {
+    return false;
+  }
+  if (isWrapper(proof)) {
+    if (isSolverResult(proof)) {
+      return verifyProof(proof, claim);
+    }
+    if (
+      ["fact", "absent", "satisfiable", "constraints"].some(
+        (key) => key in proof
+      )
+    ) {
+      return false;
+    }
+    return verifyProofAt(proof.proof, claim, db);
+  }
+  if (proof.kind === "cases") {
+    return claim === undefined && verifyCasesProof(proof, verifySub);
+  }
+  if (proof.kind === "lemma") {
+    return claim === undefined && verifyLemmaProof(proof, verifySub);
+  }
+  return "kind" in proof
+    ? verifyProof(proof, claim)
+    : verifyCurrent(proof, claim, db);
+};
+const verifyCurrent = (
+  proof: Record<string, unknown>,
+  claim: unknown,
+  db: LogicDatabase
+) => {
+  const node = unwrapInnerProof(proof);
+  const goal = node?.fact ?? node?.absent;
+  if (!(node && Array.isArray(goal) && isLiveGoal(db, goal, node))) {
+    return verifyProof(proof, claim);
+  }
+  const query = conclusion(node, goal);
+  const res = replay(["proof/prove", query], db);
+  return (
+    isPlainObject(res) &&
+    res.proved === true &&
+    sameEvidence(res.proof, node) &&
+    (claim === undefined || verifyClaimBinding(proof, claim))
+  );
+};
 export const verifyProof = (proof: unknown, claim?: unknown): boolean => {
   if (!verifyProofValue(proof)) {
     return false;
@@ -1022,7 +977,9 @@ const bindInFilter = (
     for (const lc of listCases) {
       const items = symListItems(lc.sym);
       if (items === undefined) {
-        return logicError(proofRulesMsg("list", `non-fixed ${show(filter)}`));
+        return logicError(
+          proofRulesInductionFailedMsg("list", `non-fixed ${show(filter)}`)
+        );
       }
       for (const item of items) {
         itemCases.push({ sym: item, when: lc.when });
@@ -1160,7 +1117,7 @@ const checkHeadRecord = (
       }
       if (!refuteLinearPieces(full, localCtx.sorts, allCerts)) {
         return yield* logicError(
-          proofRulesMsg("certificate", show(rule.source))
+          proofRulesInductionFailedMsg("certificate", show(rule.source))
         );
       }
     }
@@ -1298,7 +1255,10 @@ const abstractAggregateHead = (
       return abstractNumericAggregate(kind, at, elemCases, premise, localCtx);
     }
     return logicError(
-      proofRulesMsg("aggregate", `unsupported aggregate/${kind ?? "unknown"}`)
+      proofRulesInductionFailedMsg(
+        "aggregate",
+        `unsupported aggregate/${kind ?? "unknown"}`
+      )
     );
   });
 };
@@ -1450,7 +1410,9 @@ const checkRuleByInduction = (
       );
     });
     if (!supportedAggregates || rule.invents !== undefined) {
-      return yield* logicError(proofRulesMsg("head", show(rule.source)));
+      return yield* logicError(
+        proofRulesInductionFailedMsg("head", show(rule.source))
+      );
     }
     const sorts = new Map<string, Sort>();
     const context = noEvalContext(sorts, includes);
@@ -1509,7 +1471,10 @@ const checkRuleByInduction = (
       e instanceof LogicError
         ? e
         : new LogicError({
-            message: proofRulesMsg(show(rule.source), errorMessage(e)),
+            message: proofRulesInductionFailedMsg(
+              show(rule.source),
+              errorMessage(e)
+            ),
           })
     )
   );
@@ -1574,7 +1539,7 @@ const checkExistingFacts = (
           return {
             counterexample: row,
             proved: false,
-            reason: proofRulesMsg(name, "fact fails schema"),
+            reason: proofRulesInductionFailedMsg(name, "fact fails schema"),
             relation: name,
           } satisfies RuleInductionResult;
         }
@@ -1590,7 +1555,7 @@ const checkBaseRelationTarget = (
 ): Effect.Effect<RuleProofCase | RuleInductionResult, LogicError> => {
   const declared = baseSchemas.get(name);
   if (declared === undefined || declared.length === 0) {
-    return logicError(proofRulesMsg(name, "no rules/schema"));
+    return logicError(proofRulesInductionFailedMsg(name, "no rules/schema"));
   }
   return Effect.map(includes(declared[0], targetSchema), (ok) =>
     ok
@@ -1601,7 +1566,7 @@ const checkBaseRelationTarget = (
       : ({
           counterexample: {},
           proved: false,
-          reason: proofRulesMsg(name, "schema not included"),
+          reason: proofRulesInductionFailedMsg(name, "schema not included"),
           relation: name,
         } satisfies RuleInductionResult)
   );
@@ -1651,7 +1616,7 @@ export const proveRules = (
           return {
             counterexample: res.counterexample,
             proved: false,
-            reason: proofRulesMsg(
+            reason: proofRulesInductionFailedMsg(
               name,
               res.vacuous === true
                 ? "vacuous rule body"
@@ -2081,7 +2046,9 @@ const existsParts = (
 };
 
 const expectsAggregateArg = (what: string, kind: string) =>
-  logicError(proofRulesMsg(`aggregate/${kind}`, `expects ${what}`));
+  logicError(
+    proofRulesInductionFailedMsg(`aggregate/${kind}`, `expects ${what}`)
+  );
 
 const extractVerifiedLemmas = (
   options: unknown
@@ -2222,8 +2189,10 @@ const enrichGoalWithLemmas = (
   let idx = 0;
   for (const key of targetCalls.keys()) {
     if (lemmaCalls.has(key)) {
-      idx += 1;
-      const name = `lem$${idx}`;
+      do {
+        idx += 1;
+      } while (targetParams.includes(`lem${idx}`));
+      const name = `lem${idx}`;
       const fresh = new LogicVariable(name);
       subs.set(key, fresh);
       extraParams.push(name);
@@ -2371,7 +2340,7 @@ const proveGoalDirect = (
         ? yield* witnessOf(model, goal, vars)
         : undefined;
       const record = heldProofRecord(
-        ensureKernelProof(tree),
+        ensureKernelProof(withChase(model, tree)),
         treeRecord,
         facts,
         assumptions,
@@ -2567,8 +2536,8 @@ export const proveGoal = (
     );
     if (
       direct.proved === true &&
-      !verifyProofValue(direct.proof) &&
       isForm(goal, "and") &&
+      !verifyProofValue(direct.proof) &&
       goal.parts.length >= 1
     ) {
       const split = yield* proveConjunction(model, goal.parts, vars);
@@ -3232,8 +3201,7 @@ const KINDED_PROOF_VERIFIERS: Readonly<
   bmc: (proof) => verifyBmcKernel(proof, verifyProofValue),
   calm: verifyCalmCertificate,
   cases: (proof) => verifyCasesProof(proof, verifyProofValue),
-  "finite-exhaustion": (proof) =>
-    verifyFiniteExhaustionProof(proof, verifyProofValue),
+  "finite-exhaustion": () => false,
   "finite-state-check": verifyFiniteStateCheckCertificate,
   "inductive-invariant": (proof) =>
     verifyInductiveInvariantKernel(proof, verifyProofValue),

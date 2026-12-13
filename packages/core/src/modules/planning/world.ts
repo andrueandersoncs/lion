@@ -87,14 +87,20 @@ export const validateProblem = (p: MakeTrueProblem) => {
     atom(a);
   }
 };
+const snapshotForms = new Set([
+  "relation",
+  "rule",
+  "fact",
+  "retract",
+  "invariant",
+  "schema",
+  "define",
+]);
 const declarations = (p: MakeTrueProblem) => {
   const declared = new Map<string, number>();
   for (const form of p.program.slice(1)) {
     requireCondition(
-      Array.isArray(form) &&
-        ["relation", "rule", "fact", "invariant", "schema", "define"].includes(
-          form[0]
-        ),
+      Array.isArray(form) && snapshotForms.has(form[0]),
       "Expected a database snapshot."
     );
     if (form[0] === "relation") {
@@ -106,8 +112,12 @@ const declarations = (p: MakeTrueProblem) => {
       );
       requireCondition(!declared.has(form[1]), "Duplicate relation");
       declared.set(form[1], form[2].length);
-    } else if (form[0] === "rule" || form[0] === "fact") {
-      const atoms = form[0] === "fact" ? form.slice(1) : [form[1]];
+    } else if (
+      form[0] === "rule" ||
+      form[0] === "fact" ||
+      form[0] === "retract"
+    ) {
+      const atoms = form[0] === "rule" ? [form[1]] : form.slice(1);
       requireCondition(
         atoms.length > 0 &&
           atoms.every(
@@ -121,7 +131,7 @@ const declarations = (p: MakeTrueProblem) => {
   return declared;
 };
 const ground = (declared: Map<string, number>) => {
-  const atom = (a: Atom) => {
+  return (a: Atom) =>
     requireCondition(
       Array.isArray(a) &&
         declared.get(a[0]) === a.length - 1 &&
@@ -135,8 +145,6 @@ const ground = (declared: Map<string, number>) => {
           ),
       "Expected a declared, ground atom with scalar arguments"
     );
-  };
-  return atom;
 };
 const checkProtected = (
   p: MakeTrueProblem,
@@ -197,9 +205,8 @@ const checkActions = (p: MakeTrueProblem, atom: (a: Atom) => void) => {
   }
 };
 export const at = (p: MakeTrueProblem, i: number) => {
-  const action = p.actions[i];
-  requireCondition(action, "Unknown action");
-  return action;
+  requireCondition(p.actions[i], "Unknown action");
+  return p.actions[i];
 };
 
 import { invariantRejected } from "@/logic/invariant-rejection";
@@ -308,8 +315,7 @@ function observations(claims: unknown[][], program: readonly unknown[]) {
     const name = freshName();
     helpers.push(["relation", name, ["id"]]);
     for (const sub of g.slice(1)) {
-      const branch = factor(sub as unknown[]);
-      helpers.push(["rule", [name, 1], branch]);
+      helpers.push(["rule", [name, 1], factor(sub as unknown[])]);
     }
     return [name, 1];
   };

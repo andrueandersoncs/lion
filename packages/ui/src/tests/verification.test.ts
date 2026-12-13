@@ -1596,6 +1596,23 @@ describe("@lionlang/ui/oracle browser physics & trace conformance properties", (
           );
         }
 
+        const missing = yield* runGenericBrowserOracle(spec, {
+          capture: (c) =>
+            driver
+              .capture(c)
+              .pipe(Effect.map(({ snapshot }) => ({ snapshot }))),
+        });
+        expect(missing.passed).toBe(false);
+        expect(missing.traceReports.some((r) => !r.result.kernelValid)).toBe(
+          true
+        );
+        const before = { confirmPending: 0, deleted: 0, modalOpen: 0 };
+        const mislabeled = yield* verifyBrowserTrace(spec, [
+          { state: before },
+          { action: "closeModal", state: before },
+        ]);
+        expect(mislabeled.proved).toBe(false);
+        expect(mislabeled.kernelValid).toBe(false);
         // Direct trace check sanity
         const badDirect = yield* verifyBrowserTrace(spec, [
           { state: { confirmPending: 0, deleted: 0, modalOpen: 0 } },

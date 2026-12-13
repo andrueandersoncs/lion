@@ -1,16 +1,19 @@
+import { writeJson } from "@lionlang/core";
 import {
+  type IncompleteEvalOptions,
   type IncompleteEvalReport,
   readJson,
   run,
   runIncomplete,
 } from "@lionlang/core/evaluation";
+import { LogicDatabase } from "@lionlang/core/logic";
 import { stdlib } from "@lionlang/core/modules";
 import { NotJson } from "@lionlang/core/numbers";
 import { renderUiToHtml } from "@lionlang/ui/ssr";
 import {
+  explainEvaluation,
+  planSnapshot,
   whyAnswerNodes,
-  whyAnswersOf,
-  whyProgram,
 } from "@lionlang/ui/why-answers";
 import { formatLionValue } from "@lionlang/ui/worker-rpc";
 import { Cause, Console, Effect, Exit, Scheduler } from "effect";
@@ -32,6 +35,8 @@ export type EvaluateResponse =
       readonly holeReport?: IncompleteEvalReport;
       /** Each answer of the program's last query, drawn as the ui/why view that opens its derivation. */
       readonly derivationsHtml?: string;
+      readonly planProgram?: string;
+      readonly planError?: string;
     }
   | {
       readonly id: number;
@@ -145,23 +150,33 @@ const makeConsole = (logs: string[]): Console.Console => {
   };
 };
 
-/** The derivation view of each answer of the program's last query, as HTML: the same ui/why view the REPL and Mission Control show. Empty when the program does not end in a query `why` can be asked about. */
-const explainAnswersHtml = async (program: unknown): Promise<string> => {
-  const asking = whyProgram(program);
-  if (asking === undefined) {
-    return "";
-  }
-  const exit = await Effect.runPromiseExit(
-    run(asking, stdlib).pipe(
-      Effect.provideService(Console.Console, makeConsole([] as string[])),
-      Effect.provideService(Scheduler.PreventSchedulerYield, true)
-    )
+const explain = async (
+  program: unknown,
+  result: unknown,
+  database: LogicDatabase,
+  scope: Record<string, unknown>,
+  skip?: string
+) => {
+  const answers = await Effect.runPromise(
+    explainEvaluation(program, result, database, scope, skip)
   );
-  return Exit.isSuccess(exit)
-    ? whyAnswerNodes(whyAnswersOf(exit.value))
-        .map((node) => renderUiToHtml(node))
-        .join("")
-    : "";
+  if (!answers.length) {
+    return {};
+  }
+  const derivationsHtml = whyAnswerNodes(answers)
+    .map((n) => renderUiToHtml(n))
+    .join("");
+  if (skip) {
+    return { derivationsHtml };
+  }
+  try {
+    return {
+      derivationsHtml,
+      planProgram: Effect.runSync(writeJson(planSnapshot(database))),
+    };
+  } catch (e) {
+    return { derivationsHtml, planError: String(e) };
+  }
 };
 
 export const evaluateSource = async (
@@ -181,9 +196,17 @@ export const evaluateSource = async (
     };
   }
   const program = read.value;
+  const database = new LogicDatabase();
+  let scope: Record<string, unknown> = stdlib;
+  const onTopEnvironment: NonNullable<
+    IncompleteEvalOptions["onTopEnvironment"]
+  > = (top) => {
+    scope = Object.fromEntries(top.bindings);
+  };
+  const capture = { database, onTopEnvironment };
   if (__p0.incomplete === true) {
     const incReport = await Effect.runPromise(
-      runIncomplete(program, stdlib).pipe(
+      runIncomplete(program, stdlib, capture).pipe(
         Effect.provideService(Console.Console, makeConsole(logs)),
         Effect.provideService(Scheduler.PreventSchedulerYield, true)
       )
@@ -191,6 +214,15 @@ export const evaluateSource = async (
     const incMs = performance.now() - started;
     return {
       holeReport: incReport,
+      ...(await explain(
+        program,
+        incReport.partialResult,
+        database,
+        scope,
+        incReport.complete
+          ? undefined
+          : "Complete the holes before requesting an explanation."
+      )),
       id,
       logs,
       ms: incMs,
@@ -199,14 +231,13 @@ export const evaluateSource = async (
     };
   }
   const exit = await Effect.runPromiseExit(
-    run(program, stdlib).pipe(
+    run(program, stdlib, capture).pipe(
       Effect.provideService(Console.Console, makeConsole(logs)),
       Effect.provideService(Scheduler.PreventSchedulerYield, true)
     )
   );
   const ms = performance.now() - started;
   if (Exit.isSuccess(exit)) {
-    const derivationsHtml = await explainAnswersHtml(program);
     try {
       return {
         id,
@@ -214,7 +245,7 @@ export const evaluateSource = async (
         value: formatValue(exit.value),
         logs,
         ms,
-        ...(derivationsHtml === "" ? {} : { derivationsHtml }),
+        ...(await explain(program, exit.value, database, scope)),
       };
     } catch (error) {
       return { id, ok: false, error: describeError(error), logs, ms };

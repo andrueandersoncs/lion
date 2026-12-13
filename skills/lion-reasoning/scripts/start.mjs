@@ -5,7 +5,7 @@
 //
 // Run it at the root of the project. It makes .lion/<task name>/ with the
 // folders a task keeps, copies in the core and the standing questions, keeps
-// .lion out of git without touching a tracked file, keeps the project as it
+// only that task out of git without touching a tracked file, keeps the project as it
 // is now as the first version, and builds the model.
 // Run it again on a folder that exists and it changes nothing there but the
 // model, which it rebuilds. Runs under node or bun.
@@ -30,8 +30,9 @@ import { replay } from "./replay.mjs";
 
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 
-/** Adds `.lion/` to the repository's own list of ignored paths, once. */
-const ignoreTasks = () => {
+/** Adds the specific task directory to the repository's own list of ignored paths, once. */
+const ignoreTask = (name) => {
+  const pattern = `/${TASKS}/${name}/`;
   const git = spawnSync("git", ["rev-parse", "--git-path", "info/exclude"], {
     encoding: "utf8",
     env: ownEnvironment(),
@@ -41,11 +42,11 @@ const ignoreTasks = () => {
   }
   const exclude = git.stdout.trim();
   const listed = existsSync(exclude) ? readFileSync(exclude, "utf8") : "";
-  if (!listed.split("\n").includes(`${TASKS}/`)) {
+  if (!listed.split("\n").includes(pattern)) {
     mkdirSync(join(exclude, ".."), { recursive: true });
     appendFileSync(
       exclude,
-      `${listed === "" || listed.endsWith("\n") ? "" : "\n"}${TASKS}/\n`
+      `${listed === "" || listed.endsWith("\n") ? "" : "\n"}${pattern}\n`
     );
   }
 };
@@ -69,7 +70,7 @@ const main = (name) => {
   if (!existsSync(checks)) {
     copyFileSync(join(SKILL, "assets", "checks.json"), checks);
   }
-  ignoreTasks();
+  ignoreTask(name);
   snapshot(folder, projectRoot(folder));
   const result = replay(folder);
   if (!result.ok) {

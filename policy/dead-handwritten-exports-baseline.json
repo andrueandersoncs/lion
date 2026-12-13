@@ -38,8 +38,7 @@
       "candidateRelations",
       "explainFact",
       "factsRule",
-      "invalidateDatabaseModel",
-      "relationMetadataOptions"
+      "invalidateDatabaseModel"
     ],
     "packages/core/src/logic/datomic.ts": [
       "tupleToRow"

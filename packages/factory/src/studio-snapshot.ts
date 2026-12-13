@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { query } from "@lionlang/core";
 import { openIntentDatabase } from "./intent-db.ts";
+import { loadStagePoliciesFromFactory } from "./ofs-loader.ts";
 import { verifyFactoryTreeWithDatabase } from "./ofs-verifier.ts";
 import type {
   FactoryAutomationSummary,
@@ -233,8 +234,7 @@ export const loadFactoryConfigSnapshot = async (options: {
   const [
     metaRows,
     rawStages,
-    rawEdges,
-    rawGates,
+    policies,
     rawWorkers,
     effModels,
     effRunners,
@@ -262,16 +262,7 @@ export const loadFactoryConfigSnapshot = async (options: {
         worker: string;
       }[]
     >,
-    query(database, [
-      "blueprint_edge",
-      "root",
-      "?from",
-      "?to",
-      "?cond",
-    ]) as Promise<readonly { cond: string; from: string; to: string }[]>,
-    query(database, ["blueprint_gate", "?stage", "?name", "?_"]) as Promise<
-      readonly { name: string; stage: string }[]
-    >,
+    loadStagePoliciesFromFactory(factoryDir),
     query(database, [
       "worker",
       "?name",
@@ -318,48 +309,23 @@ export const loadFactoryConfigSnapshot = async (options: {
     ]) as Promise<readonly { auth: string; name: string; secret: string }[]>,
   ]);
 
-  const gateByStage = new Map(rawGates.map((g) => [g.stage, g.name]));
-  const edgesByFrom = new Map<
-    string,
-    { readonly to: string; readonly when: string }[]
-  >();
-  for (const e of rawEdges) {
-    const list = edgesByFrom.get(e.from) ?? [];
-    if (!list.some((x) => x.to === e.to)) {
-      list.push({ to: e.to, when: e.cond });
-    }
-    edgesByFrom.set(e.from, list);
-  }
-
-  const stageOrder = [
-    "triage",
-    "spec",
-    "implement",
-    "review",
-    "verify",
-    "handoff",
-  ];
-  const stages: FactoryStageSummary[] = rawStages
-    .map((s) => {
-      const transitions = edgesByFrom.get(s.stage) ?? [];
+  const stages: FactoryStageSummary[] = policies.map(
+    ({ stage, worker, gateName, requiresGate, routes }) => {
+      const transitions = Object.entries(routes)
+        .filter(([, to]) => to.length > 0)
+        .map(([when, to]) => ({ to, when }));
       return {
-        gateName: gateByStage.get(s.stage) ?? "",
-        nextStages: transitions.map((t) => t.to),
-        promptFile: s.promptFile,
-        requiresGate: gateByStage.has(s.stage),
-        stage: s.stage,
+        stage,
+        worker,
+        gateName,
+        requiresGate,
         transitions,
-        worker: s.worker,
+        nextStages: [...new Set(transitions.map((t) => t.to))],
+        promptFile:
+          rawStages.find((row) => row.stage === stage)?.promptFile ?? "",
       };
-    })
-    .sort((a, b) => {
-      const ia = stageOrder.indexOf(a.stage);
-      const ib = stageOrder.indexOf(b.stage);
-      if (ia !== -1 && ib !== -1) {
-        return ia - ib;
-      }
-      return a.stage.localeCompare(b.stage);
-    });
+    }
+  );
 
   const modelByWorker = new Map(effModels.map((x) => [x.w, x.m]));
   const runnerByWorker = new Map(effRunners.map((x) => [x.w, x.r]));

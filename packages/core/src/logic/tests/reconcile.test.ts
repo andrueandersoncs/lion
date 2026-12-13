@@ -405,3 +405,86 @@ describe("declarative effect reconciler and trajectory checker", () => {
       })
   );
 });
+
+it.effect.prop(
+  "claims each act before concurrent dispatch and never redelivers on reopen even if completion was interrupted",
+  { batch: smallPos, interrupt: Schema.Boolean },
+  ({ batch, interrupt }) =>
+    Effect.gen(function* () {
+      const store = new MemoryJournalStore();
+      const journal = yield* openJournal(store, safeStdlib);
+      const id = `notify-${batch}`;
+      yield* journal.commit([
+        "begin",
+        ["relation", "want_act", ["id", "kind", "payload"]],
+        ["relation", "act_done", ["id", "result"]],
+        ["fact", ["want_act", id, "notify", batch]],
+      ]);
+      const effects: string[] = [];
+      const handlers = {
+        notify: (_: unknown, context: { readonly id: string }) =>
+          Effect.gen(function* () {
+            const receipt = yield* journal.getReceipt(`claim:${context.id}`);
+            effects.push(context.id);
+            expect(receipt?.value).toEqual(["notify", batch]);
+            yield* Effect.yieldNow;
+            return batch;
+          }),
+      };
+      const protocol = interrupt
+        ? { onResult: () => ["fact", ["missing", id]] }
+        : {};
+      const pass = () =>
+        Effect.exit(reconcileOnce(journal, handlers, protocol));
+      const outcomes = yield* Effect.all([pass(), pass()], {
+        concurrency: "unbounded",
+      });
+      expect(effects).toEqual([id]);
+      expect(outcomes.filter((o) => o._tag === "Failure")).toHaveLength(
+        interrupt ? 1 : 0
+      );
+      const fresh = yield* openJournal(store, safeStdlib);
+      const reopened = yield* reconcileOnce(fresh, handlers);
+      expect(reopened.executed).toHaveLength(0);
+      expect(reopened.pending).toEqual(interrupt ? [id] : []);
+      expect((yield* reconcileUntilIdle(fresh, handlers)).status).toBe(
+        interrupt ? "pending" : "idle"
+      );
+      expect(effects).toEqual([id]);
+      expect((yield* fresh.getReceipt(`act:${id}`)) !== undefined).toBe(
+        !interrupt
+      );
+    }),
+  { arbitrary: { runs: 8 } }
+);
+
+it.effect.prop(
+  "does not dispatch a proposal withdrawn by an earlier act in the same pass",
+  { batch: smallPos },
+  ({ batch }) =>
+    Effect.gen(function* () {
+      const journal = yield* openJournal(new MemoryJournalStore(), safeStdlib);
+      yield* journal.commit([
+        "begin",
+        ["relation", "want_act", ["id", "kind", "payload"]],
+        ["relation", "act_done", ["id", "result"]],
+        [
+          "fact",
+          ["want_act", "first", "cancel", batch],
+          ["want_act", "second", "send", batch],
+        ],
+      ]);
+      const sent: number[] = [];
+      const result = yield* reconcileOnce(journal, {
+        cancel: () =>
+          Effect.as(
+            journal.commit(["retract", ["want_act", "second", "send", batch]]),
+            true
+          ),
+        send: () => Effect.sync(() => sent.push(batch)),
+      });
+      expect(sent).toEqual([]);
+      expect(result.executed.map((a) => a.id)).toEqual(["first"]);
+    }),
+  { arbitrary: { runs: 4 } }
+);

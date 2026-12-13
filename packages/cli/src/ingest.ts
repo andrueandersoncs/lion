@@ -5,6 +5,7 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import { join as joinPath, relative } from "node:path";
+import { readJson } from "@lionlang/core/evaluation";
 import { isPlainObject } from "@lionlang/core/logic";
 import { Effect } from "effect";
 
@@ -107,8 +108,10 @@ const coerceCsvScalar = (raw: string): unknown => {
   if (trimmed === "false") {
     return false;
   }
-  const n = Number(trimmed);
-  return Number.isFinite(n) && trimmed !== "" ? n : raw;
+  if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[Ee][+-]?\d+)?$/.test(trimmed)) {
+    return raw;
+  }
+  return Effect.runSync(readJson(trimmed));
 };
 
 const inferFormat = (
@@ -131,7 +134,9 @@ const inferFormat = (
 };
 
 const encodeFactAtom = (val: unknown): unknown =>
-  Array.isArray(val) || isPlainObject(val) ? ["quote", val] : val;
+  typeof val === "string" || Array.isArray(val) || isPlainObject(val)
+    ? ["quote", val]
+    : val;
 
 const recordsToRows = (
   records: readonly Record<string, unknown>[],
@@ -229,7 +234,9 @@ export const ingestInMemory = (
             continue;
           }
           try {
-            objs.push(JSON.parse(trimmed) as Record<string, unknown>);
+            objs.push(
+              Effect.runSync(readJson(trimmed)) as Record<string, unknown>
+            );
           } catch (err) {
             rejects.push({
               detail: err instanceof Error ? err.message : String(err),
@@ -248,7 +255,7 @@ export const ingestInMemory = (
         );
       } else {
         try {
-          const parsed = JSON.parse(content) as unknown;
+          const parsed = Effect.runSync(readJson(content)) as unknown;
           const objs = Array.isArray(parsed)
             ? (parsed as Record<string, unknown>[])
             : [parsed as Record<string, unknown>];

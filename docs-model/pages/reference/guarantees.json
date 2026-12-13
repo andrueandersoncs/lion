@@ -34,7 +34,7 @@
                 "quote",
                 {
                   "text": [
-                    "Every numeric limit and HTTP error code on this page is checked by `bun run policy` against the runtime constants in `packages/cli/src/admission.ts` and `packages/core/src/logic/object-store.ts`. If code and documentation diverge, the policy gate fails."
+                    "The server defines request and response limits in `packages/server/src/http-utils.ts`. The policy check compares documented limit and error entries with code. The storage and recovery properties below have separate integration tests."
                   ]
                 }
               ]
@@ -56,14 +56,14 @@
                 "quote",
                 {
                   "items": [
-                    "**Single-writer fenced WAL & manifest CAS**: `ObjectStoreJournalStore` claims ownership via a CAS-bumped `writerEpoch` and commits every WAL segment and manifest update using conditional create-if-not-exists (`If-None-Match: *` / POSIX `O_CREAT | O_EXCL` / SQLite primary-key `INSERT OR IGNORE`). Each WAL record carries a writer-instance-scoped content `writeId` so retrying an ambiguously timed-out commit matches its own WAL object without spurious fencing, while rival writers and conflicting payloads still fence; `JournaledDatabase` rolls back uncommitted in-memory state whenever `store.append` or `store.appendBatch` fails.",
-                    "**Startup S3 CAS capability probe**: writable `openStoreFromSpec(\"s3://...\")` runs `probeObjectStoreConditionalWrites` to verify `If-None-Match: *` enforcement (cleaning up its scratch key) and fails closed if the endpoint silently overwrites unless `allowSingleWriterFallback: true` is explicitly passed; read-only replicas (`replica: true`) and `skipCasProbe: true` skip the probe.",
-                    "**Byte-range reads & single-flight disk cache**: `ObjectStore` exposes optional `getRange(path, start, end)` (with `readObjectRange` fallback, HTTP `Range` / `HEAD` on `S3ObjectStore`, positional reads on `FsObjectStore`, and `SqlObjectStore`); `DiskCachedObjectStore` coalesces concurrent cold misses into one backing fetch and caches aligned range blocks.",
-                    "**Code-attached prose citation ingest (outer packages)**: `@lionlang/cli` `extractFacts` resolves numbered passages in code under verified conjunctive non-averaged `DecisionFloors` with optional `situateChunk` contextualization, zero-text SHA-256 `fetchText` hydration, atomic pending-to-current journal commits, multi-witness `withdrawDocument`, order-independent `retractUndo`, and MCP `lion_facts_since_written` invalidation reporting.",
-                    "**Outer shadow distillation (@lionlang/typesafe-ai)**: `createUnderstudyProxy` provides verified-kernel Wilson lower-bound graduation, calibrated confidence abstention, 20-audit drift demotion (default 25% audit rate), deterministic Lion Datalog rule export, and crash-safe `snapshotFallback`.",
-                    "**Outer object-store SPANN/IVF+RaBitQ ANN & persistent BM25 hybrid RRF**: `@lionlang/cli/vector-ann` (strictly outside `@lionlang/core`) persists immutable binary vector slabs, deterministic FWHT + 1-bit RaBitQ codes, two-level paged slab directories, and BM25 lexical segments to any `ObjectStore`, bounding cold byte-range queries to at most 4 sequential waves (verified by 6 universal kernel theorems), fusing candidates via opt-in `fuseRrfLists` outside `proof/prove` / `proof/valid?`, and enforcing `db/filter`, manifest tombstones, and live `LogicDatabase` `excise()` exclusions on every read and `recluster()` compaction.",
+                    "**Publication and recovery.** Readers see the last acknowledged journal state while a write is pending. A batch needs atomic append support. After an ambiguous write, reopen the journal before retrying. A keyed no-op has a durable receipt and advances the journal revision.",
+                    "**Storage selection.** Use a local path, `file://`, `sqlite://`, or `s3://bucket/prefix`. For S3, pass `options.s3` or set the AWS access key, secret and region. Writable object stores must honor conditional creation. A failed capability probe blocks the writer. A replica needs read access only.",
+                    "**WAL migration.** Upgrade readers, projections and writers together. Readers follow the committed manifest across legacy revision keys and version 2 epoch-qualified keys. Unpublished chunks stay invisible. A checkout older than retained history fails.",
+                    "**Physical excision.** The memory journal and an exclusive unpinned memory object store can replace history atomically. Other adapters refuse this operation. Successful replacement retires old receipt keys and preserves the excision audit. Copies retained by other processes or backups remain outside this guarantee.",
+                    "**Proxy drift.** `createUnderstudyProxy` audits 25% of predictions by default. Once the window is full, more than two disagreements in the latest 20 audits cause demotion. Version 2 snapshots copy classifier state and ordered audit outcomes. Version 1 restores the classifier with a fresh window.",
+                    "**Contract comparisons.** FULL checks schema compatibility in both directions. Removing an HTTP method and path or narrowing a numeric bound fails. Changes to an existing operation or an unmodeled constraint can yield unknown compatibility. Inspect `unknownSchemaCount`, changes, findings and consumer impacts before approving.",
                     "**SHA-256 block verification**: `ObjectStoreBlockStore.get(hash)` recomputes the SHA-256 digest of every Prolly block read from backing storage and fails with `LogicError` on any byte mismatch instead of returning corrupted state.",
-                    "**Two-phase commit markers**: `writeCommitMarker(objectPath)` writes a `_COMMIT` marker only after verifying the target object exists; `verifyCommitMarker(objectPath)` distinguishes committed objects from partial uploads.",
+                    "**Signed summaries.** An Ed25519 signature authenticates a policy, quality or release report. A failed or empty report cannot approve a release. A successful summary counts as an attestation and contributes zero replayed proofs.",
                     "**Grace-windowed garbage collection**: `ObjectStoreJournalStore.gc(options)` retires superseded objects in the manifest with `retiredAtMs`, waits for `graceMs` before deleting retired objects, protects unreferenced objects younger than `orphanGraceMs`, re-checks manifest version before physical deletion, and supports `dryRun: true`."
                   ]
                 }
@@ -87,7 +87,7 @@
                 {
                   "items": [
                     "**`consistency: \"eventual\"` (default)**: serves directly from the replica's local hydrated snapshot with zero object-store round-trips, reporting `stalenessMs`.",
-                    "**`consistency: \"strong\"`**: calls `sync()` against the authoritative journal before evaluating, guaranteeing visibility of every commit acknowledged before the read started.",
+                    "**Strong reads.** A strong read synchronizes through the committed manifest, reloads a newer checkpoint when necessary and verifies the remaining revision sequence. A gap or failed refresh blocks a strong answer.",
                     "**`maxStalenessMs` & `minRevision`**: trigger a targeted `sync()` when local staleness exceeds `maxStalenessMs` or local revision trails `minRevision`.",
                     "**Graceful fallback**: setting `allowFallback: true` permits serving last-known-good local state when backing storage is unavailable or has not reached `minRevision`, explicitly surfacing `consistencyFallback: true` and `fallbackReason`."
                   ]

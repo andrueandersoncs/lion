@@ -20,6 +20,7 @@ import {
   type SchemaCompatStrategy,
 } from "./arch-diff-kernel.ts";
 import {
+  type ContractIngestFinding,
   ingestContractSpecDocument,
   ingestContractSpecFile,
   ingestContractSpecText,
@@ -35,7 +36,7 @@ export interface DiffContractsOptions {
 }
 
 export interface ContractImpactTrace {
-  readonly breaking: boolean;
+  readonly breaking: boolean | null;
   readonly detail: string;
   readonly kind: string;
   readonly messageId: string;
@@ -45,6 +46,7 @@ export interface ContractImpactTrace {
 }
 
 export interface ContractDiffResult extends ArchitectureDiffBlastRadiusReport {
+  readonly findings: readonly ContractIngestFinding[];
   readonly impacts: readonly ContractImpactTrace[];
   readonly markdown: string;
   readonly ok: boolean;
@@ -191,7 +193,7 @@ export const diffContracts = (
       const service = String(row.svc ?? "");
       const messageId = String(row.mid ?? "");
       const kind = String(row.kind ?? "");
-      const breaking = row.breaking === true;
+      const breaking = row.breaking === null ? null : row.breaking === true;
       const detail = String(row.detail ?? "");
       const why = yield* run(
         [
@@ -214,8 +216,15 @@ export const diffContracts = (
 
     return {
       ...report,
+      findings: [...beforeReport.findings, ...afterReport.findings],
       impacts,
       markdown: renderArchitectureDiffMarkdown(report),
-      ok: report.breakingCount === 0,
+      ok:
+        report.breakingCount === 0 &&
+        report.unknownSchemaCount === 0 &&
+        beforeReport.findings.length === 0 &&
+        afterReport.findings.length === 0 &&
+        beforeReport.kind === afterReport.kind &&
+        beforeReport.kind !== "unknown",
     };
   });

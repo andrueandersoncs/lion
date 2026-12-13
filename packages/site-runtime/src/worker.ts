@@ -2,8 +2,10 @@
 // Handles both stateless playground evaluations (`{ id, source }`) and stateful
 // interactive / streaming `@lionlang/ui` sessions (`ui:load`, `ui:step`,
 // `ui:dispatch`). The page owns timeouts and restarts the worker on runaway code.
+
 import { createUiSession, type UiSession } from "@lionlang/ui/session";
 import { isUiNode } from "@lionlang/ui/types";
+import { runPlanTask } from "@lionlang/ui/why-answers";
 import { classifyWorkerRpcKind } from "@lionlang/ui/worker-rpc";
 import { Cause, Effect, Exit, Scheduler } from "effect";
 import {
@@ -109,6 +111,10 @@ const runUiRequest = async (
 };
 
 self.addEventListener("message", (event: MessageEvent<WorkerRequest>) => {
+  if (typeof event.data === "string") {
+    self.postMessage(runPlanTask(event.data));
+    return;
+  }
   const data = event.data;
   const kind = classifyWorkerRpcKind(
     "type" in data ? data.type : "",

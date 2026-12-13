@@ -1,10 +1,15 @@
-import { readJson, run } from "@lionlang/core/evaluation";
 import {
+  type IncompleteEvalOptions,
+  readJson,
+  run,
+} from "@lionlang/core/evaluation";
+import { LogicDatabase } from "@lionlang/core/logic";
+import {
+  explainEvaluation,
+  planSnapshot,
   type WhyAnswer,
-  whyAnswersOf,
-  whyProgram,
 } from "@lionlang/ui/why-answers";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 import {
   CanonicalDocument,
   InvalidEditError,
@@ -130,6 +135,7 @@ export interface EvaluationState {
   readonly derivations: readonly WhyAnswer[];
   readonly error: string | null;
   readonly holeReport?: TypedHolePreviewReport | null;
+  readonly plan?: () => readonly unknown[];
   readonly rendered: string;
   readonly result: unknown;
   readonly revision: number | null;
@@ -217,25 +223,6 @@ const INITIAL_EVALUATION: EvaluationState = {
   status: "idle",
   target: null,
   transcript: [],
-};
-
-/**
- * Asks `why` of each answer of the program's last query by running the
- * program again with each answer asked of `why`. A program that uses Jev, or
- * does not end in such a query, or whose explanation fails, has none.
- */
-const explainAnswers = async (
-  value: unknown,
-  usesJev: boolean
-): Promise<readonly WhyAnswer[]> => {
-  const asking = usesJev ? undefined : whyProgram(value);
-  if (asking === undefined) {
-    return [];
-  }
-  const exit = await Effect.runPromiseExit(
-    run(asking, makeEvaluationEnvironment(false, null, []))
-  );
-  return Exit.isSuccess(exit) ? whyAnswersOf(exit.value) : [];
 };
 
 const assertRunnableProjection = (
@@ -342,6 +329,7 @@ export function createEditorController(
     const usesJev = sourceUsesTypeSafeBindings(snapshot.sourceText);
     if (
       !live ||
+      lastEvaluationRevision === snapshot.revision ||
       usesJev ||
       !shouldAllowPreviewRun(projection.status, holePreview) ||
       (typeof document !== "undefined" && document.hidden)
@@ -491,6 +479,7 @@ export function createEditorController(
     ) {
       return;
     }
+    cancelLiveTimer();
     lastEvaluationRevision = revision;
     const evaluationId = ++evaluationIdSeq;
     const transcript: string[] = [];
@@ -516,45 +505,46 @@ export function createEditorController(
         jevApiKey,
         transcript
       );
-      if (holePreview) {
-        const invalidPointers = Object.fromEntries(
-          projection.nodes
-            .filter((n) => n.kind === "invalid-call")
-            .map((n) => [n.pointer, n.diagnostic ?? "Invalid Lion call."])
-        );
-        const report = await evaluateWithTypedHolePreview(
-          value,
-          environment,
-          invalidPointers
-        );
-        const holeDerivations = await explainAnswers(value, evaluationUsesJev);
-        if (evaluationId !== evaluationIdSeq) {
-          return;
-        }
-        evaluation = {
-          derivations: holeDerivations,
-          error: null,
-          holeReport: report,
-          rendered: renderResult(report.partialResult),
-          result: report.partialResult,
-          revision,
-          stale: editorDocument.snapshot.revision !== revision,
-          status: "succeeded",
-          target: evaluationTarget,
-          transcript: [...transcript],
-        };
-        notify();
-        return;
-      }
-      const result = await Effect.runPromise(run(value, environment));
-      const derivations = await explainAnswers(value, evaluationUsesJev);
+      const database = new LogicDatabase();
+      let scope = environment;
+      const onTopEnvironment: NonNullable<
+        IncompleteEvalOptions["onTopEnvironment"]
+      > = (top) => {
+        scope = Object.fromEntries(top.bindings);
+      };
+      const capture = { database, onTopEnvironment };
+      const report = holePreview
+        ? await evaluateWithTypedHolePreview(
+            value,
+            environment,
+            Object.fromEntries(
+              projection.nodes
+                .filter((n) => n.kind === "invalid-call")
+                .map((n) => [n.pointer, n.diagnostic ?? "Invalid Lion call."])
+            ),
+            undefined,
+            capture
+          )
+        : null;
+      const result = report
+        ? report.partialResult
+        : await Effect.runPromise(run(value, environment, capture));
+      const skip = evaluationUsesJev
+        ? "Explanations are unavailable for external calls."
+        : report && !report.complete
+          ? "Complete the holes before requesting an explanation."
+          : undefined;
+      const derivations = await Effect.runPromise(
+        explainEvaluation(value, result, database, scope, skip)
+      );
       if (evaluationId !== evaluationIdSeq) {
         return;
       }
       evaluation = {
         derivations,
+        ...(skip ? {} : { plan: () => planSnapshot(database) }),
         error: null,
-        holeReport: null,
+        holeReport: report,
         rendered: renderResult(result),
         result,
         revision,

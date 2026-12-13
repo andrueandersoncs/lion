@@ -3,7 +3,7 @@
   "description": "Shrink-only brownfield line-count baseline for handwritten non-test TypeScript files exceeding 600 lines. New files MUST stay <= 600 lines; baselined files MUST NOT grow, and reductions >= 25 lines (or <= 600) must lower/remove the baseline entry.",
   "files": {
     "packages/arch/src/arch-commands.ts": 771,
-    "packages/arch/src/arch-ops.ts": 1167,
+    "packages/arch/src/arch-ops.ts": 1131,
     "packages/cli/src/index.ts": 890,
     "packages/cli/src/span-caret.ts": 702,
     "packages/contracts/src/contract-ingest.ts": 935,
@@ -30,7 +30,7 @@
     "packages/core/src/logic/object-store.ts": 1334,
     "packages/core/src/logic/ontology.ts": 1188,
     "packages/core/src/logic/prolly.ts": 741,
-    "packages/core/src/logic/proof.ts": 3290,
+    "packages/core/src/logic/proof.ts": 3265,
     "packages/core/src/logic/query-options.ts": 855,
     "packages/core/src/logic/reconcile.ts": 872,
     "packages/core/src/logic/sat.ts": 930,

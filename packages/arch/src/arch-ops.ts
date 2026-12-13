@@ -3,13 +3,17 @@
  */
 
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import {
   existsSync,
   lstatSync,
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
+  rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
@@ -21,7 +25,7 @@ import {
   renderArchitectureDiffMarkdown,
   type SchemaCompatCheckResult,
 } from "@lionlang/contracts";
-import { formatLionProgram, sortCanonicalValue } from "@lionlang/core/logic";
+import { formatLionProgram } from "@lionlang/core/logic";
 import {
   buildShareEnvelopeJson,
   exceedsShareUrlBudget,
@@ -35,7 +39,6 @@ import {
 import {
   classifyReflexionEdgeStatus,
   effectiveSnippetCap,
-  isDeclarativeCommutativeHead,
   SNIPPET_MAX_CHARS,
 } from "./arch-kernel.ts";
 
@@ -726,68 +729,19 @@ export const verifyAnchorsInRepo = (options: {
   };
 };
 
-/** Canonically sorts pure declarative commutative fact/relation/rule blocks while strictly preserving imperative define/set!/begin statement order. */
-export const canonicalizeDeclarativeForm = (program: unknown): unknown => {
-  if (!Array.isArray(program) || program[0] !== "begin") {
-    return sortCanonicalValue(program);
+export const replaceSource = (path: string, text: string) => {
+  const temp = `${path}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(temp, text, { flag: "wx", mode: statSync(path).mode });
+    renameSync(temp, path);
+  } finally {
+    rmSync(temp, { force: true });
   }
-  const items = program.slice(1);
-  const allDeclarative = items.every(
-    (it) =>
-      typeof it === "string" ||
-      (Array.isArray(it) &&
-        typeof it[0] === "string" &&
-        isDeclarativeCommutativeHead(it[0]))
-  );
-  const normForm = (f: unknown): unknown => {
-    const s = sortCanonicalValue(f);
-    if (Array.isArray(s) && s[0] === "fact") {
-      const rows = s.slice(1);
-      rows.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
-      return ["fact", ...rows];
-    }
-    return s;
-  };
-  const mapped = items.map(normForm);
-  if (allDeclarative) {
-    const orderRank = (x: unknown): number => {
-      if (!Array.isArray(x)) {
-        return 9;
-      }
-      if (x[0] === "schema") {
-        return 1;
-      }
-      if (x[0] === "relation") {
-        return 2;
-      }
-      if (x[0] === "fact") {
-        return 3;
-      }
-      if (x[0] === "rule") {
-        return 4;
-      }
-      if (x[0] === "invariant") {
-        return 5;
-      }
-      return 8;
-    };
-    mapped.sort((a, b) => {
-      const ra = orderRank(a);
-      const rb = orderRank(b);
-      if (ra !== rb) {
-        return ra - rb;
-      }
-      return JSON.stringify(a).localeCompare(JSON.stringify(b));
-    });
-  }
-  return ["begin", ...mapped];
 };
 
-/** Formats a Lion JSON program into a deterministic, diff-friendly canonical one-fact-per-line string. */
-export const formatCanonicalLionJson = (program: unknown): string =>
-  formatLionProgram(canonicalizeDeclarativeForm(program), {
-    mode: "canonical",
-  });
+/** Whitespace only. Statements, fields and even declarative facts have observable order. */
+export const formatCanonicalLionJson = (program: unknown) =>
+  formatLionProgram(program, { mode: "canonical" });
 
 /** Splits a Lion architecture program into separated canonical model.json and evidence.json programs. */
 export const splitModelAndEvidence = (
@@ -831,20 +785,30 @@ export const loadGitRefFile = (
   gitRef: string,
   relPath: string
 ): string | undefined => {
-  try {
-    return execFileSync(
-      "git",
-      ["show", `${gitRef}:${relPath.replaceAll("\\", "/")}`],
-      {
-        cwd: repoRoot,
-        encoding: "utf8",
-        env: cleanGitEnv(),
-        stdio: ["ignore", "pipe", "pipe"],
-      }
-    );
-  } catch (_err) {
-    return undefined;
-  }
+  const git = (...args: string[]) =>
+    execFileSync("git", args, {
+      cwd: repoRoot,
+      encoding: "utf8",
+      env: cleanGitEnv(),
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  const commit = git(
+    "rev-parse",
+    "--verify",
+    "--end-of-options",
+    `${gitRef}^{commit}`
+  ).trim();
+  const name = relPath.replaceAll("\\", "/");
+  return git(
+    "ls-tree",
+    "-z",
+    "--full-tree",
+    commit,
+    "--",
+    `:(top,literal)${name}`
+  ) === ""
+    ? undefined
+    : git("show", `${commit}:${name}`);
 };
 
 /** Encodes a viewer payload into a zero-server deflate-raw base64url URL fragment with format version and 16 KiB budget status. */

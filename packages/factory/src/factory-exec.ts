@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import type { webcrypto } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { query } from "@lionlang/core";
 import {
   generateSigningKeyPair,
@@ -35,18 +35,42 @@ import {
   classifyIntentScope,
   isSecretBearingText,
 } from "./intent-kernel.ts";
-import { loadFactoryDatabase } from "./ofs-loader.ts";
+import { bundledInput, loadFactoryDatabase } from "./ofs-loader.ts";
 import {
-  classifyChangeRisk,
+  classifyChangeRisk as classifyPaths,
   executionModeForStage,
   isTokenBudgetWarning,
   parseFailClosedReviewVerdict,
+  isProtectedPath as protectedPath,
 } from "./runtime-kernel.ts";
 import { checkRemedy } from "./scout.ts";
 import {
   parseFrontmatterMarkdown,
   parseYamlMapping,
 } from "./yaml-frontmatter.ts";
+
+const mapping = JSON.parse(
+  readFileSync(bundledInput("spec-targets.json", "policy"), "utf8")
+) as { entries: { spec: string; target: string }[] };
+const protectedSpecs = new Set(
+  mapping.entries
+    .filter(({ target }) => protectedPath(target))
+    .map(({ spec }) => spec)
+);
+
+export const isProtectedPath = (path: string) => {
+  const normalized = posix.normalize(path.trim().replaceAll("\\", "/"));
+  return (
+    !path.trim() ||
+    normalized.startsWith("/") ||
+    normalized.startsWith("../") ||
+    protectedSpecs.has(normalized) ||
+    protectedPath(normalized)
+  );
+};
+
+export const classifyChangeRisk = (paths: readonly string[], limit: number) =>
+  paths.some(isProtectedPath) ? "high" : classifyPaths(paths, limit);
 
 const MAX_LOG_CHARS = 32_000;
 
@@ -110,29 +134,34 @@ export const refreshTaskGitState = (
     task.treeSha = tree.stdout.trim();
   }
   const st = runGitSync(cwd, ["status", "--short"]);
-  task.gitStatus = st.ok ? st.stdout.trim() : "";
+  task.gitStatus = st.ok ? st.stdout.trim() : "Git status unavailable";
   const diff = runGitSync(cwd, ["diff", task.baseSha]);
   const wtDiff = runGitSync(cwd, ["diff"]);
   const combined = diff.stdout.trim() || wtDiff.stdout.trim();
   task.gitDiff = combined.slice(0, 24_000);
   const diffStat = runGitSync(cwd, ["diff", "--stat", task.baseSha]);
   task.gitDiffStat = diffStat.ok ? diffStat.stdout.trim() : "";
-  const nameDiff = runGitSync(cwd, ["diff", "--name-only", task.baseSha]);
+  const nameDiff = runGitSync(cwd, [
+    "diff",
+    "--no-renames",
+    "--name-only",
+    "-z",
+    task.baseSha,
+  ]);
   const untracked = runGitSync(cwd, [
     "ls-files",
     "--others",
     "--exclude-standard",
+    "-z",
   ]);
-  const paths = new Set<string>();
-  for (const raw of [nameDiff.stdout, untracked.stdout]) {
-    for (const line of raw.split("\n")) {
-      const trimmed = line.trim();
-      if (trimmed.length > 0) {
-        paths.add(trimmed);
-      }
-    }
-  }
-  task.changedFiles = [...paths].sort();
+  task.changedFiles =
+    nameDiff.ok && untracked.ok
+      ? [
+          ...new Set(
+            (nameDiff.stdout + untracked.stdout).split("\0").filter(Boolean)
+          ),
+        ].sort()
+      : [];
 };
 
 const READ_ONLY_WORKERS = new Set(["reviewer", "triage"]);
@@ -281,14 +310,15 @@ export const createTaskStreamingHarness = (params: {
         title: task.title,
         worker: req.worker,
       };
-      const { prompt: assembledPrompt, judgment } = await prepareStagePrompt(
-        promptCtx,
-        {
-          ...(params.runtimeDir ? { directory: params.runtimeDir } : {}),
-          ...(modelId ? { model: modelId } : {}),
-          previous: params.previous?.() ?? [],
-        }
-      );
+      const { prompt, judgment } = await prepareStagePrompt(promptCtx, {
+        ...(params.runtimeDir ? { directory: params.runtimeDir } : {}),
+        ...(modelId ? { model: modelId } : {}),
+        previous: params.previous?.() ?? [],
+      });
+      const assembledPrompt = [
+        prompt,
+        `Delivery key: ${req.idempotencyKey}`,
+      ].join("\n");
       if (revision !== methodRevision(task, intentDbPath)) {
         throw new Error("Intent changed during prompt assembly");
       }

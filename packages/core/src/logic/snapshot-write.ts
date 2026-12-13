@@ -10,11 +10,13 @@ import {
   writtenRules,
 } from "@/logic/database";
 import {
+  isPlainObject,
   quoted,
   type RelationInfo,
   schemaOf,
   show,
   Unwritable,
+  valueKey,
   type Writer,
   write,
 } from "@/logic/terms";
@@ -30,6 +32,8 @@ export interface SnapshotOptions {
    * of them is written inside `quote`, so it stays a string when loaded.
    */
   readonly isBound?: (name: string) => boolean;
+  /** Preserve transaction boundaries for historical observations or refuse a lossy replay. */
+  readonly preserveHistory?: boolean;
 }
 
 /** Combines ordered declaration forms, optional batched facts, and invariants into a single `begin` snapshot program. */
@@ -174,6 +178,101 @@ export const databaseSnapshotParts = (
   return { definitions, invariants, relations, rules, schemas };
 };
 
+const requireCondition = (ok: unknown, message: string) => {
+  if (!ok) {
+    throw new Error(message);
+  }
+};
+// Transaction IDs can be reconstructed with ordinary fact and retract forms.
+// Wall-clock time and metadata cannot. Quoted data does not execute.
+const historyReads = (form: unknown): boolean => {
+  if (isPlainObject(form)) {
+    return Object.values(form).map(historyReads).includes(true);
+  }
+  if (!Array.isArray(form) || form[0] === "quote" || form[0] === "fact") {
+    return false;
+  }
+  const name = form[0];
+  const byId = name === "db/as-of" || name === "db/since";
+  if (typeof name === "string" && name.startsWith("db/")) {
+    requireCondition(
+      !(
+        (byId && !Number.isSafeInteger(form[1])) ||
+        [
+          "db/tx-log",
+          "db/tx-range",
+          "db/history-view",
+          "db/excisions",
+          "db/valid-at",
+          "db/valid-between",
+          "db/valid-during",
+        ].includes(name)
+      ),
+      "Planning cannot replay time or metadata dependent observations"
+    );
+  }
+  const nested = form.map(historyReads).includes(true);
+  return nested || byId || name === "db/tx-data" || name === "db/history";
+};
+
+const withHistory = (
+  view: LogicDatabase,
+  snapshot: unknown[],
+  options: SnapshotOptions
+) => {
+  const history = historyReads(snapshot);
+  if (!history) {
+    return snapshot;
+  }
+  const writer = snapshotWriter(view, options);
+  const forms: unknown[] = [];
+  // Reconstruct transaction boundaries before the invariants are installed.
+  // A log gap, a partial projection, or an unrepresentable transaction must
+  // never silently become a single present-day write.
+  const rows = new Map<string, unknown>();
+  requireCondition(
+    view.txLog.length + 1 === view.nextTxId && view.excisions.length === 0,
+    "Incomplete planning history"
+  );
+  for (const [i, record] of view.txLog.entries()) {
+    const first = record.txData[0];
+    requireCondition(
+      first !== undefined &&
+        record.tx === i + 1 &&
+        record.meta === undefined &&
+        record.txData.every(
+          (d) => d.added === first.added && view.relations.has(d.relation)
+        ),
+      "Cannot replay this transaction history"
+    );
+    const atoms = record.txData.map((d) => {
+      const atom = [d.relation, ...d.tuple.map((v) => write(v, writer))];
+      if (d.added) {
+        rows.set(valueKey(atom), atom);
+      } else {
+        rows.delete(valueKey(atom));
+      }
+      return atom;
+    });
+    forms.push([first?.added ? "fact" : "retract", ...atoms]);
+  }
+  const header = snapshot.filter(
+    (f) => !(Array.isArray(f) && (f[0] === "fact" || f[0] === "invariant"))
+  );
+  const facts = snapshot.flatMap((f) =>
+    Array.isArray(f) && f[0] === "fact" ? f.slice(1) : []
+  );
+  requireCondition(
+    rows.size === facts.length && facts.every((a) => rows.has(valueKey(a))),
+    "Planning history does not reconstruct current facts"
+  );
+  return [
+    ...header,
+    ...forms,
+    ...snapshot.filter((f) => Array.isArray(f) && f[0] === "invariant"),
+  ];
+};
+
 /** Writes a database as a Lion program that rebuilds it. */
 export const saveDatabase = (
   database: LogicDatabase,
@@ -201,7 +300,14 @@ export const saveDatabase = (
           facts.push([name, ...tuple.map(goal)]);
         }
       }
-      return assembleSnapshotProgram(headerForms, facts, parts.invariants);
+      const snapshot = assembleSnapshotProgram(
+        headerForms,
+        facts,
+        parts.invariants
+      );
+      return options.preserveHistory
+        ? withHistory(database, snapshot, options)
+        : snapshot;
     },
   });
 
@@ -219,7 +325,7 @@ const formatCanonicalFactLines = (
 };
 
 const formatCanonicalBeginProgram = (forms: readonly unknown[]): string => {
-  const lines = ["[", '  "begin",'];
+  const lines = ["[", forms.length === 0 ? '  "begin"' : '  "begin",'];
   for (let i = 0; i < forms.length; i += 1) {
     const f = forms[i];
     const comma = i + 1 < forms.length ? "," : "";

@@ -18,14 +18,13 @@ import { LexicalIndex } from "./search.ts";
 import { isUiNode, type UiChild, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h, svgEl } from "./vdom.ts";
 import { isSafeHrefProtocol, normalizeCodeSpanContent } from "./vdom-kernel.ts";
-
 export interface LowerRichContext {
   readonly classes: Readonly<Partial<Record<string, string>>> | undefined;
+  readonly level?: number;
   readonly lowerChild: (child: UiChild) => DomVChild;
   readonly onAction: ((action: unknown, value?: unknown) => void) | undefined;
   readonly unstyled: boolean;
 }
-
 interface GraphNodeSpec {
   readonly bundledIds?: readonly string[] | undefined;
   readonly ch?: string | undefined;
@@ -39,7 +38,6 @@ interface GraphNodeSpec {
   readonly subtitle: string;
   readonly tone: string;
 }
-
 interface GraphEdgeSpec {
   readonly broken?: boolean | undefined;
   readonly ch?: string | undefined;
@@ -49,7 +47,6 @@ interface GraphEdgeSpec {
   readonly tone: string;
   readonly via?: string | undefined;
 }
-
 export interface GraphNodeBox {
   readonly h: number;
   readonly id: string;
@@ -58,14 +55,12 @@ export interface GraphNodeBox {
   readonly x: number;
   readonly y: number;
 }
-
 export interface GraphLayoutResult {
   readonly groupRegions?: readonly GroupRegionBox[] | undefined;
   readonly height: number;
   readonly positions: ReadonlyMap<string, GraphNodeBox>;
   readonly width: number;
 }
-
 export type RichLowerer = (node: UiNode, ctx: LowerRichContext) => DomVNode;
 
 const SAFE_DATA_KEY_RE: RegExp = /^[a-zA-Z][a-zA-Z0-9-]*$/;
@@ -193,6 +188,7 @@ export const lowerGraph: RichLowerer = (node, ctx) => {
         class: "lion-ui-graph-svg",
         preserveAspectRatio: "xMidYMid meet",
         role: "img",
+        "aria-label": str(node.props.title) || "Relationship graph",
         viewBox: `0 0 ${laid.width} ${laid.height}`,
       },
       svgEl(
@@ -1297,7 +1293,11 @@ export const lowerSection: RichLowerer = (node, ctx) => {
                 ? h("span", { className: "lion-ui-section-step" }, step)
                 : null,
               title
-                ? h("h3", { className: "lion-ui-section-title" }, title)
+                ? h(
+                    `h${ctx.level ?? 2}`,
+                    { className: "lion-ui-section-title" },
+                    title
+                  )
                 : null
             ),
             badge

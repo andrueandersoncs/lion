@@ -13,7 +13,7 @@ import {
   extractExplanationAssumptions,
   extractExplanationFacts,
   proveRules,
-  verifyProof,
+  verifyProofAt,
 } from "@/logic/proof";
 import { checkOptionKeys } from "@/logic/query-options";
 import { solveSat } from "@/logic/sat";
@@ -249,11 +249,24 @@ const dispatchProveObject = (
   spec: Record<string, unknown>,
   optionsOrSchema: unknown
 ) => {
+  if ("mode" in spec && typeof spec.mode !== "string") {
+    return unknownProveModeError(spec.mode, Object.keys(PROVE_MODE_HANDLERS));
+  }
   const explicit = explicitModeOf(spec, optionsOrSchema);
-  if (explicit !== undefined && !(explicit in PROVE_MODE_HANDLERS)) {
+  if (explicit !== undefined && !Object.hasOwn(PROVE_MODE_HANDLERS, explicit)) {
     return unknownProveModeError(explicit, Object.keys(PROVE_MODE_HANDLERS));
   }
   const mode = explicit ?? inferProveMode(spec);
+  if (
+    mode === "trace" &&
+    optionsOrSchema !== undefined &&
+    (!isPlainObject(optionsOrSchema) ||
+      Object.keys(optionsOrSchema).some((k) => k !== "mode") ||
+      optionsOrSchema.mode !== "trace" ||
+      "mode" in spec)
+  ) {
+    return expects("proof/prove", "one trace specification", optionsOrSchema);
+  }
   const handler = PROVE_MODE_HANDLERS[mode];
   return handler
     ? handler(spec, optionsOrSchema)
@@ -352,7 +365,7 @@ export const module = {
   "valid?": takes(
     [1, 2],
     (proof: unknown, claim?: unknown) =>
-      Effect.succeed(verifyProof(proof, claim)),
+      withDatabase((db) => Effect.succeed(verifyProofAt(proof, claim, db))),
     "proof, [claim]"
   ),
   prove: logicFunction(

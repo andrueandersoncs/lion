@@ -391,7 +391,8 @@ const scanUpToWatermark = async (
 const stepBackfillFor = async (
   ctx: ManagerContext,
   name: string,
-  pageSize?: number
+  pageSize?: number,
+  nowMs = ctx.nowFn()
 ): Promise<{ readonly done: boolean; readonly enqueuedBatches: number }> => {
   const entry = getEntry(ctx, name);
   const bf = entry.state.backfill;
@@ -399,7 +400,6 @@ const stepBackfillFor = async (
     return { done: bf.status === "completed", enqueuedBatches: 0 };
   }
   const startGen = entry.state.generation;
-  const nowMs = ctx.nowFn();
   const limit = clampProjectionMaxEntities(
     pageSize ?? entry.normalized.maxEntities
   );
@@ -730,14 +730,13 @@ const backfillProjection = async (
     const osj = ctx.source.objectStoreJournal;
     let lastChunkKey = "";
     if (osj !== undefined) {
-      const walFiles = await Effect.runPromise(
-        osj.objectStore.list(`${osj.prefix}wal/`)
+      await Effect.runPromise(
+        osj.readRange(watermark - 1, watermark, (path) => {
+          if (canAdvanceChunkKey(parseSeqFromWalPath(path), watermark)) {
+            lastChunkKey = path;
+          }
+        })
       );
-      for (const file of walFiles) {
-        if (canAdvanceChunkKey(parseSeqFromWalPath(file), watermark)) {
-          lastChunkKey = file;
-        }
-      }
     }
     nextWalCursor = { lastChunkKey, lastSeq: watermark };
   }
@@ -874,8 +873,9 @@ const tickProjections = async (
         effectiveNow
       );
       if (entry.state.backfill.status === "running") {
-        backfillEnqueued = (await stepBackfillFor(ctx, projName))
-          .enqueuedBatches;
+        backfillEnqueued = (
+          await stepBackfillFor(ctx, projName, undefined, effectiveNow)
+        ).enqueuedBatches;
       }
       const deliv = await deliverDueBatchesFor(ctx, projName, effectiveNow);
       deliveredBatches = deliv.delivered;

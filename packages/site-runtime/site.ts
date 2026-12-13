@@ -12,6 +12,7 @@ export const syncStaticAssets = (): void => {
 
 const HASHED = [
   "lion-worker.js",
+  "lion-artifact-runtime.js",
   "playground.js",
   "script.js",
   "highlight.js",

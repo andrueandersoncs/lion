@@ -56,6 +56,7 @@ export interface LowerUiOptions {
 
 interface LowerContext {
   readonly classes: Readonly<Partial<Record<string, string>>> | undefined;
+  readonly level: number;
   readonly onAction: ((action: unknown, value?: unknown) => void) | undefined;
   readonly onSelectClose: ((root: HTMLElement) => void) | undefined;
   readonly onSelectToggle: ((root: HTMLElement) => void) | undefined;
@@ -98,6 +99,15 @@ const nodeClass = (
   const combinedExtra = [extra, propClass].filter(Boolean).join(" ");
   return cx(ctx, slot, base, combinedExtra);
 };
+
+const toned = (ctx: LowerContext, node: UiNode) =>
+  nodeClass(
+    ctx,
+    node.$ui,
+    `lion-ui-${node.$ui}`,
+    node,
+    toneClass(node.props.tone)
+  );
 
 const lowerChild = (child: UiChild, ctx: LowerContext): DomVChild =>
   isUiNode(child) ? lowerElement(child, ctx) : String(child);
@@ -308,10 +318,12 @@ const wrapRich =
   (fn: RichLowerer): NodeLowerer =>
   (node, ctx) =>
     fn(node, {
-      classes: ctx.classes,
-      lowerChild: (child) => lowerChild(child, ctx),
-      onAction: ctx.onAction,
-      unstyled: ctx.unstyled,
+      ...ctx,
+      lowerChild: (child) =>
+        lowerChild(
+          child,
+          fn === lowerSection && node.props.title ? deeper(ctx) : ctx
+        ),
     });
 
 const lowerElement = (node: UiNode, ctx: LowerContext): DomVNode =>
@@ -322,6 +334,7 @@ export const lowerUiToVNode = (
   options: LowerUiOptions = {}
 ): DomVNode =>
   lowerElement(node, {
+    level: 2,
     classes: options.classes,
     onAction: options.onAction,
     onSelectClose: options.onSelectClose,
@@ -561,6 +574,10 @@ const INPUT_TYPE_BY_KIND: Readonly<
   Record<"input" | "number" | "slider", string>
 > = { input: "text", number: "number", slider: "range" };
 
+const deeper = (ctx: LowerContext) => ({
+  ...ctx,
+  level: Math.min(6, ctx.level + 1),
+});
 const lowerCard: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
   const title = str(node.props.title);
@@ -568,13 +585,7 @@ const lowerCard: NodeLowerer = (node, ctx) => {
   return h(
     "section",
     {
-      className: nodeClass(
-        ctx,
-        "card",
-        "lion-ui-card",
-        node,
-        toneClass(node.props.tone)
-      ),
+      className: toned(ctx, node),
       dataset: { uiKey: key, uiKind: "card" },
       key,
     },
@@ -582,7 +593,9 @@ const lowerCard: NodeLowerer = (node, ctx) => {
       ? h(
           "header",
           { className: "lion-ui-card-head", key: "head" },
-          title ? h("h4", { className: "lion-ui-card-title" }, title) : null,
+          title
+            ? h(`h${ctx.level}`, { className: "lion-ui-card-title" }, title)
+            : null,
           subtitle
             ? h("p", { className: "lion-ui-card-subtitle" }, subtitle)
             : null
@@ -591,7 +604,7 @@ const lowerCard: NodeLowerer = (node, ctx) => {
     h(
       "div",
       { className: "lion-ui-card-body", key: "body" },
-      lowerChildren(node.children, ctx)
+      lowerChildren(node.children, title ? deeper(ctx) : ctx)
     )
   );
 };
@@ -609,13 +622,7 @@ const lowerMetric: NodeLowerer = (node, ctx) => {
   return h(
     "div",
     {
-      className: nodeClass(
-        ctx,
-        "metric",
-        "lion-ui-metric",
-        node,
-        toneClass(node.props.tone)
-      ),
+      className: toned(ctx, node),
       dataset: { uiKey: key, uiKind: "metric" },
       key,
     },
@@ -639,13 +646,7 @@ const lowerAlert: NodeLowerer = (node, ctx) => {
   return h(
     "div",
     {
-      className: nodeClass(
-        ctx,
-        "alert",
-        "lion-ui-alert",
-        node,
-        toneClass(node.props.tone)
-      ),
+      className: toned(ctx, node),
       dataset: { uiKey: key, uiKind: "alert" },
       key,
     },
@@ -674,13 +675,7 @@ const lowerProgress: NodeLowerer = (node, ctx) => {
   return h(
     "div",
     {
-      className: nodeClass(
-        ctx,
-        "progress",
-        "lion-ui-progress",
-        node,
-        toneClass(node.props.tone)
-      ),
+      className: toned(ctx, node),
       dataset: { uiKey: key, uiKind: "progress" },
       key,
     },
@@ -717,6 +712,7 @@ const lowerTable: NodeLowerer = (node, ctx) => {
   return h(
     "div",
     {
+      attrs: { tabindex: 0 },
       className: nodeClass(ctx, "tableWrap", "lion-ui-table-wrap", node),
       dataset: { uiKey: key, uiKind: "table" },
       key,
@@ -849,6 +845,7 @@ const lowerCode: NodeLowerer = (node, ctx) => {
         node,
         lang === "shell" || lang === "bash" || lang === "sh" ? "terminal" : ""
       ),
+      attrs: { tabindex: 0 },
       dataset: { uiKey: keyOf(node), uiKind: "code" },
       key: keyOf(node),
     },
@@ -919,13 +916,7 @@ const lowerProse: NodeLowerer = (node, ctx) => {
   return h(
     "div",
     {
-      className: nodeClass(
-        ctx,
-        "prose",
-        "lion-ui-prose",
-        node,
-        toneClass(node.props.tone)
-      ),
+      className: toned(ctx, node),
       dataset: { uiKey: key, uiKind: "prose" },
       key,
     },
@@ -975,7 +966,11 @@ const lowerPlayground: NodeLowerer = (node, ctx) => {
     h(
       "div",
       { className: "code-block playground-code" },
-      h("pre", {}, h("code", { attrs: { "data-highlight": "" } }, source))
+      h(
+        "pre",
+        { attrs: { tabindex: 0 } },
+        h("code", { attrs: { "data-highlight": "" } }, source)
+      )
     ),
     hasResult
       ? h(
