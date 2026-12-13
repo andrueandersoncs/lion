@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { vi } from "vitest";
 import { freezeAcceptance } from "../acceptance.ts";
 import { reportBenchmark } from "../bench-report.ts";
 import { runFactoryCli } from "../cli.ts";
@@ -592,9 +593,29 @@ it.effect.prop(
       ]) {
         expect(await runFactoryCli([...prefix, ...args])).toBe(2);
       }
-      expect(
-        await practiceIntents(join(tmpdir(), `missing-intent-${n}.json`))
-      ).toEqual([]);
+    }),
+  { arbitrary: { runs: 2 } }
+);
+
+it.effect.prop(
+  "opens an intent database only when a practice snapshot exists",
+  { n: Schema.Int },
+  ({ n }) =>
+    Effect.promise(async () => {
+      const root = mkdtempSync(join(tmpdir(), "intent-snapshot-"));
+      const file = join(root, `intent-${n}.json`);
+      const intentDb = await import("../intent-db.ts");
+      const open = vi.spyOn(intentDb, "openIntentDatabase");
+      try {
+        expect(await practiceIntents(file)).toEqual([]);
+        expect(open).not.toHaveBeenCalled();
+        cpSync(INTENT_DB_PATH, file);
+        await practiceIntents(file);
+        expect(open).toHaveBeenCalledExactlyOnceWith(file);
+      } finally {
+        open.mockRestore();
+        rmSync(root, { recursive: true, force: true });
+      }
     }),
   { arbitrary: { runs: 2 } }
 );
