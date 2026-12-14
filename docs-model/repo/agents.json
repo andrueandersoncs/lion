@@ -10,7 +10,7 @@
         [
           "- **@lionlang/repl**: `@lionlang/ui` private Factory Studio inspector on Vite with `<lion-semantic-graph>` Custom Element inside opaque `ui/island` boundaries",
           "",
-          "It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/factory** (Open Factory Spec v0.1 verifier, Antigravity ACP durable runtime, project database, and `@lionlang/ui` operational console for `factory/`), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, **@lionlang/metrics** (verified-kernel extraction, complexity/speed/mutation/oracle/capability instruments, policy checker, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.",
+          "It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/factory** (Open Factory Spec v0.1 verifier, Antigravity ACP durable runtime, project database, and `@lionlang/ui` operational console for `factory/`), **@lionlang/site-runtime** (builds lionlang.dev, including the Amber Oracle landing page), **@lionlang/typesafe-ai**, **@lionlang/metrics** (verified-kernel extraction, complexity/speed/mutation/oracle/capability instruments, policy checker, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.",
           "",
           "## Goals for Every Change",
           "",

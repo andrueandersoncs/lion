@@ -324,12 +324,12 @@ export const siteNavLinksFor = (
   basePrefix?: string
 ): readonly SiteNavLink[] => {
   const root = basePrefix ?? "";
-  return [
-    {
-      current: page === "playground",
-      href: `${root}playground.html`,
-      label: "Studio",
-    },
+  const studio = {
+    current: page === "playground",
+    href: `${root}playground.html`,
+    label: page === "index" ? "Open Lion Studio" : "Studio",
+  };
+  const links = [
     { current: page === "docs", href: `${root}docs.html`, label: "Docs" },
     { href: `${root}artifacts/capability-atlas.html`, label: "Capabilities" },
     { current: page === "blog", href: `${root}blog.html`, label: "Blog" },
@@ -345,6 +345,7 @@ export const siteNavLinksFor = (
       label: "GitHub",
     },
   ];
+  return page === "index" ? [...links, studio] : [studio, ...links];
 };
 
 const renderNavLinkHtml = (link: SiteNavLink, mobile: boolean): string => {

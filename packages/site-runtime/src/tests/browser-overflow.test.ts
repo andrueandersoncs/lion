@@ -168,6 +168,91 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
   });
 
   it.effect.prop(
+    "the Oracle follows the derived answer, with reversible light and no motion when requested",
+    {
+      width: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 320, maximum: 1600 }))
+      ),
+    },
+    ({ width }) =>
+      Effect.promise(async () => {
+        const page = await browser.newPage({
+          reducedMotion: "reduce",
+          viewport: { width, height: 850 },
+        });
+        try {
+          for (const testWidth of new Set([320, width])) {
+            await page.setViewportSize({ width: testWidth, height: 850 });
+            await page.goto(baseUrl);
+            const task = page.locator("#task-example");
+            await task.getByText("1 ready · Ana").waitFor();
+            const portrait = page.locator(".oracle-lion");
+            expect(
+              await page
+                .locator(".logo-mark")
+                .evaluate((mark) => mark.scrollHeight <= mark.clientHeight)
+            ).toBe(true);
+            const eyes = portrait.locator("b").first();
+            const light = () =>
+              eyes.evaluate(
+                (eye) =>
+                  eye.ownerDocument.defaultView.getComputedStyle(eye).color
+              );
+            expect(await portrait.count()).toBe(1);
+            // A font resize must not start even an inherited transition.
+            expect(
+              await portrait.evaluate((lion) => {
+                lion.style.fontSize = "4px";
+                const moving = lion.getAnimations({ subtree: true }).length;
+                lion.style.removeProperty("font-size");
+                return moving;
+              })
+            ).toBe(0);
+            expect(
+              await portrait.evaluate((lion, viewportWidth) => {
+                const bounds = lion.getBoundingClientRect();
+                return (
+                  bounds.left >= 0 &&
+                  bounds.right <= viewportWidth &&
+                  lion.scrollWidth <= lion.clientWidth + 1 &&
+                  lion.getAnimations({ subtree: true }).length === 0
+                );
+              }, testWidth)
+            ).toBe(true);
+            const resting = await light();
+            const approve = task.getByRole("checkbox");
+            // A control edit without a new proof cannot light the eyes.
+            await approve.evaluate((input) => {
+              Object.assign(input, { checked: true });
+            });
+            expect(await approve.isChecked()).toBe(true);
+            expect(await light()).toBe(resting);
+            await approve.evaluate((input) => {
+              Object.assign(input, { checked: false });
+            });
+            expect(await approve.isChecked()).toBe(false);
+            await approve.press("Space");
+            await task.getByText(/^2 ready.*Bo/).waitFor();
+            expect(await light()).not.toBe(resting);
+            await task.locator(".lion-ui-why-trigger").last().press("Enter");
+            await task
+              .getByText("Bo owns task 1. It is now approved.")
+              .waitFor();
+            expect(
+              await page.evaluate("document.documentElement.scrollWidth")
+            ).toBe(testWidth);
+            await approve.press("Space");
+            await task.getByText("1 ready · Ana").waitFor();
+            expect(await light()).toBe(resting);
+          }
+        } finally {
+          await page.close();
+        }
+      }),
+    { arbitrary: { runs: 4 }, timeout: scaledTestTimeoutMs(30_000) }
+  );
+
+  it.effect.prop(
     "the starter supports keyboard explanation, reversible edits, and 390px reflow",
     {
       height: Arbitrary.schema(
