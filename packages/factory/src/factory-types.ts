@@ -5,6 +5,11 @@
 import type { CandidateVerifier } from "./acceptance.ts";
 import type { AcpServerCommand, AcpSettings } from "./acp-client.ts";
 import type { Judgment } from "./judgment.ts";
+import type {
+  IntentBrief,
+  PolicyAnswer,
+  PresentedBrief,
+} from "./intent-brief.ts";
 import type { TraceConformanceReport } from "./runtime.ts";
 import type { RiskTier, StageExecutionMode } from "./runtime-kernel.ts";
 
@@ -96,6 +101,7 @@ export interface LiveStageRun extends AcpSettings {
   readonly finishedAt: string | null;
   readonly headSha: string;
   readonly judgment?: Judgment;
+  readonly intentBrief?: IntentBrief | "invalid";
   readonly methodRevision?: string;
   readonly ok: boolean | null;
   output: string;
@@ -119,6 +125,8 @@ export interface LiveGateState {
   readonly decision: "approved" | "pending" | "revise";
   readonly feedback?: string;
   readonly gateName: string;
+  readonly intent?: PresentedBrief | "invalid";
+  readonly openedRevision?: number;
   readonly requiredSha: string;
   readonly stage: string;
 }
@@ -193,11 +201,13 @@ export interface FactoryOrchestrator {
   ) => Promise<LiveFactoryTask>;
   readonly decideGate: (
     taskId: string,
-    input: {
-      readonly decision: "approved" | "revise";
-      readonly feedback?: string;
-      readonly recordIntent?: boolean;
-    }
+    input:
+      | PolicyAnswer
+      | {
+          readonly decision: "approved" | "revise";
+          readonly feedback?: string;
+          readonly recordIntent?: boolean;
+        }
   ) => Promise<LiveFactoryTask>;
   readonly deleteTask: (taskId: string) => Promise<void>;
   readonly dispose: () => void;

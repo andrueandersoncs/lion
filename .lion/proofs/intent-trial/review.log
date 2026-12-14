@@ -1,0 +1,66 @@
+Intent discovery trial on 164f74c21 with local discovery changes
+Main session snapshot 6981499b3 | Working intent database unchanged | All answers simulated
+Retain means no change recommended in this trial. It does not indicate human approval.
+
+D002  RETAIN
+Both the architect and reviewer received discovery instructions and 15 directives. The unchanged stage and skill text did not mention discovery. No external worker ran.
+
+D004  RETAIN
+Observing only Bo yielded settled. Adding the future contractor exposed a cost-2 split. An omitted consequence stays invisible.
+
+D005  RETAIN
+After an answer the primary was optimal, but the alternative was incomplete after 32 prefixes. The full bound of 326 resolved it. Raising the personal plan to cost 3 ruled it out of the cost-2 tie.
+
+D006  OPEN
+The first pair exposed the top priority in 4/6 orders. Checking the priority separately gave 6/6. Accepting inheritance in a sandbox silently settled future access. Consider strict caller order. Comparing all differences in just the first pair still misses the third plan.
+
+D007  RETAIN
+The simulated requirement survived a save and reload in the same domain. Another domain still produced a question. Meaning must stay stable within a domain.
+
+D008  RETAIN
+Inheritance was false at the start. Adding it to preserve failed the initial guard. As a final requirement it was achievable. Keep safety invariants in preserve.
+
+D009  OPEN
+One of nine sessions on main has no branch. The Codex importer emitted an empty branch. Only changing that field to a named branch made a simulated answer pass. Consider accepting the empty string while retaining all other checks. Inventing a branch would falsify evidence.
+
+D010  RETAIN
+The Lion model passed safety, bounded safety, progress and refinement. The human gate bypass failed. The model alone does not cover the importer mismatch.
+
+D011  RETAIN
+The public API ran in both trials. The reviewer received no author rationale. The scout has guidance only. No automatic invocation was demonstrated.
+
+D012  RETAIN
+Two hypothetical unmapped spec paths classified high. A non-spec control classified low. The repository example reproduced the live classifier without saving an answer.
+
+D013  RETAIN
+Disabling the requirement reopened the question with a different ID. Replay of the old response failed. A new equivalent answer acquired a distinct ID.
+
+D006   Question 3ba4b438ba37fc3a71874db38f112494839b10f4f658246dd4e55975184a858f
+Total prefix visits across six comparisons   First pair 114   Priority first 148
+First question by action order, after the suspension edit and before the removal edit
+inherit / direct / individual   inherits
+inherit / individual / direct   future_permission
+direct / inherit / individual   inherits
+direct / individual / inherit   future_permission
+individual / inherit / direct   future_permission
+individual / direct / inherit   future_permission
+All three plans lift the suspension and let Bo deploy. Each costs 2.
+Lift suspension + Inherit release   Future contractor can deploy = true   d98d6c0b894edeb38ba56da1982c09400da13664a6d1f85186ea006f821187fa
+Lift suspension + Direct grant   Future contractor can deploy = true   1a75cecfabdef64fc589ef941aa30ac4bd835b7b7c6ce7be3d656d287577a54a
+Lift suspension + Assign release role   Future contractor can deploy = false   1ea0c551cbbd56bc5a11cc0abac4be5bc34811d0cacb38b2736722348e20c662
+
+D009   Question a03ce1ef154bb76210841a0066d9f533786eb40132a36108d6ba5dca1b424c08
+Both policy models require attributed current evidence. The optional-branch model is a proposed policy only.
+Invalid answer controls rejected by the current implementation   5
+Unit policy costs count one policy selection each. They do not measure implementation effort.
+
+Model checks of policy alternatives
+{"name":"first-pair","cost":1,"digest":"3c4f1f5ab9b4dd083919f517925a385e0cfe5effc2a3e38cdb8a09589df711e4"}
+{"name":"prioritize-all","cost":1,"digest":"9128b83daac7a35635747f20547b866cb8dbb1f9f18c2da2ab34ea9117fc0803"}
+{"action":"require-branch","cost":1,"digest":"2037191325a01b9a24ddcfadd64dd9be0e5105099e96f0909ce28a609c85db26"}
+{"action":"branch-optional","cost":1,"digest":"e5ac9969e352f5a9cf9150075c719e884736f643761c7cf2275ded77c80d84e6"}
+
+Replay after building Factory with Bun from the repository root
+bun .lion/proofs/intent-trial/priority.mjs
+bun .lion/proofs/intent-trial/evidence.mjs
+bun .lion/proofs/intent-trial/workers.mjs

@@ -1,0 +1,21 @@
+{"revision":"164f74c2158cb90def71e0536a1e2cdc710fbac4","sourceDiffSha256":"86d5dd5342be886ca29cfcaa32616e8060197b881b04758f338705ea0d31227f","exclude":".lion/proofs","evidence":".lion/proofs/discovery/evidence.log","sha256":"019e73b44237c4f586519f4d7e607d44d0cd4bb51c8264b113e6e04f85e62b2e"}
+{"key":"make-true","command":"bun packages/examples/make-true.ts","exit":0,"log":".lion/proofs/discovery/make-true.log","sha256":"753e64967764d43d8e692d7c7c2cf468b398e15173ef666b36ce7951b91c88c3"}
+{"key":"example","command":"bun packages/examples/discover-intent.ts","exit":0,"log":".lion/proofs/discovery/example.log","sha256":"ecf9c8606b4c0b7c42443f8afeaae0ed0266655caec7d3ec1d7fff4f4be125ef"}
+{"key":"factory","command":"bun run packages/factory/src/cli.ts validate factory","exit":0,"log":".lion/proofs/discovery/factory.log","sha256":"3121d603339a6c70868acf5b1e40f8e3ba29f7a313eb7610b0007f20f377c57d"}
+{"key":"intent-db","command":"bun run packages/factory/src/cli.ts intent-verify factory/intent/intent-db.json","exit":0,"log":".lion/proofs/discovery/intent-db.log","sha256":"1b052f13ea7df8bd5d2589044e15c082906ea8a5bb5348651a53133a3e6fb505"}
+{"key":"integrity","command":"bun run packages/metrics/integrity.ts","exit":0,"log":".lion/proofs/discovery/integrity.log","sha256":"d8c7662aa739ebb32c6665908508218fc71877f80d09ee2deb78b0282ea8e9d7"}
+{"key":"docs","command":"bun run docs --check","exit":0,"log":".lion/proofs/discovery/docs.log","sha256":"347896b9f5e678859f234cb2eb0983be68021384ce9e409d5064359e97e1acba"}
+{"key":"compare","command":"bun run packages/metrics/compare.ts main --docs","exit":0,"log":".lion/proofs/discovery/compare.log","sha256":"91a9896680408356f5e5925f9bea9a2dabb7d52d94a9be4805f940f5fbabca06"}
+{"key":"extract","command":"bun run extract --check","exit":0,"log":".lion/proofs/discovery/extract.log","sha256":"1040c287965229705fe70436c7d666511525b0eb4a0c26cc6046ecb6f0170547"}
+{"key":"policy","command":"bun run policy","exit":0,"log":".lion/proofs/discovery/policy.log","sha256":"6dc2395c7d9758f0ecbceb85c9b52e60e3eb51cba85b91de1b875454967f9649"}
+{"key":"lint","command":"bun run check","exit":0,"log":".lion/proofs/discovery/lint.log","sha256":"fa1e6d1a6510712e7277fa97ccfddbf748c4921a312940097ae7adef064b1605"}
+{"key":"diff","command":"git diff --check main","exit":0,"log":".lion/proofs/discovery/diff.log","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+{"key":"build","command":"bun run build","exit":0,"log":".lion/proofs/discovery/build.log","sha256":"a8941204306b48bedb23c5131be6de15d70a94322d17e9f05cce2b1535acd3fd"}
+{"key":"types","command":"bun run typecheck","exit":0,"log":".lion/proofs/discovery/types.log","sha256":"350a32ffce38fef938d717f0fa1789b8a39265b04a6d467c6ec8e7acb4e66ea3"}
+{"key":"factory-suite","command":"bun run --filter @lionlang/factory test","exit":0,"log":".lion/proofs/discovery/factory-suite.log","sha256":"6df3bd638cd5154efbbb03d5cb6740890b983aa44f1e50010213fe1695676001"}
+{"key":"audit","command":"bun run decisions:audit --base main","exit":0,"log":".lion/proofs/discovery/audit.log","sha256":"cfc530ec2a57dff191ae5ec88d9f17fb601d272f303a4cd11c7f626c58239316"}
+{"key":"audit-tail","command":"bun .lion/proofs/discovery/audit-tail.mjs","exit":0,"log":".lion/proofs/discovery/audit-tail.log","sha256":"9136d68b1f6bea5b586ffb60d570bfff817fdf3f552e4580942a07cd7a415436"}
+{"key":"postformat-audit","command":"bun run decisions:audit --base main","exit":0,"log":".lion/proofs/discovery/postformat-audit.log","sha256":"9744dd66c2d2cd382d7bc975b323f533f1e1112d651e4e4d735781a147bdd76d"}
+{"key":"postformat-stats","command":"bun run decisions:stats","exit":0,"log":".lion/proofs/discovery/postformat-stats.log","sha256":"7f5f6710a62c98953f85602058ab704780328131093cb5200ba37d88a4d0c6fd"}
+{"key":"orders","command":"bun .lion/proofs/discovery/orders.mjs","exit":0,"log":".lion/proofs/discovery/orders.log","sha256":"cff12642204739f7ae93c6d0f8f7f0468c43c7d31caf9020c1afbd9b11652a80"}
+{"observed":{"questions":24,"roleFirst":12,"individualFirst":12,"staleRejected":48,"individualMira":24,"inheritedMira":24,"decisions":13,"requested":1,"existing":1,"inferred":11,"tests":107,"build":13,"typecheck":23,"db":true,"validFactory":true,"covered":true,"demo":true,"negativeControl":true,"policy":true,"unchangedDocs":true,"blockers":0,"warnings":0,"tailFiles":4}}

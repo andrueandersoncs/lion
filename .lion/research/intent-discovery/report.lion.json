@@ -1,0 +1,10 @@
+["begin",
+ ["define","certificate",["proof/prove",["mapped","session"]]],
+ {"proved":["object/get","certificate","proved"],
+  "valid":["and",["not",["object/get","certificate","vacuous",false]],["proof/valid?",["object/get","certificate","proof"]]],
+  "gaps":["query",["catalog_error","?issue","?group","?id"]],
+  "implementation":["find","?id",["track","?id","implementation"]],
+  "review":["find","?id",["track","?id","review"]],
+  "context":["find","?id",["track","?id","context"]],
+  "missingChecks":["array/length",["query",["missing_check","?id","?side"]]],
+  "ready":["query",["ready_for_review","?baseline","?revision"]]}]

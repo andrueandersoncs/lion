@@ -13,10 +13,12 @@ import {
   engineeringPrompt,
   practiceIntents,
 } from "./engineering.ts";
+import { intentTopic } from "./discover-intent.ts";
 import type { LiveFactoryTask } from "./factory-types.ts";
 import { buildInitialFactoryTask } from "./factory-types.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import type { JudgmentContext } from "./judgment.ts";
+import { requireCondition } from "./plan-world.ts";
 import { parseFrontmatterMarkdown } from "./yaml-frontmatter.ts";
 
 export interface StagePromptContext {
@@ -92,9 +94,19 @@ const loadEffectiveSkillsText = (
 };
 
 const loadMandatoryIntentsText = async (
-  intentDbPath: string | undefined
+  intentDbPath: string | undefined,
+  gate: LiveFactoryTask["gate"]
 ): Promise<string> => {
+  const policy = gate?.decision === "approved" ? gate.intent : undefined;
+  const pinned =
+    policy && policy !== "invalid" && policy.selected
+      ? intentTopic(`policy/${policy.brief.domain}`, [
+          "policy_choice",
+          policy.selected,
+        ])
+      : undefined;
   if (intentDbPath === undefined || !existsSync(intentDbPath)) {
+    requireCondition(!pinned, "Missing policy database");
     return "";
   }
   const handle = await openIntentDatabase(intentDbPath);
@@ -116,6 +128,15 @@ const loadMandatoryIntentsText = async (
   const mandatory = rows.filter(
     (r) => r.pol === "must" || r.pol === "must_not"
   );
+  if (pinned) {
+    const index = mandatory.findIndex(
+      (row) => row.topic === pinned && row.pol === "must"
+    );
+    const row = mandatory[index];
+    requireCondition(row, "The approved policy is no longer active");
+    mandatory.splice(index, 1);
+    mandatory.unshift(row);
+  }
   const lines = mandatory.map(
     (r) => `- [${r.pol.toUpperCase()} | ${r.scope}] ${r.id} ${r.stmt}`
   );
@@ -156,7 +177,10 @@ export const prepareStagePrompt = async (
     judgment
   );
   const skillsText = loadEffectiveSkillsText(ctx.factoryDir, ctx.worker);
-  const intentsText = await loadMandatoryIntentsText(ctx.intentDbPath);
+  const intentsText = await loadMandatoryIntentsText(
+    ctx.intentDbPath,
+    ctx.task?.gate ?? null
+  );
 
   const sections: string[] = [
     `# Lion Software Factory — Stage: ${ctx.stage} (Worker: ${ctx.worker})`,

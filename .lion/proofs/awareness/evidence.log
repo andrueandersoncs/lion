@@ -1,0 +1,18 @@
+Local research snapshot experiment. The challenge was simulated. No decision or approval was applied.
+$ bun .lion/proofs/awareness/replay.mjs
+{"initial":"cc2afe042ac0dbc4f1a132a448fb7cce7c9cef4484eaf2baf504ff284a7f8d72","observations":[["observed_risk","00","0","Factory classifier, 1 file, notes only"],["observed_risk","01","1","Factory classifier, 1 file, including a kernel"],["observed_risk","10","1","Factory classifier, 13 files, notes only"],["observed_risk","11","1","Factory classifier, 13 files, including a kernel"]],"results":[{"stage":"Original evidence","revision":"6e3da8ada4fc4f1877c140ee92a38c2f8c9a0eb2c8af36796c88c4233b4ef2a2","scope":16,"checked":16,"coverage":true,"gaps":[],"open":[],"survivors":["0110","0111"],"current":[],"uniqueEither":false,"xorRejected":false,"omission":["0111"],"scopeGrowth":["another_signal"],"scopeGrowthCurrent":[],"newChallenge":[],"wrongEvidence":[],"withoutLastCase":["0110","0111"]},{"stage":"Reviewer asks about both signals","revision":"8487cbadd9ffff644da82158c0a748db2ba4a153748c1c7b04c4d85aa163d66f","scope":16,"checked":16,"coverage":true,"gaps":[],"open":["both signals"],"survivors":["0110","0111"],"current":[],"uniqueEither":false,"xorRejected":false,"omission":["0111"],"scopeGrowth":["another_signal"],"scopeGrowthCurrent":[],"newChallenge":[],"wrongEvidence":[],"withoutLastCase":["0110","0111"]},{"stage":"New result awaits review","revision":"1b5a4e16b9f76f2452fd5c880c70b16bb84a06869d788c7a0912798ec3c3ef76","scope":16,"checked":16,"coverage":true,"gaps":[],"open":["both signals"],"survivors":["0111"],"current":[],"uniqueEither":false,"xorRejected":true,"omission":["0111"],"scopeGrowth":["another_signal"],"scopeGrowthCurrent":[],"newChallenge":[],"wrongEvidence":[],"withoutLastCase":["0110","0111"]},{"stage":"Evidence linked to challenge","revision":"8d1a42ade2a6839041fc7a2e492f59c67851ebdd43d74e32640d2afd2419b024","scope":16,"checked":16,"coverage":true,"gaps":[],"open":[],"survivors":["0111"],"current":["0111"],"uniqueEither":true,"xorRejected":true,"omission":["0111"],"scopeGrowth":["another_signal"],"scopeGrowthCurrent":[],"newChallenge":[],"wrongEvidence":[],"withoutLastCase":["0110","0111"]}],"priorScope":7,"priorCoverage":true}
+[exit 0]
+$ bun run policy
+$ bun run packages/metrics/policy.ts
+Lion repo policy PASSED (8205 facts checked, 0 violations)
+[exit 0]
+$ bun .lion/awareness/audit.mjs
+{"files":[".lion/proofs/awareness/check.lion.json",".lion/proofs/awareness/coverage.lion.json",".lion/proofs/awareness/replay.mjs",".lion/proofs/awareness/universe.lion.json"],"blockers":[],"warnings":[],"dropped":[]}
+[exit 0]
+$ bun run check
+$ bun run packages/metrics/lint.ts
+Checked 911 files in 1310ms. No fixes applied.
+[exit 0]
+$ git diff --check HEAD
+
+[exit 0]

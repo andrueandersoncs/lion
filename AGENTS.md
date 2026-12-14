@@ -56,6 +56,7 @@ For every decision, explicit or implicit, including defaults, assumptions and ch
 6. What numbers or observable results do you expect? State targets before measuring and report actual results separately.
 
 Use the [decision guidelines](guidelines/decisions.md) for formal records. `bun run verify` runs `bun run policy` locally and in pull request and merge queue CI. It checks stated options and their stopping evidence. Enumerate implicit choices independently from project facts and compare them with active records. State the scope and blind spots of each detector. Treat missing knowledge as unknown.
+- For unresolved changes with observable alternatives, use discoverIntent from @lionlang/factory. See skills/lion-reasoning/SKILL.md. Give every human decision a full brief. Include the goal, current behavior, question, alternatives with benefits and costs, evidence, recommendation, rationale and reversibility. Ask which policy governs before asking for a parameter. Invite a correction to the premise. Design for all human interaction, including chat, to take place in Software Factory. Use Studio for current run decisions. External chat integrations are transitional.
 
 ## Guidelines
 

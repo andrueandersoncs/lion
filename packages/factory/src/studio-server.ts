@@ -470,8 +470,23 @@ export const startFactoryStudioServer = async (
         }
         if (action === "gate" && req.method === "POST") {
           const body = parseJsonBody(await readRawBody(req));
-          const decision =
-            body.decision === "revise" ? "revise" : ("approved" as const);
+          const { decision, id, option } = body;
+          if (decision === "answer") {
+            if (typeof id !== "string" || typeof option !== "number") {
+              throw new Error("Expected policy ID and option");
+            }
+            const task = await orchestrator.decideGate(taskId, {
+              decision,
+              id,
+              option,
+            });
+            await reloadConfig();
+            sendJson(res, 200, { task });
+            return;
+          }
+          if (decision !== "revise" && decision !== "approved") {
+            throw new Error("Expected an explicit gate decision");
+          }
           const feedback =
             typeof body.feedback === "string" && body.feedback.trim().length > 0
               ? body.feedback.trim()

@@ -1,0 +1,85 @@
+$ bun packages/examples/make-true.ts [exit 0]
+{"status":"optimal","cost":2,"visited":5,"steps":["Assign release role","Lift suspension"]}
+{"status":"incomplete","cost":2,"visited":4,"steps":["Assign release role","Lift suspension"]}
+{"status":"impossible","cost":null,"visited":2}
+{"status":"optimal","filled":["lambda",["n"],["number/add","n",["quote",2]]]}
+{"label":"positive margin","cost":3,"delta":{"added":[["profitable","year"],["revenue","year",120]],"removed":[["revenue","year",100]]}}
+{"label":"single node failure","cost":2,"delta":{"added":[["online","c"],["survives","a"]],"removed":[]}}
+{"label":"complete rollout","cost":128,"edits":128,"optimalityBytes":2977}
+{"delivery":5,"cut":[[0,true],[1,true]],"checks":[{"name":"truck","reads":[[0,false],[1,true]],"verdict":"pass","evidence":{"kg":6}}]}
+{"program":["lambda",["x"],["number/add",["number/add","x","x"],3]],"cost":4,"rejected":3,"output":21}
+
+$ bun packages/examples/discover-intent.ts [exit 0]
+Should a new spec require review before it appears in the target map? [ "review", "specs/new-area/new-kernel.lion.json" ]
+mapped-only 1 [ false ]
+all-specs 1 [ true ]
+Fresh plan settled · all-specs · agrees with Factory on specs/new-area/new-kernel.lion.json
+
+$ bun run packages/factory/src/cli.ts validate factory [exit 0]
+{"ok":true,"violations":[]}
+
+$ bun run packages/factory/src/cli.ts intent-verify factory/intent/intent-db.json [exit 0]
+{"ok":true,"obligations":5}
+
+$ bun run packages/metrics/integrity.ts [exit 0]
+{"covered":true}
+
+$ bun run docs --check [exit 0]
+Tasks:    3 successful, 3 total
+
+$ bun run packages/metrics/compare.ts main --docs [exit 0]
+0 of 25 programs give something else.
+
+$ bun run extract --check [exit 0]
+Lion verified extraction CHECK PASSED (99 specs, 622 kernel-checked theorems)
+
+$ bun run policy [exit 0]
+$ bun run packages/metrics/policy.ts
+Lion repo policy PASSED (8189 facts checked, 0 violations)
+
+$ bun run check [exit 0]
+$ bun run packages/metrics/lint.ts
+Checked 900 files in 1775ms. No fixes applied.
+
+$ git diff --check main [exit 0]
+
+$ bun run build [exit 0]
+Tasks:    13 successful, 13 total
+
+$ bun run typecheck [exit 0]
+Tasks:    23 successful, 23 total
+
+$ bun run --filter @lionlang/factory test [exit 0]
+@lionlang/factory test:  Test Files  18 passed (18)
+@lionlang/factory test:       Tests  107 passed (107)
+
+$ bun run decisions:audit --base main [exit 0]
+Decision audit (gemini-4-hydrogen-low, 5.5s, 12 file(s)): 0 blocker(s), 0 warning(s), 0 ungrounded dropped.
+
+$ bun .lion/proofs/discovery/audit-tail.mjs [exit 0]
+{"files":["packages/factory/src/lion/discover-intent.json","packages/factory/src/lion/discovery-model.json","policy/factory-boundaries.json","skills/lion-reasoning/SKILL.md"],"blockers":[],"warnings":[],"dropped":[]}
+
+$ bun run decisions:audit --base main [exit 0]
+Decision audit (gemini-4-hydrogen-low, 5.7s, 11 file(s)): 0 blocker(s), 0 warning(s), 0 ungrounded dropped.
+
+$ bun run decisions:stats [exit 0]
+$ bun run packages/metrics/decision-audit.ts --stats
+Metric                                              Value     Healthy Band
+Total audit runs                                       38                —
+Unique audited diffs                                   29  Review at >= 20
+Cache hit rate                                      15.8%          65%–85%
+Median cold latency                                  8.3s            4–15s
+Avg cold tokens                                     48591                —
+Blocker run rate                                     2.6%           5%–35%
+Grounding rate                                     100.0%           >= 95%
+Code-fix-after-blocker          100.0% (1 code / 0 prose)          25%–50%
+Model-override false positives                   0.0% (0)            < 15%
+
+[REVIEW DUE] >= 20 unique diffs audited. Evaluate Keep / Tune / Kill criteria in .lion/decisions/decision-protocol.json.
+
+$ bun .lion/proofs/discovery/orders.mjs [exit 0]
+{"questions":24,"roleFirst":12,"individualFirst":12,"staleRejected":48,"individualMira":24,"inheritedMira":24}
+
+Regression controls before fixes (expected failures)
+Tests  5 failed (5)
+Failure: AssertionError: expected '14cb8abbb01fcc964113c63ba57837dfee8ac…' not to be '14cb8abbb01fcc964113c63ba57837dfee8ac…' // Object.is equality
