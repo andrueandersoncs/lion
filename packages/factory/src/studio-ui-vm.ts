@@ -414,6 +414,50 @@ export const buildRunsVm = (
   const runTok = activeRun === null ? 0 : extractRunTokens(activeRun);
   const runDur = activeRun === null ? 0 : extractRunDurationMs(activeRun);
   const showNewTask = ui.showNewTaskForm || tasks.length === 0;
+  const policy = sel?.gate?.intent;
+  const latest = sel?.stageRuns.at(-1);
+  const ready =
+    policy === undefined ||
+    (policy !== "invalid" && policy.selected !== undefined);
+  const summary = latest
+    ? splitStageOutput(latest.output, sel?.worktreePath ?? null)
+        .summaryParagraphs
+    : [];
+  const gateBriefParagraphs = [
+    ...(policy === "invalid"
+      ? [
+          "This policy brief could not be verified. Request changes or check the intent database.",
+        ]
+      : policy
+        ? [
+            ...policy.paragraphs,
+            policy.selected
+              ? `Saved policy · ${policy.selected}`
+              : "Save one policy or request changes to the question. Saving does not approve the run.",
+          ]
+        : []),
+    ...(policy &&
+    sel?.gate?.feedback &&
+    !sel.gate.feedback.trim().startsWith("INTENT ")
+      ? [`Revision feedback · ${sel.gate.feedback}`]
+      : []),
+    `Run goal · ${sel?.goal ?? ""}`,
+    "Current gate · " +
+      (sel?.gate?.gateName ?? "") +
+      " at " +
+      (sel?.gate?.requiredSha ?? ""),
+    ...summary.filter((p) => !p.trimStart().startsWith("INTENT ")),
+    "Approve and continue · Releases this stage and allows further work. A mistaken approval can require rework.",
+    policy
+      ? "Request changes · To replace this question, put one corrected INTENT line in Feedback, leave the guardrail box clear and resume the run. This costs another review."
+      : "Request changes · Allows a correction before proceeding and costs another review.",
+    "Leave pending · Keeps this revision on hold while you gather evidence and delays the run.",
+    "Evidence · Check the latest worker report, diff and tool trace for this revision.",
+    ready
+      ? "Recommendation · Approve only if the evidence covers the goal and the proposed scope. Otherwise request changes to prevent unintended work."
+      : "Recommendation · Resolve the question or request changes before releasing this stage.",
+    "Reversibility · Request changes before approval. After release, stop the run and review its changes separately. Disabling a saved policy affects future checks.",
+  ];
   const confirmingDelete = sel !== null && ui.confirmDeleteTaskId === sel.id;
 
   return {
@@ -450,10 +494,17 @@ export const buildRunsVm = (
       id,
       label,
     })),
-    gateBriefParagraphs:
-      parsedActive.summaryParagraphs.length > 0
-        ? parsedActive.summaryParagraphs.slice(0, 8)
-        : ["Triage completed — inspect Tool Trace below for full details."],
+    gateBriefParagraphs,
+    gateReady: ready,
+    gateOptions:
+      policy && policy !== "invalid" && !policy.selected
+        ? policy.brief.options.map((option, i) => ({
+            id: policy.id,
+            key: `save-${i}`,
+            label: `Save policy · ${option.name}`,
+            option: i + 1,
+          }))
+        : [],
     gateFeedback: ui.gateFeedback,
     gateRecordIntent: ui.gateRecordIntent,
     hasActiveRun: activeRun !== null,

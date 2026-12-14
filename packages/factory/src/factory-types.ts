@@ -2,6 +2,11 @@
  * Shared types for the live Open Factory Spec orchestrator, tasks, streaming Antigravity ACP stage runs, and gates.
  */
 
+import type {
+  IntentBrief,
+  PolicyAnswer,
+  PresentedBrief,
+} from "./intent-brief.ts";
 import type { TraceConformanceReport } from "./runtime.ts";
 import type { RiskTier, StageExecutionMode } from "./runtime-kernel.ts";
 
@@ -72,6 +77,7 @@ export interface LiveStageRun {
   readonly faultKind?: "harness" | "model";
   readonly finishedAt: string | null;
   readonly headSha: string;
+  readonly intentBrief?: IntentBrief | "invalid";
   readonly methodRevision?: string;
   readonly modelId?: string;
   readonly ok: boolean | null;
@@ -95,6 +101,8 @@ export interface LiveGateState {
   readonly decision: "approved" | "pending" | "revise";
   readonly feedback?: string;
   readonly gateName: string;
+  readonly intent?: PresentedBrief | "invalid";
+  readonly openedRevision?: number;
   readonly requiredSha: string;
   readonly stage: string;
 }
@@ -169,11 +177,13 @@ export interface FactoryOrchestrator {
   ) => Promise<LiveFactoryTask>;
   readonly decideGate: (
     taskId: string,
-    input: {
-      readonly decision: "approved" | "revise";
-      readonly feedback?: string;
-      readonly recordIntent?: boolean;
-    }
+    input:
+      | PolicyAnswer
+      | {
+          readonly decision: "approved" | "revise";
+          readonly feedback?: string;
+          readonly recordIntent?: boolean;
+        }
   ) => Promise<LiveFactoryTask>;
   readonly deleteTask: (taskId: string) => Promise<void>;
   readonly dispose: () => void;

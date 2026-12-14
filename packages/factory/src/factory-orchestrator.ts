@@ -1,3 +1,8 @@
+import {
+  createGateHandler,
+  pendingPolicy,
+  verifyMergePolicy,
+} from "./factory-gate.ts";
 import { executeLocalVerifiedMerge } from "./verified-merge.ts";
 
 /**
@@ -163,6 +168,11 @@ export const createFactoryOrchestrator = (options: {
       task.headSha = tip.state.headSha || task.headSha;
       if (tip.state.status === "waiting_gate") {
         task.gate = {
+          ...(await pendingPolicy(
+            task,
+            rt.gateFor(task.stage),
+            options.intentDbPath
+          )),
           decision: "pending",
           gateName: rt.gateFor(task.stage),
           requiredSha: task.headSha,
@@ -285,6 +295,7 @@ export const createFactoryOrchestrator = (options: {
           `Fail-closed merge guard rejected "${taskId}": requires authorization, passing clean-context review, and verified proof/trace.`
         );
       }
+      await verifyMergePolicy(task, options.intentDbPath);
       executeLocalVerifiedMerge(
         task,
         repoRoot,
@@ -325,7 +336,11 @@ export const createFactoryOrchestrator = (options: {
             hitLoopCap = false;
             break;
           }
-          if (enforceTaskTokenBudget(task, maxTaskTokens)) {
+          if (
+            (task.status === "waiting_gate" &&
+              task.gate?.intent !== undefined) ||
+            enforceTaskTokenBudget(task, maxTaskTokens)
+          ) {
             persistAndBroadcast(task);
             hitLoopCap = false;
             break;
@@ -391,6 +406,7 @@ export const createFactoryOrchestrator = (options: {
           if (
             autonomyMode === "risk_tiered" &&
             task.mergeAuthorized &&
+            !task.stageRuns.some((run) => run.intentBrief !== undefined) &&
             task.mergedAt === null &&
             task.branch !== null
           ) {
@@ -464,48 +480,15 @@ export const createFactoryOrchestrator = (options: {
       return task;
     },
 
-    decideGate: async (taskId, input) => {
-      const task = requireTask(taskId);
-      const rt = await ensureRuntime(task);
-      const gateName = task.gate?.gateName;
-      if (!gateName || task.status !== "waiting_gate") {
-        throw new Error("No pending gate");
-      }
-      if (
-        gateName !== "loop_limit_reached" &&
-        gateName !== "budget_exhausted"
-      ) {
-        await rt.approveGate(taskId, gateName, task.headSha, input.decision);
-      }
-      task.intervened = true;
-      task.gate = {
-        decidedAt: new Date().toISOString(),
-        decision: input.decision,
-        ...(input.feedback === undefined ? {} : { feedback: input.feedback }),
-        gateName,
-        requiredSha: task.headSha,
-        stage: task.stage,
-      };
-      await syncRuntimeState(task, rt);
-      if (
-        input.recordIntent === true &&
-        input.feedback !== undefined &&
-        input.feedback.trim().length > 0
-      ) {
-        await recordLiveTaskIntent({
-          intentDbPath: options.intentDbPath,
-          locator: `gate:${taskId}:${gateName}`,
-          sourceKind: "gate_answer",
-          task,
-          text: input.feedback,
-        });
-      }
-      if (input.decision === "approved") {
-        runTaskUntilPauseInternal(taskId).catch(() => undefined);
-      }
-      return task;
-    },
-
+    decideGate: createGateHandler({
+      repoRoot,
+      intentDbPath: options.intentDbPath,
+      requireTask,
+      ensureRuntime,
+      persistAndBroadcast,
+      syncRuntimeState,
+      runTaskUntilPauseInternal,
+    }),
     deleteTask: (taskId) => {
       const task = tasks.get(taskId);
       if (task === undefined) {

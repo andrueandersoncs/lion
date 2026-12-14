@@ -1,0 +1,137 @@
+Local verification against the checkout named in transcript.jsonl.
+Human responses were simulated. The desktop trust setting was not changed.
+The first failure reproduces the old premature completion path. Long command logs are summarized with full hashes in the transcript.
+$ bun x vitest run packages/factory/src/tests/intent-brief.test.ts -t genuine
+Failure: AssertionError: expected 'completed' to be 'waiting_gate' // Object.is equality
+[exit 1]
+$ bun run --filter @lionlang/factory build
+@lionlang/factory build: ℹ dist/cli.d.mts                         0.52 kB │ gzip:   0.28 kB
+@lionlang/factory build: ℹ 10 files, total: 1.17 MB
+@lionlang/factory build: ✔ Build complete in 955ms
+@lionlang/factory build: Exited with code 0
+[exit 0]
+$ bun run --filter @lionlang/factory typecheck
+@lionlang/factory typecheck: Exited with code 0
+[exit 0]
+$ bun run --filter @lionlang/factory test
+@lionlang/factory test:
+@lionlang/factory test:  RUN  v5.0.1 /Users/andrueanderson/.codex/worktrees/3f96/lion/packages/factory
+@lionlang/factory test:
+@lionlang/factory test:
+@lionlang/factory test:  Test Files  19 passed (19)
+@lionlang/factory test:       Tests  111 passed (111)
+@lionlang/factory test:    Start at  12:32:33
+@lionlang/factory test:    Duration  54.08s (tests 96%, import 3%, transform 1%)
+@lionlang/factory test:
+@lionlang/factory test: Exited with code 0
+[exit 0]
+$ bun run packages/factory/src/cli.ts validate factory
+{"ok":true,"proofs":8,"violations":[]}
+[exit 0]
+$ bun run packages/factory/src/cli.ts intent-verify factory/intent/intent-db.json
+{"ok":true,"proofs":5,"conflicts":[],"missingEvidence":[]}
+[exit 0]
+$ bun packages/examples/discover-intent.ts
+Should a new spec require review before it appears in the target map? [ "review", "specs/new-area/new-kernel.lion.json" ]
+mapped-only 1 [ false ]
+all-specs 1 [ true ]
+Fresh plan settled · all-specs · agrees with Factory on specs/new-area/new-kernel.lion.json
+[exit 0]
+$ bun packages/examples/make-true.ts
+{"status":"optimal","cost":2,"visited":5,"steps":["Assign release role","Lift suspension"]}
+{"status":"incomplete","cost":2,"visited":4,"steps":["Assign release role","Lift suspension"]}
+{"status":"impossible","cost":null,"visited":2}
+{"status":"optimal","filled":["lambda",["n"],["number/add","n",["quote",2]]]}
+{"label":"positive margin","cost":3,"delta":{"added":[["profitable","year"],["revenue","year",120]],"removed":[["revenue","year",100]]}}
+{"label":"single node failure","cost":2,"delta":{"added":[["online","c"],["survives","a"]],"removed":[]}}
+{"label":"complete rollout","cost":128,"edits":128,"optimalityBytes":2977}
+{"delivery":5,"cut":[[0,true],[1,true]],"checks":[{"name":"truck","reads":[[0,false],[1,true]],"verdict":"pass","evidence":{"kg":6}}]}
+{"program":["lambda",["x"],["number/add",["number/add","x","x"],3]],"cost":4,"rejected":3,"output":21}
+[exit 0]
+$ bun .lion/proofs/brief/replay.mjs
+Context · A small change can affect the whole runtime.
+Current behavior · Factory checks both protected paths and the number of changed files.
+Which property should trigger additional review?
+Only file count · Benefit — Simple cutoff · Cost — Misses single-file semantic changes
+Only protected paths · Benefit — Recognizes small kernel changes · Cost — Misses large edits outside those paths
+Either signal · Benefit — Covers both cases · Cost — More reviews for large low-risk changes
+Evidence · notes/example.txt → low, specs/new-area/new-kernel.lion.json → high
+Recommendation · Either signal
+Reason · Retain coverage for the two different failure modes.
+Reversibility · Disable the requirement, rerun discovery, then review any code change separately.
+Only file count intent 3df6d427830c2de6a65214accae624c8863a0694d02325f909a0e0ddd23015a5 1
+Only protected paths intent 3df6d427830c2de6a65214accae624c8863a0694d02325f909a0e0ddd23015a5 2
+Either signal intent 3df6d427830c2de6a65214accae624c8863a0694d02325f909a0e0ddd23015a5 3
+{"tiers":["low","high"],"options":3,"selected":"Either signal","reasked":0,"records":1,"proseWrites":0,"replayWrites":0,"lockPreserved":true,"liveUnchanged":true}
+[exit 0]
+$ bun run docs
+
+ Tasks:    3 successful, 3 total
+Cached:    2 cached, 3 total
+  Time:    10.572s
+[exit 0]
+$ bun run packages/metrics/compare.ts main --docs
+0 of 25 programs give something else.
+[exit 0]
+$ bun .lion/policy-bridge/audit.mjs
+21752 [ ".codex/hooks.json", ".codex/intent.mjs",
+  "packages/factory/src/codex-intent.ts", "packages/factory/src/discover-intent.ts",
+  "packages/factory/src/intent-brief.ts", "packages/factory/src/lion/intent-brief.json"
+]
+{"files":[".codex/hooks.json",".codex/intent.mjs","packages/factory/src/codex-intent.ts","packages/factory/src/discover-intent.ts","packages/factory/src/intent-brief.ts","packages/factory/src/lion/intent-brief.json"],"blockers":[],"warnings":[],"dropped":[]}
+25769 [
+  "factory/automations/health-scout/automation.md",
+  "factory/skills/lion-intent-alignment/SKILL.md",
+  "factory/stages/review.md", "factory/stages/spec.md",
+  "factory/stages/triage.md", "packages/factory/src/factory-exec.ts",
+  "packages/factory/src/factory-gate.ts", "packages/factory/src/factory-metrics.ts",
+  "packages/factory/src/factory-orchestrator.ts",
+  "packages/factory/src/factory-prompts.ts",
+  "packages/factory/src/factory-types.ts", "policy/factory-boundaries.json"
+]
+{"files":["factory/automations/health-scout/automation.md","factory/skills/lion-intent-alignment/SKILL.md","factory/stages/review.md","factory/stages/spec.md","factory/stages/triage.md","packages/factory/src/factory-exec.ts","packages/factory/src/factory-gate.ts","packages/factory/src/factory-metrics.ts","packages/factory/src/factory-orchestrator.ts","packages/factory/src/factory-prompts.ts","packages/factory/src/factory-types.ts","policy/factory-boundaries.json"],"blockers":[],"warnings":[],"dropped":[]}
+21518 [ "docs-model/pages/how-to/software-factory.json",
+  "docs-model/repo/agents.json", "docs-model/repo/guidelines.json",
+  "packages/factory/src/lion/factory-ui.json",
+  "packages/factory/src/studio-server.ts", "packages/factory/src/studio-ui-vm.ts",
+  "packages/factory/src/studio-ui.ts", "skills/lion-reasoning/SKILL.md"
+]
+{"files":["docs-model/pages/how-to/software-factory.json","docs-model/repo/agents.json","docs-model/repo/guidelines.json","packages/factory/src/lion/factory-ui.json","packages/factory/src/studio-server.ts","packages/factory/src/studio-ui-vm.ts","packages/factory/src/studio-ui.ts","skills/lion-reasoning/SKILL.md"],"blockers":[],"warnings":[],"dropped":[]}
+15071 [ ".lion/proofs/brief/replay.mjs", "packages/examples/discover-intent.ts",
+  "packages/factory/src/index.ts", "packages/factory/src/lion/discover-intent.json",
+  "packages/factory/src/lion/discovery-model.json"
+]
+{"files":[".lion/proofs/brief/replay.mjs","packages/examples/discover-intent.ts","packages/factory/src/index.ts","packages/factory/src/lion/discover-intent.json","packages/factory/src/lion/discovery-model.json"],"blockers":[],"warnings":[],"dropped":[]}
+[exit 0]
+$ bun run check
+$ bun run packages/metrics/lint.ts
+Checked 909 files in 3s. No fixes applied.
+[exit 0]
+$ bun x ultracite check .lion/proofs/brief/replay.mjs
+Checked 1 file in 11ms. No fixes applied.
+[exit 0]
+$ bun run policy
+$ bun run packages/metrics/policy.ts
+Lion repo policy PASSED (8205 facts checked, 0 violations)
+[exit 0]
+$ git diff --check HEAD
+
+[exit 0]
+$ bun .lion/proofs/gain/compare.mjs
+Aggregated below from fresh simulated runs
+[exit 0]
+$ bun .lion/proofs/intent-trial/evidence.mjs
+{"pin":"6981499b34a90f967e8a13509b6a7f534853d2d2","active":15,"sessions":9,"branchless":1,"importedBranch":"","acceptedWithoutBranch":false,"acceptedWithBranch":true,"invalidRejected":5,"question":{"atom":["accept","no-branch"],"first":false,"alternative":true,"id":"a03ce1ef154bb76210841a0066d9f533786eb40132a36108d6ba5dca1b424c08"},"policyEdits":[{"action":"require-branch","cost":1,"digest":"2037191325a01b9a24ddcfadd64dd9be0e5105099e96f0909ce28a609c85db26"},{"action":"branch-optional","cost":1,"digest":"e5ac9969e352f5a9cf9150075c719e884736f643761c7cf2275ded77c80d84e6"}]}
+[exit 0]
+$ bun x vitest run packages/factory/src/tests/intent-brief.test.ts
+
+ RUN  v5.0.1 /Users/andrueanderson/.codex/worktrees/3f96/lion
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  12:32:52
+   Duration  25.71s (tests 96%, import 2%, transform 1%)
+
+[exit status 0]
+{"failedBefore":true,"tests":111,"documents":true,"valid":true,"verified":true,"decisionCount":22,"reviewed":31,"blockers":0,"tiers":["low","high"],"options":3,"selected":"Either signal","reasked":0,"records":1,"proseWrites":0,"replayWrites":0,"lockPreserved":true,"liveUnchanged":true,"orders":6,"search":[114,148,1009],"threshold":[35,35,24,28],"mixed":[28,28,24,28],"deployment":[5,5,5,5],"empty":1,"sessions":9,"rejectsEmpty":true}

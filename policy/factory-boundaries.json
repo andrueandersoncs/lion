@@ -9,8 +9,10 @@
   "acceptance":"Snapshot held cases, clone candidates and inspect process results.",
   "acp-client":"Stream ACP JSON-RPC over child process pipes.",
   "cli":"Parse process arguments and start the local server.",
+  "codex-intent":"Bind a pending project brief to a Git checkout and an explicit Codex user turn.",
   "engineering":"Parse attributed stage outputs, bind controller context and persist the Lion engineering database.",
   "factory-exec":"Manage worktrees, signing keys, prompt dispatch and verification.",
+  "factory-gate":"Bind verified policy choices to human signoff rounds and approve or revise independently.",
   "harness":"Launch workers with an explicit environment and execution mode.",
   "index":"Public package exports.",
   "factory-types":"TypeScript types for runtime storage and host adapters.",
@@ -24,6 +26,8 @@
   "yaml-frontmatter":"Parse YAML and markdown frontmatter."
  },
  "mixed": {
+  "intent-brief":"Validate data-only policy choices, verify the Lion plan, and publish a checked database snapshot.",
+  "discover-intent":"Verifies both optima and binds scoped answers to active human intent evidence.",
   "plan-program":"Enumerates authorized expression productions and evaluates trusted predicates in isolated Lion sessions.",
   "plan-world":"Validates portable Factory inputs and records fingerprints.",
   "plan-dispatch":"Enumerates worker choices and checks the verified batch minima against dispatch.",

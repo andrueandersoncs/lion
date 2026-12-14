@@ -25,6 +25,12 @@ export {
   loadBenchmarkSuite,
   runFactoryBenchmarkSuite,
 } from "./bench-runner.ts";
+export {
+  answerIntent,
+  discoverIntent,
+  type IntentAnswer,
+  type IntentDiscovery,
+} from "./discover-intent.ts";
 export { classifyChangeRisk, isProtectedPath } from "./factory-exec.ts";
 export {
   type CreateFactoryTaskInput,

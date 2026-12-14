@@ -348,8 +348,19 @@ export const dispatchFactoryUiAction = async (params: {
       return;
     case "decide-gate": {
       const tid = resolveTargetTaskId(ui, orchestrator);
-      const decision =
-        act.decision === "revise" ? "revise" : ("approved" as const);
+      const { decision, id, option } = act;
+      if (decision === "answer") {
+        if (typeof id !== "string" || typeof option !== "number") {
+          throw new Error("Expected policy ID and option");
+        }
+        await orchestrator.decideGate(tid, { decision, id, option });
+        await reloadConfig();
+
+        return;
+      }
+      if (decision !== "revise" && decision !== "approved") {
+        throw new Error("Expected an explicit gate decision");
+      }
       if (tid.length > 0) {
         await orchestrator.decideGate(tid, {
           decision,

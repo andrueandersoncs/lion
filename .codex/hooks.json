@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "bun \"$(git rev-parse --show-toplevel)/.codex/intent.mjs\"" }] }
+    ]
+  }
+}

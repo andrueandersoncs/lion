@@ -536,6 +536,7 @@ export const shouldAutoApproveWaitingGate = (params: {
   const { autonomyMode, circuitBreakerOpen, maxAutoFiles, task } = params;
   if (
     autonomyMode !== "risk_tiered" ||
+    task.gate?.intent !== undefined ||
     task.gate?.gateName === "budget_exhausted" ||
     task.gate?.gateName === "loop_limit_reached"
   ) {

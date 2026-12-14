@@ -1,0 +1,18 @@
+Four isolated Research copies. Synthetic search receipts, real Factory classifier. No external search, permanent ingestion or production change.
+$ bun .lion/proofs/inquiry/replay.mjs
+{"revision":"1f18eea3ac9e1578861ef0082d6d05435218fac3efafd8c95906574440e19e7c","initial":"6939fb0c2b97857c1359c8ff05365a1502a981076d6686e954be7bb7ffb5f8f5","trials":[{"hidden":"00","selected":"00","predictions":[{"model":"0111","value":"0"},{"model":"1111","value":"1"}],"observation":"low","files":1,"source":"3c94f225e53df4874f450dec615e3c755ea231ed51dbeb8f9edf0fabeecb2a45","survivor":"0111","reopened":["identify-risk"]},{"hidden":"01","selected":"01","predictions":[{"model":"0011","value":"0"},{"model":"0111","value":"1"}],"observation":"high","files":1,"source":"63df904731fd55f8ce22d325afe428ba8475a630bf3c70b8807bf261a7661ff2","survivor":"0111","reopened":["identify-risk"]},{"hidden":"10","selected":"10","predictions":[{"model":"0101","value":"0"},{"model":"0111","value":"1"}],"observation":"high","files":13,"source":"2e8086082e567efc7bf2b4df979f964d9af01cbd6d9d7394c28d906fded6404b","survivor":"0111","reopened":["identify-risk"]},{"hidden":"11","selected":"11","predictions":[{"model":"0110","value":"0"},{"model":"0111","value":"1"}],"observation":"high","files":13,"source":"7b0bf56b275d7f1bebbaa497ed8f172ba84f9c1f9f51523acf6454befeddb2e8","survivor":"0111","reopened":["identify-risk"]}]}
+[exit 0]
+$ bun run policy
+$ bun run packages/metrics/policy.ts
+Lion repo policy PASSED (8205 facts checked, 0 violations)
+[exit 0]
+$ bun .lion/inquiry/audit.mjs
+{"files":[".lion/proofs/inquiry/experiment.lion.json",".lion/proofs/inquiry/replay.mjs"],"blockers":[],"warnings":[],"dropped":[]}
+[exit 0]
+$ bun run check
+$ bun run packages/metrics/lint.ts
+Checked 913 files in 942ms. No fixes applied.
+[exit 0]
+$ git diff --check HEAD
+
+[exit 0]

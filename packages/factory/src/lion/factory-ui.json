@@ -335,10 +335,10 @@
                         "ui/alert",
                         {
                           "key": ["quote", "run-gate-alert"],
-                          "title": ["quote", "Review Decision Brief & Approve"],
+                          "title": ["quote", "Review the decision"],
                           "tone": ["quote", "warn"]
                         },
-                        ["quote", "Verify scope and plan below before releasing this run into implementation."]
+                        ["quote", "Saving a policy and approving this run are separate decisions."]
                       ],
                       [
                         "ui/prose",
@@ -347,6 +347,16 @@
                           "key": ["quote", "gate-brief-prose"],
                           "text": ["object/get", "runs", ["quote", "gateBriefParagraphs"]]
                         }
+                      ],
+                      [
+                        "ui/stack",
+                        { "gap": ["quote", "xs"], "key": ["quote", "gate-choices"] },
+                        ["array/map", ["object/get", "runs", ["quote", "gateOptions"]],
+                          ["lambda", ["choice"], ["ui/button", {
+                            "action": {"type":["quote","decide-gate"],"decision":["quote","answer"],"id":["object/get","choice",["quote","id"]],"option":["object/get","choice",["quote","option"]]},
+                            "key": ["object/get","choice",["quote","key"]],
+                            "label": ["object/get","choice",["quote","label"]]
+                          }]]]
                       ],
                       [
                         "ui/textarea",
@@ -371,6 +381,7 @@
                       [
                         "ui/row",
                         { "gap": ["quote", "sm"], "key": ["quote", "gate-actions"] },
+                        ["cond", [["object/get","runs",["quote","gateReady"]],
                         [
                           "ui/button",
                           {
@@ -380,7 +391,7 @@
                             "tone": ["quote", "ok"],
                             "variant": ["quote", "secondary"]
                           }
-                        ],
+                        ]], ["else", false]],
                         [
                           "ui/button",
                           {

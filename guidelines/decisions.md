@@ -20,6 +20,8 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
    - **Stop and ask in chat** before locking in `breaking_semantics_or_wire` or `migration_required` `agent_inferred` choices.
    - For reversible (`trivial`) `agent_inferred` choices, proceed and include a terse 3-line **Decisions & Tradeoffs** receipt at the end of your chat reply.
 
+For a consequential choice with finite edits, use discoverIntent from @lionlang/factory. Check active intent and existing decisions first. Report the two verified outcomes for the same case and ask only if policy is still open. Keep a running decision tally when requested. Give every human decision a full brief. Include the goal, current behavior, question, alternatives with benefits and costs, evidence, recommendation, rationale and reversibility. Ask which policy governs before asking for a parameter. Invite a correction to the premise. Compare cases where the proposed measure is identical and the consequences differ. Identify the active source for the governing rule. A rule that explains observations is a candidate until backed by a decision. Before asking for a value, check that it remains unresolved and show a concrete outcome that would change. Block on conflicting or stale evidence. Ask directly for a missing value only after these checks. Use binary question ranking only for remaining independent choices. An answer constrains a fresh plan and does not approve it.
+
 ## Verification Commands
 
 - `bun run policy` — validates `.lion/decisions/*.json` schema (including all 8 GRPO fields, positive + negative indicators, and >=3 options), hard-blocks `incidental`, checks verbatim code anchors, and verifies every `research_refs` entry exists in its referenced project Lion database.

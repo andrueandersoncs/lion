@@ -29,6 +29,7 @@ import {
   type StageRunResult,
   type WorkerHarness,
 } from "./harness.ts";
+import { workerBrief } from "./intent-brief.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import {
   classifyIntentPolarity,
@@ -424,8 +425,12 @@ export const createTaskStreamingHarness = (params: {
         req.stage === "review"
           ? parseFailClosedReviewVerdict(acpRes.ok, output)
           : undefined;
+      const policy =
+        req.stage === "triage" ? workerBrief(messages.join("")) : {};
       const requestedNextStage =
-        req.stage === "triage" && /NEXT_STAGE:\s*end\b/i.test(output)
+        req.stage === "triage" &&
+        policy.intentBrief === undefined &&
+        /NEXT_STAGE:\s*end\b/i.test(output)
           ? "end"
           : undefined;
       const isHarnessFault =
@@ -437,6 +442,7 @@ export const createTaskStreamingHarness = (params: {
       const finished: LiveStageRun = {
         ...runEntry,
         workerEvidence: collectEvidence(messages.join("")),
+        ...policy,
         durationMs: Date.now() - Date.parse(runEntry.startedAt),
         ...(accepted?.ok ? { acceptedSha: task.headSha } : {}),
         exitCode: acpRes.exitCode,

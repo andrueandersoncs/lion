@@ -1,0 +1,18 @@
+Isolated Factory runtime, mock worker, simulated answers and signoffs. A stale direct approval is recorded in the control, but no dispatch follows. Production enforcement remains open.
+$ bun .lion/proofs/lifecycle/replay.mjs
+{"control":["triage","spec"],"guarded":["triage","spec"],"scope":16,"choices":[0,0,1,0],"ready":16,"reopened":17,"historical":["first"],"current":["second"],"retained":["first","second"],"staleWriteRejected":true,"lateApprovalRecorded":true,"blockedBranches":["staleDirectApproval","challenge","resolvedWithPriorSignoff","conflict","growth","preference"],"unexpectedDispatches":0}
+[exit 0]
+$ bun run policy
+$ bun run packages/metrics/policy.ts
+Lion repo policy PASSED (8205 facts checked, 0 violations)
+[exit 0]
+$ bun .lion/lifecycle/audit.mjs
+{"files":[".lion/proofs/lifecycle/guard.lion.json",".lion/proofs/lifecycle/replay.mjs"],"blockers":[],"warnings":[],"dropped":[]}
+[exit 0]
+$ bun run check
+$ bun run packages/metrics/lint.ts
+Checked 912 files in 747ms. No fixes applied.
+[exit 0]
+$ git diff --check HEAD
+
+[exit 0]

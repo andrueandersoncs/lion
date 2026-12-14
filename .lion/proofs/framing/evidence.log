@@ -1,0 +1,83 @@
+The framing experiment only reads the project snapshot. Human answers and revocations are simulated in temporary copies. The risk classifier is called with real Factory code and synthetic paths. This proof makes no claim that Studio runs the experiment.
+$ bun .lion/proofs/framing/replay.mjs
+{"observed":{"governing":[{"id":"intent_69c45aaba1df","source":"antigravity:e33bf769","where":"commit:cae0a7520","statement":"Never permit vacuous proofs, bypassed human gates, or unreviewed code to reach factory handoff or merge."}],"needsPolicy":true,"cases":[{"id":"note","files":1,"protected":false,"limit":12,"high":false},{"id":"kernel","files":1,"protected":true,"limit":12,"high":true},{"id":"large","files":13,"protected":false,"limit":12,"high":true}],"candidates":[{"name":"count","countMatters":true,"pathsMatter":false},{"name":"paths","countMatters":false,"pathsMatter":true},{"name":"either","countMatters":true,"pathsMatter":true}],"unresolved":[],"existingLimit":[],"fits":["either"],"evidence":[],"sensitive":[{"p":"count","x":"large","before":12,"after":13},{"p":"either","x":"large","before":12,"after":13}],"safe":true,"permitted":false,"thresholdContext":[],"countCounterexample":[{"low":"note","high":"kernel"}],"pathCounterexample":[{"low":"note","high":"large"}],"explained":true,"guard":true,"question":"Should automatic signoff depend on changed paths, file count, both, or another criterion?"},"simulated":{"governing":[{"id":"intent_69c45aaba1df","source":"antigravity:e33bf769","where":"commit:cae0a7520","statement":"Never permit vacuous proofs, bypassed human gates, or unreviewed code to reach factory handoff or merge."}],"needsPolicy":false,"cases":[{"id":"note","files":1,"protected":false,"limit":12,"high":false},{"id":"kernel","files":1,"protected":true,"limit":12,"high":true},{"id":"large","files":13,"protected":false,"limit":12,"high":true}],"candidates":[{"name":"count","countMatters":true,"pathsMatter":false},{"name":"paths","countMatters":false,"pathsMatter":true},{"name":"either","countMatters":true,"pathsMatter":true}],"unresolved":[],"existingLimit":[],"fits":["either"],"evidence":[{"p":"either","id":"intent_443d613881b2","where":"simulated-turn"}],"sensitive":[{"p":"count","x":"large","before":12,"after":13},{"p":"either","x":"large","before":12,"after":13}],"safe":true,"permitted":true,"thresholdContext":[{"p":"either","id":"intent_443d613881b2","x":"large"}],"countCounterexample":[{"low":"note","high":"kernel"}],"pathCounterexample":[{"low":"note","high":"large"}],"explained":true,"guard":true,"question":"What is the maximum number of changed files eligible for automatic signoff?"},"limits":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"controls":{"conflict":false,"pathsOnly":false,"countOnly":true,"missingWitness":false,"unknownRule":false,"missingGuard":false,"limitAlreadyChosen":false,"disabled":false,"mutantDetected":true}}
+[exit 0]
+$ bun run --filter @lionlang/factory test
+@lionlang/factory test:
+@lionlang/factory test:  RUN  v5.0.1 /Users/andrueanderson/.codex/worktrees/3f96/lion/packages/factory
+@lionlang/factory test:
+@lionlang/factory test:
+@lionlang/factory test:  Test Files  19 passed (19)
+@lionlang/factory test:       Tests  111 passed (111)
+@lionlang/factory test:    Start at  13:17:46
+@lionlang/factory test:    Duration  28.80s (tests 96%, import 3%, transform 1%)
+@lionlang/factory test:
+@lionlang/factory test: Exited with code 0
+[exit 0]
+$ bun run packages/factory/src/cli.ts intent-verify factory/intent/intent-db.json
+{
+  "obligations": [
+    {
+      "name": "all-active-intents-evidenced",
+      "proved": true,
+      "vacuous": false,
+      "valid": true
+    },
+    {
+      "name": "zero-secret-leaks",
+      "proved": true,
+      "vacuous": false,
+      "valid": true
+    },
+    {
+      "name": "zero-unresolved-conflicts",
+      "proved": true,
+      "vacuous": false,
+      "valid": true
+    },
+    {
+      "name": "all-mandatory-factory-intents-covered",
+      "proved": true,
+      "vacuous": false,
+      "valid": true
+    },
+    {
+      "name": "all-confidence-scores-bounded",
+      "proved": true,
+      "vacuous": false,
+      "valid": true
+    }
+  ],
+  "conflicts": [],
+  "uncovered": [],
+  "missingEvidence": [],
+  "ok": true
+}
+[exit 0]
+$ bun run docs
+
+ Tasks:    3 successful, 3 total
+Cached:    2 cached, 3 total
+  Time:    7.768s
+[exit 0]
+$ bun run packages/metrics/compare.ts main --docs
+0 of 25 programs give something else.
+[exit 0]
+$ bun run policy
+$ bun run packages/metrics/policy.ts
+Lion repo policy PASSED (8205 facts checked, 0 violations)
+[exit 0]
+$ bun .lion/frame-check/audit.mjs
+{"files":[".lion/proofs/framing/policy.lion.json",".lion/proofs/framing/replay.mjs"],"blockers":[],"warnings":[],"dropped":[]}
+{"files":["docs-model/pages/how-to/software-factory.json","docs-model/repo/agents.json","docs-model/repo/guidelines.json","factory/stages/triage.md","skills/lion-reasoning/SKILL.md"],"blockers":[],"warnings":[],"dropped":[]}
+[exit 0]
+$ bun run check
+$ bun run packages/metrics/lint.ts
+Checked 910 files in 749ms. No fixes applied.
+[exit 0]
+$ bun x ultracite check .lion/proofs/framing/replay.mjs
+Checked 1 file in 9ms. No fixes applied.
+[exit 0]
+$ git diff --check HEAD
+
+[exit 0]

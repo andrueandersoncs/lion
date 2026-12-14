@@ -1,0 +1,134 @@
+Source mapping and traceability. T00 is the original reference. T01 through T17 end at the user request. No verified implementation checks were imported.
+$ bun .lion/research/intent-discovery/check.mjs
+{"scope":"4dd79997a2d0c764f500e9dc8323791df5987fd74491e6260b0ec2f519ef3c6d","counts":{"turn":18,"message":119,"passage":232,"annotation":20,"decision":37,"entry":97},"proved":true,"valid":true,"gaps":[],"implementation":63,"review":["audit-review","branch-policy","collections","delegation","effectiveness","limits","proactive","rank-policy","retention","rollout","selection-cost","views"],"context":22,"missingChecks":126,"ready":[],"detected":{"turn":"T09","message":"T17.00","passage":"u17","overlap":"autonomy","annotation":"c2a79021-615a-4838-bf8b-27dd7c190700","decision":"DEC-DISCOVERY-009","entry":"events","orphan":"nonexistent","authority":"DEC-DISCOVERY-009"},"held":["challenge"]}
+[exit 0]
+$ bun packages/cli/dist/bin.mjs .lion/research/intent-discovery/report.lion.json --database .lion/session-map/session.lion.json
+{
+  "proved": true,
+  "valid": true,
+  "gaps": [],
+  "implementation": [
+    "answer-approval",
+    "architecture",
+    "audit",
+    "authority",
+    "autonomy",
+    "brief",
+    "brief-problem",
+    "callers",
+    "capabilities",
+    "checks",
+    "commands",
+    "consumers",
+    "corpus",
+    "correction",
+    "coverage",
+    "delivery",
+    "dependency",
+    "eligibility",
+    "events",
+    "experiment-authority",
+    "explicit-reply",
+    "factory-first",
+    "final-outcome",
+    "fresh-write",
+    "freshness",
+    "history",
+    "investigate",
+    "isolation",
+    "iteration",
+    "landing",
+    "language",
+    "logical",
+    "malformed-gate",
+    "mediation",
+    "mission",
+    "native",
+    "objection",
+    "observations",
+    "omission",
+    "optional-input",
+    "ordering",
+    "parameter",
+    "premise",
+    "protocol",
+    "provenance",
+    "records",
+    "resolution",
+    "restore",
+    "runtime",
+    "scenario-generation",
+    "scope",
+    "search-policy",
+    "search-states",
+    "selection",
+    "silence",
+    "static",
+    "tally",
+    "testable",
+    "trace",
+    "triage",
+    "two-searches",
+    "unknown",
+    "world"
+  ],
+  "review": [
+    "audit-review",
+    "branch-policy",
+    "collections",
+    "delegation",
+    "effectiveness",
+    "limits",
+    "proactive",
+    "rank-policy",
+    "retention",
+    "rollout",
+    "selection-cost",
+    "views"
+  ],
+  "context": [
+    "baseline",
+    "branch-trial",
+    "choice-options",
+    "dogfood",
+    "evolution",
+    "existing-users",
+    "first-pair",
+    "framing-trial",
+    "gain",
+    "integration-evidence",
+    "isolation-trial",
+    "lineage",
+    "orders",
+    "persistence",
+    "prior-art",
+    "priority",
+    "search-yield",
+    "simulation",
+    "spec-case",
+    "transition",
+    "trial",
+    "truth-tables"
+  ],
+  "missingChecks": 126,
+  "ready": []
+}
+[exit 0]
+$ bun .lion/session-map/browser.mjs
+1280 97 expanded entries, 12 review, 8 experiment entries, D033 and endorsement OK
+375 97 expanded entries, 12 review, 8 experiment entries, D033 and endorsement OK
+[exit 0]
+$ bun run policy
+$ bun run packages/metrics/policy.ts
+Lion repo policy PASSED (8205 facts checked, 0 violations)
+[exit 0]
+$ bun .lion/session-map/audit.mjs
+{"files":[".lion/research/intent-discovery/check.mjs",".lion/research/intent-discovery/model.lion.json",".lion/research/intent-discovery/report.lion.json"],"blockers":[],"warnings":[],"dropped":[]}
+[exit 0]
+$ bun run check
+$ bun run packages/metrics/lint.ts
+Checked 914 files in 605ms. No fixes applied.
+[exit 0]
+$ git diff --check HEAD
+
+[exit 0]
