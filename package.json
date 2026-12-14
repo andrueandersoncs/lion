@@ -18,6 +18,7 @@
     "docs": "turbo run docs --filter=@lionlang/site-runtime --",
     "release": "bun run packages/metrics/release.ts",
     "scoreboard": "bun run packages/metrics/scoreboard.ts",
+    "knowledge": "bun run packages/metrics/knowledge.mjs",
     "decisions:discover": "bun run packages/metrics/decision-discovery.ts",
     "decisions:audit": "bun run packages/metrics/decision-audit.ts",
     "decisions:bench": "bun run packages/metrics/decision-audit.ts --bench",

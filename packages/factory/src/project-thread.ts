@@ -108,9 +108,40 @@ const sessionFile = async (home: string, id: string) => {
   return undefined;
 };
 
+const annotationText = (raw: string) => {
+  const block =
+    /<response-annotations>([\s\S]*?)<\/response-annotations>/u.exec(raw)?.[1];
+  if (!block) {
+    return "";
+  }
+  try {
+    const annotations: unknown = JSON.parse(block);
+    const decode = Schema.is(
+      Schema.Array(
+        Schema.Struct({
+          text: Schema.String,
+          annotation: Schema.String,
+        })
+      )
+    );
+    if (decode(annotations)) {
+      return annotations
+        .map(
+          (note) =>
+            `Selected text\n\n${note.text}\n\nUser comment\n\n${note.annotation}\n\n`
+        )
+        .join("");
+    }
+  } catch {
+    return "[Malformed annotations]\n";
+  }
+  return "[Unsupported annotations]\n";
+};
+
 const visibleText = (raw: string, user: boolean) => {
   const text = user
-    ? raw
+    ? annotationText(raw) +
+      raw
         .replace(
           /^\s*(?:## Referenced chats with Codex|# Files mentioned by the user|# Response annotations):[\s\S]*?^## My request:\s*/mu,
           ""

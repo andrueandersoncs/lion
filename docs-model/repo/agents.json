@@ -20,6 +20,8 @@
           "",
           "## Start a task",
           "",
+          "**Run `bun run knowledge` first.** Read the applicable source IDs, state their consequences and unknowns, and test the result. Use [Project workflow](guidelines/workflow.md) for retrieval, capture and replay. Treat implementations as experiments. When an observation contradicts a forecast, reopen the assumption and preserve the counterexample.",
+          "",
           "Read the applicable guidelines below. Query the project before planning. Inspect the task, its source, evidence and checks in Studio with `bun run project`. To find the next database milestone from the checkout alone, run",
           "",
           "```bash",

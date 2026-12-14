@@ -125,6 +125,7 @@ const derivedContext = new Set<unknown>([
   "agent_request",
 ]);
 const promptRelations = new Set([
+  "knowledge_rule",
   ...intentRelations,
   ...derivedContext,
   "specification",

@@ -1,0 +1,352 @@
+/** Shared verification uses only pinned public evidence. Local replay also reads private archives. */
+import {
+  strictEqual as equal,
+  ok,
+  deepStrictEqual as same,
+} from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { evalLionSync } from "@lionlang/core";
+import { assembleStagePrompt } from "../factory/src/factory-prompts.ts";
+
+const read = (path) => readFileSync(path, "utf8");
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const digest = (x) => createHash("sha256").update(x).digest("hex");
+const project = "factory/project.json";
+const root = ".lion/proofs/knowledge";
+const receipt = `${root}.lion.json`;
+const rows = JSON.parse(read(project))
+  .filter((f) => f[0] === "fact")
+  .flatMap((f) => f.slice(1))
+  .filter((f) => f[0].startsWith("knowledge_"))
+  .map(([k, ...args]) => [
+    k,
+    ...args.map((a) => (a[0] === "quote" ? a[1] : a)),
+  ]);
+const table = (name) =>
+  rows.filter((r) => r[0] === `knowledge_${name}`).map((r) => r.slice(1));
+const sessions = table("session"),
+  messages = table("message"),
+  notes = table("annotation"),
+  trees = table("tree"),
+  rules = table("rule"),
+  controls = table("control");
+const entries = new Map(messages.map((row) => [row[0], row]));
+const context = rules
+  .map(([id, source, body]) => `${id} (${source}) ${body}`)
+  .join("\n");
+const [command, key] = process.argv.slice(2);
+const local = () =>
+  join(
+    git("rev-parse", "--path-format=absolute", "--git-common-dir"),
+    "lion-integration"
+  );
+function unique(table) {
+  ok(
+    table.length > 0 &&
+      new Set(table.map((row) => row[0])).size === table.length,
+    "Empty or duplicate inventory"
+  );
+}
+const inventory = () =>
+  messages
+    .map(([id, s, t, hash, n]) => {
+      const annotations = notes
+        .filter((a) => a[1] === id)
+        .sort((a, b) => a[2] - b[2]);
+      equal(annotations.length, n, id);
+      for (const [i, a] of annotations.entries()) {
+        equal(a[2], i + 1, id);
+      }
+      return [s, id, t, hash, annotations.map((a) => a[3])];
+    })
+    .sort((a, b) => (a[1] < b[1] ? -1 : 1));
+function verifyRows() {
+  for (const list of [sessions, messages, notes, trees, rules, controls]) {
+    unique(list);
+  }
+  equal(
+    notes.length,
+    messages.reduce((n, m) => n + m[4], 0)
+  );
+  same(new Set(sessions.map((s) => s[0])), new Set(messages.map((m) => m[1])));
+  for (const [, scope, , basis] of sessions) {
+    ok(["discussion", "probe"].includes(scope));
+    ok(existsSync(basis), basis);
+  }
+  same(new Set(controls.map((c) => c[0])), new Set(rules.map((r) => r[0])));
+  for (const [id, source] of rules) {
+    const msg = entries.get(source);
+    ok(
+      sessions.some(([s, scope]) => s === msg?.[1] && scope === "discussion"),
+      id
+    );
+  }
+  for (const [id, path, witness] of controls) {
+    ok(witness && read(path).includes(witness), id);
+  }
+}
+async function delivery() {
+  const prompt = await assembleStagePrompt({
+    stage: "review",
+    worker: "reviewer",
+    taskId: "knowledge-replay",
+    title: "Verify project evidence",
+    goal: "Verify the project.",
+    baseSha: "base",
+    headSha: "head",
+    factoryDir: "factory",
+    projectDbPath: project,
+    priorOutputs: [],
+    gitDiff: "",
+  });
+  const lines = prompt.split("\n");
+  for (const [id, , body] of rules) {
+    equal(lines.filter((l) => l === `- ${id} ${body}`).length, 1, id);
+  }
+}
+const fingerprints = () =>
+  rows
+    .map((row) => [`${row[0]}/${row[1]}`, digest(JSON.stringify(row))])
+    .sort(([a], [b]) => a.localeCompare(b, "en"));
+function replaySources() {
+  const actual = JSON.parse(
+    execFileSync("python3", ["packages/metrics/knowledge_sources.py"], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    })
+  );
+  const expected = inventory();
+  const byId = new Map(actual.map((row) => [row[1], row]));
+  for (const row of expected) {
+    same(byId.get(row[1]), row, `Missing or changed message ${row[1]}`);
+  }
+  const additions = actual.filter((row) => !entries.has(row[1]));
+  writeFileSync(join(local(), "pending.json"), JSON.stringify(additions), {
+    mode: 0o600,
+  });
+  if (command === "--capture") {
+    const proposed = [];
+    for (const [session, id, turn, hash, annotations] of additions) {
+      if (
+        !(
+          sessions.some(([s]) => s === session) ||
+          proposed.some((row) => row[1] === session)
+        )
+      ) {
+        proposed.push(["knowledge_session", session, "pending", "", ""]);
+      }
+      proposed.push([
+        "knowledge_message",
+        id,
+        session,
+        turn,
+        hash,
+        annotations.length,
+      ]);
+      for (const [index, sha] of annotations.entries()) {
+        const note = JSON.parse(read(join(local(), "messages", sha)));
+        proposed.push([
+          "knowledge_annotation",
+          note.id ?? `${id}#${index + 1}`,
+          id,
+          index + 1,
+          sha,
+        ]);
+      }
+    }
+    const facts = proposed.map(([name, ...args]) => [
+      name,
+      ...args.map((value) => ["quote", value]),
+    ]);
+    writeFileSync(
+      join(local(), "pending.lion.json"),
+      JSON.stringify(["fact", ...facts]),
+      { mode: 0o600 }
+    );
+    console.log(
+      `${additions.length} new messages. Review ${join(local(), "pending.lion.json")} before adding facts.`
+    );
+    return;
+  }
+  equal(
+    additions.length,
+    0,
+    "Review new messages in the private pending.json before sealing"
+  );
+  const current = git("worktree", "list", "--porcelain")
+    .split("\n\n")
+    .map((block) => block.split("\n")[0].slice(9));
+  const main = git(
+    "rev-parse",
+    "--path-format=absolute",
+    "--git-common-dir"
+  ).replace(/\/\.git$/u, "");
+  const names = current.map((w) =>
+    w === main
+      ? "main"
+      : w.endsWith("/lion")
+        ? w.split("/").at(-2)
+        : w.split("/").at(-1)
+  );
+  same(names.sort(), trees.map((r) => r[0]).sort(), "Worktree inventory drift");
+  for (const [, head, delta, n, status, tip] of trees) {
+    if (tip) {
+      git(
+        "merge-base",
+        "--is-ancestor",
+        tip,
+        command === "--landed" ? "main" : "HEAD"
+      );
+    }
+    if (status === "merged") {
+      const diff = git("diff", "--raw", "--no-abbrev", head, tip);
+      equal(digest(diff), delta);
+      equal(diff.split("\n").length, n);
+    }
+  }
+}
+function prove() {
+  const pinned = JSON.parse(
+    read(`${root}/transcript.jsonl`).trim().split("\n").at(-1)
+  );
+  const quote = (x) => ["quote", x];
+  const pairs = (kind, rows) =>
+    rows.map(([id, hash]) => [kind, quote(id), quote(hash)]);
+  const proof = [
+    "begin",
+    ["relation", "receipt_source", ["revision", "transcript", "log"]],
+    [
+      "fact",
+      [
+        "receipt_source",
+        quote(pinned.revision),
+        quote(`${root}/transcript.jsonl`),
+        quote(pinned.log),
+      ],
+    ],
+    ["relation", "required", ["id", "digest"]],
+    ["relation", "observed", ["id", "digest"]],
+    ["relation", "gap", ["id"]],
+    [
+      "fact",
+      ...pairs("required", pinned.inventory),
+      ...pairs("observed", fingerprints()),
+    ],
+    ...["required", "observed"].map((rel, i) => [
+      "rule",
+      ["gap", "?id"],
+      [rel, "?id", "?d"],
+      ["not", [i ? "required" : "observed", "?id", "?d"]],
+    ]),
+    ["define", "result", ["proof/prove", ["not", ["gap", "?id"]]]],
+    {
+      proved: ["object/get", "result", "proved"],
+      valid: [
+        "and",
+        ["not", ["object/get", "result", "vacuous", false]],
+        ["proof/valid?", ["object/get", "result", "proof"]],
+      ],
+      omission: [
+        "assuming",
+        ["retract", pairs("observed", pinned.inventory)[0]],
+        ["find", "?id", ["gap", "?id"]],
+      ],
+    },
+  ];
+  const result = evalLionSync(proof);
+  ok(
+    result.proved && result.valid && result.omission.length === 1,
+    "Coverage proof rejected"
+  );
+  const bytes = `${JSON.stringify(proof)}\n`;
+  if (command === "--seal") {
+    writeFileSync(receipt, bytes);
+  } else {
+    equal(digest(read(receipt)), digest(bytes), "Stale receipt");
+  }
+}
+function source(id) {
+  const hash = entries.get(id)?.[3] ?? notes.find((n) => n[0] === id)?.[3];
+  ok(hash && /^[a-f0-9]{64}$/u.test(hash), "Unknown source ID");
+  const bytes = read(join(local(), "messages", hash));
+  equal(digest(bytes), hash);
+  console.log(bytes);
+}
+if (command === "--capture") {
+  replaySources();
+} else if (command === "--session") {
+  const selected = messages.filter(([, s]) => s === key);
+  ok(selected.length, "Unknown session");
+  for (const [id] of selected) {
+    source(id);
+  }
+} else if (command === "--source") {
+  source(key);
+} else if (command === "--hook") {
+  verifyRows();
+  prove();
+  console.log(
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "UserPromptSubmit",
+        additionalContext: context,
+      },
+    })
+  );
+} else if (command) {
+  ok(
+    ["--check", "--seal", "--local", "--landed"].includes(command),
+    "Unknown knowledge command"
+  );
+  verifyRows();
+  inventory();
+  await delivery();
+  if (command !== "--check") {
+    replaySources();
+  }
+  if (command === "--seal") {
+    mkdirSync(root, { recursive: true });
+    const path = `${root}/transcript.jsonl`;
+    const line = {
+      revision: git("rev-parse", "HEAD"),
+      log: `${root}/evidence.log`,
+      inventory: fingerprints(),
+    };
+    if (existsSync(path)) {
+      const old = JSON.parse(read(path).trim().split("\n").at(-1));
+      const next = new Map(line.inventory);
+      for (const [id, hash] of old.inventory) {
+        if (/^knowledge_(?:message|annotation)\//u.test(id)) {
+          equal(next.get(id), hash, id);
+        }
+      }
+    }
+    writeFileSync(path, `${JSON.stringify(line)}\n`, { flag: "a" });
+  }
+  prove();
+  const report = {
+    sessions: sessions.length,
+    messages: messages.length,
+    annotations: notes.length,
+    checkouts: trees.length,
+    delivered: rules.length,
+    open: trees.filter((t) => t[4] === "historical-open").map((t) => t[0]),
+    sourceReplay: command !== "--check",
+  };
+  if (command === "--seal") {
+    writeFileSync(`${root}/evidence.log`, `${JSON.stringify(report)}\n`, {
+      flag: "a",
+    });
+  }
+  console.log(JSON.stringify(report));
+} else {
+  console.log(context);
+  for (const [id, scope, subject, basis] of sessions) {
+    if (scope === "discussion") {
+      console.log(id, subject, basis);
+    }
+  }
+}

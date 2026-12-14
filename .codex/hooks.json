@@ -1,7 +1,22 @@
 {
   "hooks": {
     "UserPromptSubmit": [
-      { "hooks": [{ "type": "command", "command": "bun \"$(git rev-parse --show-toplevel)/.codex/intent.mjs\"" }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && bun packages/metrics/knowledge.mjs --hook"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun \"$(git rev-parse --show-toplevel)/.codex/intent.mjs\""
+          }
+        ]
+      }
     ]
   }
 }

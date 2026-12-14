@@ -51,6 +51,7 @@ export const LOCAL_GATES = [
   ["run", "extract", "--check"],
   ["run", "extract", "--bootstrap"],
   ["run", "policy"],
+  ["run", "knowledge", "--check"],
   ["run", "decisions:discover", "--check"],
   [
     "run",

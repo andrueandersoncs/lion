@@ -120,6 +120,10 @@ describe("Codex research sources", () => {
               "UserMessage",
               `## Referenced chats with Codex:\nprivate metadata\n## My request:\n${question}`
             ),
+            message(
+              "UserMessage",
+              `# Response annotations:\n<response-annotations>${JSON.stringify([{ text: `Selected ${suffix}`, annotation: `Correction ${suffix}`, source: { metadata: "private" } }])}</response-annotations>\n## My request:\nannotations`
+            ),
             message("Reasoning", "private reasoning"),
             message("CommandExecution", "private output"),
             message("AgentMessage", "Working through this.", "commentary"),
@@ -140,6 +144,8 @@ describe("Codex research sources", () => {
             html.indexOf(`Answer ${suffix}`)
           );
           for (const expected of [
+            `Correction ${suffix}`,
+            `Selected ${suffix}`,
             "<strong>Done</strong>",
             "Risk-based checks",
             "<code>code</code>",
