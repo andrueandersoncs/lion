@@ -158,7 +158,7 @@ it.prop(
           type: "event_msg",
           payload: {
             type: "user_message",
-            message: `Lion must retain directive ${i} ${"x".repeat(230)} except ${n}`,
+            message: `Lion must retain directive ${i} ${"x".repeat(230)} except ${n}-${i}`,
           },
         })
       );
@@ -166,7 +166,7 @@ it.prop(
       const result = scanLocalAgentTranscripts({ codexSessionsDir: root });
       expect(result.scope).toBe("sample");
       expect(result.candidates).toHaveLength(lines.length);
-      expect(result.candidates.at(-1)?.statement).toContain(`except ${n}`);
+      expect(result.candidates.at(-1)?.statement).toContain(`except ${n}-7`);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

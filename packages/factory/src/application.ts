@@ -17,7 +17,7 @@ export const challengeFor = (scope: unknown): Challenge => ({
   binding: hash([applicationDigest, scope]),
   nonce: randomUUID(),
 });
-export const scenarios = (challenge: Challenge) => {
+const inputs = (challenge: Challenge) => {
   const seed = hash(challenge);
   const n = 1 + Number.parseInt(seed.slice(0, 4), 16);
   const revision = seed.slice(4, 12);
@@ -77,6 +77,10 @@ export const scenarios = (challenge: Challenge) => {
       ],
     ],
   ] as const;
+  return { seed, pairs };
+};
+export const scenarios = (challenge: Challenge) => {
+  const { seed, pairs } = inputs(challenge);
   return pairs
     .flatMap(([rule, facts, changes], i) => {
       const index =
@@ -99,21 +103,61 @@ export const challengeText = (c: Challenge) =>
       ({ rule, data }) => `CASE ${rule} ${JSON.stringify(data)}`
     ),
   ].join("\n");
-export function assess(c: Challenge, messages: string) {
-  const cases = scenarios(c);
+interface Scenario {
+  data: Record<string, unknown>;
+  rule: string;
+}
+// Missing evidence stays unknown, including when both sides of an equality
+// are absent. Field names and types come from complete controller cases.
+export function judge(c: Challenge, cases: readonly Scenario[]) {
+  const templates = new Map<string, Scenario["data"]>(
+    inputs(c).pairs.map(([id, data]) => [id, data])
+  );
+  const complete = cases.flatMap(({ rule, data }, i) => {
+    const template = templates.get(rule);
+    if (
+      !(
+        template &&
+        Object.entries(template).every(([key, value]) => {
+          const actual = data[key];
+          return (
+            Object.hasOwn(data, key) &&
+            typeof actual === typeof value &&
+            (typeof actual !== "number" ||
+              (Number.isSafeInteger(actual) && actual >= 0)) &&
+            (typeof actual !== "string" || actual.trim() !== "")
+          );
+        })
+      )
+    ) {
+      return [];
+    }
+    if (
+      ["activeSources", "mutants", "claims"].some(
+        (key) => Object.hasOwn(template, key) && data[key] === 0
+      )
+    ) {
+      return [];
+    }
+    return [["scenario", i, ["quote", rule], ["quote", data]]];
+  });
+  if (!complete.length) {
+    return cases.map(() => undefined);
+  }
   const results = evalLionSync([
     ...program,
-    [
-      "fact",
-      ...cases.map(({ rule, data }, i) => [
-        "scenario",
-        i,
-        ["quote", rule],
-        ["quote", data],
-      ]),
-    ],
+    ["fact", ...complete],
     ["query", ["result", "?i", "?value"]],
   ]) as { i: number; value: string }[];
+  return cases.map((_, i) => {
+    const hits = results.filter((r) => r.i === i);
+    return hits.length === 1 ? hits[0]?.value : undefined;
+  });
+}
+
+export function assess(c: Challenge, messages: string) {
+  const cases = scenarios(c);
+  const results = judge(c, cases);
   const lines = messages
     .split(/\r?\n/)
     .filter((l) => /^\s*PREDICT\b/iu.test(l));
@@ -126,8 +170,7 @@ export function assess(c: Challenge, messages: string) {
     /^[PB]+$/u.test(line.slice(prefix.length));
   const answers = valid ? line.slice(prefix.length) : "";
   const observations = cases.map(({ rule, data }, i) => {
-    const matches = results.filter((r) => r.i === i);
-    const expected = matches.length === 1 ? matches[0]?.value : undefined;
+    const expected = results[i];
     const predicted =
       answers[i] === "P" ? "pass" : answers[i] === "B" ? "block" : null;
     const state =

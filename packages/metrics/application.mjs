@@ -26,13 +26,13 @@ import {
   replayApplication,
   scenarios,
 } from "../factory/src/application.ts";
+import { discriminate } from "./discrimination.mjs";
 import {
   indexLionDatabaseFacts,
   loadDecisionLedger,
   validateDecisionRecords,
   verifyResearchRefInIndex,
 } from "./src/decision-schema.ts";
-
 import { LOCAL_GATES } from "./src/local-gates.ts";
 
 const git = (...args) =>
@@ -169,19 +169,21 @@ function runProperties(project, ids) {
   const dir = mkdtempSync(join(tmpdir(), "lion-observe-"));
   try {
     const report = join(dir, "result.json");
+    const args = [
+      "x",
+      "vitest",
+      "run",
+      ...files,
+      "--testNamePattern",
+      checks
+        .map(([, , title]) => title.replaceAll(/[.*+?^$()|[\]{}\\]/gu, "\\$&"))
+        .join("|"),
+    ];
+    const detected = discriminate(dir, checks, args);
     execFileSync(
       "bun",
       [
-        "x",
-        "vitest",
-        "run",
-        ...files,
-        "--testNamePattern",
-        checks
-          .map(([, , title]) =>
-            title.replaceAll(/[.*+?^$()|[\]{}\\]/gu, "\\$&")
-          )
-          .join("|"),
+        ...args,
         "--reporter=default",
         "--reporter=json",
         `--outputFile.json=${report}`,
@@ -205,6 +207,7 @@ function runProperties(project, ids) {
       equal(matching[0].status, "passed", rule);
     }
     return {
+      detected,
       obligations: checks.length,
       passed: results.numPassedTests,
       checkedRules: ids.size,
@@ -263,6 +266,31 @@ export function auditApplication(rules, project) {
       equal(verifyResearchRefInIndex(ref, index), null, d.id);
     }
     for (const mutation of [
+      {
+        mechanical_verification: {
+          method: "Verify the decision by checking it.",
+          positive_checks: ["The decision is correct."],
+          negative_checks: ["The decision is correct."],
+        },
+      },
+      {
+        expected_results: {
+          positive_indicators: ["Success."],
+          negative_indicators: ["SUCCESS!"],
+        },
+      },
+      {
+        mitigations: d.mitigations.map((m) => ({
+          ...m,
+          techniques: ["Accept this tradeoff."],
+        })),
+      },
+      {
+        search_boundary: {
+          ...d.search_boundary,
+          reason: "We are done because we stopped.",
+        },
+      },
       { options: [] },
       { options: [...chosen, { ...chosen[0], id: "duplicate" }] },
       { mitigations: d.mitigations.slice(1) },

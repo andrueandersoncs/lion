@@ -47,12 +47,52 @@ export const hasConcreteEntries = (
   value.length > 0 &&
   value.every((entry) => isConcreteEntry(entry));
 
+const words = (text: string) =>
+  text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim();
+const overlaps = (positive: unknown, negative: unknown) => {
+  if (!(hasConcreteEntries(positive) && hasConcreteEntries(negative))) {
+    return false;
+  }
+  const seen = new Set(positive.map(words));
+  return negative.some((item) => seen.has(words(item)));
+};
+// Remove words that only restate the act of stopping. A remainder is
+// necessary, never sufficient evidence of a boundary.
+export const emptyBoundary = (text: string) =>
+  !words(text)
+    .replace(
+      /\b(?:i|we|are|have|the|this|our|because|since|so|therefore|done|finish(?:ed)?|complete[d]?|stop(?:ped|ping)?|end(?:ed)?|search|now|here|is|it|was|already|enough|can|should|and|of|to|decided|reached)\b/gu,
+      ""
+    )
+    .trim();
+
 export const validateMechanicalVerification = (
   recordId: string,
   verification: MechanicalVerification | undefined,
   issues: ValidationIssueSink[]
 ): void => {
-  if (!isMeaningfulText(verification?.method, 8)) {
+  if (overlaps(verification?.positive_checks, verification?.negative_checks)) {
+    issues.push({
+      id: recordId,
+      message:
+        "mechanical_verification requires distinct positive and negative observations",
+    });
+  }
+  if (
+    !(
+      isMeaningfulText(verification?.method, 8) &&
+      words(verification.method)
+        .replace(
+          /\b(?:verify|verifying|check|checking|the|this|decision|by|it|is|correct|to|that|we|will|test|testing)\b/gu,
+          ""
+        )
+        .trim()
+    )
+  ) {
     issues.push({
       id: recordId,
       message:
@@ -80,6 +120,13 @@ export const validateExpectedResults = (
   expected: ExpectedResults | undefined,
   issues: ValidationIssueSink[]
 ): void => {
+  if (overlaps(expected?.positive_indicators, expected?.negative_indicators)) {
+    issues.push({
+      id: recordId,
+      message:
+        "expected_results requires distinct positive and negative indicators",
+    });
+  }
   if (!hasConcreteEntries(expected?.positive_indicators)) {
     issues.push({
       id: recordId,
@@ -104,7 +151,16 @@ const validateSingleMitigation = (
   covered: Set<string>,
   issues: ValidationIssueSink[]
 ): void => {
-  if (!hasConcreteEntries(mit?.techniques)) {
+  if (
+    !hasConcreteEntries(mit?.techniques) ||
+    mit.techniques.some(
+      (t) =>
+        words(t) === words(String(mit.tradeoff)) ||
+        /^(?:(?:we |will |just )*(?:accept|acknowledge|tolerate|note|ignore|assume|live with)(?:ed)? )?(?:(?:the|this|that|known|current) )?(?:trade ?off|risk|cost|downside|limitation|issue)s?(?: as is)?$/u.test(
+          words(t)
+        )
+    )
+  ) {
     issues.push({
       id: recordId,
       message: `mitigations[${index}].techniques must list at least one concrete mitigation technique`,

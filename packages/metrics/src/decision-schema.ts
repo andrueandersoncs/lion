@@ -13,6 +13,7 @@ import {
 import {
   type DecisionMitigation,
   type ExpectedResults,
+  emptyBoundary,
   hasConcreteEntries,
   isMeaningfulText,
   type MechanicalVerification,
@@ -301,6 +302,7 @@ const validateDecisionFraming = (
   const boundary = record.search_boundary;
   if (
     !isMeaningfulText(boundary?.reason) ||
+    emptyBoundary(boundary.reason) ||
     padding.test(normalizeProse(boundary.reason)) ||
     !Array.isArray(record.anchors) ||
     !record.anchors.some((a) => isValidAnchor(a) && a.file === boundary.file)

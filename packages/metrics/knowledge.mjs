@@ -30,7 +30,8 @@ const digest = (x) => createHash("sha256").update(x).digest("hex");
 const project = "factory/project.json";
 const root = ".lion/proofs/knowledge";
 const receipt = `${root}.lion.json`;
-const facts = JSON.parse(read(project))
+const sourceText = read(project);
+const facts = JSON.parse(sourceText)
   .filter((f) => f[0] === "fact")
   .flatMap((f) => f.slice(1));
 const rows = facts
@@ -192,6 +193,35 @@ async function delivery() {
 const fingerprints = () =>
   [
     ...rows,
+    ...facts
+      .filter((r) => r[0] === "decision" && r[3][1].status === "active")
+      .map((r) => ["decision", r[1], digest(JSON.stringify(r))]),
+    ...[
+      ...new Set([
+        "packages/metrics/discrimination.mjs",
+        "packages/metrics/knowledge.mjs",
+        "packages/metrics/src/tests/knowledge.test.ts",
+        "packages/metrics/src/decision-schema.ts",
+        "packages/metrics/src/decision-validators.ts",
+        "packages/metrics/src/policy/decision-protocol.ts",
+        "packages/factory/src/acceptance.ts",
+        "packages/factory/src/lion/engineering-proofs.json",
+        "packages/metrics/application.mjs",
+        "packages/factory/src/application.ts",
+        "packages/factory/src/lion/application.json",
+        ...facts
+          .filter((r) => r[0] === "application_check")
+          .map((r) => r[2][1]),
+      ]),
+    ].map((file) => {
+      ok(
+        /^packages\/[a-z-]+\/(?:[a-z-]+\/)*[a-z-]+(?:\.test)?\.(?:ts|mjs|json)$/u.test(
+          file
+        ),
+        file
+      );
+      return ["application_input", file, digest(read(file))];
+    }),
     ...facts
       .filter((r) => ["application_check", "application_basis"].includes(r[0]))
       .map((r) => [r[0], JSON.stringify(r.slice(1).map((x) => x[1]))]),
@@ -378,6 +408,7 @@ function prove() {
       proved: ["object/get", "result", "proved"],
       valid: [
         "and",
+        ["object/get", "result", "proved"],
         ["not", ["object/get", "result", "vacuous", false]],
         ["proof/valid?", ["object/get", "result", "proof"]],
       ],
@@ -457,14 +488,21 @@ if (command === "--challenge") {
   if (command !== "--check") {
     replaySources();
   }
-  const application = auditApplication(rules, JSON.parse(read(project)));
+  const inputs = fingerprints();
+  const application = auditApplication(rules, JSON.parse(sourceText));
+  equal(read(project), sourceText, "Project changed during verification");
+  same(
+    fingerprints(),
+    inputs,
+    "Application inputs changed during verification"
+  );
   if (command === "--seal") {
     mkdirSync(root, { recursive: true });
     const path = `${root}/transcript.jsonl`;
     const line = {
       revision: git("rev-parse", "HEAD"),
       log: `${root}/evidence.log`,
-      inventory: fingerprints(),
+      inventory: inputs,
     };
     if (existsSync(path)) {
       const old = JSON.parse(read(path).trim().split("\n").at(-1));

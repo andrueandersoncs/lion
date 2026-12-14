@@ -52,6 +52,7 @@ const protectedInputs = [
   "packages/factory/src/tests/engineering.test.ts",
   "packages/factory/src/tests/review-coverage.test.ts",
   "packages/factory/src/lion/application.json",
+  "packages/factory/src/lion/engineering-proofs.json",
   "packages/factory/src/acceptance.ts",
   "packages/factory/src/bench-runner.ts",
   "packages/factory/src/bench-report.ts",
@@ -100,6 +101,38 @@ const runCheck = (cwd: string, args: string[]) => {
     stdout: res.stdout ?? "",
   };
 };
+
+/** A harness exception, timeout or unrelated assertion cannot calibrate a held case. */
+export function heldAssertion(messages: unknown, held: string, site?: number) {
+  if (
+    !Array.isArray(messages) ||
+    messages.length !== 1 ||
+    typeof messages[0] !== "string"
+  ) {
+    return false;
+  }
+  const lines = messages[0].split("\n");
+  const failure = lines.findIndex((line: string) =>
+    /^(?:Failure: )?AssertionError: /u.test(line)
+  );
+  if (failure < 0) {
+    return false;
+  }
+  const frame = lines
+    .slice(failure + 1)
+    .find(
+      (line: string) =>
+        line.trimStart().startsWith("at ") &&
+        !/\/node_modules\/(?:vitest|@vitest\/expect|chai)\//u.test(line)
+    );
+  const location = frame?.match(/:([1-9]\d*):[1-9]\d*\)?$/u);
+  return Boolean(
+    frame &&
+      location &&
+      frame.slice(0, location.index).endsWith(`/${held}`) &&
+      (site === undefined || Number(location[1]) === site)
+  );
+}
 
 /** Capture test source from a commit in the controller, never from the candidate. */
 export const freezeAcceptance = (
@@ -281,6 +314,13 @@ export const freezeAcceptance = (
             return {
               ok: false,
               failedAssertions:
+                failures.length > 0 &&
+                data.testResults[0].assertionResults.every(
+                  (a: { status: string; failureMessages?: unknown }) =>
+                    a.status === "passed" ||
+                    (a.status === "failed" &&
+                      heldAssertion(a.failureMessages, held))
+                ) &&
                 checked.exitCode === 1 &&
                 data.success === false &&
                 data.numFailedTests === failures.length &&

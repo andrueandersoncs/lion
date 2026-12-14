@@ -8,6 +8,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import ts from "typescript";
 import {
   type DecisionRecord,
   type LionDatabaseResearchIndex,
@@ -85,7 +86,7 @@ const verifyDecisionResearchRefs = (
 // its rules, attest its own aliases, or attempt to whitelist new ordinary words.
 // This digest pins the reviewed meanings and scoped notation, not the database.
 const reviewedVocabulary =
-  "3ce9ee530591e854f606a37117ccf1b78749b15be6a6c6fc5ef628fbf2f43762";
+  "77eb81b119d3280973fc00658e9a1c2a7d71fa209dbb3b35fe66d5634074a3a8";
 const digestText = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 const digest = (fields: readonly unknown[]) =>
@@ -409,7 +410,73 @@ const definitionProblems = (rows: readonly (readonly unknown[])[]) => {
   return problems;
 };
 
-/** Collects Datalog atoms for `factory/project.json` schema and anchor checks. */
+// Fast check for reflexive equality. The behavioral gate separately
+// detects ineffective assertions even when source text differs.
+export function selfComparison(source: string, title?: string) {
+  const tree = ts.createSourceFile(
+    "test.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    true
+  );
+  function visit(node: ts.Node): true | undefined {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression)
+    ) {
+      const { expression: call, name } = node.expression;
+      if (
+        [
+          "toBe",
+          "toEqual",
+          "toStrictEqual",
+          "toContain",
+          "toContainEqual",
+          "toMatchObject",
+        ].includes(name.text) &&
+        ts.isCallExpression(call) &&
+        call.expression.getText(tree) === "expect"
+      ) {
+        const actual = call.arguments[0];
+        const expected = node.arguments[0];
+        if (actual && expected) {
+          const text = actual.getText(tree);
+          let target: ts.Expression = expected;
+          while (
+            ts.isElementAccessExpression(target) ||
+            ts.isPropertyAccessExpression(target) ||
+            ts.isParenthesizedExpression(target)
+          ) {
+            if (target.getText(tree) === text) {
+              return true;
+            }
+            target = target.expression;
+          }
+          if (target.getText(tree) === text) {
+            return true;
+          }
+        }
+      }
+    }
+    return ts.forEachChild(node, visit);
+  }
+  if (title === undefined) {
+    return Boolean(visit(tree));
+  }
+  const matches: ts.CallExpression[] = [];
+  function locate(node: ts.Node) {
+    if (ts.isCallExpression(node)) {
+      const first = node.arguments[0];
+      if (first && ts.isStringLiteral(first) && first.text === title) {
+        matches.push(node);
+      }
+    }
+    ts.forEachChild(node, locate);
+  }
+  locate(tree);
+  return matches.length !== 1 || matches.some(visit);
+}
+
 export const collectDecisionProtocolAtoms = (
   repoRoot: string
 ): readonly unknown[] => {
@@ -427,6 +494,24 @@ export const collectDecisionProtocolAtoms = (
     ];
   }
   const allRecords = project.decisions;
+  for (const [relation, , file, title] of project.facts) {
+    if (relation !== "application_check") {
+      continue;
+    }
+    if (
+      typeof file !== "string" ||
+      !/^packages\/[a-z-]+\/src\/tests\/[a-z-]+\.test\.ts$/u.test(file) ||
+      !existsSync(join(repoRoot, file)) ||
+      typeof title !== "string" ||
+      selfComparison(readFileSync(join(repoRoot, file), "utf8"), title)
+    ) {
+      atoms.push([
+        "decision_schema_problem",
+        ["quote", PROJECT_DATABASE],
+        ["quote", `Missing property or self-comparison in ${String(file)}`],
+      ]);
+    }
+  }
   for (const problem of definitionProblems(project.facts)) {
     atoms.push([
       "decision_schema_problem",

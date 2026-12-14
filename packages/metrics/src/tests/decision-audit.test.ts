@@ -34,7 +34,10 @@ import {
   validateDecisionRecords,
   verifyResearchRefInIndex,
 } from "../decision-schema.ts";
-import { collectDecisionProtocolAtoms } from "../policy/decision-protocol.ts";
+import {
+  collectDecisionProtocolAtoms,
+  selfComparison,
+} from "../policy/decision-protocol.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const identArb = Arbitrary.schema(
@@ -228,6 +231,92 @@ describe("Agent Decision Documentation Protocol", () => {
     ([idSuffix]) => {
       const base = sampleDecision({ id: `DEC-GRPO-${idSuffix}` });
       expect(validateDecisionRecords([base])).toEqual([]);
+
+      const name = `values${idSuffix.replace(/[^a-z0-9]/giu, "")}`;
+      expect(selfComparison(`expect(${name}).toEqual(${name})`)).toBe(true);
+      expect(selfComparison(`expect(${name}).toEqual(expected)`)).toBe(false);
+      expect(
+        selfComparison(`expect(read(${name})).toEqual(read(${name}))`)
+      ).toBe(true);
+      expect(selfComparison(`expect(${name}).toContainEqual(${name}[0])`)).toBe(
+        true
+      );
+      const claim = "The decision is correct.";
+      const invalid = validateDecisionRecords([
+        {
+          ...base,
+          mechanical_verification: {
+            ...base.mechanical_verification,
+            positive_checks: [claim, ""],
+            negative_checks: [claim],
+          },
+        },
+      ]);
+      expect(invalid.map((x) => x.message)).toEqual([
+        "mechanical_verification.positive_checks must list at least one positive verification check",
+      ]);
+      const conflict = validateDecisionRecords([
+        {
+          ...base,
+          mechanical_verification: {
+            ...base.mechanical_verification,
+            positive_checks: [claim],
+            negative_checks: [claim.toUpperCase()],
+          },
+        },
+      ]);
+      expect(conflict.map((x) => x.message)).toEqual([
+        "mechanical_verification requires distinct positive and negative observations",
+      ]);
+      for (const change of [
+        {
+          mechanical_verification: {
+            ...base.mechanical_verification,
+            method: "Verify the decision by checking it.",
+          },
+        },
+        {
+          mitigations: base.mitigations.map((m) => ({
+            ...m,
+            techniques: ["We accept this tradeoff as is."],
+          })),
+        },
+        {
+          search_boundary: {
+            ...base.search_boundary,
+            reason: "We stopped because we reached the end.",
+          },
+        },
+        {
+          mechanical_verification: {
+            method: "Verify the decision by checking it.",
+            positive_checks: [claim],
+            negative_checks: [claim.toUpperCase()],
+          },
+        },
+        {
+          expected_results: {
+            positive_indicators: [idSuffix + claim],
+            negative_indicators: [`${idSuffix + claim}!`],
+          },
+        },
+        {
+          mitigations: base.mitigations.map((m) => ({
+            ...m,
+            techniques: ["Accept this tradeoff."],
+          })),
+        },
+        {
+          search_boundary: {
+            ...base.search_boundary,
+            reason: "We are done because we stopped.",
+          },
+        },
+      ]) {
+        expect(
+          validateDecisionRecords([{ ...base, ...change }]).length
+        ).toBeGreaterThan(0);
+      }
 
       // Qualitative/structural indicators without digits are valid when numbers are not applicable
       const qualitativeValid = sampleDecision({

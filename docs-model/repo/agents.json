@@ -20,7 +20,7 @@
           "",
           "## Start a task",
           "",
-          "**Run `bun run knowledge` first.** Before edits answer the project hook with `bun run knowledge --predict <nonce> <letters>`. Use `bun run knowledge --challenge` when no challenge arrived. Run `bun run verify` on the final files. Read the applicable source IDs, state their consequences and unknowns, and test the result. Use [Project workflow](guidelines/workflow.md) for retrieval, capture and replay. Treat implementations as experiments. When an observation contradicts a forecast, reopen the assumption and preserve the counterexample.",
+          "**Run `bun run knowledge` first.** Before edits answer the project hook with `bun run knowledge --predict <nonce> <letters>`. Use `bun run knowledge --challenge` when no challenge arrived. Run `bun run verify` on the final files. Read the applicable source IDs, state their consequences and unknowns, and test the result. Use [Project workflow](guidelines/workflow.md) for retrieval, capture and replay. Treat implementations as experiments. When an observation contradicts a forecast, reopen the assumption and preserve the counterexample. Require each approval check to reject a plausible fault, block missing evidence and accept the repair. Check the check itself against a disguised failure. See DEC-ENGINEERING-006.",
           "",
           "Read the applicable guidelines below. Query the project before planning. Inspect the task, its source, evidence and checks in Studio with `bun run project`. To find the next database milestone from the checkout alone, run",
           "",
