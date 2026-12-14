@@ -51,6 +51,7 @@
       "decisions": [
         {
           "id": "DEC-CFG-1",
+          "search_boundary": {"file": "packages/cli/src/config-loader.ts", "reason": "Other patterns matching the same comment positions produce identical stripped bytes. Reopen for a quoted URL counterexample."},
           "status": "active",
           "title": "Strip line comments with regex",
           "anchors": [
@@ -120,6 +121,7 @@
       "decisions": [
         {
           "id": "DEC-GRAPH-1",
+          "search_boundary": {"file": "packages/core/src/graph.ts", "reason": "Traversal variants visiting the same nodes terminate on the same cycles. Reopen on a reachable cycle with a repeated visit."},
           "status": "active",
           "title": "Bound graph reachability to depth 10",
           "anchors": [
@@ -188,6 +190,7 @@
       "decisions": [
         {
           "id": "DEC-EXPORT-1",
+          "search_boundary": {"file": "packages/store/src/snapshot-export.ts", "reason": "At the same encoded size a different buffer representation cannot change the limit decision. Reopen for truncation or non-ASCII input."},
           "status": "active",
           "title": "Cap snapshot buffer at 10MB",
           "anchors": [
@@ -256,6 +259,7 @@
       "decisions": [
         {
           "id": "DEC-NUM-1",
+          "search_boundary": {"file": "packages/core/src/numbers/divide.ts", "reason": "Equivalent division paths agree on representable quotients. Reopen when exact fractional outputs differ."},
           "status": "active",
           "title": "Use IEEE-754 division",
           "anchors": [
@@ -335,6 +339,7 @@
       "decisions": [
         {
           "id": "DEC-DEPTH-64",
+          "search_boundary": {"file": "packages/core/src/parser.ts", "reason": "Changing the error text cannot alter the supported nesting depth. Reopen if a required depth is rejected."},
           "status": "active",
           "title": "Enforce explicit max nesting depth of 64",
           "anchors": [
@@ -414,6 +419,7 @@
       "decisions": [
         {
           "id": "DEC-EXACT-ARITH",
+          "search_boundary": {"file": "packages/core/src/numbers/exact.ts", "reason": "Another exact representation giving the same reduced difference adds no precision. Reopen for a rational counterexample."},
           "status": "active",
           "title": "Exact rational arithmetic for all numeric operations",
           "anchors": [

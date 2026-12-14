@@ -74,7 +74,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.",
-      "reversibility": "migration_required"
+      "reversibility": "migration_required",
+      "search_boundary": {
+        "file": "packages/ui/src/proof-inspect.ts",
+        "reason": "Presentation variants preserving both the claim and independent replay status provide no new evidence of validity. Reopen for a distinct trust state."
+      }
     },
     {
       "id": "DEC-AUDIT-UX-002",
@@ -148,7 +152,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner requested comprehensive repairs for all audit findings and delegated implementation details.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/ui/src/why-answers.ts",
+        "reason": "The displayed rows and pinned revision identify what must be explained. Another query rendering cannot reconstruct missing historical data."
+      }
     },
     {
       "id": "DEC-AUDIT-UX-003",
@@ -222,7 +230,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner requested comprehensive repairs for all audit findings and delegated implementation details.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/ui/src/why-plan.ts",
+        "reason": "The decision turns on the selected evidence and explicit approval before applying a plan. Equivalent controls preserve the same authorization boundary."
+      }
     },
     {
       "id": "DEC-AUDIT-UX-004",
@@ -296,7 +308,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner requested comprehensive repairs for all audit findings and delegated implementation details.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/repl/src/editor/semantic-graph-element.ts",
+        "reason": "Only a layout changing graph visibility or access to the reversible action changes this comparison. Reopen for a viewport where either is obscured."
+      }
     }
   ]
 }

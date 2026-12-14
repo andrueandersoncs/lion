@@ -14,6 +14,7 @@ import {
   type Node,
   NodeFlags,
   ScriptTarget,
+  type SourceFile,
   SyntaxKind,
 } from "typescript";
 import type { PolicyExtensionSpec } from "./types.ts";
@@ -22,10 +23,18 @@ const clockName = /(?:timeout|deadline|timeLimit|stallMs|idleMs)/i;
 const limitName =
   /(?:^|[._])(?:max[A-Z_]|MAX_|(?:[a-zA-Z_]*)(?:[bB]udget|BUDGET|[lL]imit|LIMIT|[tT]hreshold|THRESHOLD|[iI]ntervalMs)$)/;
 const sourceDir = "packages/factory/src";
-export const factoryLimitSites = (file: string, source: string) => {
-  const ast = createSourceFile(file, source, ScriptTarget.Latest, true);
+export const factoryLimitSites = (
+  file: string,
+  source: string | SourceFile,
+  observe?: (kind: string, node: Node) => void
+): unknown[][] => {
+  const ast =
+    typeof source === "string"
+      ? createSourceFile(file, source, ScriptTarget.Latest, true)
+      : source;
   const findings: unknown[][] = [];
   const report = (node: Node, kind = "factory_limit_site") => {
+    observe?.(kind, node);
     findings.push([kind, ["quote", file], ["quote", node.getText(ast)]]);
   };
   const visit = (n: Node): void => {

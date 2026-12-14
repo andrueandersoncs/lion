@@ -74,7 +74,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/core/src/modules/planning/make-true.ts",
+        "reason": "The ordered domain and evaluated prefixes define coverage. Reopen if another enumeration changes a prefix count or the first optimum."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-002",
@@ -148,7 +152,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/core/src/modules/planning/make-true.ts",
+        "reason": "A different trace encoding adds no evidence when replay starts from the same reconstructed facts. Reopen for an unchecked dependency."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-003",
@@ -222,7 +230,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/plan-dispatch.ts",
+        "reason": "The ready set and verified cost order determine the next repair. A new ranking adds no signal unless it changes a tie or a feasible cost."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-004",
@@ -296,7 +308,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/plan-domains.ts",
+        "reason": "Only a contract with independently checkable behavior distinguishes another synthesized program. Reopen if the oracle gains a new observable."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-005",
@@ -370,7 +386,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/core/src/modules/planning/native.ts",
+        "reason": "At the same active view and revision, another caller snapshot cannot distinguish a plan. Reopen for a new view transformation."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-006",
@@ -448,7 +468,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/plan-studio.ts",
+        "reason": "The declared observations define the comparison. Sampling more of a fully checked set adds no coverage. Reopen for another declared consequence."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-007",
@@ -522,7 +546,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner prioritized goal-directed change synthesis with Factory as its consumer. The exact interface, limits and tradeoffs are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/plan-workflow.ts",
+        "reason": "The permitted conditional routes define the edits. Another description of the same removals produces no new reachable state."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-008",
@@ -606,7 +634,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner requested independent optimality verification at scale and real cross-subsystem Factory repairs. Representation, bounds and permission design are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/core/src/modules/planning/families.ts",
+        "reason": "Only a tighter sound bound or independent replay witness distinguishes further symbolic pruning. Reopen if a case escapes the ordered oracle."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-009",
@@ -690,7 +722,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner requested independent optimality verification at scale and real cross-subsystem Factory repairs. Representation, bounds and permission design are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/core/src/modules/planning/check-cuts.ts",
+        "reason": "A cut is justified by its independently checked induction obligations. Another optimizer label adds no evidence about those obligations."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-010",
@@ -700,6 +736,10 @@
         {
           "file": "packages/factory/src/plan-workflow.ts",
           "snippet": "export interface WorkerChoice"
+        },
+        {
+          "file": "packages/factory/src/plan-workflow.ts",
+          "snippet": "requireCondition(\n      missing.includes(stage) &&\n        typeof worker === \"string\" &&\n        workers.has(worker),\n      \"Expected a broken stage reference and declared replacement\"\n    )"
         }
       ],
       "implicit_choice": "Repair only explicitly permitted broken worker references",
@@ -764,7 +804,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner requested independent optimality verification at scale and real cross-subsystem Factory repairs. Representation, bounds and permission design are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/plan-workflow.ts",
+        "reason": "The permission set determines eligible worker replacements. Another guess outside it is inadmissible. Reopen on a changed permission or worker set."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-011",
@@ -853,7 +897,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The user requested verified concrete changes under explicit permissions. The interface, implementation limits and instrumentation are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/core/src/modules/planning/realize.ts",
+        "reason": "The final-state requirement determines which failures generalize. Another failed ordering adds no constraint unless it reveals a different dependency."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-012",
@@ -932,7 +980,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The user requested verified concrete changes under explicit permissions. The interface, implementation limits and instrumentation are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/core/src/modules/planning/realize.ts",
+        "reason": "Within one search, identical revision and assumptions justify the same reusable checks. Reopen when any dependency crosses that boundary."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-013",
@@ -1011,7 +1063,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The user requested verified concrete changes under explicit permissions. The interface, implementation limits and instrumentation are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/plan-workflow.ts",
+        "reason": "A graph-only tie cannot settle full Factory feasibility. Reopen for a projection distinguishing a dependency the current projection omits."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-014",
@@ -1090,7 +1146,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The user requested verified concrete changes under explicit permissions. The interface, implementation limits and instrumentation are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/plan-program.ts",
+        "reason": "The declared expression grammar and domain bound the candidates. Equivalent syntax adds no observable output. Reopen for a new operator or domain."
+      }
     },
     {
       "id": "DEC-MAKE-TRUE-015",
@@ -1100,25 +1160,32 @@
         {
           "file": "packages/metrics/src/realize-imports.ts",
           "snippet": "function domain("
+        },
+        {
+          "file": "packages/metrics/src/historical-replay.ts",
+          "snippet": "export const checkReplay ="
         }
       ],
       "implicit_choice": "Measure actual Lion declaration extraction",
       "goal": "Find a minimum-cost authorized change that passes concrete verification without weakening its goal.",
       "mechanical_verification": {
-        "method": "Run bun x vitest run packages/core/src/modules/tests/realize.test.ts packages/metrics/src/tests/realize-imports.test.ts packages/factory/src/tests/program-plan.test.ts packages/factory/src/tests/workflow-plan.test.ts and the scripts in .lion/proofs/realize/.",
+        "method": "Run bun x vitest run packages/core/src/modules/tests/realize.test.ts packages/metrics/src/tests/realize-imports.test.ts packages/factory/src/tests/program-plan.test.ts packages/factory/src/tests/workflow-plan.test.ts and the scripts in .lion/proofs/realize/. Run bun .lion/proofs/realize/refactor.ts with full history. Compare the receipt against the original approval, source and projection. Run the historical-replay properties in the metrics suite.",
         "positive_checks": [
           "The least acyclic subset agrees with enumeration of every authorized choice."
         ],
         "negative_checks": [
-          "Eager initializers and private dependencies without permission reject the extraction."
+          "Eager initializers and private dependencies without permission reject the extraction.",
+          "Alter or omit each pinned field while keeping the remaining observations intact. Fail closed if Git history or dependencies are unavailable."
         ]
       },
       "expected_results": {
         "positive_indicators": [
-          "The least acyclic subset agrees with enumeration of every authorized choice."
+          "The least acyclic subset agrees with enumeration of every authorized choice.",
+          "The archived verifier examines 64 choices and reproduces the original approval, cost 5, 15 projected files and type error control 2322."
         ],
         "negative_indicators": [
-          "Eager initializers and private dependencies without permission reject the extraction."
+          "Eager initializers and private dependencies without permission reject the extraction.",
+          "Zero altered or incomplete receipts accepted. No historical approval authorizes a change to the live checkout."
         ]
       },
       "options": [
@@ -1126,7 +1193,8 @@
           "id": "selected",
           "summary": "Minimize the positive prices of six named roots with closure over lazy dependencies. Check the core runtime graph, type-inclusive cycles, unchanged declaration bodies, public export names and the actual compiler overlay. Bind exact formatted source to approval.",
           "tradeoffs": [
-            "Static checks alone cannot prove runtime equivalence."
+            "Static checks alone cannot prove runtime equivalence.",
+            "Historical reproduction requires Git objects, a separate build and access to the locked dependencies. A successful replay describes only the archived tree."
           ]
         },
         {
@@ -1142,10 +1210,24 @@
           "tradeoffs": [
             "An unconstrained patch could remove behavior or change public names."
           ]
+        },
+        {
+          "id": "dual-digest",
+          "summary": "Allow either object ordering in the current planner.",
+          "tradeoffs": [
+            "Expands the approval surface and still compares three changed files against the wrong tree."
+          ]
+        },
+        {
+          "id": "replace-approval",
+          "summary": "Request a new approval using the current canonical digest.",
+          "tradeoffs": [
+            "A new authorization cannot demonstrate reproduction of the original decision."
+          ]
         }
       ],
       "chosen_option": "selected",
-      "chosen": "Minimize the positive prices of six named roots with closure over lazy dependencies. Check the core runtime graph, type-inclusive cycles, unchanged declaration bodies, public export names and the actual compiler overlay. Bind exact formatted source to approval.",
+      "chosen": "Minimize the positive prices of six named roots with closure over lazy dependencies. Check the core runtime graph, type-inclusive cycles, unchanged declaration bodies, public export names and the actual compiler overlay. Bind exact formatted source to approval. Replay historical approvals with their recorded verifier, source revision and dependency lock in a disposable checkout. Leave current approval semantics unchanged.",
       "research_context": "The bounded method comparison in .lion/research/scale/realize/report.md connects the cited sources to this choice. Minimize the positive prices of six named roots with closure over lazy dependencies. Check the core runtime graph, type-inclusive cycles, unchanged declaration bodies, public export names and the actual compiler overlay. Bind exact formatted source to approval. Static checks alone cannot prove runtime equivalence. Run a second graph algorithm on emitted JavaScript and the full local suite on the materialized candidate. Keep source writes outside the solver.",
       "research_refs": [
         {
@@ -1170,11 +1252,21 @@
           "techniques": [
             "Run a second graph algorithm on emitted JavaScript and the full local suite on the materialized candidate. Keep source writes outside the solver."
           ]
+        },
+        {
+          "tradeoff": "Historical reproduction requires Git objects, a separate build and access to the locked dependencies. A successful replay describes only the archived tree.",
+          "techniques": [
+            "Use a temporary local clone, a detached commit, frozen installation with lifecycle scripts disabled and guaranteed cleanup. Check the final tracked tree. Keep full replay explicit and exercise negative receipt controls in regular tests."
+          ]
         }
       ],
       "origin": "agent_inferred",
       "provenance": "The user requested verified concrete changes under explicit permissions. The interface, implementation limits and instrumentation are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/metrics/src/realize-imports.ts",
+        "reason": "Changing only key order recovered the original digest, yet three files still differed from the live checkout. Both projections matched all 15 historical files. Reopen if pinned replay diverges or a dependency is no longer obtainable."
+      }
     }
   ]
 }

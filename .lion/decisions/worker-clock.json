@@ -99,7 +99,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "Keep ten minutes as a silence watchdog only. Allow active runs to continue.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/worker-clock.ts",
+        "reason": "The clock distinguishes silence from elapsed time. Another wall deadline cannot detect liveness while a worker is active. Reopen for a new activity signal."
+      }
     },
     {
       "id": "DEC-WORKER-CLOCK-002",
@@ -186,7 +190,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The coverage rule is reversible. Retaining an existing boundary is not evidence that its value is optimal.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "policy/invariants/factory-limits.json",
+        "reason": "Another pass over the same recognized expressions cannot reveal an unmodeled limit. Reopen for a missed syntax form or an unscanned input."
+      }
     },
     {
       "id": "DEC-WORKER-CLOCK-003",
@@ -309,7 +317,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The coverage rule is reversible. Retaining an existing boundary is not evidence that its value is optimal.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/acceptance.ts",
+        "reason": "Controller resources and worker silence measure different failure modes. Another shared timer cannot distinguish them. Reopen for a new resource failure."
+      }
     },
     {
       "id": "DEC-WORKER-CLOCK-004",
@@ -452,7 +464,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The coverage rule is reversible. Retaining an existing boundary is not evidence that its value is optimal.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/factory-exec.ts",
+        "reason": "Dispatch, prompt and service boundaries have distinct owners. Another common cap adds no independent evidence without a measured shared bottleneck."
+      }
     }
   ]
 }

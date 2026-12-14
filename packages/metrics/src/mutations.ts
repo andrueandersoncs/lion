@@ -1,8 +1,10 @@
 import { ACCEPTANCE_MUTATIONS } from "./acceptance-mutations.ts";
+import { DECISION_MUTATIONS } from "./decision-mutations.ts";
 import type { Mutation } from "./mutation.ts";
 
 export const MUTATIONS: readonly Mutation[] = [
   ...ACCEPTANCE_MUTATIONS,
+  ...DECISION_MUTATIONS,
   {
     name: "a rule's head binds the variables of a list written as a call",
     file: "packages/core/src/analysis/lint.ts",

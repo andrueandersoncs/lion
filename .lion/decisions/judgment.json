@@ -113,7 +113,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The request calls for adaptive evidence and rigor. The algorithm and operational defaults are reversible engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/lion/judgment.json",
+        "reason": "Allocations with identical mandatory coverage and discretionary costs cannot change the selected checks. Reopen on a new interaction or failure."
+      }
     },
     {
       "id": "DEC-JUDGMENT-002",
@@ -223,7 +227,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The request calls for adaptive evidence and rigor. The algorithm and operational defaults are reversible engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/cli.ts",
+        "reason": "Another aggregate over the same uncontrolled runs cannot separate selection bias from improvement. Reopen for new paired evidence."
+      }
     },
     {
       "id": "DEC-JUDGMENT-003",
@@ -313,7 +321,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The request calls for adaptive evidence and rigor. The algorithm and operational defaults are reversible engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/engineering.ts",
+        "reason": "An alternative serialization of the same recorded choice and inputs adds no independent selector check. Reopen for a missing replay input."
+      }
     }
   ]
 }

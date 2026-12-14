@@ -171,3 +171,41 @@ it.prop(
   },
   { arbitrary: { runs: 3 } }
 );
+
+it.effect.prop(
+  "Factory stages communicate decision evidence through Lion without a design quota",
+  { goal: Schema.String },
+  ({ goal }) =>
+    Effect.promise(async () => {
+      for (const [stage, worker] of Object.entries({
+        triage: "triage",
+        spec: "architect",
+        implement: "implementer",
+        review: "reviewer",
+        verify: "verifier",
+        handoff: "foreman",
+      })) {
+        const prompt = await assembleStagePrompt({
+          baseSha: "before",
+          headSha: "after",
+          factoryDir: join(import.meta.dirname, "../../../../factory"),
+          goal,
+          title: "decision coverage",
+          stage,
+          worker,
+          taskId: "decision",
+          gitDiff: "",
+          priorOutputs: [],
+        });
+        const instructions = prompt.slice(prompt.indexOf("## Worker Persona"));
+        expect(instructions).toContain("Lion database updates");
+        expect(instructions).toContain("evidence for stopping");
+        expect(instructions).toContain("magnitude");
+        expect(instructions).not.toContain("three viable");
+        if (stage === "handoff") {
+          expect(instructions).toContain("recorded Lion decision evidence");
+        }
+      }
+    }),
+  { arbitrary: { runs: 3 } }
+);

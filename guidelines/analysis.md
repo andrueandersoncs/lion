@@ -10,7 +10,7 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
 - **Separate objective from surface ask:** Identify the real goal, hard constraints, and acceptance criteria before reading broadly or editing.
 - **Factor into subproblems and load-bearing unknowns:** Decompose complex work into orthogonal parts and dependencies. Identify which unknown or assumption would invalidate the plan if wrong, and resolve it first.
-- **Compare alternatives on non-trivial decisions:** Before committing to an approach on design, architecture, or cross-cutting changes, weigh at least three viable options (GRPO) against explicit criteria (goal, mechanical verification & expected results with positive + negative indicators, per-option tradeoffs, deep-research rationale, and mitigations) and trace second-order effects.
+- **Compare alternatives for every decision.** Compare all options that could change the decision or resolve uncertainty against explicit criteria (goal, mechanical verification & expected results with positive + negative indicators, per-option tradeoffs, deep-research rationale, and mitigations) and trace second-order effects. Apply the [AI labor assumption and reporting requirements](../AGENTS.md#report-every-decision) to every comparison.
 - **Escalate high-impact ambiguity sharply:** When a choice hinges on unspecified requirements, ask a focused question presenting concrete options and trade-offs rather than guessing silently or asking open-ended prompts.
 
 ## While Investigating & Implementing
@@ -33,4 +33,4 @@ Before closing a non-trivial task, audit your own process against five questions
 2. **Information gain:** Did your investigative steps narrow competing explanations rather than shotgunning files or confirming a first guess?
 3. **Causality:** Can you explain the underlying mechanism behind the change or fix, not just why the final check turned green?
 4. **Adaptation:** When reality surprised you, did you update your mental model before editing again instead of tweaking blindly?
-5. **Alternatives:** For every non-trivial choice, did you weigh realistic alternatives and second-order effects rather than taking the first workable patch?
+5. **Alternatives:** For every choice, what evidence shows that another alternative would add no decision-relevant information?

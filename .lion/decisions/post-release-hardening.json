@@ -108,7 +108,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "Closed non-blocking adversarial audit risk #2 under user request 'do (3.) , (4.) , and (5.)'.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/core/src/logic/range-index.ts",
+        "reason": "The distinguishing input is a cross-atom monotone bound. Equivalent lookup scheduling adds no range coverage. Reopen for another join shape."
+      }
     },
     {
       "id": "DEC-REPL-DIS-001",
@@ -215,7 +219,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "Closed non-blocking adversarial audit risk #1 under user request 'do (3.) , (4.) , and (5.)'.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/repl/src/editor/dis-local-store.ts",
+        "reason": "Merge and reset differ in retained relations and exact wire values. Another UI label does not change either. Reopen for a new conflict mode."
+      }
     },
     {
       "id": "DEC-REPL-HOLES-001",
@@ -317,7 +325,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "Deepened REPL progressive formalization workflows for ROADMAP.md section 2 under user request 'do (3.) , (4.) , and (5.)'.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/ui/src/hole-inspect.ts",
+        "reason": "Candidate provenance and validation decide which fills are safe. Another presentation of the same candidates adds no type or scope evidence."
+      }
     },
     {
       "id": "DEC-BROWSER-FETCH-001",
@@ -417,7 +429,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "Caught and fixed during live browser verification of @lionlang/repl DIS sync against @lionlang/server.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/server/src/remote-replica.ts",
+        "reason": "For the same fetch receiver and arguments, another wrapper has identical invocation behavior. Reopen for an implementation requiring another receiver."
+      }
     },
     {
       "id": "DEC-CANONICAL-001",
@@ -518,7 +534,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "User explicitly answered 'yes, and this should be a standard rule, widely applicable across the entire codebase' to deleting all 5 non-canonical typed-hole aliases and standardizing strictly on `[\"func/hole\", name, schema?, meta?]`.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/core/src/evaluation/incomplete.ts",
+        "reason": "A synonym creates a second spelling without a new operation. Reopen only for a hole behavior the canonical form cannot express."
+      }
     },
     {
       "id": "DEC-DATALOG-HOLES-001",
@@ -638,7 +658,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "Implemented under user request 'do (1.) and then do (3.)' — (3.) Deepen Datalog-native typed holes in `@lionlang/core`.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "specs/eval-hole-kernel.lion.json",
+        "reason": "The distinction is whether incomplete data can invalidate a result. Reopen for a new nonmonotone operation or previously untracked binding dependency."
+      }
     }
   ]
 }

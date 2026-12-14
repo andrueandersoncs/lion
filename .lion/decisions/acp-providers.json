@@ -93,7 +93,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "ok let's go ahead and implement Factory support for both providers simultaneously",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/lion/ofs-rules.json",
+        "reason": "Worker and benchmark overrides determine routing. Another provider alias changes no dispatch unless it resolves the same model to a different server."
+      }
     },
     {
       "id": "DEC-ACP-PROVIDERS-002",
@@ -182,7 +186,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The requested ChatGPT integration needs local authentication and an execution mode compatible with the worktree commit requirement.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/package.json",
+        "reason": "A transport variant adds no permission evidence unless it changes which settings are confirmed or which escalations the worker can obtain."
+      }
     }
   ]
 }

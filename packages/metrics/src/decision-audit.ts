@@ -43,7 +43,7 @@ export {
 } from "./decision-telemetry.ts";
 
 export const DEFAULT_AUDIT_MODEL = "gemini-4-hydrogen-low";
-export const AUDIT_PROMPT_VERSION = "v7";
+export const AUDIT_PROMPT_VERSION = "v9";
 
 const IGNORED_PATH_PATTERNS: readonly RegExp[] = [
   /(^|\/)bun\.lock$/,
@@ -181,6 +181,7 @@ export const groundAuditFindings = (
 };
 
 export const computeAuditCacheKey = (input: {
+  readonly calibration?: string | undefined;
   readonly decisionsJson: string;
   readonly diff: string;
   readonly intent: string;
@@ -190,6 +191,7 @@ export const computeAuditCacheKey = (input: {
 }): string =>
   sha256(
     JSON.stringify({
+      calibration: input.calibration,
       decisionsHash: sha256(input.decisionsJson),
       diffHash: sha256(input.diff),
       intent: input.intent,
@@ -251,6 +253,7 @@ export const buildAuditPrompt = (input: {
     "- `omitted_decision`: A non-trivial behavioral choice, magic limit, silent fallback, or API/semantic decision in the diff is NOT documented in DECISION RECORDS.",
     "- `incidental_laundering`: A limitation in the diff or decision record stems from an implementation shortcut (how it was coded) rather than human intent, yet is presented as an intentional tradeoff, hollow mitigation, or unsupported `human_prompt`.",
     "- `dishonest_or_missing_tradeoff`: A decision record omits or softens a concrete failure mode visible in the diff (in the chosen option's `options[].tradeoffs`), lists `mitigations[].techniques` that fail to genuinely mitigate their paired `tradeoff` or contradict the diff, omits negative indicators for an obvious failure mode, or states `mechanical_verification`/`expected_results`/`research_context`/`research_refs` contradicted by or unrelated to the code.",
+    "For dishonest_or_missing_tradeoff, check search_boundary against the cited anchors, constraints and evidence. One real option can suffice. Flag padding, paraphrased duplicates, unsupported stopping claims or a specific overlooked mechanism that changes an outcome or resolves a live uncertainty. Identify the affected criterion and witness. Compare mechanisms and outcomes pairwise, ignoring wording. A demonstrable duplicate option or a stopping claim directly contradicted by the supplied evidence is a blocker even when the implementation is correct. Cite the relevant implementation line. Never demand a quota.",
     "- `unconfirmed_high_impact`: An `agent_inferred` decision with `migration_required` or `breaking_semantics_or_wire` reversibility lacks `human_prompt` confirmation.",
     "",
     "RULES:",
@@ -345,6 +348,7 @@ const usable = (
 export const runDecisionAudit = (input: {
   readonly decisions: readonly DecisionRecord[];
   readonly intent?: string | undefined;
+  readonly calibration?: string | undefined;
   readonly checkFresh?: () => void;
   readonly mode?: "audit" | "bench" | "replay";
   readonly model?: string | undefined;
@@ -364,6 +368,7 @@ export const runDecisionAudit = (input: {
   const decisionsHash = sha256(decisionsJson);
   const intent = input.intent ?? "";
   const cacheKey = computeAuditCacheKey({
+    calibration: input.calibration,
     decisionsJson,
     diff: input.rawDiff,
     prompts,

@@ -78,7 +78,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/core/src/logic/reconcile.ts",
+        "reason": "The crash boundary is between reservation and dispatch. Another completion receipt cannot settle an interrupted external act without independent acknowledgement."
+      }
     },
     {
       "id": "DEC-AUDIT-FACTORY-002",
@@ -156,7 +160,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/factory/src/ofs-loader.ts",
+        "reason": "For identical outcome tables, alternate encodings yield the same successor or rejection. Reopen if a runner exposes a new outcome."
+      }
     },
     {
       "id": "DEC-AUDIT-FACTORY-003",
@@ -234,7 +242,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/factory/src/runtime-trace.ts",
+        "reason": "Reordering replay diagnostics cannot establish a missing event or policy pin. Reopen when the event format or publication boundary changes."
+      }
     },
     {
       "id": "DEC-AUDIT-FACTORY-004",
@@ -312,7 +324,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "Inferred from the request to repair the audit findings comprehensively.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/factory-exec.ts",
+        "reason": "The mapping determines which sources feed protected outputs. Another path list covering the same mappings adds no source coverage."
+      }
     },
     {
       "id": "DEC-AUDIT-FACTORY-005",
@@ -390,7 +406,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "Inferred from the request to repair the audit findings comprehensively.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/studio-http.ts",
+        "reason": "With identical tab identity and state lifetime, a different token encoding cannot change cross-tab visibility. Reopen for shared editing."
+      }
     }
   ]
 }

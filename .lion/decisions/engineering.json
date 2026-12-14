@@ -74,7 +74,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "Derived from the requested executable methodology and the existing local Factory. The operator did not prescribe this implementation.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/engineering.ts",
+        "reason": "Equivalent checklists selecting the same practices for each stage, risk and failure give identical coverage. Reopen for a missed failure class."
+      }
     },
     {
       "id": "DEC-ENGINEERING-002",
@@ -148,7 +152,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "Derived from the requested executable methodology and the existing local Factory. The operator did not prescribe this implementation.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/lion/engineering.json",
+        "reason": "The controller distinguishes attributed reports from authorization. Rewording the report cannot supply independent acceptance evidence."
+      }
     },
     {
       "id": "DEC-ENGINEERING-003",
@@ -223,7 +231,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "Derived from the requested executable methodology and the existing local Factory. The operator did not prescribe this implementation.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/improvement.ts",
+        "reason": "With identical unresolved facts and revision, another scout trigger selects the same repair. Reopen for a missed dependency or competing repair."
+      }
     },
     {
       "id": "DEC-ENGINEERING-004",
@@ -297,7 +309,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "Derived from the requested executable methodology and the existing local Factory. The operator did not prescribe this implementation.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/lion/engineering-experiment.json",
+        "reason": "Only a different control or outcome observation changes attribution. Another summary of the same paired trials supplies no independent sample."
+      }
     }
   ]
 }

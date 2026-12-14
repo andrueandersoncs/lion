@@ -8,8 +8,13 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+
 import { join } from "node:path";
+import {
+  auditCalibration,
+  calibrationDigest,
+  validateCalibration,
+} from "./src/audit-calibration.ts";
 import { requireCoverage } from "./src/coverage.ts";
 import {
   AUDIT_PROMPT_VERSION,
@@ -20,35 +25,15 @@ import {
   resolveGitCommonDir,
   runDecisionAudit,
 } from "./src/decision-audit.ts";
+import type { BenchCase } from "./src/decision-calibration.ts";
 import {
-  type DecisionRecord,
-  type FindingCategory,
   loadDecisionLedger,
   readDecisionProtocolPhase,
   validateDecisionRecords,
 } from "./src/decision-schema.ts";
-import { cleanGitEnv } from "./src/git-env.ts";
+import { cleanGitEnv, writeFileAtomic } from "./src/git-env.ts";
 import { parseOptionalNum, runMetricsCli, table } from "./src/report.ts";
 import { REPOSITORY } from "./src/sources.ts";
-
-interface BenchCase {
-  readonly decisions: readonly DecisionRecord[];
-  readonly diff: string;
-  readonly expected_categories: readonly FindingCategory[];
-  readonly expected_outcome: "blocker" | "clean";
-  readonly id: string;
-  readonly intent?: string;
-  readonly kind:
-    | "clean_negative"
-    | "incidental_laundering"
-    | "omitted_decision";
-  readonly title: string;
-}
-
-interface BenchSuiteFile {
-  readonly cases: readonly BenchCase[];
-  readonly version: string;
-}
 
 const args = runMetricsCli(
   {
@@ -165,16 +150,13 @@ if (args.flag("stats")) {
   process.exit(0);
 }
 
+const auditModel = model ?? process.env.LION_AUDIT_MODEL ?? DEFAULT_AUDIT_MODEL;
 if (args.flag("bench")) {
-  const suitePath = join(
-    REPOSITORY,
-    "packages",
-    "metrics",
-    "suites",
-    "decision-audit.json"
-  );
-  const suite = JSON.parse(readFileSync(suitePath, "utf8")) as BenchSuiteFile;
-  const results = suite.cases.map((c) => {
+  const { digest, path, cases, ids } = auditCalibration(auditModel);
+  if (noCache) {
+    writeFileAtomic(path, "null");
+  }
+  const results = cases.map((c) => {
     const res = runDecisionAudit({
       decisions: c.decisions,
       intent: c.intent,
@@ -195,6 +177,7 @@ if (args.flag("bench")) {
       categoryMatched;
     return {
       actualBlockers: res.blockers.length,
+      warnings: res.warnings.map((w) => w.category),
       actualCategories: [...new Set(res.blockers.map((b) => b.category))],
       actualOutcome,
       dropped: res.droppedFindings.length,
@@ -220,10 +203,18 @@ if (args.flag("bench")) {
 
   const omission = byKind("omitted_decision");
   const laundering = byKind("incidental_laundering");
-  const clean = byKind("clean_negative");
-  const fpRate = 1 - clean.rate;
+  const controls = results.filter((r) => r.expectedOutcome === "clean");
+  const fpRate =
+    controls.filter((r) => r.actualBlockers > 0).length / controls.length;
   const summary = {
+    digest,
     cleanNegativeFalsePositiveRate: fpRate,
+    comparison: {
+      singleton: byKind("singleton"),
+      padding: byKind("padding"),
+      unsupportedStop: byKind("unsupported_stop"),
+    },
+    promptVersion: AUDIT_PROMPT_VERSION,
     incidentalLaunderingRecall: laundering.rate,
     model: model ?? process.env.LION_AUDIT_MODEL ?? DEFAULT_AUDIT_MODEL,
     omissionRecall: omission.rate,
@@ -232,6 +223,13 @@ if (args.flag("bench")) {
     total: results.length,
   };
 
+  if (noCache && summary.passed === summary.total) {
+    validateCalibration(summary, digest, ids);
+    if (digest !== calibrationDigest(REPOSITORY, auditModel)) {
+      throw new Error("Calibration inputs changed during benchmark");
+    }
+    writeFileAtomic(path, JSON.stringify(summary));
+  }
   if (asJson) {
     console.log(JSON.stringify(summary, null, 2));
   } else {
@@ -399,7 +397,10 @@ requireCoverage(
 const decisions = loadDecisionLedger(REPOSITORY);
 const schemaIssues = validateDecisionRecords(decisions);
 
+const current = rawDiff ? auditCalibration(auditModel) : undefined;
+current?.requireFresh();
 const result = runDecisionAudit({
+  calibration: current?.digest,
   decisions,
   intent: args.option("intent"),
   mode: "audit",
@@ -407,6 +408,7 @@ const result = runDecisionAudit({
   noCache,
   rawDiff,
   checkFresh: () => {
+    current?.requireFresh();
     if (
       revision !== resolveCommit() ||
       rawDiff !== readPatch() ||

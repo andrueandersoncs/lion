@@ -82,7 +82,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" The concrete mechanism is an engineering choice under that approval.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/core/src/logic/journal.ts",
+        "reason": "Publication and rollback determine what readers can see after failure. Another staging representation adds no new observable state at those boundaries."
+      }
     },
     {
       "id": "DEC-AUDIT-STORAGE-002",
@@ -104,6 +108,10 @@
         {
           "file": "packages/server/src/projections-wal.ts",
           "snippet": "objectStoreJournal.readRange(cursor.lastSeq, watermark, visit)"
+        },
+        {
+          "file": "packages/core/src/logic/object-store.ts",
+          "snippet": "epoch = rec?.previousEpoch"
         }
       ],
       "implicit_choice": "Link version 2 epoch-qualified WAL batches from the manifest, replay null for receipt-only entries, check continuity and rebuild from covering checkpoints.",
@@ -168,7 +176,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" The concrete mechanism is an engineering choice under that approval.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/core/src/logic/object-store.ts",
+        "reason": "Committed chain membership and receipt visibility determine replay. Revisit if a competing recovery method distinguishes another interrupted write."
+      }
     },
     {
       "id": "DEC-AUDIT-STORAGE-003",
@@ -250,7 +262,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" The concrete mechanism is an engineering choice under that approval.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/core/src/logic/journal.ts",
+        "reason": "A checkpoint alone cannot prove removal of retained copies. Reopen for another storage location or a new physical deletion guarantee."
+      }
     },
     {
       "id": "DEC-AUDIT-STORAGE-004",
@@ -332,7 +348,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The user requested \"fix everything you found, methodically, comprehensively, with proof of comprehensiveness\". The concrete mechanism follows the reproduced failure and the audit acceptance test.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/store/src/fs-object-store.ts",
+        "reason": "The scheme and ownership acquisition point determine the destination and collision behavior. Equivalent URI parsing adds no new writer conflict."
+      }
     },
     {
       "id": "DEC-AUDIT-STORAGE-005",
@@ -410,7 +430,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" The concrete mechanism is an engineering choice under that approval.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/core/src/logic/object-store.ts",
+        "reason": "At equal published object identities and checkpoint ordering, another lock spelling cannot change what a concurrent reader restores."
+      }
     }
   ]
 }

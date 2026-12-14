@@ -12,6 +12,7 @@ import {
   isVariableDeclaration,
   type Node,
   ScriptTarget,
+  type SourceFile,
   SyntaxKind,
 } from "typescript";
 import type { PolicyExtensionSpec } from "./types.ts";
@@ -19,11 +20,20 @@ import type { PolicyExtensionSpec } from "./types.ts";
 const evidence =
   /(?:audit|patch|diff|evidence|proof|mandatory|intent|ledger|prompt|skill|findings?|verdict|witness|mutations?|candidates?|decisions?|review|obligation)/i;
 const bound = /(?:max|limit|cap|budget|remaining|chars|bytes|count|threshold)/i;
-export const evidenceSites = (file: string, source: string): unknown[][] => {
-  const tree = createSourceFile(file, source, ScriptTarget.Latest, true);
+export const evidenceSites = (
+  file: string,
+  source: string | SourceFile,
+  observe?: (kind: string, node: Node) => void
+): unknown[][] => {
+  const tree =
+    typeof source === "string"
+      ? createSourceFile(file, source, ScriptTarget.Latest, true)
+      : source;
   const rows: unknown[][] = [];
-  const report = (node: Node, kind = "evidence_selection") =>
+  const report = (node: Node, kind = "evidence_selection") => {
+    observe?.(kind, node);
     rows.push([kind, ["quote", file], ["quote", node.getText(tree)]]);
+  };
   const visit = (n: Node): void => {
     if (
       isCallExpression(n) &&

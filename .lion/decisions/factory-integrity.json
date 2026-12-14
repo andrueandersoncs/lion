@@ -75,7 +75,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The project owner requested local verification without hosted CI, a Lion-only architecture scope and a Factory application that independently exercises Lion.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/metrics/src/local-gates.ts",
+        "reason": "Packaging the same inspector under another entry point adds no verification path. Reopen for a consumer the local gates do not exercise."
+      }
     },
     {
       "id": "DEC-FACTORY-INTEGRITY-002",
@@ -150,7 +154,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The project owner requested local verification without hosted CI, a Lion-only architecture scope and a Factory application that independently exercises Lion.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/metrics/src/mutation-runner.ts",
+        "reason": "Counting additional declarations without observing behavior cannot distinguish a broken implementation. Reopen for a distinct falsification witness."
+      }
     },
     {
       "id": "DEC-FACTORY-INTEGRITY-003",
@@ -225,7 +233,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The project owner requested local verification without hosted CI, a Lion-only architecture scope and a Factory application that independently exercises Lion.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/acceptance.ts",
+        "reason": "Only a change to the accepting authority, verified tree or serialization boundary changes what can land. Reopen for a new concurrent writer."
+      }
     }
   ]
 }

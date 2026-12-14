@@ -21,6 +21,7 @@ import { Arbitrary, Effect, Schema } from "effect";
 import {
   type AuditTelemetryEntry,
   aggregateTelemetryStats,
+  buildAuditPrompt,
   computeAuditCacheKey,
   DEFAULT_AUDIT_MODEL,
   filterAuditDiff,
@@ -30,7 +31,6 @@ import {
   type AuditFinding,
   type DecisionRecord,
   indexLionDatabaseFacts,
-  MIN_DECISION_OPTIONS,
   validateDecisionRecords,
   verifyResearchRefInIndex,
 } from "../decision-schema.ts";
@@ -119,6 +119,11 @@ const sampleDecision = (
     },
   ],
   reversibility: "trivial",
+  search_boundary: {
+    file: "packages/core/src/foo.ts",
+    reason:
+      "Any other scanner preserving the same quoted tokens at the same cost leaves the round-trip check unchanged.",
+  },
   status: "active",
   title: "Deterministic parsing",
   ...overrides,
@@ -209,7 +214,7 @@ describe("Agent Decision Documentation Protocol", () => {
   );
 
   it.prop(
-    "validateDecisionRecords enforces all 8 GRPO decision fields (>=3 distinct options, per-option tradeoffs, positive + negative verification and expected results, research context, mitigations)",
+    "validateDecisionRecords enforces all 8 GRPO decision fields (distinct informative options, per-option tradeoffs, positive + negative verification and expected results, research context, mitigations)",
     [identArb],
     ([idSuffix]) => {
       const base = sampleDecision({ id: `DEC-GRPO-${idSuffix}` });
@@ -229,16 +234,49 @@ describe("Agent Decision Documentation Protocol", () => {
       });
       expect(validateDecisionRecords([qualitativeValid])).toEqual([]);
 
-      // Fewer than 3 GRPO options rejected
-      const tooFew = sampleDecision({
-        id: `DEC-FEW-${idSuffix}`,
-        options: base.options.slice(0, MIN_DECISION_OPTIONS - 1),
-      });
+      for (const count of [1, 2, 3]) {
+        const options = base.options.slice(0, count);
+        const record = { ...base, options };
+        expect(validateDecisionRecords([record])).toEqual([]);
+        const prompt = buildAuditPrompt({
+          decisions: [record],
+          diff: idSuffix,
+        });
+        expect(prompt).toContain(record.search_boundary.reason);
+        expect(prompt).toContain("Flag padding");
+        for (const search_boundary of [
+          undefined,
+          { ...base.search_boundary, reason: "TBD" },
+          { ...base.search_boundary, reason: "No alternatives." },
+          { ...base.search_boundary, file: `absent-${idSuffix}.ts` },
+        ]) {
+          expect(
+            validateDecisionRecords([
+              JSON.parse(JSON.stringify({ ...record, search_boundary })),
+            ]).some((i) => i.message.includes("search_boundary"))
+          ).toBe(true);
+        }
+      }
       expect(
-        validateDecisionRecords([tooFew]).some((i) =>
-          i.message.includes(`at least ${MIN_DECISION_OPTIONS}`)
+        validateDecisionRecords([{ ...base, options: [] }]).some((i) =>
+          i.message.includes("at least one")
         )
       ).toBe(true);
+      const [first] = base.options;
+      if (!first) {
+        throw new Error("Missing parser option");
+      }
+      for (const summary of [
+        `${first.summary.toUpperCase().replaceAll(" ", "   ")}.`,
+        "Placeholder option",
+      ]) {
+        const padding = { ...first, id: `other-${idSuffix}`, summary };
+        expect(
+          validateDecisionRecords([
+            { ...base, options: [...base.options, padding] },
+          ]).some((i) => i.message.includes("summary"))
+        ).toBe(true);
+      }
 
       // Duplicate option summaries or ids rejected
       const dupOpt = sampleDecision({

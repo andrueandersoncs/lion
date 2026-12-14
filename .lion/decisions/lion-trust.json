@@ -74,7 +74,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner prioritized non-vacuous evidence, local operation and Factory dogfooding. The exact checks and scheduling policy are implementation choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/metrics/src/extract-falsifiability.ts",
+        "reason": "Another theorem count cannot distinguish a surviving typed replacement. Reopen for a new replacement class or independent oracle."
+      }
     },
     {
       "id": "DEC-LION-TRUST-002",
@@ -148,7 +152,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner prioritized non-vacuous evidence, local operation and Factory dogfooding. The exact checks and scheduling policy are implementation choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/acceptance.ts",
+        "reason": "At equal pinned trees and controller observations, another worker statement cannot change grading. Reopen for an unpinned input."
+      }
     },
     {
       "id": "DEC-LION-TRUST-003",
@@ -222,7 +230,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The owner prioritized non-vacuous evidence, local operation and Factory dogfooding. The exact checks and scheduling policy are implementation choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/improvement.ts",
+        "reason": "Reordering a report leaves the observed commit, repair and later outcome unchanged. Reopen if a predictor separates previously tied repairs."
+      }
     }
   ]
 }

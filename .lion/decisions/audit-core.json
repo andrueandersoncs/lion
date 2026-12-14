@@ -82,7 +82,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user requested \"fix everything you found, methodically, comprehensively, with proof of comprehensiveness\" and approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" Implementation details are engineering choices.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/core/src/logic/proof.ts",
+        "reason": "For the same proposition, premises and replay result, another proof encoding cannot distinguish substituted claims. Reopen for a new premise type."
+      }
     },
     {
       "id": "DEC-AUDIT-CORE-002",
@@ -160,7 +164,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user requested \"fix everything you found, methodically, comprehensively, with proof of comprehensiveness\" and approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" Implementation details are engineering choices.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/core/src/logic/verify.ts",
+        "reason": "Another signature format adds no replay evidence. Reopen if a signed artifact carries independently checkable derivations."
+      }
     },
     {
       "id": "DEC-AUDIT-CORE-003",
@@ -238,7 +246,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user requested \"fix everything you found, methodically, comprehensively, with proof of comprehensiveness\" and approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" Implementation details are engineering choices.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/core/src/modules/planning/runtime.ts",
+        "reason": "The observable distinction is which temporal snapshot and approval a plan binds. Equivalent revision labels cannot detect another stale plan."
+      }
     },
     {
       "id": "DEC-AUDIT-CORE-004",
@@ -312,7 +324,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user requested \"fix everything you found, methodically, comprehensively, with proof of comprehensiveness\" and approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" Implementation details are engineering choices.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/core/src/logic/database-tx.ts",
+        "reason": "Copy timing matters only if a caller can mutate a stored value or a read leaks identity. Reopen on a new mutable representation."
+      }
     },
     {
       "id": "DEC-AUDIT-CORE-005",
@@ -390,7 +406,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user requested \"fix everything you found, methodically, comprehensively, with proof of comprehensiveness\" and approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" Implementation details are engineering choices.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/cli/src/fmt-command.ts",
+        "reason": "Formatting variants preserving source order and exact numeric values yield the same evaluated program. Reopen for a new reader conversion."
+      }
     },
     {
       "id": "DEC-AUDIT-CORE-006",
@@ -468,7 +488,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user requested \"fix everything you found, methodically, comprehensively, with proof of comprehensiveness\" and approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" Implementation details are engineering choices.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/cli/src/index.ts",
+        "reason": "Once absence and failed revision lookup are distinguished, rewording the diagnostic changes neither exit status nor file classification."
+      }
     },
     {
       "id": "DEC-AUDIT-CORE-007",
@@ -478,6 +502,10 @@
         {
           "file": "packages/contracts/src/contracts-diff.ts",
           "snippet": "readonly findings: readonly ContractIngestFinding[];"
+        },
+        {
+          "file": "packages/contracts/src/contracts-diff.ts",
+          "snippet": "report.unknownSchemaCount === 0"
         }
       ],
       "implicit_choice": "Compare method and path identity, retain supported numeric constraints and surface unknown comparisons and ingest findings.",
@@ -542,7 +570,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user requested \"fix everything you found, methodically, comprehensively, with proof of comprehensiveness\" and approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" Implementation details are engineering choices.",
-      "reversibility": "breaking_semantics_or_wire"
+      "reversibility": "breaking_semantics_or_wire",
+      "search_boundary": {
+        "file": "packages/contracts/src/contracts-diff.ts",
+        "reason": "Another spelling of unknown cannot resolve an unsupported schema comparison. Reopen when an added comparator can produce a witness."
+      }
     },
     {
       "id": "DEC-AUDIT-CORE-008",
@@ -616,7 +648,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user requested \"fix everything you found, methodically, comprehensively, with proof of comprehensiveness\" and approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" Implementation details are engineering choices.",
-      "reversibility": "migration_required"
+      "reversibility": "migration_required",
+      "search_boundary": {
+        "file": "packages/typesafe-ai/src/shadow-proxy.ts",
+        "reason": "Under the same ordered window, persistence and eviction rules, alternate counter layouts give the same disagreements after restart."
+      }
     },
     {
       "id": "DEC-AUDIT-CORE-009",
@@ -694,7 +730,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "The user requested \"fix everything you found, methodically, comprehensively, with proof of comprehensiveness\" and approved \"Allow versioned changes. Preserve readable history, require fresh evidence for trust, and migrate callers.\" Implementation details are engineering choices.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/metrics/src/local-gates.ts",
+        "reason": "Only a different distributed artifact or browser execution path adds coverage beyond these gates. Repeating source checks cannot exercise packaging."
+      }
     }
   ]
 }

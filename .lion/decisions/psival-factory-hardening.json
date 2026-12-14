@@ -93,7 +93,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "User directed: 'implement them all directly' after reviewing the PSIVal factory audit decisions, tradeoffs, and mitigations.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "specs/factory/runtime-kernel.lion.json",
+        "reason": "Equivalent verdict encodings cannot establish freshness beyond the accepted tree and protected paths. Reopen for a bypass of either check."
+      }
     },
     {
       "id": "DEC-FACTORY-PSIVAL-002",
@@ -184,7 +188,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "User directed: 'implement them all directly' after reviewing the PSIVal compute-budget and loop-cap mitigations.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "specs/factory/runtime-kernel.lion.json",
+        "reason": "Another numerical threshold has no evidential advantage without workload measurements separating false stops from overruns. Reopen on those observations."
+      }
     },
     {
       "id": "DEC-FACTORY-PSIVAL-003",
@@ -274,7 +282,11 @@
       ],
       "origin": "human_prompt",
       "provenance": "User directed: 'implement them all directly' after reviewing the PSIVal permission-isolation and Pass^k holdout mitigations.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/harness.ts",
+        "reason": "Additional retries on exposed cases cannot establish blind reliability. Reopen for new holdout evidence or a distinct permission boundary."
+      }
     }
   ]
 }

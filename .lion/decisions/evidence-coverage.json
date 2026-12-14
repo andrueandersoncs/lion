@@ -7,7 +7,7 @@
       "title": "Require complete delivery before publishing an audit",
       "status": "active",
       "goal": "Prevent a clipped diff or ledger from authorizing unseen changes.",
-      "implicit_choice": "Use protocol v7 for every tracked Git patch including tests, docs and decisions. Resolve exactly one base or commit and reject ambiguous modes. Report an empty scope as skipped. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Distinguish purely editorial comments from changes disclosing an existing undocumented behavior. Exit nonzero on calibration mismatches or ungrounded findings.",
+      "implicit_choice": "Use protocol v9 for every tracked Git patch including tests, docs and decisions. Resolve exactly one base or commit and reject ambiguous modes. Report an empty scope as skipped. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Distinguish purely editorial comments from changes disclosing an existing undocumented behavior. Exit nonzero on calibration mismatches or ungrounded findings.",
       "anchors": [
         {
           "file": "packages/metrics/src/audit-transport.ts",
@@ -56,14 +56,14 @@
         },
         {
           "id": "checked",
-          "summary": "Use protocol v7 for every tracked Git patch including tests, docs and decisions. Resolve exactly one base or commit and reject ambiguous modes. Report an empty scope as skipped. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Distinguish purely editorial comments from changes disclosing an existing undocumented behavior. Exit nonzero on calibration mismatches or ungrounded findings.",
+          "summary": "Use protocol v9 for every tracked Git patch including tests, docs and decisions. Resolve exactly one base or commit and reject ambiguous modes. Report an empty scope as skipped. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Distinguish purely editorial comments from changes disclosing an existing undocumented behavior. Exit nonzero on calibration mismatches or ungrounded findings.",
           "tradeoffs": [
             "Repeated ledger delivery increases latency and tokens. A receipt cannot establish comprehension or prevent every middle omission. Separate parts can hide interactions. The cache checksum detects corruption but cannot authenticate a malicious local writer."
           ]
         }
       ],
       "chosen_option": "checked",
-      "chosen": "Use protocol v7 for every tracked Git patch including tests, docs and decisions. Resolve exactly one base or commit and reject ambiguous modes. Report an empty scope as skipped. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Distinguish purely editorial comments from changes disclosing an existing undocumented behavior. Exit nonzero on calibration mismatches or ungrounded findings.",
+      "chosen": "Use protocol v9 for every tracked Git patch including tests, docs and decisions. Resolve exactly one base or commit and reject ambiguous modes. Report an empty scope as skipped. Compare the ordered Git names against sections with renames disabled. Refuse untracked files on a working diff and reject unreadable, invalid UTF-8 or binary patches and malformed ledgers. Send lossless 128 KiB UTF-8 blocks with a 160 KiB prompt envelope through agy stream JSON on stdin. Refuse overflow. Repeat all ledger and intent fragments in a fresh conversation per patch part. Verify random 80-bit trailing receipts on every turn, a separate reviewed flag on the final turn, strict required fields, unchanged inputs and grounded findings. Honor explicit time budgets only. Bind cache entries to the full patch, model, intent, ledger, schema, protocol and prompts. Separate legacy statistics. Distinguish purely editorial comments from changes disclosing an existing undocumented behavior. Exit nonzero on calibration mismatches or ungrounded findings.",
       "research_refs": [
         {
           "database": ".lion/research/scale/model.json",
@@ -87,7 +87,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The user requested a full diff rerun and prevention across Lion. The implementation choices and numeric transport margins are engineering judgments.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/metrics/src/audit-transport.ts",
+        "reason": "Changing message size cannot establish complete delivery. Reopen if another transport offers independently verified coverage of all parts."
+      }
     },
     {
       "id": "DEC-COVERAGE-002",
@@ -178,7 +182,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The user requested a full diff rerun and prevention across Lion. The implementation choices and numeric transport margins are engineering judgments.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/factory-exec.ts",
+        "reason": "A different warning cannot recover missing inputs. Reopen for a mechanism that verifies delivery or detects stale evidence independently."
+      }
     },
     {
       "id": "DEC-COVERAGE-003",
@@ -341,7 +349,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The user requested a full diff rerun and prevention across Lion. The implementation choices and numeric transport margins are engineering judgments.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/metrics/mutate.ts",
+        "reason": "Coverage depends on the source inventory and detectable loss mechanisms. A new spelling of the same rule finds no additional dropped boundary."
+      }
     },
     {
       "id": "DEC-COVERAGE-004",
@@ -428,7 +440,11 @@
       ],
       "origin": "agent_inferred",
       "provenance": "The user requested a full diff rerun and prevention across Lion. The implementation choices and numeric transport margins are engineering judgments.",
-      "reversibility": "trivial"
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "packages/factory/src/lion/judgment-plan.json",
+        "reason": "Another explanation of the same selected practice cannot validate unobserved states. Reopen for a new observable or independent oracle."
+      }
     }
   ]
 }

@@ -73,6 +73,7 @@ export interface DecisionRecord {
   readonly research_context: string;
   readonly research_refs: readonly DecisionResearchRef[];
   readonly reversibility: DecisionReversibility;
+  readonly search_boundary: { readonly file: string; readonly reason: string };
   readonly status: DecisionStatus;
   readonly title: string;
 }
@@ -194,8 +195,6 @@ export interface DecisionValidationIssue {
   readonly message: string;
 }
 
-export const MIN_DECISION_OPTIONS = 3;
-
 const VALID_ORIGINS = new Set<string>([
   "existing_decision",
   "human_prompt",
@@ -270,6 +269,15 @@ const validateDecisionMetadata = (
   }
 };
 
+const padding =
+  /^(?:(?:dummy|placeholder|padding|filler|fake|straw ?man|redundant|no(?: other| more| further| real)?)(?: (?:design|option|alternative)s?)?|option|alternative)(?: [a-z]| \d+)?$/i;
+const normalizeProse = (text: string) =>
+  text
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[.!?]+$/, "")
+    .toLowerCase();
+
 const validateDecisionFraming = (
   recordId: string,
   record: DecisionRecord,
@@ -295,6 +303,19 @@ const validateDecisionFraming = (
     });
   }
   validateResearchRefs(recordId, record.research_refs, issues);
+  const boundary = record.search_boundary;
+  if (
+    !isMeaningfulText(boundary?.reason) ||
+    padding.test(normalizeProse(boundary.reason)) ||
+    !Array.isArray(record.anchors) ||
+    !record.anchors.some((a) => isValidAnchor(a) && a.file === boundary.file)
+  ) {
+    issues.push({
+      id: recordId,
+      message:
+        "search_boundary must cite an anchored file and explain why further options would add no information",
+    });
+  }
 };
 
 const validateSingleOption = (
@@ -319,8 +340,11 @@ const validateSingleOption = (
   } else {
     seenOptionIds.add(optId);
   }
-  if (isMeaningfulText(option?.summary, 8)) {
-    const normalizedSummary = option.summary.trim().toLowerCase();
+  if (
+    isMeaningfulText(option?.summary, 8) &&
+    !padding.test(normalizeProse(option.summary))
+  ) {
+    const normalizedSummary = normalizeProse(option.summary);
     if (seenSummaries.has(normalizedSummary)) {
       issues.push({
         id: recordId,
@@ -354,13 +378,10 @@ const validateDecisionOptions = (
       message: "chosen must describe the selected option",
     });
   }
-  if (
-    !Array.isArray(record.options) ||
-    record.options.length < MIN_DECISION_OPTIONS
-  ) {
+  if (!Array.isArray(record.options) || record.options.length === 0) {
     issues.push({
       id: recordId,
-      message: `options must compare at least ${MIN_DECISION_OPTIONS} distinct GRPO options`,
+      message: "options must include at least one real option",
     });
     return undefined;
   }
