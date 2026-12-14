@@ -12,7 +12,11 @@ import { evalLionSync } from "@lionlang/core";
 import { assembleStagePrompt } from "../factory/src/factory-prompts.ts";
 
 const read = (path) => readFileSync(path, "utf8");
-const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const git = (...args) =>
+  execFileSync("git", args, {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  }).trim();
 const digest = (x) => createHash("sha256").update(x).digest("hex");
 const project = "factory/project.json";
 const root = ".lion/proofs/knowledge";
@@ -191,8 +195,44 @@ function replaySources() {
         ? w.split("/").at(-2)
         : w.split("/").at(-1)
   );
+  const locations = new Map(names.map((name, i) => [name, current[i]]));
   same(names.sort(), trees.map((r) => r[0]).sort(), "Worktree inventory drift");
-  for (const [, head, delta, n, status, tip] of trees) {
+  if (command === "--landed") {
+    equal(
+      git("rev-parse", "HEAD"),
+      git("rev-parse", "main"),
+      "Run from the landed revision"
+    );
+    equal(git("-C", main, "status", "--porcelain"), "", "Dirty main checkout");
+  }
+  for (const [name, head, delta, n, status, tip] of trees) {
+    const at = (...args) => git("-C", locations.get(name), ...args);
+    const currentHead = at("rev-parse", "HEAD");
+    if (name === "main" || name === "c29d") {
+      git("merge-base", "--is-ancestor", head, currentHead);
+      if (command === "--landed") {
+        git("merge-base", "--is-ancestor", currentHead, "main");
+        equal(at("status", "--porcelain"), "", name);
+      }
+    } else {
+      equal(currentHead, head, name);
+      if (status === "merged") {
+        equal(at("diff", "--name-only", tip), "", name);
+        equal(at("ls-files", "--others", "--exclude-standard"), "", name);
+      } else {
+        const changes = at("diff", "--binary", "HEAD");
+        const extra = at("ls-files", "--others", "--exclude-standard")
+          .split("\n")
+          .filter(Boolean);
+        const untracked = extra
+          .map(
+            (path) =>
+              path + digest(readFileSync(join(locations.get(name), path)))
+          )
+          .join("");
+        equal(digest(changes + untracked), delta, name);
+      }
+    }
     if (tip) {
       git(
         "merge-base",

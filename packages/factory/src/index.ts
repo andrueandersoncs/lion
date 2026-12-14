@@ -194,11 +194,11 @@ export {
   type FactoryGuardrailEntry,
   type FactoryRuntimeTelemetry,
   type FactoryStageSummary,
-  type FactoryStudioServerHandle,
   type FactoryWebhookSummary,
   type FactoryWorkerSummary,
   loadFactoryConfigSnapshot,
 } from "./studio-snapshot.ts";
+export type { FactoryStudioServerHandle } from "./studio-types.ts";
 export {
   createInitialUiState,
   dispatchFactoryUiAction,

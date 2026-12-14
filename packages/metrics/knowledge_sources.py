@@ -91,10 +91,16 @@ def antigravity(base):
     with db(base/'conversation_summaries.db') as catalog:
         rows=catalog.execute("""select conversation_id, workspace_uris from conversation_summaries
             where last_modified_time >= '2026-12-12' and workspace_uris like '%lion%' and nesting_depth=0 and source=''""")
+        selected=set()
         for session,uris in rows:
             if not any('/lion/' in uri.rstrip('/')+'/' for uri in json.loads(uris)):
                 continue
-            with db(base/'conversations'/(session+'.db')) as conn:
+            selected.add(session)
+            annotations=base/'annotations'/(session+'.pbtxt')
+            if annotations.is_file():
+                selected.update(re.findall(r'side_question_cascade_ids:\s*"([a-f0-9-]+)"',annotations.read_text()))
+        for session in sorted(selected):
+            with db(base/'conversations' /(session+'.db')) as conn:
                 for i,blob in conn.execute('select idx,step_payload from steps where step_type=14 order by idx'):
                     body=list(fields(dict(fields(blob))[19]))
                     parts=[]
