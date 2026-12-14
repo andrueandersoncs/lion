@@ -21,9 +21,10 @@ const digest = (x) => createHash("sha256").update(x).digest("hex");
 const project = "factory/project.json";
 const root = ".lion/proofs/knowledge";
 const receipt = `${root}.lion.json`;
-const rows = JSON.parse(read(project))
+const facts = JSON.parse(read(project))
   .filter((f) => f[0] === "fact")
-  .flatMap((f) => f.slice(1))
+  .flatMap((f) => f.slice(1));
+const rows = facts
   .filter((f) => f[0].startsWith("knowledge_"))
   .map(([k, ...args]) => [
     k,
@@ -37,6 +38,14 @@ const sessions = table("session"),
   trees = table("tree"),
   rules = table("rule"),
   controls = table("control");
+const traces = table("trace");
+const archives = table("archive");
+const routes = new Map(
+  traces.map(([id, sequence, related, inherited]) => [
+    id,
+    { sequence, related, inherited },
+  ])
+);
 const entries = new Map(messages.map((row) => [row[0], row]));
 const context = rules
   .map(([id, source, body]) => `${id} (${source}) ${body}`)
@@ -67,7 +76,67 @@ const inventory = () =>
       return [s, id, t, hash, annotations.map((a) => a[3])];
     })
     .sort((a, b) => (a[1] < b[1] ? -1 : 1));
+function traceCoverage() {
+  unique(traces);
+  unique(archives);
+  same(new Set(routes.keys()), new Set(entries.keys()), "Trace coverage");
+  const references = new Set([
+    ...rules.map((r) => r[0]),
+    ...facts.filter((f) => f[0] === "decision").map((f) => f[1]),
+    ...facts.filter((f) => f[0] === "agent_order").map((f) => f[1][1]),
+  ]);
+  for (const [id, sequence, target, parent] of traces) {
+    ok(Number.isSafeInteger(sequence) && sequence > 0, id);
+    ok(
+      references.has(target) ||
+        target === "external/intent-llm" ||
+        (/^(packages|factory)\//u.test(target) && existsSync(target)),
+      target
+    );
+    if (parent) {
+      ok(
+        entries.has(parent) &&
+          !routes.get(parent)?.inherited &&
+          entries.get(parent)[1] !== entries.get(id)[1],
+        id
+      );
+    }
+  }
+  for (const [s] of sessions) {
+    const sequence = messages
+      .filter((m) => m[1] === s)
+      .map((m) => routes.get(m[0]).sequence)
+      .sort((a, b) => a - b);
+    same(
+      sequence,
+      sequence.map((_, i) => i + 1),
+      s
+    );
+  }
+}
+function archiveEvidence(name, verify) {
+  const ref = archives.find((a) => a[0] === name);
+  ok(ref, "No local archive for checkout");
+  const load = (hash) => {
+    ok(/^[a-f0-9]{64}$/u.test(hash));
+    const bytes = readFileSync(join(local(), "evidence", hash));
+    equal(digest(bytes), hash);
+    return bytes;
+  };
+  const manifest = JSON.parse(load(ref[1]).toString("utf8"));
+  equal(Object.keys(manifest).length, ref[2]);
+  if (verify) {
+    for (const hash of Object.values(manifest)) {
+      load(hash);
+    }
+  } else {
+    for (const [file, hash] of Object.entries(manifest)) {
+      console.log(file, join(local(), "evidence", hash));
+    }
+  }
+}
 function verifyRows() {
+  traceCoverage();
   for (const list of [sessions, messages, notes, trees, rules, controls]) {
     unique(list);
   }
@@ -133,6 +202,9 @@ function replaySources() {
   });
   if (command === "--capture") {
     const proposed = [];
+    const cursor = new Map(
+      sessions.map(([s]) => [s, messages.filter((m) => m[1] === s).length])
+    );
     for (const [session, id, turn, hash, annotations] of additions) {
       if (
         !(
@@ -150,6 +222,9 @@ function replaySources() {
         hash,
         annotations.length,
       ]);
+      const sequence = (cursor.get(session) ?? 0) + 1;
+      cursor.set(session, sequence);
+      proposed.push(["knowledge_trace", id, sequence, "pending", ""]);
       for (const [index, sha] of annotations.entries()) {
         const note = JSON.parse(read(join(local(), "messages", sha)));
         proposed.push([
@@ -180,6 +255,9 @@ function replaySources() {
     0,
     "Review new messages in the private pending.json before sealing"
   );
+  for (const [name] of archives) {
+    archiveEvidence(name, true);
+  }
   const current = git("worktree", "list", "--porcelain")
     .split("\n\n")
     .map((block) => block.split("\n")[0].slice(9));
@@ -313,12 +391,19 @@ function source(id) {
   ok(hash && /^[a-f0-9]{64}$/u.test(hash), "Unknown source ID");
   const bytes = read(join(local(), "messages", hash));
   equal(digest(bytes), hash);
-  console.log(bytes);
+  const parent = entries.has(id) ? id : notes.find((n) => n[0] === id)[1];
+  console.log(
+    JSON.stringify({ trace: routes.get(parent), source: JSON.parse(bytes) })
+  );
 }
-if (command === "--capture") {
+if (command === "--archive") {
+  archiveEvidence(key, false);
+} else if (command === "--capture") {
   replaySources();
 } else if (command === "--session") {
-  const selected = messages.filter(([, s]) => s === key);
+  const selected = messages
+    .filter(([, s]) => s === key)
+    .sort((a, b) => routes.get(a[0]).sequence - routes.get(b[0]).sequence);
   ok(selected.length, "Unknown session");
   for (const [id] of selected) {
     source(id);
@@ -371,6 +456,9 @@ if (command === "--capture") {
     sessions: sessions.length,
     messages: messages.length,
     annotations: notes.length,
+    inherited: traces.filter((t) => t[3]).length,
+    probes: sessions.filter((s) => s[1] === "probe").length,
+    archivedFiles: archives.reduce((n, r) => n + r[2], 0),
     checkouts: trees.length,
     delivered: rules.length,
     open: trees.filter((t) => t[4] === "historical-open").map((t) => t[0]),
@@ -380,6 +468,18 @@ if (command === "--capture") {
     writeFileSync(`${root}/evidence.log`, `${JSON.stringify(report)}\n`, {
       flag: "a",
     });
+  }
+  if (command === "--landed") {
+    const landed = {
+      ...report,
+      commit: git("rev-parse", "main"),
+      receipt: digest(read(receipt)),
+    };
+    writeFileSync(
+      join(local(), "landings.jsonl"),
+      `${JSON.stringify(landed)}\n`,
+      { flag: "a", mode: 0o600 }
+    );
   }
   console.log(JSON.stringify(report));
 } else {

@@ -21,6 +21,8 @@ it.prop(
       "knowledge_message",
       "knowledge_annotation",
       "knowledge_tree",
+      "knowledge_trace",
+      "knowledge_archive",
       "knowledge_rule",
     ]),
     index: Schema.Int,
