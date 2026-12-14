@@ -5,7 +5,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { query } from "@lionlang/core";
@@ -15,6 +15,7 @@ import {
   acpOutcome,
   runAcpStage,
 } from "./acp-client.ts";
+import { assess, challengeFor, challengeText } from "./application.ts";
 import { loadFactoryDatabase } from "./ofs-loader.ts";
 import { requireCondition } from "./plan-world.ts";
 import {
@@ -26,6 +27,10 @@ import {
   type WorkerTiming,
   workerLimits,
 } from "./worker-clock.ts";
+import {
+  parseFrontmatterMarkdown,
+  parseYamlMapping,
+} from "./yaml-frontmatter.ts";
 
 export interface StageRunRequest extends AcpSettings, WorkerLimits {
   readonly allowedSecrets?: readonly string[];
@@ -292,6 +297,13 @@ export const createAcpHarness = (options?: {
         addDirs.push(commonDir.stdout.trim());
       }
 
+      const challenge = challengeFor([
+        request.taskId,
+        request.stage,
+        request.headSha,
+        request.prompt,
+      ]);
+      const messages: string[] = [];
       const acpRes = await runAcpStage({
         ...(options?.acpCommand === undefined
           ? {}
@@ -303,7 +315,8 @@ export const createAcpHarness = (options?: {
           ? {}
           : { mcpServers: request.mcpServers }),
         ...settings,
-        prompt: request.prompt,
+        prompt: `${request.prompt}\n${challengeText(challenge)}`,
+        onMessage: (m) => messages.push(m),
         ...limits,
       });
 
@@ -316,7 +329,10 @@ export const createAcpHarness = (options?: {
         nextHeadSha = rev.stdout.trim();
       }
       return {
-        ...acpOutcome(acpRes),
+        ...acpOutcome(
+          acpRes,
+          acpRes.ok && assess(challenge, messages.join("")).ok
+        ),
         capturedIntentExcerpts: [],
         executionMode,
         nextHeadSha,
@@ -334,3 +350,61 @@ export const createAcpHarness = (options?: {
     }
   },
 });
+
+export const loadWorkerDeclaredSecrets = (
+  factoryDir: string,
+  worker: string
+): readonly string[] => {
+  const workerPath = join(factoryDir, "workers", worker, "worker.md");
+  if (!existsSync(workerPath)) {
+    return [];
+  }
+  try {
+    const doc = parseFrontmatterMarkdown(readFileSync(workerPath, "utf8"));
+    return Array.isArray(doc.frontmatter.secrets)
+      ? doc.frontmatter.secrets.map(String)
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+export const loadFactoryMcpServers = (
+  factoryDir: string
+): readonly unknown[] => {
+  const yamlPath = join(factoryDir, "factory.yaml");
+  if (!existsSync(yamlPath)) {
+    return [];
+  }
+  try {
+    const parsed = parseYamlMapping(readFileSync(yamlPath, "utf8"));
+    const raw = parsed.mcpServers;
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+      return [];
+    }
+    return Object.entries(raw as Record<string, unknown>).flatMap(
+      ([name, cfg]) => {
+        if (typeof cfg !== "object" || cfg === null || Array.isArray(cfg)) {
+          return [];
+        }
+        const rec = cfg as Record<string, unknown>;
+        if (
+          typeof rec.command !== "string" ||
+          rec.command.trim().length === 0
+        ) {
+          return [];
+        }
+        return [
+          {
+            args: Array.isArray(rec.args) ? rec.args.map(String) : [],
+            command: rec.command.trim(),
+            env: [],
+            name,
+          },
+        ];
+      }
+    );
+  } catch {
+    return [];
+  }
+};

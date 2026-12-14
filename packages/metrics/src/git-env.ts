@@ -229,3 +229,7 @@ export const healAccidentalBareWorktreeConfig = (
   const fix = gitExec(repoRoot, ["config", "core.bare", "false"]);
   return fix.ok;
 };
+
+/** Count the record lines of a Git raw diff, including the empty tree delta. */
+export const rawDiffCount = (diff: string) =>
+  diff.split("\n").filter(Boolean).length;

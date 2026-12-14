@@ -1,5 +1,7 @@
 [
   "begin",
+  ["relation","candidate_result",["task","attempt","head","state"]],
+  ["relation","application_result",["task","attempt","index","rule","case","prediction","expected","state","binding"]],
   ["relation","deliberation",["task","n","context"]],
   ["relation","allocation",["task","n","id","depth","extra","reason"]],
   ["relation","experiment",["digest","pair"]],

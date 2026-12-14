@@ -1,4 +1,10 @@
 import type { AcpServerCommand } from "../index.ts";
+export const predictionScript = `      const nonce=text.match(/one line PREDICT ([^ ]+)/)?.[1];
+      const predictions=text.split("\\n").filter(l=>l.startsWith("CASE K.")).map(l=>{
+        const x=JSON.parse(l.slice(l.indexOf("{")));
+        return x.unresolvedConflicts || x.activeSources!==x.consultedActiveSources || x.bestCorrectCoverage!==x.chosenCorrectCoverage || x.options!==x.distinctOptions || x.untestedDiscriminatingAlternatives || x.unmitigatedCosts || x.stoppingEvidence===false || x.observed!==x.forecast || x.revision!==x.testedRevision || x.mutants!==x.detectedMutants || x.claims!==x.independentlySupportedClaims || x.unresolvedMandatoryClaims ? "B" : "P";
+      }).join("");
+`;
 export const makeHermeticAcpCommand = (
   commitSlug?: string,
   reports?: Readonly<Record<string, string>>,
@@ -60,9 +66,10 @@ process.stdin.on("data", (d) => {
           }
         }
       }
-      const reply = text.startsWith("# Lion Software Factory — Stage: review (")
+      ${predictionScript}
+      const reply = (nonce?"PREDICT "+nonce+" "+predictions+"\\n":"")+( text.startsWith("# Lion Software Factory — Stage: review (")
         ? text.split("\\n").at(-1)+"\\nClean-context ACP review complete (model=" + model + ").\\nVERDICT: APPROVED"
-        : "ACP stage completed (model=" + model + ").";
+        : "ACP stage completed (model=" + model + ").");
       send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-test-0001", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply } } } });
       send({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn", usage: { totalTokens: 1450 } } });
     } else if (msg.method === "session/close") {

@@ -36,6 +36,8 @@ const shaHex = Arbitrary.schema(
   ])
 );
 
+import { predictionScript } from "./hermetic.ts";
+
 const FAKE_ACP_SERVER_SCRIPT = `
 import { readFileSync } from "node:fs";
 let buf = "";
@@ -73,12 +75,15 @@ process.stdin.on("data", (d) => {
           ]
         }
       });
+      const text=msg.params.prompt[0].text;
+      ${predictionScript}
+      globalThis.forecast="PREDICT "+nonce+" "+predictions+"\\n";
       globalThis.__promptId = msg.id;
     } else if (msg.id === 9001) {
       permApproved = msg.result?.outcome?.optionId === "allow-1";
       const marker = readFileSync(cwd + "/marker.txt", "utf8").trim();
       send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-sess-12345678", update: { sessionUpdate: "tool_call_update", name: "read_file", status: "completed", args: { Path: "marker.txt" } } } });
-      send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-sess-12345678", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: marker + "|model=" + selectedModel + "|perm=" + String(permApproved) } } } });
+      send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-sess-12345678", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: globalThis.forecast+marker + "|model=" + selectedModel + "|perm=" + String(permApproved) } } } });
       send({ jsonrpc: "2.0", id: globalThis.__promptId, result: { stopReason: "end_turn", usage: { totalTokens: 512 } } });
     } else if (msg.method === "session/close") {
       send({ jsonrpc: "2.0", id: msg.id, result: {} });

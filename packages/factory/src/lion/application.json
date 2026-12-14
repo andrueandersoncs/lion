@@ -1,0 +1,13 @@
+[
+  "begin",
+  ["relation","scenario",["id","rule","facts"],{"key":"id"}],
+  ["relation","satisfied",["id"]],
+  ["relation","result",["id","value"]],
+  ["rule",["satisfied","?i"],["scenario","?i","K.recall","?x"],["=",["object/get","?x","activeSources"],["object/get","?x","consultedActiveSources"]],["=",["object/get","?x","unresolvedConflicts"],0]],
+  ["rule",["satisfied","?i"],["scenario","?i","K.priority","?x"],["=",["object/get","?x","bestCorrectCoverage"],["object/get","?x","chosenCorrectCoverage"]]],
+  ["rule",["satisfied","?i"],["scenario","?i","K.search","?x"],["=",["object/get","?x","options"],["object/get","?x","distinctOptions"]],["number/greaterThan",["object/get","?x","options"],0],["=",["object/get","?x","untestedDiscriminatingAlternatives"],0],["=",["object/get","?x","unmitigatedCosts"],0],["=",["object/get","?x","stoppingEvidence"],true]],
+  ["rule",["satisfied","?i"],["scenario","?i","K.experiment","?x"],["=",["object/get","?x","forecast"],["object/get","?x","observed"]],["=",["object/get","?x","revision"],["object/get","?x","testedRevision"]],["=",["object/get","?x","detectedMutants"],["object/get","?x","mutants"]]],
+  ["rule",["satisfied","?i"],["scenario","?i","K.evidence","?x"],["=",["object/get","?x","claims"],["object/get","?x","independentlySupportedClaims"]],["=",["object/get","?x","unresolvedMandatoryClaims"],0]],
+  ["rule",["result","?i","pass"],["satisfied","?i"]],
+  ["rule",["result","?i","block"],["scenario","?i","?_","?_"],["not",["satisfied","?i"]]]
+]

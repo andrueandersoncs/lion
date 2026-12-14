@@ -94,6 +94,8 @@ export interface FactoryHealthMetrics {
 
 export interface LiveStageRun extends AcpSettings {
   readonly acceptedSha?: string;
+  readonly application?: import("./application.ts").Assessment;
+  readonly candidateStatus?: "contradicted" | "unknown";
   durationMs?: number;
   readonly executionMode: StageExecutionMode;
   readonly exitCode: number | null;

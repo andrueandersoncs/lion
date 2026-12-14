@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { Schema } from "effect";
+import { cleanGitEnv, rawDiffCount } from "../git-env.ts";
 
 const root = resolve(import.meta.dirname, "../../../..");
 it.prop(
@@ -24,6 +25,8 @@ it.prop(
       "knowledge_trace",
       "knowledge_archive",
       "knowledge_rule",
+      "application_basis",
+      "application_check",
     ]),
     index: Schema.Int,
     remove: Schema.Boolean,
@@ -31,21 +34,64 @@ it.prop(
   ({ relation, index, remove }) => {
     const dir = mkdtempSync(join(tmpdir(), "lion-knowledge-"));
     try {
+      expect(
+        spawnSync("git", ["init", "-q"], { cwd: dir, env: cleanGitEnv() })
+          .status
+      ).toBe(0);
+      expect(
+        spawnSync(
+          "git",
+          [
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "--allow-empty",
+            "-qm",
+            "fixture",
+          ],
+          { cwd: dir, env: cleanGitEnv() }
+        ).status
+      ).toBe(0);
       for (const path of ["packages", "docs-model", ".lion"]) {
         symlinkSync(join(root, path), join(dir, path), "dir");
       }
       mkdirSync(join(dir, "factory"));
       const path = join(dir, "factory/project.json");
       cpSync(join(root, "factory/project.json"), path);
-      const run = () =>
+      const run = (command = "--hook") =>
         spawnSync(
           "bun",
-          [join(root, "packages/metrics/knowledge.mjs"), "--hook"],
-          { cwd: dir, encoding: "utf8" }
+          [join(root, "packages/metrics/knowledge.mjs"), command],
+          { cwd: dir, env: cleanGitEnv(), encoding: "utf8" }
         );
       const initial = run();
-      expect(initial.status).toBe(0);
+      expect(initial.status, initial.stderr).toBe(0);
       expect(initial.stdout).toContain("K.experiment");
+      expect(run("--stop").status).toBe(0);
+      writeFileSync(join(dir, "untracked"), String(index));
+      expect(run("--stop").status).toBe(2);
+      expect(run("--challenge").status).toBe(0);
+      expect(run("--stop").status).toBe(2);
+      const state = join(dir, ".git/lion-application.json");
+      const pending = JSON.parse(readFileSync(state, "utf8"));
+      const fake = ["A", "B"];
+      writeFileSync(
+        state,
+        JSON.stringify({
+          ...pending,
+          start: pending.initial,
+          verified: pending.initial,
+          completed: fake,
+          planned: fake,
+        })
+      );
+      const forged = run("--stop");
+      expect(forged.status).toBe(2);
+      expect(forged.stderr).toContain("Missing mandatory verification gates");
       const program: unknown[][] = JSON.parse(readFileSync(path, "utf8"));
       const rows = program.flatMap((f) =>
         f[0] === "fact"
@@ -70,4 +116,14 @@ it.prop(
     }
   },
   { arbitrary: { runs: 5 } }
+);
+
+it.prop(
+  "a checkout at the integration tip has no raw diff records",
+  { files: Schema.Array(Schema.Int) },
+  ({ files }) => {
+    const diff = files.map((n, i) => `M\t${i}-${n}.ts`).join("\n");
+    expect(rawDiffCount(diff)).toBe(files.length);
+    expect(rawDiffCount("")).toBe(0);
+  }
 );

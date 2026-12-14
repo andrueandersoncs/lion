@@ -6,6 +6,8 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { currentApplication } from "./application.ts";
+import { methodRevision } from "./engineering.ts";
 import type { LiveFactoryTask, StageScoreRecord } from "./factory-types.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import { isSecretBearingText } from "./intent-kernel.ts";
@@ -224,7 +226,15 @@ const evaluateBuiltinScorer = async (
         : review.headSha === ctx.task.headSha);
     if (
       ctx.stage === "verify" &&
-      (!reviewOk || stageRun?.acceptedSha !== ctx.task.headSha)
+      (!reviewOk ||
+        stageRun?.acceptedSha !== ctx.task.headSha ||
+        ![review, stageRun].every((r) =>
+          currentApplication(
+            ctx.task,
+            r,
+            methodRevision(ctx.task, ctx.projectDbPath)
+          )
+        ))
     ) {
       return {
         label: "partial",

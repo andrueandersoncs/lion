@@ -10,6 +10,7 @@ import {
 import { join } from "node:path";
 import { evalLionSync, readJson, verifyProof } from "@lionlang/core";
 import { Effect, Option, Schema } from "effect";
+import { applicationFacts } from "./application.ts";
 import type { LiveFactoryTask, LiveStageRun } from "./factory-types.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import { isSecretBearingText } from "./intent-kernel.ts";
@@ -95,6 +96,7 @@ const runFacts = (t: string, n: number, r: LiveStageRun) => {
   const facts: unknown[][] = [
     ["attempt", t, n, r.stage, r.headSha, r.methodRevision ?? "", ok],
   ];
+  facts.push(...applicationFacts(t, n, r));
   if (r.judgment) {
     const { decisions, ...context } = r.judgment;
     facts.push(["deliberation", t, n, ["quote", context]]);

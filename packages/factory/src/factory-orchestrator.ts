@@ -14,6 +14,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { freezeAcceptance } from "./acceptance.ts";
 import type { AcpActiveSessionHandle } from "./acp-client.ts";
+import { methodRevision } from "./engineering.ts";
 import {
   createTaskStreamingHarness,
   loadOrCreateFactorySigningKey,
@@ -249,6 +250,7 @@ export const createFactoryOrchestrator = (
       tip.state.headSha === task.headSha;
     const metrics = computeMetrics();
     const auth = evaluateTaskMergeAuthorization({
+      revision: methodRevision(task, options.projectDbPath),
       autonomyMode,
       circuitBreakerOpen: metrics.circuitBreakerOpen,
       maxAutoFiles,
@@ -283,6 +285,7 @@ export const createFactoryOrchestrator = (
       const rt = await ensureRuntime(task);
       refreshTaskGitState(task, repoRoot);
       await verifyTaskTraceInternal(taskId);
+      await verifyMergePolicy(task, options.projectDbPath);
       if (
         !(task.mergeAuthorized && currentHandoff(rt.journal, task.traceReport))
       ) {
@@ -291,7 +294,6 @@ export const createFactoryOrchestrator = (
           `Fail-closed merge guard rejected "${taskId}": requires authorization, passing clean-context review, and verified proof/trace.`
         );
       }
-      await verifyMergePolicy(task, options.projectDbPath);
       executeLocalVerifiedMerge(
         task,
         repoRoot,

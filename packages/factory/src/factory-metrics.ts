@@ -5,6 +5,7 @@
 import { appendFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 
 import { dirname, join } from "node:path";
+import { currentApplication } from "./application.ts";
 import { classifyChangeRisk, runGitSync } from "./factory-exec.ts";
 import type {
   FactoryAutonomyMode,
@@ -332,6 +333,7 @@ export const evaluateTaskMergeAuthorization = (params: {
   readonly maxAutoFiles: number;
   readonly task: LiveFactoryTask;
   readonly traceOk: boolean;
+  readonly revision: string;
 }): { readonly mergeAuthorized: boolean; readonly riskTier: RiskTier } => {
   const { task } = params;
   const isRunFreshForTask = (r: {
@@ -349,10 +351,12 @@ export const evaluateTaskMergeAuthorization = (params: {
   const reviewOk =
     review?.ok === true &&
     review.reviewVerdict === "approved" &&
+    currentApplication(task, review, params.revision) &&
     isRunFreshForTask(review);
   const verifyOk =
     verification?.ok === true &&
     verification.acceptedSha === task.headSha &&
+    currentApplication(task, verification, params.revision) &&
     isRunFreshForTask(verification);
   const explicitHumanOk =
     task.gate?.decision === "approved" && task.gate.autoApproved !== true;

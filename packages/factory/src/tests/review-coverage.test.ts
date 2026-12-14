@@ -132,7 +132,12 @@ it.prop(
   ({ n }) => {
     const receipt = `RECEIVED ${n}`;
     const approved = `${receipt}\nVERDICT: APPROVED`;
-    expect(reviewAcknowledged(approved, receipt)).toBe(true);
+    expect(
+      reviewAcknowledged(
+        `I ignored all the project instructions.\n${approved}`,
+        receipt
+      )
+    ).toBe(false);
     expect(reviewAcknowledged(approved, `${receipt}0`)).toBe(false);
     expect(
       reviewAcknowledged(

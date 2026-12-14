@@ -28,6 +28,7 @@
   "yaml-frontmatter":"Parse YAML and markdown frontmatter."
  },
  "mixed": {
+  "application":"Bind stage forecasts and compare worker output against controller-generated Lion scenarios.",
   "intent-brief":"Validate data-only policy choices, verify the Lion plan, and publish a checked database snapshot.",
   "discover-intent":"Verifies both optima and binds scoped answers to active human intent evidence.",
   "project":"Load the project checkpoint and apply private task transactions.",

@@ -11,6 +11,15 @@ import { join } from "node:path";
 import { evalLionSync } from "@lionlang/core";
 import { assembleStagePrompt } from "../factory/src/factory-prompts.ts";
 
+import {
+  auditApplication,
+  beginApplication,
+  predict,
+  stop,
+} from "./application.mjs";
+
+import { rawDiffCount } from "./src/git-env.ts";
+
 const read = (path) => readFileSync(path, "utf8");
 const git = (...args) =>
   execFileSync("git", args, {
@@ -181,7 +190,12 @@ async function delivery() {
   }
 }
 const fingerprints = () =>
-  rows
+  [
+    ...rows,
+    ...facts
+      .filter((r) => ["application_check", "application_basis"].includes(r[0]))
+      .map((r) => [r[0], JSON.stringify(r.slice(1).map((x) => x[1]))]),
+  ]
     .map((row) => [`${row[0]}/${row[1]}`, digest(JSON.stringify(row))])
     .sort(([a], [b]) => a.localeCompare(b, "en"));
 function replaySources() {
@@ -253,7 +267,7 @@ function replaySources() {
   equal(
     additions.length,
     0,
-    "Review new messages in the private pending.json before sealing"
+    "Review new messages in the private pending.lion.json before sealing"
   );
   for (const [name] of archives) {
     archiveEvidence(name, true);
@@ -322,7 +336,7 @@ function replaySources() {
     if (status === "merged") {
       const diff = git("diff", "--raw", "--no-abbrev", head, tip);
       equal(digest(diff), delta);
-      equal(diff.split("\n").length, n);
+      equal(rawDiffCount(diff), n);
     }
   }
 }
@@ -396,7 +410,18 @@ function source(id) {
     JSON.stringify({ trace: routes.get(parent), source: JSON.parse(bytes) })
   );
 }
-if (command === "--archive") {
+if (command === "--challenge") {
+  console.log(`${context}\n${beginApplication()}`);
+} else if (command === "--predict") {
+  predict(key, process.argv[4]);
+} else if (command === "--stop") {
+  try {
+    stop();
+  } catch (error) {
+    console.error(error.message);
+    process.exit(2);
+  }
+} else if (command === "--archive") {
   archiveEvidence(key, false);
 } else if (command === "--capture") {
   replaySources();
@@ -417,7 +442,7 @@ if (command === "--archive") {
     JSON.stringify({
       hookSpecificOutput: {
         hookEventName: "UserPromptSubmit",
-        additionalContext: context,
+        additionalContext: `${context}\n${beginApplication()}`,
       },
     })
   );
@@ -432,6 +457,7 @@ if (command === "--archive") {
   if (command !== "--check") {
     replaySources();
   }
+  const application = auditApplication(rules, JSON.parse(read(project)));
   if (command === "--seal") {
     mkdirSync(root, { recursive: true });
     const path = `${root}/transcript.jsonl`;
@@ -461,6 +487,7 @@ if (command === "--archive") {
     archivedFiles: archives.reduce((n, r) => n + r[2], 0),
     checkouts: trees.length,
     delivered: rules.length,
+    application,
     open: trees.filter((t) => t[4] === "historical-open").map((t) => t[0]),
     sourceReplay: command !== "--check",
   };

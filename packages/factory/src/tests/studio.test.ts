@@ -11,7 +11,11 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { computeFactoryHealthMetrics } from "../factory-metrics.ts";
+import { methodRevision } from "../engineering.ts";
+import {
+  computeFactoryHealthMetrics,
+  evaluateTaskMergeAuthorization,
+} from "../factory-metrics.ts";
 import {
   buildSanitizedGitEnv,
   createFactoryOrchestrator,
@@ -528,6 +532,30 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
             expect(done.traceReport?.kernelValid).toBe(true);
             expect(done.mergeAuthorized).toBe(true);
 
+            const authorized = (task: typeof done) =>
+              evaluateTaskMergeAuthorization({
+                task,
+                autonomyMode: "risk_tiered",
+                maxAutoFiles: 10,
+                circuitBreakerOpen: false,
+                traceOk: true,
+                revision: methodRevision(task, REPO_INTENT_DB),
+              }).mergeAuthorized;
+            expect(authorized(done)).toBe(true);
+            expect(
+              authorized({ ...done, gitDiff: `${done.gitDiff}changed` })
+            ).toBe(false);
+            for (const stage of ["review", "verify"]) {
+              const stageRuns = done.stageRuns.map((r) => {
+                if (r.stage !== stage) {
+                  return r;
+                }
+                const { application, ...rest } = r;
+                expect(application).toBeDefined();
+                return rest;
+              });
+              expect(authorized({ ...done, stageRuns })).toBe(false);
+            }
             const merged = await orch.mergeTaskBranch(task.id);
             expect(merged.mergedAt).not.toBeNull();
             expect(checks).toBe(3);
@@ -574,6 +602,7 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
             }
             for (const verdict of ["approved", "changes_requested"] as const) {
               const scores = await evaluateApplicableScorers({
+                projectDbPath: REPO_INTENT_DB,
                 factoryDir: REPO_FACTORY_DIR,
                 isTaskComplete: false,
                 stage: "verify",

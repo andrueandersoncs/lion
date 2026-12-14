@@ -95,6 +95,8 @@ Run `bun run project` in a built checkout and open [Project database](http://127
 
 ## Engineering evidence
 
+Run `bun run knowledge --check` to replay the project inventory and run the registered behavioral checks. See the [agent workflow](guidelines/workflow.md#test-application-of-knowledge) for forecasts and verification.
+
 From a built checkout run `bun run packages/factory/src/cli.ts scout factory`. The local Factory rebuilds a queryable Lion snapshot from recorded attempts. Follow `concern` to find missing evidence, `follow_up` for the next unblocked check and `comparison` for a reported forecast and outcome. See the software factory guide for the scope of those reports and the independent acceptance checks.
 
 ## Make this true

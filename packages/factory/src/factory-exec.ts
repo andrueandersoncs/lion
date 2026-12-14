@@ -3,7 +3,7 @@
  * and live Intent DB directive capture for the Factory Orchestrator.
  */
 
-import { randomUUID, type webcrypto } from "node:crypto";
+import type { webcrypto } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import {
@@ -18,11 +18,19 @@ import {
   acpOutcome,
   runAcpStage,
 } from "./acp-client.ts";
+import {
+  type Assessment,
+  assess,
+  challengeFor,
+  challengeText,
+} from "./application.ts";
 import { collectEvidence, methodRevision } from "./engineering.ts";
 import { prepareStagePrompt } from "./factory-prompts.ts";
 import type { LiveFactoryTask, LiveStageRun } from "./factory-types.ts";
 import {
   buildWorkerEnv,
+  loadFactoryMcpServers,
+  loadWorkerDeclaredSecrets,
   runGitSync,
   type StageRunRequest,
   type StageRunResult,
@@ -46,10 +54,6 @@ import {
 } from "./runtime-kernel.ts";
 import { checkRemedy } from "./scout.ts";
 import { type WorkerLimits, workerLimits } from "./worker-clock.ts";
-import {
-  parseFrontmatterMarkdown,
-  parseYamlMapping,
-} from "./yaml-frontmatter.ts";
 
 const mapping = JSON.parse(
   readFileSync(bundledInput("spec-targets.json", "policy"), "utf8")
@@ -155,67 +159,15 @@ const stagePreview = (prompt: string): string =>
 
 export const reviewAcknowledged = (
   messages: string,
-  receipt: string
+  receipt: string,
+  application?: Assessment
 ): boolean =>
+  application?.ok === true &&
+  assess(application.challenge, messages).ok &&
+  receipt === `RECEIVED ${application.challenge.nonce}` &&
   messages.trimEnd().endsWith("VERDICT: APPROVED") &&
   messages.split(/\r?\n/).some((line) => line.trim() === receipt) &&
   parseFailClosedReviewVerdict(true, messages) === "approved";
-
-const loadWorkerDeclaredSecrets = (
-  factoryDir: string,
-  worker: string
-): readonly string[] => {
-  const workerPath = join(factoryDir, "workers", worker, "worker.md");
-  if (!existsSync(workerPath)) {
-    return [];
-  }
-  try {
-    const doc = parseFrontmatterMarkdown(readFileSync(workerPath, "utf8"));
-    return Array.isArray(doc.frontmatter.secrets)
-      ? doc.frontmatter.secrets.map(String)
-      : [];
-  } catch {
-    return [];
-  }
-};
-
-const loadFactoryMcpServers = (factoryDir: string): readonly unknown[] => {
-  const yamlPath = join(factoryDir, "factory.yaml");
-  if (!existsSync(yamlPath)) {
-    return [];
-  }
-  try {
-    const parsed = parseYamlMapping(readFileSync(yamlPath, "utf8"));
-    const raw = parsed.mcpServers;
-    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-      return [];
-    }
-    return Object.entries(raw as Record<string, unknown>).flatMap(
-      ([name, cfg]) => {
-        if (typeof cfg !== "object" || cfg === null || Array.isArray(cfg)) {
-          return [];
-        }
-        const rec = cfg as Record<string, unknown>;
-        if (
-          typeof rec.command !== "string" ||
-          rec.command.trim().length === 0
-        ) {
-          return [];
-        }
-        return [
-          {
-            args: Array.isArray(rec.args) ? rec.args.map(String) : [],
-            command: rec.command.trim(),
-            env: [],
-            name,
-          },
-        ];
-      }
-    );
-  } catch {
-    return [];
-  }
-};
 
 /** Creates a live streaming ACP WorkerHarness wired to a task's worktree, prompt assembly, and SSE emitter. */
 export const createTaskStreamingHarness = (
@@ -307,8 +259,15 @@ export const createTaskStreamingHarness = (
         ...(settings.modelId ? { model: settings.modelId } : {}),
         previous: params.previous?.() ?? [],
       });
-      const receipt = reviewing ? `RECEIVED ${randomUUID()}` : "";
-      const assembledPrompt = `${prompt}\nDelivery key: ${req.idempotencyKey}${reviewing ? `\nBefore your verdict copy the following receipt on its own line to acknowledge the complete input:\n${receipt}` : ""}`;
+      const challenge = challengeFor([
+        task.id,
+        req.stage,
+        revision,
+        req.headSha,
+        task.gitDiff,
+      ]);
+      const receipt = reviewing ? `RECEIVED ${challenge.nonce}` : "";
+      const assembledPrompt = `${prompt}\nDelivery key: ${req.idempotencyKey}\n${challengeText(challenge)}${reviewing ? `\nBefore your verdict copy the following receipt on its own line to acknowledge the complete input:\n${receipt}` : ""}`;
       if (revision !== methodRevision(task, projectDbPath)) {
         throw new Error("Intent changed during prompt assembly");
       }
@@ -398,8 +357,25 @@ export const createTaskStreamingHarness = (
 
       let output = acpRes.output;
       refreshTaskGitState(task, repoRoot);
+      const application = assess(challenge, messages.join(""));
+      const interpreted =
+        application.ok && revision === methodRevision(task, projectDbPath);
+      if (!interpreted) {
+        output +=
+          "\n[controller] Missing, stale or incorrect application forecasts. Reconsider " +
+          application.observations
+            .filter((o) => o.state !== "verified")
+            .map((o) => o.rule)
+            .join(", ");
+      }
       let accepted: ReturnType<CandidateVerifier> | undefined;
-      if (req.stage === "verify" && acpRes.ok) {
+      if (
+        req.stage === "verify" &&
+        acpRes.ok &&
+        interpreted &&
+        task.headSha === req.headSha &&
+        !task.gitStatus
+      ) {
         try {
           accepted = params.verifyCandidate(cwd, task.headSha);
           if (accepted.ok && task.findingKey) {
@@ -412,7 +388,10 @@ export const createTaskStreamingHarness = (
           accepted = { ok: false, output: String(error) };
         }
       }
-      const passed = acpRes.ok && accepted?.ok !== false;
+      const passed =
+        acpRes.ok &&
+        interpreted &&
+        (req.stage !== "verify" || accepted?.ok === true);
       if (accepted) {
         output +=
           "\n[controller acceptance] " +
@@ -424,7 +403,7 @@ export const createTaskStreamingHarness = (
           !task.gitStatus &&
           task.gitDiff === promptCtx.gitDiff &&
           revision === methodRevision(task, projectDbPath) &&
-          reviewAcknowledged(messages.join(""), receipt)
+          reviewAcknowledged(messages.join(""), receipt, application)
           ? ("approved" as const)
           : ("changes_requested" as const)
         : undefined;
@@ -444,6 +423,14 @@ export const createTaskStreamingHarness = (
       const finished: LiveStageRun = {
         ...runEntry,
         ...outcome,
+        application,
+        ...(accepted && !accepted.ok
+          ? {
+              candidateStatus: accepted.failedAssertions
+                ? ("contradicted" as const)
+                : ("unknown" as const),
+            }
+          : {}),
         workerEvidence: collectEvidence(messages.join("")),
         ...policy,
         durationMs: Date.now() - Date.parse(runEntry.startedAt),
