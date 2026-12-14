@@ -26,7 +26,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isMain, lion } from "./lion.mjs";
+import { isMain, lion, projectTopic } from "./lion.mjs";
 
 const SOURCE = /\.src\.json$/;
 const STEP_TS_RE = /^(\d{8}-\d{6})-(.+)$/;
@@ -404,6 +404,17 @@ const main = () => {
   if (stepPaths.length === 0) {
     console.error("There are no step files in steps/.");
     process.exit(1);
+  }
+  const project = projectTopic();
+  if (project) {
+    project.apply(
+      ".",
+      stepPaths.map((path) => basename(path))
+    );
+    console.log(
+      `Verified ${stepPaths.length} research steps in ${project.path}.`
+    );
+    return;
   }
   const runNonce = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   mkdirSync(REPLAY_CACHE_DIR, { recursive: true });

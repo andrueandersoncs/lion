@@ -3,10 +3,28 @@
 // local monorepo build (`packages/cli/dist/bin.mjs`), or else the published
 // package. The replay builds the model with it, and the page runs the Lion it
 // gives with `lion worker`, so a page's check and the page run the same Lion.
+
 import { spawnSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+// Standalone installs do not require Factory. Only the registered project folder uses it.
+export const projectTopic = (folder = ".") => {
+  const root = resolve(folder, "../../..");
+  if (resolve(folder) !== join(root, ".lion", "research/scale")) {
+    return undefined;
+  }
+  const path = join(root, "factory", "project.json");
+  if (!existsSync(path)) {
+    throw new Error(`Missing project checkpoint at ${path}`);
+  }
+  return createRequire(import.meta.url)("@lionlang/factory").openProjectTopic(
+    path,
+    "research/scale"
+  );
+};
 
 /** What separates the words of a command. */
 const SPACES = /\s+/;

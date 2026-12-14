@@ -115,7 +115,7 @@ if (args.flag("stats")) {
     );
     if (stats.reviewDue) {
       console.log(
-        "\n[REVIEW DUE] >= 20 unique diffs audited. Evaluate Keep / Tune / Kill criteria in .lion/decisions/decision-protocol.json."
+        "\n[REVIEW DUE] >= 20 unique diffs audited. Evaluate Keep / Tune / Kill criteria in factory/project.json."
       );
     }
   }
@@ -354,7 +354,7 @@ if (asJson) {
       `\n[PHASE 3 REVIEW DUE] ${liveStats.uniqueDiffs} unique diffs audited (code-fix-after-blocker=${pct(liveStats.codeFixAfterBlockerRate)}, model-override-fp=${pct(liveStats.modelOverrideRate)}, cache-hit=${pct(liveStats.cacheHitRate)}).`
     );
     console.log(
-      "  AGENT ACTION: Run `bun run decisions:stats` and include the Phase 3 Keep / Tune / Prune scorecard and recommendation in your chat reply to the user (then update `phase` in `.lion/decisions/decision-protocol.json` once decided)."
+      "  AGENT ACTION: Run `bun run decisions:stats` and include the Phase 3 Keep / Tune / Prune scorecard and recommendation in your chat reply to the user (then update `phase` in `factory/project.json` once decided)."
     );
   }
 }

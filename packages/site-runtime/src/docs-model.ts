@@ -89,12 +89,12 @@ interface CodeSymbolFact {
   readonly name: string;
 }
 
-const runJsonFile = async (
+const runJsonFile = (
   filePath: string,
   database: LogicDatabase
 ): Promise<unknown> => {
-  const program = JSON.parse(readFileSync(filePath, "utf8")) as unknown;
-  return await Effect.runPromise(run(program, stdlib, { database }));
+  const program: unknown = JSON.parse(readFileSync(filePath, "utf8"));
+  return Effect.runPromise(run(program, stdlib, { database }));
 };
 
 const collectJsonFiles = (dir: string): string[] => {
@@ -622,51 +622,38 @@ export const loadDocsModel = async (
   const modelDir = join(repoRoot, "docs-model");
   const database = new LogicDatabase();
   await runJsonFile(join(modelDir, "schema.json"), database);
-  for (const file of collectJsonFiles(join(modelDir, "pages"))) {
-    await runJsonFile(file, database);
+  for (const folder of ["pages", "repo"]) {
+    for (const file of collectJsonFiles(join(modelDir, folder))) {
+      await runJsonFile(file, database);
+    }
   }
-  for (const file of collectJsonFiles(join(modelDir, "repo"))) {
-    await runJsonFile(file, database);
-  }
-  const quadrants = (await Effect.runPromise(
-    run(
-      [
-        "query",
-        [
-          "diataxis_quadrant",
-          "?id",
-          "?title",
-          "?label",
-          "?purpose",
-          "?serves",
-          "?sort_order",
-        ],
-        { order: "sort_order" },
-      ],
-      stdlib,
-      { database }
-    )
+  const rows = (goal: readonly string[], order?: string, db = database) => {
+    const program = order ? ["query", goal, { order }] : ["query", goal];
+    return Effect.runPromise(run(program, stdlib, { database: db }));
+  };
+  const quadrants = (await rows(
+    [
+      "diataxis_quadrant",
+      "?id",
+      "?title",
+      "?label",
+      "?purpose",
+      "?serves",
+      "?sort_order",
+    ],
+    "sort_order"
   )) as DocQuadrant[];
-  const rawPages = (await Effect.runPromise(
-    run(
-      [
-        "query",
-        ["doc_page", "?id", "?quadrant", "?sort_order", "?title", "?summary"],
-      ],
-      stdlib,
-      { database }
-    )
-  )) as Omit<DocPage, "blocks">[];
-  const rawBlocks = (await Effect.runPromise(
-    run(
-      [
-        "query",
-        ["doc_block", "?page_id", "?seq", "?kind", "?payload"],
-        { order: "seq" },
-      ],
-      stdlib,
-      { database }
-    )
+  const rawPages = (await rows([
+    "doc_page",
+    "?id",
+    "?quadrant",
+    "?sort_order",
+    "?title",
+    "?summary",
+  ])) as Omit<DocPage, "blocks">[];
+  const rawBlocks = (await rows(
+    ["doc_block", "?page_id", "?seq", "?kind", "?payload"],
+    "seq"
   )) as DocBlock[];
   const blocksByPage = new Map<string, DocBlock[]>();
   for (const block of rawBlocks) {
@@ -691,23 +678,33 @@ export const loadDocsModel = async (
   const symbols = extractCodeSymbols(repoRoot);
   const releases = extractShippedReleases(repoRoot);
   await assertCoverageFacts(database, pages, symbols, releases);
-  const repoStats = computeRepoStats(repoRoot);
-  if (repoStats.length > 0 && database.relations.has("repo_stat")) {
-    await Effect.runPromise(
-      run(
-        [
-          "fact",
-          ...repoStats.map((__p0) => {
-            const k = __p0[0];
-            const v = __p0[1];
-            return ["repo_stat", ["quote", k], ["quote", v]];
-          }),
-        ],
-        stdlib,
-        { database }
-      )
-    );
+  // Publish only the reviewed guide projection of the tracked checkpoint.
+  const project = new LogicDatabase();
+  await runJsonFile(join(repoRoot, "factory/project.json"), project);
+  const rules = await rows(
+    ["agent_instruction", "?id", "?position", "?statement"],
+    "position",
+    project
+  );
+  if (!(Array.isArray(rules) && rules.length)) {
+    throw new Error("Missing approved project instructions");
   }
+  const stats = computeRepoStats(repoRoot).map(([key, value]) => [
+    "repo_stat",
+    ["quote", key],
+    ["quote", value],
+  ]);
+  await Effect.runPromise(
+    run(
+      [
+        "fact",
+        ...stats,
+        ["agents_config", "project_instructions", ["quote", rules]],
+      ],
+      stdlib,
+      { database }
+    )
+  );
   const blogPosts = await loadBlogPosts(modelDir, database);
   const violations = await checkDocsModelViolations(database);
   const repo = (await runJsonFile(

@@ -6,7 +6,7 @@
     ["id", "message"],
     {
       "certified": true,
-      "description": "Structural or origin violation in .lion/decisions/*.json (including hard-blocked incidental origin)",
+      "description": "Structural or origin violation in factory/project.json (including hard-blocked incidental origin)",
       "key": ["id", "message"]
     }
   ],
@@ -16,7 +16,7 @@
     ["id", "file", "message"],
     {
       "certified": true,
-      "description": "Missing file or stale verbatim snippet anchor in .lion/decisions/*.json",
+      "description": "Missing file or stale verbatim snippet anchor in factory/project.json",
       "key": ["id", "file", "message"]
     }
   ],
@@ -35,17 +35,17 @@
     [
       "policy_hint",
       "decision-schema-violation",
-      "fix decision `{subject}` in `.lion/decisions/*.json` ({detail}); never ship `origin: \"incidental\"` without fixing the shortcut or getting explicit human acceptance"
+      "fix decision `{subject}` in `factory/project.json` ({detail}); never ship `origin: \"incidental\"` without fixing the shortcut or getting explicit human acceptance"
     ],
     [
       "policy_hint",
       "decision-anchor-stale",
-      "re-anchor decision `{subject}` ({detail}) in `.lion/decisions/*.json` to a verbatim snippet that exists in the target file"
+      "re-anchor decision `{subject}` ({detail}) in `factory/project.json` to a verbatim snippet that exists in the target file"
     ],
     [
       "policy_hint",
       "decision-research-ungrounded",
-      "ground decision `{subject}` ({detail}) in `.lion/decisions/*.json` to an existing finding/claim/observed fact in a project Lion database (e.g. `.lion/research/model.json`)"
+      "ground decision `{subject}` ({detail}) in `factory/project.json` to an existing finding/claim/observed fact in `factory/project.json`"
     ]
   ],
   [

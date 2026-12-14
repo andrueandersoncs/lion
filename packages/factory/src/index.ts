@@ -117,6 +117,8 @@ export {
   verifyWorkflow,
   type WorkerChoice,
 } from "./plan-workflow.ts";
+export { openProjectDatabase } from "./project.ts";
+export { openProjectTopic } from "./project-topic.ts";
 export {
   type FactoryRuntime,
   type FactoryStagePolicy,

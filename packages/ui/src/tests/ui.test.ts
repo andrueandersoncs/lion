@@ -220,6 +220,32 @@ describe("@lionlang/ui interactive & streaming sessions", () => {
 
 describe("@lionlang/ui rich elements & public artifact builder", () => {
   it.prop(
+    "preserves a link's visible spelling and escapes its optional title",
+    { label: labelArb, hint: Schema.Boolean },
+    ({ label, hint }) => {
+      const html = vnodeToHtml(
+        lowerUiToVNode({
+          $ui: "link",
+          props: {
+            label,
+            href: "/project/",
+            ...(hint ? { title: `Meaning of "${label}" & <example>` } : {}),
+          },
+          children: [],
+        })
+      );
+      expect(html).toContain(`>${label}</a>`);
+      if (hint) {
+        expect(html).toContain(
+          `title="Meaning of &quot;${label}&quot; &amp; &lt;example&gt;"`
+        );
+      } else {
+        expect(html).not.toContain("title=");
+      }
+    }
+  );
+
+  it.prop(
     "neutralizes unsafe URL schemes in ui/link and preserves safe schemes",
     {
       badScheme: element(["javascript:", "data:", "vbscript:", "file://"]),

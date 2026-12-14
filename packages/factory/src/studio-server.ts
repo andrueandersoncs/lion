@@ -1,5 +1,6 @@
 import { inspectorProgram, serveInspector } from "./inspector.ts";
 import { servePlan } from "./plan-studio.ts";
+import { serveProject } from "./project-studio.ts";
 /**
  * Local loopback HTTP + SSE server (`127.0.0.1`) for the Lion Software Factory console.
  * Serves Studio, planning, authenticated webhooks and task lifecycle endpoints.
@@ -75,7 +76,7 @@ export const startFactoryStudioServer = async (options: {
   readonly autonomyMode?: FactoryAutonomyMode;
   readonly enableScheduler?: boolean;
   readonly factoryDir: string;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
   readonly maxConcurrentWorkers?: number;
   readonly port?: number;
   readonly repoRoot?: string;
@@ -84,19 +85,20 @@ export const startFactoryStudioServer = async (options: {
 }): Promise<FactoryStudioServerHandle> => {
   const factoryDir = resolve(options.factoryDir);
   const repoRoot = resolve(options.repoRoot ?? dirname(factoryDir));
-  const intentDbPath =
-    options.intentDbPath === undefined
+  const projectDbPath =
+    options.projectDbPath === undefined
       ? undefined
-      : resolve(options.intentDbPath);
+      : resolve(options.projectDbPath);
   const snapshotOpts = {
     factoryDir,
-    ...(intentDbPath === undefined ? {} : { intentDbPath }),
+    ...(projectDbPath === undefined ? {} : { projectDbPath }),
   };
 
   let cachedConfig = await loadFactoryConfigSnapshot(snapshotOpts);
   const runtimeDirResolved = resolve(
     options.runtimeDir ?? join(repoRoot, ".lion", "factory")
   );
+  const pendingDeliveries = new Set<string>();
   const seenDeliveries = createPersistentDeliveryStore(
     join(runtimeDirResolved, "webhook-deliveries.json")
   );
@@ -135,7 +137,7 @@ export const startFactoryStudioServer = async (options: {
       ? {}
       : { autonomyMode: options.autonomyMode }),
     factoryDir,
-    ...(intentDbPath === undefined ? {} : { intentDbPath }),
+    ...(projectDbPath === undefined ? {} : { projectDbPath }),
     ...(options.maxConcurrentWorkers === undefined
       ? {}
       : { maxConcurrentWorkers: options.maxConcurrentWorkers }),
@@ -180,9 +182,9 @@ export const startFactoryStudioServer = async (options: {
 
   const reloadGuardrails = async (): Promise<FactoryConfigSnapshot> => {
     cachedConfig =
-      intentDbPath === undefined
+      projectDbPath === undefined
         ? await loadFactoryConfigSnapshot(snapshotOpts)
-        : await refreshGuardrailsSnapshot(cachedConfig, intentDbPath);
+        : await refreshGuardrailsSnapshot(cachedConfig, projectDbPath);
     broadcastUiUpdate();
     return cachedConfig;
   };
@@ -246,6 +248,16 @@ export const startFactoryStudioServer = async (options: {
       ) {
         return;
       }
+      if (req.method === "GET" && url.pathname === "/project/") {
+        await serveProject(
+          req,
+          res,
+          url,
+          projectDbPath ?? join(factoryDir, "project.json"),
+          runtimeDir
+        );
+        return;
+      }
       if (
         req.method === "GET" &&
         (url.pathname === "/" || url.pathname === "/index.html")
@@ -301,7 +313,7 @@ export const startFactoryStudioServer = async (options: {
           await dispatchFactoryUiAction({
             action: body.action,
             getConfig: () => cachedConfig,
-            ...(intentDbPath === undefined ? {} : { intentDbPath }),
+            ...(projectDbPath === undefined ? {} : { projectDbPath }),
             orchestrator,
             reloadConfig,
             reloadGuardrails,
@@ -390,13 +402,13 @@ export const startFactoryStudioServer = async (options: {
                 req.headers[hook.deliveryIdHeader.toLowerCase()] ?? ""
               ).trim()
             : "";
-        if (deliveryKey.length > 0) {
-          const composite = `${name}:${deliveryKey}`;
-          if (seenDeliveries.has(composite)) {
-            sendJson(res, 200, { deduplicated: true, deliveryId: deliveryKey });
-            return;
-          }
-          seenDeliveries.add(composite);
+        const composite = `${name}:${deliveryKey}`;
+        if (
+          deliveryKey &&
+          (seenDeliveries.has(composite) || pendingDeliveries.has(composite))
+        ) {
+          sendJson(res, 200, { deduplicated: true, deliveryId: deliveryKey });
+          return;
         }
         const body = parseJsonBody(raw);
         const title = String(body.title ?? `Webhook: ${name}`).trim();
@@ -405,12 +417,22 @@ export const startFactoryStudioServer = async (options: {
             body.summary ??
             `Handle inbound webhook "${name}" payload: ${raw.slice(0, 1000)}`
         ).trim();
-        const task = await orchestrator.createTask({
-          autoStart: body.autoStart !== false,
-          goal,
-          recordIntent: false,
-          title,
-        });
+        if (deliveryKey) {
+          pendingDeliveries.add(composite);
+        }
+        const task = await orchestrator
+          .createTask({
+            autoStart: body.autoStart !== false,
+            goal,
+            recordIntent: false,
+            title,
+          })
+          .finally(() => {
+            pendingDeliveries.delete(composite);
+          });
+        if (deliveryKey) {
+          seenDeliveries.add(composite);
+        }
         const prev = webhookDeliveries[name];
         webhookDeliveries[name] = {
           count: (prev?.count ?? 0) + 1,

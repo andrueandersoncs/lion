@@ -215,7 +215,7 @@ for (const [index, line] of repaired.entries()) {
   ensure.equal(entry.verified, 8);
   ensure.equal(entry.unchanged, true);
 }
-const model = JSON.parse(read("../../research/scale/model.json"));
+const model = JSON.parse(read("../../../factory/project.json"));
 const probe = JSON.parse(read("../../research/scale/probes/realize.json"));
 const factsOf = (name: string) =>
   model.flatMap((r: unknown[]) =>

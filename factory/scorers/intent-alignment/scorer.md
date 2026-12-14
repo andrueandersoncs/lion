@@ -1,6 +1,6 @@
 ---
 name: User Intent Alignment
-description: Grades end-to-end tasks on conformance with cataloged user intents in factory/intent/intent-db.json.
+description: Grades end-to-end tasks on conformance with cataloged user intents in factory/project.json.
 scopeMode: task
 labels:
   - value: aligned
@@ -14,5 +14,5 @@ samplingRate: 100
 ---
 # Rubric
 
-1. Cross-check the delivered change against active `must` and `must_not` records in `factory/intent/intent-db.json`.
+1. Cross-check the delivered change against active `must` and `must_not` records in `factory/project.json`.
 2. Confirm `intent-verify` reports zero conflicts, zero secret leaks, and zero uncovered mandatory factory intents.

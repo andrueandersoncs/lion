@@ -89,6 +89,10 @@ bun add --dev @lionlang/cli
 | `lion dis` | Manage Distributed Index Space branches, commits, diffs, CALM merges, deep audits, and GC |
 | `lion explain` | Print static DP cost-based EXPLAIN plans for Lion queries without executing them |
 
+## Project database
+
+Run `bun run project` in a built checkout and open [Project database](http://127.0.0.1:4177/project/). Select goals, research, decisions, tasks or methodologies. Search for an ID such as `5.2` and follow its references. **Save current view** keeps your query in this browser and runs it against current records when reopened. The command leaves scheduling and worker resumption off.
+
 ## Engineering evidence
 
 From a built checkout run `bun run packages/factory/src/cli.ts scout factory`. The local Factory rebuilds a queryable Lion snapshot from recorded attempts. Follow `concern` to find missing evidence, `follow_up` for the next unblocked check and `comparison` for a reported forecast and outcome. See the software factory guide for the scope of those reports and the independent acceptance checks.

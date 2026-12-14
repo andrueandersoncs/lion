@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { findComplexFunctions } from "./code.ts";
-import { loadDecisionLedger } from "./decision-schema.ts";
+import { loadDecisionLedger, PROJECT_DATABASE } from "./decision-schema.ts";
 import { hasSyntacticReflexiveTautology } from "./extract-grounding.ts";
 
 const GENERATED_SPEC_RE = /^\/\/ Generated from (specs\/[^\s]+\.lion\.json)/;
@@ -176,13 +176,15 @@ export const checkPostEditFeedback = (
     const isDecisionSurface =
       rel.startsWith("packages/core/src/") || rel.endsWith("/index.ts");
     if (isDecisionSurface) {
-      const hasAnchor = loadDecisionLedger(repoRoot).some(
-        (d) => d.status === "active" && d.anchors.some((a) => a.file === rel)
-      );
+      const hasAnchor =
+        existsSync(join(repoRoot, PROJECT_DATABASE)) &&
+        loadDecisionLedger(repoRoot).some(
+          (d) => d.status === "active" && d.anchors.some((a) => a.file === rel)
+        );
       if (!hasAnchor) {
         notices.push({
           kind: "decision-reminder",
-          message: `${rel}: public/core surface edited without an active anchor in .lion/decisions/*.json; record non-trivial behavioral choices and run \`bun run decisions:audit\`.`,
+          message: `${rel}: public/core surface edited without an active anchor in factory/project.json; record non-trivial behavioral choices and run \`bun run decisions:audit\`.`,
         });
       }
     }

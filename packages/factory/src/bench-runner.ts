@@ -232,7 +232,7 @@ export const runFactoryBenchmarkSuite = async (options: {
   readonly evaluatorSha?: string;
   readonly acceptanceDigests?: Readonly<Record<string, string>>;
   readonly holdoutDir?: string;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
   readonly repoRoot: string;
   readonly rollouts?: number;
   readonly suiteSlug: string;
@@ -391,9 +391,9 @@ export const runFactoryBenchmarkSuite = async (options: {
             };
             const scores = await evaluateApplicableScorers({
               factoryDir,
-              ...(options.intentDbPath === undefined
+              ...(options.projectDbPath === undefined
                 ? {}
-                : { intentDbPath: options.intentDbPath }),
+                : { projectDbPath: options.projectDbPath }),
               isTaskComplete: false,
               stage: suite.stage,
               task: syntheticTask,

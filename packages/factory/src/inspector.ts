@@ -64,15 +64,10 @@ const proxyTypesafeRequest = async (
   });
 };
 
-/** Factory-owned inspector, including the existing loopback-only TypeSafe adapter. */
-export const serveInspector = async (
+export const allowLocalView = (
   req: http.IncomingMessage,
-  res: http.ServerResponse,
-  rootDir = resolveFsPath(
-    fileURLToPath(new URL("../dist/inspect", import.meta.url))
-  ),
-  getProgram?: () => unknown
-): Promise<void> => {
+  res: http.ServerResponse
+): boolean => {
   const boundPort = req.socket.localPort ?? 0;
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
@@ -87,7 +82,7 @@ export const serveInspector = async (
         "Content-Type": "application/json",
       });
       res.end('{"error":"misdirected_host"}');
-      return;
+      return false;
     }
     const secFetchSite =
       typeof req.headers["sec-fetch-site"] === "string"
@@ -99,7 +94,7 @@ export const serveInspector = async (
         "Content-Type": "application/json",
       });
       res.end('{"error":"cross_site_forbidden"}');
-      return;
+      return false;
     }
     const originHdr =
       typeof req.headers.origin === "string" ? req.headers.origin : "";
@@ -112,8 +107,23 @@ export const serveInspector = async (
         "Content-Type": "application/json",
       });
       res.end('{"error":"cross_origin_forbidden"}');
-      return;
+      return false;
     }
+  }
+  return true;
+};
+
+/** Factory-owned inspector, including the existing loopback-only TypeSafe adapter. */
+export const serveInspector = async (
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  rootDir = resolveFsPath(
+    fileURLToPath(new URL("../dist/inspect", import.meta.url))
+  ),
+  getProgram?: () => unknown
+): Promise<void> => {
+  if (!allowLocalView(req, res)) {
+    return;
   }
   const rawUrl = (req.url ?? "/").split("?")[0] ?? "/";
   if (rawUrl.startsWith("/api/typesafe/")) {

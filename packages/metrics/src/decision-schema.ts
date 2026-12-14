@@ -1,12 +1,13 @@
 /**
  * Structured schema, types, and ledger loader for Lion's Agent Decision
- * Documentation Protocol (`.lion/decisions/*.json` + `agy --json-schema`).
+ * Documentation Protocol (`factory/project.json` + `agy --json-schema`).
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   type DecisionResearchRef,
+  indexLionDatabaseFacts,
   validateResearchRefs,
 } from "./decision-research.ts";
 import {
@@ -77,12 +78,6 @@ export interface DecisionRecord {
   readonly title: string;
 }
 
-export interface DecisionLedgerFile {
-  readonly area: string;
-  readonly decisions: readonly DecisionRecord[];
-  readonly phase?: string;
-}
-
 export type FindingCategory =
   | "omitted_decision"
   | "dishonest_or_missing_tradeoff"
@@ -117,7 +112,7 @@ export interface RawAuditVerdict {
 /**
  * Two-stage JSON schema passed to `agy --json-schema`.
  * Stage 1 (`observed_in_diff`) forces the auditor to inspect the raw diff first
- * before evaluating `.lion/decisions/*.json` prose in Stage 2 (`findings`).
+ * before evaluating `factory/project.json` prose in Stage 2 (`findings`).
  */
 export const AUDIT_VERDICT_JSON_SCHEMA = {
   additionalProperties: false,
@@ -426,41 +421,90 @@ export const validateDecisionRecords = (
   return issues;
 };
 
-/** Loads all decision records from `.lion/decisions/*.json` in a repo root. */
-export const loadDecisionLedger = (
-  repoRoot: string
-): readonly DecisionRecord[] => {
-  const dir = join(repoRoot, ".lion", "decisions");
-  if (!existsSync(dir)) {
-    return [];
+export const PROJECT_DATABASE = "factory/project.json";
+
+// Policy inspects ground data without executing programs from a candidate diff.
+export const readProjectDecisions = (repoRoot: string) => {
+  const program: unknown = JSON.parse(
+    readFileSync(join(repoRoot, PROJECT_DATABASE), "utf8")
+  );
+  const index = indexLionDatabaseFacts(program);
+  if (
+    !(
+      Array.isArray(program) &&
+      index?.declaredRelations.has("decision") &&
+      index.declaredRelations.has("decision_area")
+    )
+  ) {
+    throw new Error("Missing project decision relations");
   }
-  const files = readdirSync(dir)
-    .filter((name) => name.endsWith(".json"))
-    .sort();
-  const records: DecisionRecord[] = [];
-  for (const file of files) {
-    const parsed = JSON.parse(
-      readFileSync(join(dir, file), "utf8")
-    ) as DecisionLedgerFile;
-    if (Array.isArray(parsed.decisions)) {
-      records.push(...parsed.decisions);
+  const decisions: DecisionRecord[] = [];
+  const facts: unknown[][] = [];
+  const phases = new Map<string, string>();
+  const areas = new Set<string>();
+  const literal = (value: unknown): unknown =>
+    Array.isArray(value) && value.length === 2 && value[0] === "quote"
+      ? value[1]
+      : value;
+  const visit = (form: unknown): void => {
+    if (!Array.isArray(form)) {
+      return;
     }
+    if (form[0] === "begin") {
+      for (const child of form.slice(1)) {
+        visit(child);
+      }
+    }
+    if (form[0] !== "fact") {
+      return;
+    }
+    for (const atom of form.slice(1)) {
+      if (!Array.isArray(atom)) {
+        throw new Error("Invalid project fact");
+      }
+      const fact = atom.map(literal);
+      facts.push(fact);
+      const [relation, id, area, payload] = fact;
+      if (relation === "decision_area") {
+        if (
+          atom.length !== 3 ||
+          typeof id !== "string" ||
+          typeof area !== "string" ||
+          phases.has(id)
+        ) {
+          throw new Error("Invalid or duplicate decision area");
+        }
+        phases.set(id, area);
+      }
+      if (relation !== "decision") {
+        continue;
+      }
+      if (
+        atom.length !== 4 ||
+        typeof id !== "string" ||
+        typeof area !== "string" ||
+        typeof payload !== "object" ||
+        !payload ||
+        Array.isArray(payload) ||
+        "id" in payload
+      ) {
+        throw new Error("Invalid decision fact");
+      }
+      areas.add(area);
+      decisions.push({ ...payload, id } as DecisionRecord);
+    }
+  };
+  visit(program);
+  if (decisions.length === 0 || [...areas].some((area) => !phases.has(area))) {
+    throw new Error("Empty decisions or unknown decision area");
   }
-  return records;
+  return { decisions, facts, index, phase: phases.get("decision-protocol") };
 };
 
-/** Reads the current rollout `phase` from `.lion/decisions/decision-protocol.json`, if present. */
+export const loadDecisionLedger = (
+  repoRoot: string
+): readonly DecisionRecord[] => readProjectDecisions(repoRoot).decisions;
+
 export const readDecisionProtocolPhase = (
   repoRoot: string
-): string | undefined => {
-  const path = join(repoRoot, ".lion", "decisions", "decision-protocol.json");
-  if (!existsSync(path)) {
-    return undefined;
-  }
-  try {
-    const parsed = JSON.parse(readFileSync(path, "utf8")) as DecisionLedgerFile;
-    return typeof parsed.phase === "string" ? parsed.phase : undefined;
-  } catch {
-    return undefined;
-  }
-};
+): string | undefined => readProjectDecisions(repoRoot).phase;

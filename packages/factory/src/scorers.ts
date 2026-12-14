@@ -41,7 +41,7 @@ export type CustomScorerEvaluator = (
 }>;
 
 export interface ScorerEvaluationContext {
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
   readonly stage: string;
   readonly task: LiveFactoryTask;
   readonly worker?: string;
@@ -153,7 +153,7 @@ const evaluateBuiltinScorer = async (
   readonly score: number;
 }> => {
   if (scorer.slug === "intent-alignment") {
-    if (ctx.intentDbPath === undefined || !existsSync(ctx.intentDbPath)) {
+    if (ctx.projectDbPath === undefined || !existsSync(ctx.projectDbPath)) {
       return {
         label: "drift",
         rationale:
@@ -161,7 +161,7 @@ const evaluateBuiltinScorer = async (
         score: 0,
       };
     }
-    const handle = await openIntentDatabase(ctx.intentDbPath);
+    const handle = await openIntentDatabase(ctx.projectDbPath);
     const report = await handle.verify();
     const diffHasSecret = isSecretBearingText(ctx.task.gitDiff);
     const outputHasSecret = ctx.task.stageRuns.some((r) =>
@@ -254,7 +254,7 @@ const evaluateBuiltinScorer = async (
 export const evaluateApplicableScorers = async (params: {
   readonly customEvaluator?: CustomScorerEvaluator;
   readonly factoryDir: string;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
   readonly isTaskComplete: boolean;
   readonly stage: string;
   readonly task: LiveFactoryTask;
@@ -283,9 +283,9 @@ export const evaluateApplicableScorers = async (params: {
       continue;
     }
     const ctx: ScorerEvaluationContext = {
-      ...(params.intentDbPath === undefined
+      ...(params.projectDbPath === undefined
         ? {}
-        : { intentDbPath: params.intentDbPath }),
+        : { projectDbPath: params.projectDbPath }),
       stage: params.stage,
       task: params.task,
       ...(params.worker === undefined ? {} : { worker: params.worker }),
@@ -316,7 +316,7 @@ export const evaluateApplicableScorers = async (params: {
 export const recordApplicableTaskScores = async (params: {
   readonly attempt?: number;
   readonly factoryDir: string;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
   readonly isTaskComplete: boolean;
   readonly recordScore: (input: {
     readonly attempt?: number;
@@ -333,9 +333,9 @@ export const recordApplicableTaskScores = async (params: {
 }): Promise<void> => {
   const scored = await evaluateApplicableScorers({
     factoryDir: params.factoryDir,
-    ...(params.intentDbPath === undefined
+    ...(params.projectDbPath === undefined
       ? {}
-      : { intentDbPath: params.intentDbPath }),
+      : { projectDbPath: params.projectDbPath }),
     isTaskComplete: params.isTaskComplete,
     stage: params.stage,
     task: params.task,

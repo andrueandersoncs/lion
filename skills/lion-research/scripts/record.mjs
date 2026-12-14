@@ -34,11 +34,12 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
 import { hasQuote } from "./check-quotes.mjs";
-import { isMain } from "./lion.mjs";
+import { isMain, projectTopic } from "./lion.mjs";
 
 const SHOWN = 80;
 /** How many sources in a row a lead may read for nothing, unless it says. */
@@ -209,10 +210,19 @@ const main = (path) => {
   }
   mkdirSync("steps", { recursive: true });
   const step = join("steps", basename(path));
-  writeFileSync(
-    step,
-    `${JSON.stringify(stepOf(notes, readBefore(basename(path)) + 1), null, 1)}\n`
-  );
+  const project = projectTopic();
+  const first = project?.nextReading ?? readBefore(basename(path)) + 1;
+  writeFileSync(step, `${JSON.stringify(stepOf(notes, first), null, 1)}\n`, {
+    flag: project ? "wx" : "w",
+  });
+  if (project) {
+    try {
+      project.apply(".", [...project.receipts, basename(step)]);
+    } catch (error) {
+      rmSync(step, { force: true });
+      throw error;
+    }
+  }
   console.log(
     `${step}: sources ${(notes.sources ?? []).length}, claims ${(notes.claims ?? []).length}${(notes.leads ?? []).length > 0 ? `, leads ${notes.leads.length}` : ""}, every quote found.`
   );

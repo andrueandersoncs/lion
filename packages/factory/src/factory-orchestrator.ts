@@ -25,8 +25,6 @@ import {
   createWorkerSlotPool,
   enforceTaskTokenBudget,
   evaluateTaskMergeAuthorization,
-  loadPersistedTasks,
-  persistTasksToFile,
   removeTaskWorktree,
   shouldAutoApproveWaitingGate,
 } from "./factory-metrics.ts";
@@ -37,6 +35,7 @@ import type {
   FactoryOrchestrator,
   LiveFactoryTask,
 } from "./factory-types.ts";
+import { openProjectTasks } from "./project.ts";
 import {
   currentHandoff,
   type FactoryRuntime,
@@ -62,7 +61,7 @@ export const createFactoryOrchestrator = (options: {
   readonly autonomyMode?: FactoryAutonomyMode;
   readonly factoryDir: string;
   readonly failureThreshold?: number;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
   readonly maxAutoFiles?: number;
   readonly maxConcurrentWorkers?: number;
   readonly maxStageTransitions?: number;
@@ -86,7 +85,6 @@ export const createFactoryOrchestrator = (options: {
   );
   const worktreesDir = join(runtimeDir, "worktrees");
   const journalsDir = join(runtimeDir, "journals");
-  const tasksFile = join(runtimeDir, "tasks.json");
   mkdirSync(worktreesDir, { recursive: true });
   mkdirSync(journalsDir, { recursive: true });
 
@@ -108,8 +106,11 @@ export const createFactoryOrchestrator = (options: {
       tasks: [...tasks.values()],
     });
 
-  for (const t of loadPersistedTasks(tasksFile)) {
-    t.mergeAuthorized = false;
+  const project = openProjectTasks(
+    options.projectDbPath ?? join(factoryDir, "project.json"),
+    runtimeDir
+  );
+  for (const t of project.tasks) {
     tasks.set(t.id, t);
   }
 
@@ -121,7 +122,7 @@ export const createFactoryOrchestrator = (options: {
     return task;
   };
 
-  const persistTasks = () => persistTasksToFile(tasksFile, tasks.values());
+  const persistTasks = () => project.commit(tasks.values());
 
   const persistAndBroadcast = (task: LiveFactoryTask): void => {
     task.updatedAt = new Date().toISOString();
@@ -140,9 +141,9 @@ export const createFactoryOrchestrator = (options: {
     recordApplicableTaskScores({
       attempt: task.stageRuns.length,
       factoryDir,
-      ...(options.intentDbPath === undefined
+      ...(options.projectDbPath === undefined
         ? {}
-        : { intentDbPath: options.intentDbPath }),
+        : { projectDbPath: options.projectDbPath }),
       isTaskComplete,
       recordScore: rt.recordScore,
       stage,
@@ -205,9 +206,9 @@ export const createFactoryOrchestrator = (options: {
           options.verifyCandidate ??
           ((cwd, sha) => freezeAcceptance(repoRoot, task.baseSha)(cwd, sha)),
         factoryDir,
-        ...(options.intentDbPath === undefined
+        ...(options.projectDbPath === undefined
           ? {}
-          : { intentDbPath: options.intentDbPath }),
+          : { projectDbPath: options.projectDbPath }),
         maxAutoFiles,
         maxTaskTokens,
         onUpdate: persistAndBroadcast,
@@ -423,6 +424,7 @@ export const createFactoryOrchestrator = (options: {
 
     createTask: async (input) => {
       const id = `task-${String(tasks.size + 1).padStart(3, "0")}-${Date.now().toString(36).slice(-4)}`;
+      project.validateTask(id, input.title.trim(), input.goal.trim());
       const { baseSha, branch, worktreePath } = createTaskWorktree(
         repoRoot,
         worktreesDir,
@@ -451,7 +453,7 @@ export const createFactoryOrchestrator = (options: {
 
       if (input.recordIntent === true) {
         await recordLiveTaskIntent({
-          intentDbPath: options.intentDbPath,
+          projectDbPath: options.projectDbPath,
           locator: `task:${id}:prompt`,
           sourceKind: "user_explicit",
           task,
@@ -470,6 +472,9 @@ export const createFactoryOrchestrator = (options: {
       const gateName = task.gate?.gateName;
       if (!gateName || task.status !== "waiting_gate") {
         throw new Error("No pending gate");
+      }
+      if (input.recordIntent && input.feedback?.trim()) {
+        project.validateGoal(taskId, input.feedback);
       }
       if (
         gateName !== "loop_limit_reached" &&
@@ -493,7 +498,7 @@ export const createFactoryOrchestrator = (options: {
         input.feedback.trim().length > 0
       ) {
         await recordLiveTaskIntent({
-          intentDbPath: options.intentDbPath,
+          projectDbPath: options.projectDbPath,
           locator: `gate:${taskId}:${gateName}`,
           sourceKind: "gate_answer",
           task,

@@ -1,6 +1,6 @@
 /**
  * Fast, live-reloadable operational config snapshot loader for Lion Software Factory.
- * Reads `factory/` via Lion Datalog + `verifyFactoryTree` and `factory/intent/intent-db.json`
+ * Reads `factory/` via Lion Datalog + `verifyFactoryTree` and `factory/project.json`
  * via `openIntentDatabase` (including active and disabled guardrails for operator review).
  */
 
@@ -105,13 +105,13 @@ const readWebhookDetails = (
 };
 
 const loadGuardrails = async (
-  intentDbPath: string
+  projectDbPath: string
 ): Promise<{
   readonly disabledGuardrails: readonly FactoryGuardrailEntry[];
   readonly guardrails: readonly FactoryGuardrailEntry[];
   readonly intentReport: NonNullable<FactoryConfigSnapshot["intentReport"]>;
 }> => {
-  const handle = await openIntentDatabase(intentDbPath);
+  const handle = await openIntentDatabase(projectDbPath);
   const intentReport = await handle.verify();
   const [allRecords, superseded, evidence, rules] = await Promise.all([
     query(handle.database, [
@@ -210,9 +210,9 @@ const loadGuardrails = async (
 /** Refreshes only the Intent DB guardrails portion of a cached config snapshot (~45ms instead of full OFS reload). */
 export const refreshGuardrailsSnapshot = async (
   prev: FactoryConfigSnapshot,
-  intentDbPath: string
+  projectDbPath: string
 ): Promise<FactoryConfigSnapshot> => {
-  const loaded = await loadGuardrails(intentDbPath);
+  const loaded = await loadGuardrails(projectDbPath);
   return {
     ...prev,
     disabledGuardrails: loaded.disabledGuardrails,
@@ -222,10 +222,10 @@ export const refreshGuardrailsSnapshot = async (
   };
 };
 
-/** Loads a fresh, verified operational snapshot of `factory/` and `factory/intent/intent-db.json`. */
+/** Loads a fresh, verified operational snapshot of `factory/` and `factory/project.json`. */
 export const loadFactoryConfigSnapshot = async (options: {
   readonly factoryDir: string;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
 }): Promise<FactoryConfigSnapshot> => {
   const factoryDir = resolve(options.factoryDir);
   const { database, report: ofsReport } =
@@ -383,8 +383,8 @@ export const loadFactoryConfigSnapshot = async (options: {
   });
 
   const intentSection =
-    options.intentDbPath !== undefined && existsSync(options.intentDbPath)
-      ? await loadGuardrails(resolve(options.intentDbPath))
+    options.projectDbPath !== undefined && existsSync(options.projectDbPath)
+      ? await loadGuardrails(resolve(options.projectDbPath))
       : {
           disabledGuardrails: [] as readonly FactoryGuardrailEntry[],
           guardrails: [] as readonly FactoryGuardrailEntry[],

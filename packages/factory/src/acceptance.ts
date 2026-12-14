@@ -42,7 +42,8 @@ const protectedInputs = [
   "factory/scorers",
   "factory/benchmarks",
   "factory/factory.yaml",
-  "factory/intent",
+  "factory/project.json",
+  "packages/factory/src/project.ts",
 ];
 const controllerInputs = [
   "packages/factory/src/engineering.ts",

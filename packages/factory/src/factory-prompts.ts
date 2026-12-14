@@ -2,15 +2,17 @@
  * Real Open Factory Spec prompt assembly for Antigravity ACP workers.
  * Reads factory/workers/<worker>/worker.md, factory/stages/<stage>.md, resolved OFS §4
  * skills (including worker-scoped shadows such as reviewer/adversarial-review), and
- * active mandatory intents from factory/intent/intent-db.json.
+ * project instructions selected for this task, worker, stage, risk and paths.
  * Enforces clean-context isolation on the adversarial review stage.
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { evalLionSync, loadDatabase, query } from "@lionlang/core";
 import { engineeringPrompt } from "./engineering.ts";
 import type { LiveFactoryTask } from "./factory-types.ts";
-import { openIntentDatabase } from "./intent-db.ts";
+import { quoteFactTuple } from "./ofs-loader.ts";
+import { promptProjection } from "./project.ts";
 import { parseFrontmatterMarkdown } from "./yaml-frontmatter.ts";
 
 export interface StagePromptContext {
@@ -22,12 +24,12 @@ export interface StagePromptContext {
   readonly gitDiff: string;
   readonly goal: string;
   readonly headSha: string;
-  readonly intentDbPath?: string;
   readonly priorOutputs: readonly {
     readonly output: string;
     readonly stage: string;
     readonly worker: string;
   }[];
+  readonly projectDbPath?: string;
   readonly stage: string;
   readonly task?: LiveFactoryTask;
   readonly taskId: string;
@@ -85,44 +87,61 @@ const loadEffectiveSkillsText = (
     .join("\n\n");
 };
 
-const MAX_MANDATORY_INTENTS_IN_PROMPT = 32;
 const MAX_REVIEW_DIFF_CHARS = 16_000;
 const PRIOR_OUTPUT_TAIL_CHARS = 2000;
 
-const loadMandatoryIntentsText = async (
-  intentDbPath: string | undefined
-): Promise<string> => {
-  if (intentDbPath === undefined || !existsSync(intentDbPath)) {
+const workerInstructions = async (ctx: StagePromptContext) => {
+  if (ctx.projectDbPath === undefined) {
     return "";
   }
-  const handle = await openIntentDatabase(intentDbPath);
-  const rows = (await handle.queryIntents([
-    "active_intent",
-    "?id",
-    "?topic",
-    "?scope",
-    "?pol",
-    "?stmt",
-    "?conf",
-  ])) as readonly {
-    readonly id: string;
-    readonly pol: string;
-    readonly scope: string;
-    readonly stmt: string;
-    readonly topic: string;
-  }[];
-  const mandatory = rows.filter(
-    (r) => r.pol === "must" || r.pol === "must_not"
-  );
-  const lines = mandatory
-    .slice(0, MAX_MANDATORY_INTENTS_IN_PROMPT)
-    .map((r) => `- [${r.pol.toUpperCase()} | ${r.scope}] ${r.id} ${r.stmt}`);
-  if (mandatory.length > MAX_MANDATORY_INTENTS_IN_PROMPT) {
-    lines.push(
-      `- [WARNING] ${mandatory.length - MAX_MANDATORY_INTENTS_IN_PROMPT} additional mandatory intents exist in factory/intent/intent-db.json; consolidate or supersede obsolete intents.`
-    );
+  const revision = readFileSync(ctx.projectDbPath, "utf8");
+  const database = await loadDatabase(promptProjection(revision));
+  if (!database.relations.has("agent_prompt")) {
+    // A standalone intent file has no project rules or reviewed scopes.
+    const rows = await query(database, [
+      "and",
+      ["mandatory_intent", "?id", "?_", "?body"],
+      ["active_intent", "?id", "?_", "?_", "?pol", "?_", "?_"],
+    ]);
+    return rows.map((r) => `- ${r.id} [${r.pol}] ${r.body}`).join("\n");
   }
-  return lines.join("\n");
+  const paths = [
+    ...new Set([
+      ...(ctx.task?.targetPaths ?? []),
+      ...(ctx.task?.changedFiles ?? []),
+    ]),
+  ];
+  // Ambiguous paths cannot justify removing a mandatory instruction.
+  const known = paths.every(
+    (path) =>
+      path.trim() &&
+      path === path.trim() &&
+      !path.includes("//") &&
+      !/^[A-Za-z]:/u.test(path) &&
+      !path.startsWith("/") &&
+      !path.includes("\\") &&
+      !path.split("/").some((part) => part === ".." || part === ".") &&
+      !/[?*[\]{}]/u.test(path)
+  );
+  const facts = [
+    [
+      "agent_request",
+      ctx.taskId,
+      ctx.stage,
+      ctx.worker,
+      ctx.task?.riskTier ?? "high",
+    ],
+    ...(known ? paths.map((path) => ["agent_path", ctx.taskId, path]) : []),
+  ];
+  // Each invocation has a private in-memory projection. A single insert checks
+  // the complete request against Lion's omission invariant before rendering.
+  evalLionSync(["fact", ...facts.map(quoteFactTuple)], { database });
+  const rows = await query(
+    database,
+    ["agent_prompt", ["quote", ctx.taskId], "?id", "?instruction"],
+    { order: "id" }
+  );
+  return rows.map((r) => `- ${r.id} ${r.instruction}`).join("\n");
 };
 
 /** Builds the real OFS-grounded prompt for a worker stage, enforcing clean-context isolation on review. */
@@ -135,9 +154,9 @@ export const assembleStagePrompt = async (
   const stageBody = readBodyIfExists(
     join(ctx.factoryDir, "stages", `${ctx.stage}.md`)
   );
-  const evidence = engineeringPrompt(ctx.stage, ctx.task, ctx.intentDbPath);
+  const evidence = engineeringPrompt(ctx.stage, ctx.task, ctx.projectDbPath);
   const skillsText = loadEffectiveSkillsText(ctx.factoryDir, ctx.worker);
-  const intentsText = await loadMandatoryIntentsText(ctx.intentDbPath);
+  const instructions = await workerInstructions(ctx);
 
   const sections: string[] = [
     `# Lion Software Factory — Stage: ${ctx.stage} (Worker: ${ctx.worker})`,
@@ -161,10 +180,8 @@ export const assembleStagePrompt = async (
   if (skillsText.length > 0) {
     sections.push(`## Resolved OFS §4 Skills\n${skillsText}`);
   }
-  if (intentsText.length > 0) {
-    sections.push(
-      `## Active Mandatory User Intents (factory/intent/intent-db.json)\n${intentsText}`
-    );
+  if (instructions.length > 0) {
+    sections.push(`## Applicable project instructions\n${instructions}`);
   }
   if (ctx.gateFeedback !== undefined && ctx.gateFeedback.trim().length > 0) {
     sections.push(`## Human Gate Feedback\n${ctx.gateFeedback.trim()}`);

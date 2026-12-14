@@ -13,6 +13,7 @@ import {
   inTaskFolder,
   isMain,
   projectRoot,
+  projectTopic,
   readJson,
   runProgram,
   versionsNow,
@@ -64,6 +65,15 @@ const firstFailing = (folder, names) => {
  */
 export const replay = (folder) => {
   const names = stepNames(folder);
+  const project = projectTopic(folder);
+  if (project) {
+    try {
+      project.apply(folder, names);
+      return { ok: true, steps: names.length, path: project.path };
+    } catch (error) {
+      return { ok: false, error: String(error) };
+    }
+  }
   const steps = names.map((name) => readJson(join(folder, "steps", name)));
   const root = projectRoot(folder);
   const building = join(folder, `model.${replayTempNonce()}.building.json`);
@@ -96,11 +106,15 @@ const main = () => {
   if (!result.ok) {
     console.error(result.error);
     console.error(
-      `${result.step === undefined ? "The steps" : `steps/${result.step}`} failed. model.json is as it was.`
+      `${result.step === undefined ? "The steps" : `steps/${result.step}`} failed. The database is unchanged.`
     );
     process.exit(1);
   }
-  console.log(`model.json rebuilt from ${result.steps} steps.`);
+  console.log(
+    result.path
+      ? `Verified ${result.steps} reasoning steps in ${result.path}.`
+      : `model.json rebuilt from ${result.steps} steps.`
+  );
 };
 
 if (isMain(import.meta.url)) {

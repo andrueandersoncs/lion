@@ -98,7 +98,17 @@ export const filterAuditDiff = (
   let totalChars = 0;
   let truncated = false;
 
-  for (const section of sections) {
+  for (const rawSection of sections) {
+    // The database also contains executable rules. Withhold just the decision
+    // prose until stage two of the audit, including on historical replays.
+    const section = rawSection.startsWith("diff --git a/factory/project.json ")
+      ? rawSection
+          .split("\n")
+          .filter(
+            (line) => !/^[+ -]\s*\[\s*"decision(?:_area)?"\s*,/.test(line)
+          )
+          .join("\n")
+      : rawSection;
     if (!section.startsWith("diff --git ")) {
       continue;
     }

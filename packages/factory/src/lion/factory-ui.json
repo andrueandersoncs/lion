@@ -611,7 +611,7 @@
                   "ui/card",
                   {
                     "key": ["quote", "gr-add-card"],
-                    "subtitle": ["quote", "Saved to factory/intent/intent-db.json and injected into worker prompts."],
+                    "subtitle": ["quote", "Saved to factory/project.json and injected into worker prompts."],
                     "title": ["quote", "Add Guardrail"]
                   },
                   [

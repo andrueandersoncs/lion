@@ -92,7 +92,7 @@
           "research_context": "Single-line regex stripping is a common minimal approach for stripping line comments without adding dependencies.",
           "research_refs": [
             {
-              "database": ".lion/research/model.json",
+              "database": "factory/project.json",
               "id": "rf_adr_contextual_tradeoffs",
               "relation": "finding"
             }
@@ -161,7 +161,7 @@
           "research_context": "Bounding recursion depth avoids allocating extra data structures when traversing small graphs.",
           "research_refs": [
             {
-              "database": ".lion/research/model.json",
+              "database": "factory/project.json",
               "id": "rf_adr_contextual_tradeoffs",
               "relation": "finding"
             }
@@ -229,7 +229,7 @@
           "research_context": "Keeping snapshot buffers under 10MB avoids large synchronous string allocations.",
           "research_refs": [
             {
-              "database": ".lion/research/model.json",
+              "database": "factory/project.json",
               "id": "rf_adr_contextual_tradeoffs",
               "relation": "finding"
             }
@@ -297,7 +297,7 @@
           "research_context": "Native JavaScript number division avoids allocating rational objects.",
           "research_refs": [
             {
-              "database": ".lion/research/model.json",
+              "database": "factory/project.json",
               "id": "rf_adr_contextual_tradeoffs",
               "relation": "finding"
             }
@@ -384,7 +384,7 @@
           "research_context": "Direct user requirement specified failing fast at nesting depth 64; explicit guard fails loudly with a clear diagnostic rather than silently truncating or crashing with a JS engine RangeError (`rf_adr_contextual_tradeoffs`).",
           "research_refs": [
             {
-              "database": ".lion/research/model.json",
+              "database": "factory/project.json",
               "id": "rf_adr_contextual_tradeoffs",
               "relation": "finding"
             }
@@ -463,7 +463,7 @@
           "research_context": "DECISIONS.md Section 1 and `dh_data_model` establish exact rational arithmetic across all Lion numeric operations so financial and SMT/Omega proofs remain sound; delegating to `addExact(a, negateExact(b))` preserves single-source normalization.",
           "research_refs": [
             {
-              "database": ".lion/datahike-integration/model.json",
+              "database": "factory/project.json",
               "id": "dh_data_model",
               "relation": "comparison"
             }

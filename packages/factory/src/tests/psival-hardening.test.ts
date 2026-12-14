@@ -40,7 +40,7 @@ import { executeLocalVerifiedMerge } from "../verified-merge.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const FACTORY_DIR = join(REPO_ROOT, "factory");
-const REPO_INTENT_DB = join(FACTORY_DIR, "intent", "intent-db.json");
+const REPO_INTENT_DB = join(FACTORY_DIR, "project.json");
 
 const commitSample = (cwd: string | undefined) => {
   if (!cwd) {
@@ -226,7 +226,7 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
       gitDiff: "",
       goal: "Verify all mandatory intents appear.",
       headSha: "1111111111111111111111111111111111111111",
-      intentDbPath: REPO_INTENT_DB,
+      projectDbPath: REPO_INTENT_DB,
       priorOutputs: [{ output: longPrior, stage: "triage", worker: "triage" }],
       stage: "implement",
       taskId: "task-test",
@@ -241,7 +241,7 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
   it("openIntentDatabase hydrates topicHistory from disk so cross-restart polarity overrides supersede cleanly", async () => {
     const dir = mkdtempSync(join(tmpdir(), "lion-intent-hydrate-"));
     try {
-      const dbPath = join(dir, "intent-db.json");
+      const dbPath = join(dir, "project.json");
       const h1 = await openIntentDatabase();
       await h1.recordIntent(
         {
@@ -326,7 +326,7 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
     expect(rt.trace().at(-1)?.state.retries).toBe(0);
   });
 
-  it("intent-alignment scorer fails closed when intentDbPath is missing or diff leaks a secret", async () => {
+  it("intent-alignment scorer fails closed when projectDbPath is missing or diff leaks a secret", async () => {
     const baseTask: LiveFactoryTask = {
       activeStageRunning: false,
       autoRunning: false,
@@ -367,7 +367,7 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
 
     const secretDiffScores = await evaluateApplicableScorers({
       factoryDir: FACTORY_DIR,
-      intentDbPath: REPO_INTENT_DB,
+      projectDbPath: REPO_INTENT_DB,
       isTaskComplete: true,
       stage: "handoff",
       task: baseTask,
@@ -572,7 +572,7 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
 
     const config = await loadFactoryConfigSnapshot({
       factoryDir: FACTORY_DIR,
-      intentDbPath: REPO_INTENT_DB,
+      projectDbPath: REPO_INTENT_DB,
     });
     const vm = buildFactoryVm(config, {
       automationRuns: {},

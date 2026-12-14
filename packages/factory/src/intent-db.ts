@@ -4,11 +4,10 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   evalLion,
-  formatSnapshot,
   type LogicDatabase,
   loadDatabase,
   query,
@@ -27,6 +26,12 @@ import {
   shouldSupersedeIntent,
 } from "./intent-kernel.ts";
 import { DEFAULT_FACTORY_LIMITS, quoteFactTuple } from "./ofs-loader.ts";
+import {
+  intentProjection,
+  readRevision,
+  validateProjectText,
+  writeIntents,
+} from "./project.ts";
 
 export {
   type AgentSessionMeta,
@@ -79,11 +84,6 @@ export interface IntentDatabaseHandle {
   readonly verify: () => Promise<IntentVerificationReport>;
 }
 
-const INTENT_RULES_PATH = join(
-  import.meta.dirname,
-  "lion",
-  "intent-rules.json"
-);
 const INTENT_PROOFS_PATH = join(
   import.meta.dirname,
   "lion",
@@ -99,16 +99,9 @@ export const openIntentDatabase = async (
   options?: { readonly limits?: ExecutionLimits }
 ): Promise<IntentDatabaseHandle> => {
   const limits = options?.limits ?? DEFAULT_FACTORY_LIMITS;
-  const rulesProgram = JSON.parse(
-    readFileSync(INTENT_RULES_PATH, "utf8")
-  ) as unknown;
-  const database: LogicDatabase =
-    snapshotPath !== undefined && existsSync(snapshotPath)
-      ? await loadDatabase(
-          JSON.parse(readFileSync(snapshotPath, "utf8")) as unknown,
-          { limits }
-        )
-      : await loadDatabase(rulesProgram, { limits });
+  let revision =
+    snapshotPath === undefined ? undefined : readRevision(snapshotPath);
+  const database = await loadDatabase(intentProjection(revision), { limits });
 
   const topicHistory = new Map<
     string,
@@ -119,7 +112,7 @@ export const openIntentDatabase = async (
     }
   >();
 
-  if (snapshotPath !== undefined && existsSync(snapshotPath)) {
+  if (revision !== undefined) {
     const existingActive = (await query(
       database,
       ["active_intent", "?id", "?topic", "?scope", "?pol", "?stmt", "?conf"],
@@ -167,6 +160,9 @@ export const openIntentDatabase = async (
         ? "[REDACTED_SECRET]"
         : candidate.excerpt;
       const id = `intent_${shortHash(`${candidate.topic}|${candidate.polarity}|${safeStatement}`)}`;
+      if (!secretFlagged) {
+        validateProjectText(revision, [["goal", id, safeStatement]]);
+      }
       const conf = intentConfidenceBps(candidate.sourceKind, 1);
       const facts: unknown[] = [
         [
@@ -257,7 +253,7 @@ export const openIntentDatabase = async (
       await evalLion(["retract", ...retractions], { database, limits });
     },
     saveToFile: (filePath) => {
-      writeFileSync(filePath, `${formatSnapshot(database)}\n`, "utf8");
+      revision = writeIntents(filePath, revision, database);
     },
     verify: async () => {
       const proofsProgram = JSON.parse(

@@ -1,6 +1,6 @@
 /**
  * Pure Lion JSON database fact indexer and research-reference verifier
- * for `.lion/decisions/*.json` `research_refs`.
+ * for `factory/project.json` `research_refs`.
  */
 
 export interface DecisionResearchRef {

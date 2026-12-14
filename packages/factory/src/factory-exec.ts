@@ -247,7 +247,7 @@ export const createTaskStreamingHarness = (params: {
   readonly verifyCandidate: CandidateVerifier;
   readonly activeSessions: Map<string, AcpActiveSessionHandle>;
   readonly factoryDir: string;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
   readonly maxAutoFiles?: number;
   readonly maxTaskTokens?: number;
   readonly onUpdate: (task: LiveFactoryTask) => void;
@@ -258,7 +258,7 @@ export const createTaskStreamingHarness = (params: {
     acpCommand,
     activeSessions,
     factoryDir,
-    intentDbPath,
+    projectDbPath,
     maxTaskTokens = 0,
     onUpdate,
     repoRoot,
@@ -284,7 +284,7 @@ export const createTaskStreamingHarness = (params: {
           params.maxAutoFiles
         );
       }
-      const revision = methodRevision(task, intentDbPath);
+      const revision = methodRevision(task, projectDbPath);
       const promptCtx = {
         task,
         baseSha: task.baseSha,
@@ -299,7 +299,7 @@ export const createTaskStreamingHarness = (params: {
         gitDiff: task.gitDiff,
         goal: task.goal,
         headSha: task.headSha,
-        ...(intentDbPath === undefined ? {} : { intentDbPath }),
+        ...(projectDbPath === undefined ? {} : { projectDbPath }),
         priorOutputs: task.stageRuns
           .filter((r) => r.finishedAt !== null)
           .map((r) => ({ output: r.output, stage: r.stage, worker: r.worker })),
@@ -312,7 +312,7 @@ export const createTaskStreamingHarness = (params: {
         await assembleStagePrompt(promptCtx),
         `Delivery key: ${req.idempotencyKey}`,
       ].join("\n");
-      if (revision !== methodRevision(task, intentDbPath)) {
+      if (revision !== methodRevision(task, projectDbPath)) {
         throw new Error("Intent changed during prompt assembly");
       }
       const runEntry: LiveStageRun = {
@@ -484,22 +484,22 @@ export const createTaskStreamingHarness = (params: {
 
 /** Captures a human task prompt or gate answer directly into the live Lion Intent Fact Database. */
 export const recordLiveTaskIntent = async (params: {
-  readonly intentDbPath: string | undefined;
+  readonly projectDbPath: string | undefined;
   readonly locator: string;
   readonly sourceKind: "gate_answer" | "user_explicit";
   readonly task: LiveFactoryTask;
   readonly text: string;
 }): Promise<void> => {
-  const { intentDbPath, locator, sourceKind, task, text } = params;
+  const { projectDbPath, locator, sourceKind, task, text } = params;
   if (
-    intentDbPath === undefined ||
+    projectDbPath === undefined ||
     text.trim().length < 12 ||
     isSecretBearingText(text)
   ) {
     return;
   }
-  const handle = await openIntentDatabase(intentDbPath);
-  const cleaned = text.trim().replaceAll(/\s+/g, " ").slice(0, 220);
+  const handle = await openIntentDatabase(projectDbPath);
+  const cleaned = text.trim().replaceAll(/\s+/g, " ");
   const hasProhib = /\b(never|must not|do not|don't|forbid|avoid)\b/i.test(
     cleaned
   );
@@ -538,7 +538,7 @@ export const recordLiveTaskIntent = async (params: {
       topic: `factory:${task.id}:${polarity}`,
     }
   );
-  handle.saveToFile(intentDbPath);
+  handle.saveToFile(projectDbPath);
 };
 
 /** Loads or generates a persistent local Ed25519 signing keypair under `<runtimeDir>/factory-signing-key.json` (mode 0600). */

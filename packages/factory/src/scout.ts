@@ -38,7 +38,7 @@ export const runLocalHealthScout = async (options: {
   readonly enqueue?: boolean;
   readonly factoryDir: string;
   readonly includeRepoMetrics?: boolean;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
   readonly now?: Date;
   readonly scheduler?: FactoryScheduler;
 }): Promise<LocalHealthScoutReport> => {
@@ -86,7 +86,10 @@ export const runLocalHealthScout = async (options: {
     });
   }
 
-  if (options.intentDbPath !== undefined && !existsSync(options.intentDbPath)) {
+  if (
+    options.projectDbPath !== undefined &&
+    !existsSync(options.projectDbPath)
+  ) {
     findings.push({
       findingKey: "intent:missing",
       goal: "Restore the recorded intent database from its source and verify the complete evidence.",
@@ -95,8 +98,11 @@ export const runLocalHealthScout = async (options: {
       title: "Missing intent database",
     });
   }
-  if (options.intentDbPath !== undefined && existsSync(options.intentDbPath)) {
-    const handle = await openIntentDatabase(options.intentDbPath);
+  if (
+    options.projectDbPath !== undefined &&
+    existsSync(options.projectDbPath)
+  ) {
+    const handle = await openIntentDatabase(options.projectDbPath);
     const report = await handle.verify();
     if (
       !report.obligations.length ||
@@ -113,10 +119,10 @@ export const runLocalHealthScout = async (options: {
     for (const c of report.conflicts) {
       findings.push({
         findingKey: `intent:conflict:${c.topic}:${c.id1}:${c.id2}`,
-        goal: `Resolve conflicting active user intents on topic "${c.topic}" (${c.id1} vs ${c.id2}) in factory/intent/intent-db.json.`,
+        goal: `Resolve conflicting active user intents on topic "${c.topic}" (${c.id1} vs ${c.id2}) in factory/project.json.`,
         severity: "high",
         source: "intent",
-        targetPaths: ["factory/intent/intent-db.json"],
+        targetPaths: ["factory/project.json"],
         title: `Resolve intent conflict: ${c.topic}`,
       });
     }
@@ -126,17 +132,17 @@ export const runLocalHealthScout = async (options: {
         goal: `Add an enforcing Lion policy, gate, scorer, or kernel rule satisfying mandatory intent "${u.id}" (${u.topic}): ${u.statement}`,
         severity: "medium",
         source: "intent",
-        targetPaths: ["factory/intent/intent-db.json"],
+        targetPaths: ["factory/project.json"],
         title: `Cover mandatory intent: ${u.topic}`,
       });
     }
     for (const m of report.missingEvidence) {
       findings.push({
         findingKey: `intent:evidence:${m.id}`,
-        goal: `Attach grounded session or artifact evidence to active intent "${m.id}" (${m.topic}) in factory/intent/intent-db.json.`,
+        goal: `Attach grounded session or artifact evidence to active intent "${m.id}" (${m.topic}) in factory/project.json.`,
         severity: "medium",
         source: "intent",
-        targetPaths: ["factory/intent/intent-db.json"],
+        targetPaths: ["factory/project.json"],
         title: `Ground intent evidence: ${m.topic}`,
       });
     }
@@ -254,7 +260,7 @@ export const runLocalHealthScout = async (options: {
 export const checkRemedy = async (cwd: string, key: string) => {
   const report = await runLocalHealthScout({
     factoryDir: join(cwd, "factory"),
-    intentDbPath: join(cwd, "factory/intent/intent-db.json"),
+    projectDbPath: join(cwd, "factory/project.json"),
     enqueue: false,
   });
   if (!report.healthy) {

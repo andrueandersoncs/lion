@@ -6,14 +6,14 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
 ## Core Rules
 
-1. **Enumerate implicit choices:** Record non-trivial behavioral decisions (public APIs, defaults, magic limits/timeouts, fallback/catch behavior, tie-breaking, schema strictness) in `.lion/decisions/*.json` with verbatim code anchors.
-2. **Record every decision with the 8-part GRPO schema:** Every decision entry in `.lion/decisions/*.json` MUST include:
+1. **Enumerate implicit choices:** Record non-trivial behavioral decisions (public APIs, defaults, magic limits/timeouts, fallback/catch behavior, tie-breaking, schema strictness) in `factory/project.json` with verbatim code anchors. Use a keyed `decision` fact with ID, area and quoted record. Store the ID only in the key. Declare the area and rollout phase once with `decision_area`.
+2. **Record every decision with the 8-part GRPO schema:** Every decision entry in `factory/project.json` MUST include:
    - `goal` — what the goal is.
    - `mechanical_verification` (`{ method, positive_checks, negative_checks }`) — how we will mechanically verify success (positive indicators AND negative indicators are important! numerical methods of measurement preferred, but not always possible).
    - `expected_results` (`{ positive_indicators, negative_indicators }`) — results we expect to see (positive indicators AND negative indicators are important! explicit numbers preferred where applicable).
    - `options` — **at least 3 distinct options** (GRPO comparative group), each with `{ id, summary, tradeoffs }` listing concrete, honest tradeoffs for that option (never soften silent truncation, dropped edge cases, or precision loss as "minor").
    - `chosen_option` + `chosen` — which option id we picked (validated against `options[].id`) and how it is realized.
-   - `research_context` + `research_refs` — deep-research synthesis explaining *why* we picked that option, backed by `>= 1` verifiable `{ database, relation, id }` reference to findings already recorded in a project Lion database (such as `.lion/research/model.json` or `.lion/datahike-integration/model.json`).
+   - `research_context` + `research_refs` — deep-research synthesis explaining *why* we picked that option, backed by `>= 1` verifiable `{ database, relation, id }` reference to findings already recorded in `factory/project.json`.
    - `mitigations` — array of `{ tradeoff, techniques }` listing **at least one concrete mitigation technique for each tradeoff** listed on `chosen_option` (1-to-1 coverage verified by `bun run policy`).
 3. **Align limitations with human intent:** Classify every decision's `origin` honestly (`existing_decision`, `human_prompt` with verbatim quote, `agent_inferred`, or `incidental`).
    - `origin: "incidental"` is a hard `bun run policy` failure: **fix the implementation shortcut** rather than documenting it as a tradeoff, or ask the user in chat to accept it.
@@ -22,7 +22,7 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
 ## Verification Commands
 
-- `bun run policy` — validates `.lion/decisions/*.json` schema (including all 8 GRPO fields, positive + negative indicators, and >=3 options), hard-blocks `incidental`, checks verbatim code anchors, and verifies every `research_refs` entry exists in its referenced project Lion database.
+- `bun run policy` — validates `factory/project.json` schema (including all 8 GRPO fields, positive + negative indicators, and >=3 options), requires linked definitions with examples and counterexamples, rejects unknown vocabulary, checks canonical names and reviewed meanings independently of the checkpoint rules, hard-blocks `incidental`, checks verbatim code anchors, and verifies every `research_refs` entry exists in the same project database.
 - `bun run decisions:audit [--base main]` — runs the clean-context `agy` auditor (`gemini-4-hydrogen-low` by default, overridable via `LION_AUDIT_MODEL`). Never argue with an `incidental_laundering` blocker: fix the code or escalate in chat.
 - `bun run decisions:bench` / `bun run decisions:stats` — runs the 12-case adversarial calibration suite or prints cross-worktree telemetry.
 - **Automatic Phase 3 continuation:** Whenever `bun run verify` or `bun run decisions:audit` prints `[PHASE 3 REVIEW DUE]`, run `bun run decisions:stats` and include the Keep / Tune / Prune scorecard and recommendation in your chat reply so the user can decide without having to remember.

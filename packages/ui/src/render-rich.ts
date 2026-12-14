@@ -1489,24 +1489,24 @@ export const lowerList: RichLowerer = (node, ctx) => {
 export const lowerLink: RichLowerer = (node, ctx) => {
   const key = keyOf(node);
   const href = sanitizeHref(node.props.href);
-  const hasChildren = node.children.length > 0;
+  const { current, external, label, title } = node.props;
+  const content = node.children.map(ctx.lowerChild);
   return h(
     "a",
     {
       attrs: {
         href,
-        ...(node.props.external === true
+        ...(typeof title === "string" ? { title } : {}),
+        ...(external === true
           ? { rel: "noopener noreferrer", target: "_blank" }
           : {}),
-        ...(node.props.current === true ? { "aria-current": "page" } : {}),
+        ...(current === true ? { "aria-current": "page" } : {}),
       },
       className: nodeClass(ctx, "link", "lion-ui-link", node),
       dataset: { uiKey: key, uiKind: "link" },
       key,
     },
-    hasChildren
-      ? node.children.map(ctx.lowerChild)
-      : [str(node.props.label, href)]
+    content.length ? content : [str(label, href)]
   );
 };
 

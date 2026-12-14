@@ -220,11 +220,11 @@ const observeCorpus = (root: string, sha: string) => {
 
 export const observeFindings = async (
   factoryDir: string,
-  intentDbPath?: string
+  projectDbPath?: string
 ) => {
   const scout = await runLocalHealthScout({
     factoryDir,
-    intentDbPath: intentDbPath ?? join(factoryDir, "intent/intent-db.json"),
+    projectDbPath: projectDbPath ?? join(factoryDir, "project.json"),
     enqueue: false,
   });
   const findings = new Map(scout.findings.map((f) => [f.findingKey, f]));
@@ -306,7 +306,7 @@ export const followUp = (
 
 export const runImprovement = async (options: {
   readonly factoryDir: string;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
   readonly log: string;
   readonly now: Date;
   readonly orchestrator: FactoryOrchestrator;
@@ -339,7 +339,7 @@ export const runImprovement = async (options: {
     }
     const { sha, sample, findings } = await observeFindings(
       factoryDir,
-      options.intentDbPath
+      options.projectDbPath
     );
     if (!clean() || sha !== before) {
       throw new Error("Observation changed during grading");
@@ -372,7 +372,7 @@ export const runImprovement = async (options: {
     const engineering = await recordEngineering(
       dirname(log),
       tasks.map(observeTaskRevision),
-      options.intentDbPath ?? join(factoryDir, "intent/intent-db.json"),
+      options.projectDbPath ?? join(factoryDir, "project.json"),
       { sha, outcomes }
     );
     const health = orchestrator.getMetrics();

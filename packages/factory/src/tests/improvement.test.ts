@@ -182,7 +182,7 @@ describe("Factory observation and evaluation", () => {
             runtimeDir,
             factoryDir,
             autonomyMode: "manual",
-            intentDbPath: join(factoryDir, "intent/intent-db.json"),
+            projectDbPath: join(factoryDir, "project.json"),
             acpCommand: makeHermeticAcpCommand("solution", {
               triage: evidence("purpose assumptions diagnosis"),
               spec: evidence(

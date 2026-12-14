@@ -277,6 +277,7 @@ describe("AI-agent development guardrails and workflow tools", () => {
         const notices = checkPostEditFeedback(tempRepo, handRel);
         expect(notices.some((n) => n.kind === "complexity")).toBe(true);
         expect(notices.some((n) => n.kind === "file-size")).toBe(true);
+        expect(notices.some((n) => n.kind === "decision-reminder")).toBe(true);
 
         // 4. Spec post-edit flags syntactic reflexive tautologies and reminds to extract.
         const specRel = `specs/${name}-kernel.lion.json`;

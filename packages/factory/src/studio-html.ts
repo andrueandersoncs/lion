@@ -94,7 +94,7 @@ export const renderLiveShellPageHtml = (
   </style>
 </head>
 <body>
-  <nav aria-label="Factory tools" style="display:flex;justify-content:flex-end;margin-bottom:.5rem"><a style="color:inherit;margin-right:1.5rem" href="/plan/">Make this true ↗</a><a style="color:inherit" href="/inspect/">Inspect Lion graph &amp; proofs ↗</a></nav>
+  <nav aria-label="Factory tools" style="display:flex;justify-content:flex-end;margin-bottom:.5rem"><a style="color:inherit;margin-right:1.5rem" href="/project/">Project database</a><a style="color:inherit;margin-right:1.5rem" href="/plan/">Make this true ↗</a><a style="color:inherit" href="/inspect/">Inspect Lion graph &amp; proofs ↗</a></nav>
   <main id="lion-live-root" data-api-base="/api/ops" data-theme="dark" data-lion-tab-hash="1" data-lion-default-tab="runs"></main>
   <script type="module">
     const fresh = performance.getEntriesByType("navigation")[0]?.type === "navigate";

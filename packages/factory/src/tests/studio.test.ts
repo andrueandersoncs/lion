@@ -29,7 +29,7 @@ import { makeHermeticAcpCommand } from "./hermetic.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const REPO_FACTORY_DIR = resolve(REPO_ROOT, "factory");
-const REPO_INTENT_DB = resolve(REPO_FACTORY_DIR, "intent/intent-db.json");
+const REPO_INTENT_DB = resolve(REPO_FACTORY_DIR, "project.json");
 
 const uiTabArb = Arbitrary.schema(
   Schema.Literals(["runs", "guardrails", "factory"])
@@ -63,7 +63,7 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
       Effect.promise(async () => {
         const config = await loadFactoryConfigSnapshot({
           factoryDir: REPO_FACTORY_DIR,
-          intentDbPath: REPO_INTENT_DB,
+          projectDbPath: REPO_INTENT_DB,
         });
         expect(config.ofsReport.ok).toBe(true);
         expect(config.intentReport?.ok).toBe(true);
@@ -110,7 +110,7 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
       Effect.promise(async () => {
         const tempRoot = mkdtempSync(join(tmpdir(), "lion-srv-repo-"));
         const runtimeDir = mkdtempSync(join(tmpdir(), "lion-srv-rt-"));
-        const tempIntentDb = join(runtimeDir, "intent-db.json");
+        const tempIntentDb = join(runtimeDir, "project.json");
         copyFileSync(REPO_INTENT_DB, tempIntentDb);
         initTempRepo(tempRoot);
 
@@ -123,7 +123,7 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
               "delivered studio\n",
           }),
           factoryDir: REPO_FACTORY_DIR,
-          intentDbPath: tempIntentDb,
+          projectDbPath: tempIntentDb,
           port: 0,
           repoRoot: tempRoot,
           runtimeDir,
@@ -293,6 +293,29 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
           );
           expect(badSigRes.status).toBe(401);
 
+          const unresolved = JSON.stringify({
+            autoStart: false,
+            title: "Investigate CI failure",
+            goal: "Test UnnamedGadget and UnlistedDevice",
+          });
+          const invalid = await fetch(
+            `${handle.url}/api/webhooks/ci-failure-hook`,
+            {
+              body: unresolved,
+              headers: {
+                "content-type": "application/json",
+                "x-github-delivery": deliveryId,
+                "x-hub-signature-256": `sha256=${createHmac("sha256", webhookSecret).update(unresolved).digest("hex")}`,
+              },
+              method: "POST",
+            }
+          );
+          expect(invalid.status).toBe(400);
+          expect(await invalid.text()).toMatch(
+            /unnamedgadget.*unlisteddevice/u
+          );
+          expect(handle.orchestrator.listTasks()).toHaveLength(0);
+
           const validSig = `sha256=${createHmac("sha256", webhookSecret).update(payload).digest("hex")}`;
           const hookRes = await fetch(
             `${handle.url}/api/webhooks/ci-failure-hook`,
@@ -410,7 +433,7 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
                   `delivered ${slug}\n`,
             }),
             factoryDir: REPO_FACTORY_DIR,
-            intentDbPath: REPO_INTENT_DB,
+            projectDbPath: REPO_INTENT_DB,
             repoRoot: tempRoot,
             runtimeDir,
           });
@@ -590,7 +613,7 @@ describe("Lion Software Factory operational console, editable guardrails, webhoo
       Effect.promise(async () => {
         const config = await loadFactoryConfigSnapshot({
           factoryDir: REPO_FACTORY_DIR,
-          intentDbPath: REPO_INTENT_DB,
+          projectDbPath: REPO_INTENT_DB,
         });
         const ui = createInitialUiState(config);
         ui.selectedTaskId = "task-multiline-test";

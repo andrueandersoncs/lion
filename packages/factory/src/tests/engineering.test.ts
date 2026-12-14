@@ -322,7 +322,7 @@ describe("engineering feedback", () => {
           ).toMatchObject({ admitted: [], ready: [] });
           const path = join(
             import.meta.dirname,
-            "../../../../factory/intent/intent-db.json"
+            "../../../../factory/project.json"
           );
           await recordEngineering(dir, [t, { ...t, id: "second" }], path);
           expect(

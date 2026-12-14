@@ -7,7 +7,7 @@ import { extractIntentsFromJsonl, openIntentDatabase } from "../index.ts";
 
 const REPO_INTENT_DB_PATH = resolve(
   import.meta.dirname,
-  "../../../../factory/intent/intent-db.json"
+  "../../../../factory/project.json"
 );
 
 const toolArb = Arbitrary.schema(
@@ -157,7 +157,7 @@ describe("Agent-session User Intent Fact Database and non-vacuous coverage proof
             verified.obligations.every((o) => o.proved && !o.vacuous && o.valid)
           ).toBe(true);
 
-          const snapPath = join(tmpDir, "intent-db.json");
+          const snapPath = join(tmpDir, "project.json");
           handle.saveToFile(snapPath);
           const reloaded = await openIntentDatabase(snapPath);
           const verifiedReloaded = await reloaded.verify();
@@ -170,7 +170,7 @@ describe("Agent-session User Intent Fact Database and non-vacuous coverage proof
   );
 
   it.effect.prop(
-    "backfilled repository factory/intent/intent-db.json passes all 5 non-vacuous formal proofs and explains active intents via why",
+    "backfilled repository factory/project.json passes all 5 non-vacuous formal proofs and explains active intents via why",
     {
       probeTopic: Arbitrary.schema(
         Schema.Literals([
