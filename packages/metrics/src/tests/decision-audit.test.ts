@@ -113,7 +113,7 @@ const sampleDecision = (
     "Codebase analysis and property fuzzing showed regex stripping corrupts URLs inside JSON strings; a small scanner preserves exact syntax with zero dependencies.",
   research_refs: [
     {
-      database: ".lion/research/model.json",
+      database: "factory/project.json",
       id: "rf_adr_contextual_tradeoffs",
       relation: "finding",
     },
@@ -153,6 +153,15 @@ describe("Agent Decision Documentation Protocol", () => {
       expect(filtered.diff).toContain(`MAX_${sym.toUpperCase()} = ${limit}`);
       expect(filtered.diff).not.toContain("lockfile line");
       expect(filtered.diff).not.toContain("readme line");
+      const project = filterAuditDiff(
+        [
+          "diff --git a/factory/project.json b/factory/project.json",
+          `+    ["decision","${sym}","area",["quote",{"title":"hidden prose"}]],`,
+          `+  ["rule",["project_item","${sym}"]]`,
+        ].join("\n")
+      );
+      expect(project.diff).toContain("project_item");
+      expect(project.diff).not.toContain("hidden prose");
     }
   );
 
@@ -484,7 +493,7 @@ describe("Agent Decision Documentation Protocol", () => {
       expect(
         verifyResearchRefInIndex(
           {
-            database: ".lion/research/model.json",
+            database: "factory/project.json",
             id: findingId,
             relation: relName,
           },
@@ -494,7 +503,7 @@ describe("Agent Decision Documentation Protocol", () => {
       expect(
         verifyResearchRefInIndex(
           {
-            database: ".lion/research/model.json",
+            database: "factory/project.json",
             id: `missing_${findingId}`,
             relation: relName,
           },
@@ -504,7 +513,7 @@ describe("Agent Decision Documentation Protocol", () => {
       expect(
         verifyResearchRefInIndex(
           {
-            database: ".lion/research/model.json",
+            database: "factory/project.json",
             id: findingId,
             relation: `undeclared_${relName}`,
           },
@@ -516,15 +525,91 @@ describe("Agent Decision Documentation Protocol", () => {
   );
 
   it.prop(
-    "collectDecisionProtocolAtoms flags missing Lion DBs and ungrounded finding IDs while .lion/research/model.json executes cleanly in Lion",
+    "rejects vocabulary reassignment and stale meaning reviews from ground facts alone",
+    { target: Schema.Literals(["datalog", ""]) },
+    ({ target }) => {
+      const folder = mkdtempSync(join(tmpdir(), "lion-meaning-"));
+      try {
+        mkdirSync(join(folder, "factory"));
+        const file = "factory/project.json";
+        const candidate = JSON.parse(
+          readFileSync(join(REPOSITORY, file), "utf8")
+        );
+        for (const form of candidate.slice(1)) {
+          if (form[0] !== "fact") {
+            continue;
+          }
+          for (const row of form.slice(1)) {
+            if (row[0] === "project_vocabulary" && row[1][1] === "psival") {
+              row[2][1] = [];
+            }
+            if (row[0] === "project_vocabulary" && row[1][1] === target) {
+              row[2][1].push("psival");
+            }
+            if (row[0] === "definition_example" && row[1][1] === "proof") {
+              row[2] = ["quote", "An unrelated example"];
+            }
+          }
+        }
+        candidate.push(["error", "Untrusted program"]);
+        writeFileSync(join(folder, file), JSON.stringify(candidate));
+        const messages = JSON.stringify(collectDecisionProtocolAtoms(folder));
+        expect(messages).toContain("Canonical spelling psival");
+        expect(messages).toContain("Stale vocabulary review for proof");
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    },
+    { arbitrary: { runs: 3 } }
+  );
+
+  it.prop(
+    "reports missing examples and every new object in a nested decision without executing project code",
+    [identArb],
+    ([suffix]) => {
+      const folder = mkdtempSync(join(tmpdir(), "lion-vocabulary-"));
+      try {
+        mkdirSync(join(folder, "factory"));
+        const file = "factory/project.json";
+        const candidate = JSON.parse(
+          readFileSync(join(REPOSITORY, file), "utf8")
+        );
+        const missing =
+          `UnknownTerm${suffix.replaceAll(/[^a-z0-9]/giu, "")}`.toLowerCase();
+        for (const form of candidate.slice(1)) {
+          if (form[0] !== "fact") {
+            continue;
+          }
+          for (const row of form.slice(1)) {
+            if (row[0] === "definition_example" && row[1][1] === "proof") {
+              row[3] = ["quote", "  "];
+            }
+            if (row[0] === "decision" && row[1] === "DEC-PROJECT-002") {
+              row[3][1].options[0].summary = `Verify ${missing} and AnotherUndefinedThing`;
+            }
+          }
+        }
+        candidate.push(["error", "Untrusted program"]);
+        writeFileSync(join(folder, file), JSON.stringify(candidate));
+        const messages = JSON.stringify(collectDecisionProtocolAtoms(folder));
+        expect(messages).toContain("definition_example for proof");
+        expect(messages).toContain(missing);
+        expect(messages).toContain("anotherundefinedthing");
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    },
+    { arbitrary: { runs: 3 } }
+  );
+
+  it.prop(
+    "collectDecisionProtocolAtoms flags missing Lion DBs and ungrounded finding IDs while factory/project.json executes cleanly in Lion",
     [identArb],
     ([suffix]) => {
       // 1. Live Lion execution of the repository research DB + invariant check
       const db = new LogicDatabase();
       const researchAst = Effect.runSync(
-        readJson(
-          readFileSync(join(REPOSITORY, ".lion/research/model.json"), "utf8")
-        )
+        readJson(readFileSync(join(REPOSITORY, "factory/project.json"), "utf8"))
       );
       Effect.runSync(run(researchAst, stdlib, { database: db }));
       const ungrounded = Effect.runSync(
@@ -537,26 +622,24 @@ describe("Agent Decision Documentation Protocol", () => {
       const ghostId = `rf_ghost_${suffix}`;
       const tmp = mkdtempSync(join(tmpdir(), "lion-dec-research-"));
       try {
-        mkdirSync(join(tmp, ".lion", "decisions"), { recursive: true });
-        mkdirSync(join(tmp, ".lion", "research"), { recursive: true });
+        mkdirSync(join(tmp, "factory"), { recursive: true });
         mkdirSync(join(tmp, "packages", "core", "src"), { recursive: true });
         writeFileSync(
           join(tmp, "packages", "core", "src", "foo.ts"),
           "export const foo = 1;\n"
         );
-        writeFileSync(
-          join(tmp, ".lion", "research", "model.json"),
-          JSON.stringify([
-            "begin",
-            ["relation", "finding", ["id", "summary"]],
-            ["fact", ["finding", realId, "grounded finding"]],
-          ])
-        );
+        expect(collectDecisionProtocolAtoms(tmp)).toEqual([
+          [
+            "decision_schema_problem",
+            ["quote", "factory/project.json"],
+            ["quote", expect.stringContaining("ENOENT")],
+          ],
+        ]);
         const okDecision = sampleDecision({
           id: `DEC-OK-${suffix}`,
           research_refs: [
             {
-              database: ".lion/research/model.json",
+              database: "factory/project.json",
               id: realId,
               relation: "finding",
             },
@@ -566,7 +649,7 @@ describe("Agent Decision Documentation Protocol", () => {
           id: `DEC-BAD-FINDING-${suffix}`,
           research_refs: [
             {
-              database: ".lion/research/model.json",
+              database: "factory/project.json",
               id: ghostId,
               relation: "finding",
             },
@@ -583,11 +666,26 @@ describe("Agent Decision Documentation Protocol", () => {
           ],
         });
         writeFileSync(
-          join(tmp, ".lion", "decisions", "test.json"),
-          JSON.stringify({
-            area: "test",
-            decisions: [okDecision, missingFinding, missingDb],
-          })
+          join(tmp, "factory", "project.json"),
+          JSON.stringify([
+            "begin",
+            ["relation", "decision_area", ["name", "phase"]],
+            ["relation", "decision", ["id", "area", "record"]],
+            ["relation", "finding", ["id", "summary"]],
+            [
+              "fact",
+              ["finding", realId, "grounded finding"],
+              ["decision_area", "test", "implemented"],
+              ...[okDecision, missingFinding, missingDb].map(
+                ({ id, ...record }) => [
+                  "decision",
+                  id,
+                  "test",
+                  ["quote", record],
+                ]
+              ),
+            ],
+          ])
         );
         const atoms = collectDecisionProtocolAtoms(tmp) as readonly unknown[][];
         const researchProblems = atoms.filter(
@@ -607,7 +705,7 @@ describe("Agent Decision Documentation Protocol", () => {
             (a) =>
               JSON.stringify(a[1]) ===
                 JSON.stringify(["quote", `DEC-BAD-DB-${suffix}`]) &&
-              JSON.stringify(a[3]).includes("does not exist")
+              JSON.stringify(a[3]).includes("must be factory/project.json")
           )
         ).toBe(true);
       } finally {

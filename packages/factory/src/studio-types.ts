@@ -1,3 +1,6 @@
+import type { Server } from "node:http";
+import type { FactoryOrchestrator } from "./factory-orchestrator.ts";
+import type { FactoryScheduler } from "./scheduler.ts";
 /**
  * Shared TypeScript types for the live Lion Software Factory operational snapshot,
  * active/disabled guardrails (Intent DB), workers, pipeline stages, automations, and webhooks.
@@ -93,4 +96,15 @@ export interface FactoryConfigSnapshot {
   readonly stages: readonly FactoryStageSummary[];
   readonly webhooks: readonly FactoryWebhookSummary[];
   readonly workers: readonly FactoryWorkerSummary[];
+}
+
+export interface FactoryStudioServerHandle {
+  readonly close: () => Promise<void>;
+  readonly getConfig: () => FactoryConfigSnapshot;
+  readonly orchestrator: FactoryOrchestrator;
+  readonly port: number;
+  readonly reloadConfig: () => Promise<FactoryConfigSnapshot>;
+  readonly scheduler: FactoryScheduler;
+  readonly server: Server;
+  readonly url: string;
 }

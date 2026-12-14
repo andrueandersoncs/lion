@@ -73,8 +73,12 @@ for (const [_, part, , target, selection] of rows("annotation")) {
     `Selection mismatch at ${part}`
   );
 }
-const decisions = read(
-  ".lion/decisions/intent-discovery.json"
+const decisions = JSON.parse(
+  execFileSync(
+    "git",
+    ["show", "6ed0e8d13:.lion/decisions/intent-discovery.json"],
+    { encoding: "utf8" }
+  )
 ).decisions.filter((d) => slots.decision.includes(d.id));
 eq(digest(decisions), hashes.decisions, "Changed historical decisions");
 const counts = {};

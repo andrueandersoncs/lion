@@ -65,7 +65,7 @@ assert.equal((await factory.loadStagePoliciesFromFactory()).find(p=>p.stage==='r
 const report=await factory.verifyFactoryTree('factory')
 assert(report.ok && report.obligations.some(o=>o.applicable))
 assert(report.obligations.filter(o=>o.applicable).every(o=>o.proved && o.valid && !o.vacuous))
-assert((await (await factory.openIntentDatabase('factory/intent/intent-db.json')).verify()).ok)
+assert((await (await factory.openIntentDatabase('factory/project.json')).verify()).ok)
 assert(factory.parseAutomationSchedules('factory').length>0)
 cpSync('factory','broken',{recursive:true})
 writeFileSync('broken/workers/foreman/worker.md','---\nworkerRole: custom\n---\nMissing foreman.\n')
@@ -213,11 +213,7 @@ export const verifyConsumer = (
   );
   check(
     "bun",
-    [
-      "node_modules/.bin/lion-factory",
-      "intent-verify",
-      "factory/intent/intent-db.json",
-    ],
+    ["node_modules/.bin/lion-factory", "intent-verify", "factory/project.json"],
     /"ok": true/
   );
   return errors;

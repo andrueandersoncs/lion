@@ -42,7 +42,7 @@ import { hash, readExperiments } from "../judgment.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const FACTORY_DIR = join(REPO_ROOT, "factory");
-const INTENT_DB_PATH = join(FACTORY_DIR, "intent", "intent-db.json");
+const INTENT_DB_PATH = join(FACTORY_DIR, "project.json");
 
 const commitSample = (
   cwd: string | undefined,
@@ -180,7 +180,7 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
 
         const stageScores = await evaluateApplicableScorers({
           factoryDir: FACTORY_DIR,
-          intentDbPath: INTENT_DB_PATH,
+          projectDbPath: INTENT_DB_PATH,
           isTaskComplete: false,
           stage: "implement",
           task,
@@ -193,7 +193,7 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
 
         const taskScores = await evaluateApplicableScorers({
           factoryDir: FACTORY_DIR,
-          intentDbPath: INTENT_DB_PATH,
+          projectDbPath: INTENT_DB_PATH,
           isTaskComplete: true,
           stage: "handoff",
           task,
@@ -319,7 +319,7 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
             factoryDir: fixtures,
             verifyTask: async () => ({ ok: true }),
             harness,
-            intentDbPath: INTENT_DB_PATH,
+            projectDbPath: INTENT_DB_PATH,
             repoRoot: tempRepo,
             suiteSlug: "lion-factory-bench",
           });
@@ -355,7 +355,7 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
         const cleanReport = await runLocalHealthScout({
           enqueue: false,
           factoryDir: FACTORY_DIR,
-          intentDbPath: INTENT_DB_PATH,
+          projectDbPath: INTENT_DB_PATH,
         });
         expect(cleanReport.healthy).toBe(true);
         expect(cleanReport.findings).toEqual([]);
@@ -391,7 +391,7 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
             autoStart: false,
             detectors: [detector],
             factoryDir: FACTORY_DIR,
-            intentDbPath: INTENT_DB_PATH,
+            projectDbPath: INTENT_DB_PATH,
             now: t0,
             scheduler: sched,
           });
@@ -403,7 +403,7 @@ describe("Live OFS scorers and local benchmark suite runner", () => {
             autoStart: false,
             detectors: [detector],
             factoryDir: FACTORY_DIR,
-            intentDbPath: INTENT_DB_PATH,
+            projectDbPath: INTENT_DB_PATH,
             now: new Date(t0.getTime() + 5000),
             scheduler: sched,
           });

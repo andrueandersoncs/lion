@@ -56,17 +56,14 @@ it.effect.prop(
         writeFileSync(join(root, "edit.ts"), `${body}DIFF_TAIL_${n}\n`);
         refreshTaskGitState(task, root);
         expect(task.gitDiff.endsWith(`DIFF_TAIL_${n}\n`)).toBe(true);
-        const intentDbPath = join(root, "intents.json");
+        const projectDbPath = join(root, "intents.json");
         const ids = Array.from(
           { length: 35 + Math.abs(n % 10) },
           (_, i) => `id_${i}_${n}`
         );
         const database = JSON.parse(
           readFileSync(
-            join(
-              import.meta.dirname,
-              "../../../../factory/intent/intent-db.json"
-            ),
+            join(import.meta.dirname, "../../../../factory/project.json"),
             "utf8"
           )
         );
@@ -86,9 +83,9 @@ it.effect.prop(
             false,
           ]),
         ]);
-        writeFileSync(intentDbPath, JSON.stringify(database));
+        writeFileSync(projectDbPath, JSON.stringify(database));
         const prompt = await assembleStagePrompt({
-          intentDbPath,
+          projectDbPath,
           baseSha,
           headSha: baseSha,
           factoryDir: root,

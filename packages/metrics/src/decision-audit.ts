@@ -104,7 +104,17 @@ export const filterAuditDiff = (
   scope: "source" | "all" = "source"
 ): FilteredDiff => {
   const fileSections = new Map<string, string>();
-  for (const section of rawUnifiedDiff.split(/(?=^diff --git )/m)) {
+  for (const rawSection of rawUnifiedDiff.split(/(?=^diff --git )/m)) {
+    // The database also contains executable rules. Withhold just the decision
+    // prose until stage two of the audit, including on historical replays.
+    const section = rawSection.startsWith("diff --git a/factory/project.json ")
+      ? rawSection
+          .split("\n")
+          .filter(
+            (line) => !/^[+ -]\s*\[\s*"decision(?:_area)?"\s*,/.test(line)
+          )
+          .join("\n")
+      : rawSection;
     if (!section) {
       continue;
     }

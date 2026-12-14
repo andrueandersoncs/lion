@@ -61,9 +61,9 @@ const git = (cwd: string, ...args: string[]) =>
 const repo = async (run: (root: string, db: string) => Promise<void>) => {
   const root = mkdtempSync(join(tmpdir(), "lion-brief-"));
   try {
-    const db = join(root, "factory/intent/intent-db.json");
+    const db = join(root, "factory/project.json");
     mkdirSync(join(root, "factory/intent"), { recursive: true });
-    copyFileSync(join(factoryDir, "intent/intent-db.json"), db);
+    copyFileSync(join(factoryDir, "project.json"), db);
     git(root, "init", "-q");
     git(root, "config", "user.name", "Test");
     git(root, "config", "user.email", "test@local");
@@ -201,7 +201,7 @@ describe("Full policy briefs", () => {
             repoRoot: root,
             runtimeDir: join(root, ".runtime"),
             factoryDir,
-            intentDbPath: db,
+            projectDbPath: db,
             autonomyMode: "risk_tiered" as const,
             verifyCandidate: (dir: string) => ({
               ok:
@@ -223,7 +223,7 @@ describe("Full policy briefs", () => {
           try {
             const task = await host.createTask({
               title: "Check review policy",
-              goal: "Adjust example docs",
+              goal: "Update example docs",
               targetPaths: ["notes/example.txt"],
               autoStart: false,
             });
@@ -263,7 +263,7 @@ describe("Full policy briefs", () => {
             }
             const config = await loadFactoryConfigSnapshot({
               factoryDir,
-              intentDbPath: db,
+              projectDbPath: db,
             });
             const tree = await evaluateFactoryUiTree(
               config,
@@ -351,7 +351,7 @@ describe("Full policy briefs", () => {
               baseSha: task.baseSha,
               headSha: task.headSha,
               factoryDir,
-              intentDbPath: db,
+              projectDbPath: db,
               priorOutputs: [],
             };
             expect(

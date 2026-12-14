@@ -24,6 +24,7 @@ import {
 } from "./judgment.ts";
 import { isRecord } from "./ofs-emit.ts";
 import { DEFAULT_FACTORY_LIMITS, quoteFactTuple } from "./ofs-loader.ts";
+import { promptProjection } from "./project.ts";
 
 const text = Schema.Trimmed.check(Schema.isMinLength(1));
 const decode = Schema.decodeUnknownOption(
@@ -135,7 +136,9 @@ const runFacts = (t: string, n: number, r: LiveStageRun) => {
 };
 
 const intentDigest = (path?: string) =>
-  path && existsSync(path) ? hash(readFileSync(path, "utf8")) : "absent";
+  path && existsSync(path)
+    ? hash(promptProjection(readFileSync(path, "utf8")))
+    : "absent";
 const feedback = (task: LiveFactoryTask) =>
   task.gate?.autoApproved ? "" : (task.gate?.feedback ?? "");
 const revision = (task: LiveFactoryTask, digest: string) =>

@@ -22,7 +22,7 @@ function checkout(cwd: string, session: string | undefined) {
     root,
     branch: git("--abbrev-ref", "HEAD"),
     binding: digest([root, session, head]),
-    path: join(root, "factory/intent/intent-db.json"),
+    path: join(root, "factory/project.json"),
     pending: join(
       git("--absolute-git-dir"),
       `lion-intent-${digest(session)}.json`

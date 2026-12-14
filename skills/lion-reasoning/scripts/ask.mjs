@@ -16,6 +16,7 @@ import {
   inTaskFolder,
   isMain,
   projectRoot,
+  projectTopic,
   readJson,
   runProgram,
   versionsNow,
@@ -44,7 +45,9 @@ const questionOf = (argument) => {
 
 const main = (argument) => {
   inTaskFolder();
-  if (!existsSync("model.json")) {
+  const project = projectTopic();
+  const path = project?.path ?? "model.json";
+  if (!existsSync(path)) {
     console.error("There is no model.json here yet. Run replay.mjs first.");
     process.exit(1);
   }
@@ -52,11 +55,18 @@ const main = (argument) => {
   const versions = versionsNow(
     ".",
     projectRoot("."),
-    watchedPaths(readJson("model.json"))
+    watchedPaths(readJson(path))
   );
-  const result = runProgram(askingOf(question, versions), "model.json", {
-    keep: false,
-  });
+  const live = project?.current.length
+    ? ["begin", ["retract", ...project.current], versions]
+    : versions;
+  const result = runProgram(
+    askingOf(project ? project.adapt(question) : question, live),
+    path,
+    {
+      keep: false,
+    }
+  );
   if (!result.ok) {
     console.error(result.error);
     process.exit(1);

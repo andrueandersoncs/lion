@@ -1,0 +1,79 @@
+<!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
+
+# Project Workflow
+
+Start from the generated agent instructions in the repository root. The tracked project database supplies the adopted instructions. The documentation model supplies the guide layout, workflow and command reference. Run `bun run docs` when either changes and verify the result with `bun run docs --check`.
+
+## Using project evidence
+
+Query `agent_instruction(id, position, statement)` for approved instructions. Follow `register_link` from the rule to the source and the enforcement task. A task or a prompt can name an obligation without proving the obligation was met. Read the positive and negative criteria in `specification_check`. Bind the result to the tested revision and retain the proof and log references.
+
+For a Factory task, supply the known target paths and inspect observed changes. Lion matches explicit task, stage, worker, path and risk conditions. Inspect `agent_match` for the matching reasons. Rules without conditions are global. A missing or ambiguous path set keeps path-dependent mandatory guardrails in scope. An enforcement location alone never narrows a rule. Worker context is temporary and does not grant new permissions.
+
+To inspect the next database milestone, its source and both acceptance criteria in a clean checkout, run
+
+```bash
+bun run packages/cli/src/bin.ts --read-only --database factory/project.json -e '["query",["and",["agent_next","?id","?goal"],["agent_step","?id","?_","?source","?_","?_"],["specification","?source","?_","?_","?_","?request","?_","?_"],["specification_check","?id","?pass","?fail"]]]'
+```
+
+## Build, Lint, and Test Commands
+
+Run all commands from the repository root using Bun or Turbo (`NEVER` use `npx` or `npm`):
+
+```bash
+bun install --frozen-lockfile                          # install workspace dependencies
+bun x playwright install chromium                     # install the browser for local verification
+bun run project                                       # open the project database at /project/ without scheduling work
+bun run verify                                        # includes packed consumers and desktop and narrow browser tests
+bun run context <file-or-topic>                        # owning specs, layer, policies, and test commands
+bun run test && bun run build && bun run typecheck     # workspace tests, build, typecheck
+bun run check && bun run fix                           # ultracite lint/format check & fix
+bun run packages/metrics/integrity.ts [--json]          # inventory verification claims and exceptions
+bun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run  # inspect pins without invoking workers
+bun run extract [--changed|--check|--bootstrap]        # verify specs & regenerate changed TS
+bun run policy [--changed|--files <csv>] && bun run docs # repo policy invariants & docs-model rebuild
+bun run decisions:audit [--base main] && bun run decisions:stats # clean-context decision audit & telemetry
+bun run release <status|verify [--attest <dir>]>       # release status & tarball verification
+bun run scoreboard                                     # unified language health scoreboard
+lion [--incomplete] <file> && lion holes --live <file> # evaluate or inspect typed holes
+bun run packages/metrics/quality.ts [--no-proof]       # 6-cell quality proof & clone/cycle checks
+bun run packages/metrics/measure.ts --against main     # core complexity & surface deltas
+bun run packages/metrics/bench.ts [--against main]     # microbenchmarks
+bun run packages/metrics/scale.ts [--against main]     # empirical n^k scaling workloads
+bun run packages/metrics/mutate.ts [--changed]         # AST-reanchoring & diff-scoped mutation suite
+bun run packages/metrics/capability.ts                 # capability & external verification suites
+bun run packages/metrics/oracle.ts                     # differential numeric oracle
+bun run packages/metrics/variants.ts                   # repo-wide Datalog lint sweep
+bun run packages/metrics/pairs.ts                      # pairwise interop composition checks
+bunx vitest run packages/<pkg>/src/.../file.test.ts    # single test file from root
+turbo test --filter=@lionlang/<pkg>                    # package tests (or typecheck / build / dev)
+```
+
+## Verified exports, planning and the Factory scout
+
+- Every exported verified function needs an executable theorem that rejects its typed replacements. Errors, vacuous goals, missing assertions and unverified work never earn credit. Run `bun run packages/metrics/integrity.ts` to compare disk inventory and the Factory host boundaries in `policy/factory-boundaries.json`.
+- Run `bun packages/examples/make-true.ts` after building Factory. Use `plan/make-true`, `plan/verify?` and `plan/replay` for active database proposals. Studio’s `/plan/` previews permission changes and `/plan/workflow/` verifies projected route repairs. Check family certificates and ordered enumeration with `bun .lion/proofs/scale/oracle.ts`. Measure search and verification separately with `bun .lion/proofs/scale/bench.ts`. Revisit the prior art in `.lion/research/scale/` when a new workload exposes a limit and test new ideas against the ordered oracle. Verify each returned plan against a fresh revision and facts. Treat unfinished search as unknown. Only an explicitly approved optimum can produce a new snapshot. For concrete changes use realizeChange, verifyRealization and approveRealization. Bind every external dependency to the revision and use deterministic final-state checks. Run `bun .lion/proofs/realize/oracle.ts` to cross-check refinements and `bun .lion/proofs/realize/refactor.ts` to reproduce the approved core extraction from its pinned Git history.
+- The local Factory health scout selects a scoped repair from live evidence. Read `.lion/factory/improvement.jsonl` for observed commits, hypotheses, allocations and later outcomes. Run `bun run packages/factory/src/cli.ts scout factory` to rebuild `.lion/factory/engineering.json`. Start with `follow_up`, resolve `blocked_by` in order and check `comparison` for missed forecasts. Treat a missing sample as unknown. Keep private cases outside the checkout.
+
+## Rigor & Verification
+
+Scale verification effort to risk and irreversibility: stay light on trivial, reversible edits, and apply full rigor where mistakes are subtle, wide-reaching, or costly. See [Rigor and Verification](guidelines/rigor.md#rigor-and-verification).
+
+- **Verify before trusting:** Follow `runtime output > source files > docs, comments, memory, user premises, or subagent summaries`. Check the underlying artifact before acting on secondhand claims.
+- **Map blast radius first:** Identify invariants, callers, and failure paths before changing shared behavior; check preconditions before irreversible or external actions, and clarify material ambiguity instead of guessing silently.
+- **Falsify, don't rationalize:** State concrete hypotheses when debugging and run the check that distinguishes rival causes; confirm root cause before patching.
+- **Never game checks or hide failures:** Do not weaken tests/assertions, loosen types/schemas, relax baselines, or add silent fallbacks just to turn a check green.
+- **Test the real claim and invalidate stale evidence:** Verify the actual acceptance criterion (including edge and failure cases), ensure checks fail without the change, and re-run affected verification *after* the final edit.
+- **Verify delegated work and survive compaction:** Treat subagent outputs as claims until grounded in concrete artifacts (diffs, command outputs, logs), and externalize key findings/invariants on long tasks.
+- **Report with Lion verification proofs:** Write verification receipts as an executable Lion proof in `.lion/proofs/<slug>.lion.json` (`proof/prove` + `proof/valid?` = `true`, referencing the session `transcript.jsonl` and logs on disk) instead of walls of verification text; in chat report concisely (`Verification: Complete - <link to lion proof>`), expanding only for failures, blocks, regressions, or unverified gaps.
+
+## Analytical Discipline
+
+Scale analytical depth to stakes—avoid both impulsive patching and analysis paralysis: move fast on trivial, reversible edits, and dissect structure, causes, and trade-offs on debugging, design, and cross-cutting work. See [Analytical Discipline](guidelines/analysis.md#analytical-discipline).
+
+- **Frame and decompose before acting:** Separate the underlying goal, constraints, and load-bearing unknowns from the surface ask; split complex work into orthogonal parts and resolve the highest-risk unknown first.
+- **Optimize for information gain:** Avoid shotgun reads and unfocused searches. Hold competing models and pick the smallest probe, read, or experiment that discriminates between them.
+- **Trace mechanisms, not surface patterns:** Follow data flow, state transitions, and invariants to understand *why* the system behaves as it does rather than pattern-matching fixes to symptoms.
+- **Pivot cleanly on model mismatches:** When a test, build, or observation surprises you, stop and update your mental model before editing again—never fall into trial-and-error whack-a-mole or sunk-cost workarounds.
+- **Compare alternatives and second-order effects.** Include each distinct option that can change a consequence, risk or priority. Record why further search adds no information. Reject padding.
+- **Quantify trade-offs and report structure:** Replace vague qualifiers (`faster`, `cleaner`, `rare`) with baselines, counts, or bounds; organize answers around the conclusion, causal basis, trade-offs/rejected options, and sharp decision questions when requirements are ambiguous.

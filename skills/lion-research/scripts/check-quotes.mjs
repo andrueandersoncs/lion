@@ -9,7 +9,7 @@
 // Runs under node or bun.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { isMain } from "./lion.mjs";
+import { isMain, projectTopic } from "./lion.mjs";
 
 // Canonical typographic quote/dash/ellipsis normalizer — parity-enforced
 // with `@lionlang/core/modules/string` and `skills/lion-reasoning/scripts/lib.mjs`
@@ -173,14 +173,17 @@ const shorten = (text) =>
   text.length > SHOWN ? `${text.slice(0, SHOWN)}…` : text;
 
 const main = (folder) => {
-  const modelPath = join(folder, "model.json");
+  const project = projectTopic(folder);
+  const modelPath = project?.path ?? join(folder, "model.json");
   if (!existsSync(modelPath)) {
     console.error(
       `There is no model.json in ${folder}. Run this in the research folder, or pass its path.`
     );
     process.exit(1);
   }
-  const claims = claimsOf(JSON.parse(readFileSync(modelPath, "utf8")));
+  const claims = claimsOf(
+    project?.program ?? JSON.parse(readFileSync(modelPath, "utf8"))
+  ).filter((c) => !project || project.scaleSources.has(c.source));
   const { found, missing, unsaved } = checkQuotes(claims, (source) => {
     const path = join(folder, "sources", `${source}.txt`);
     return existsSync(path) ? readFileSync(path, "utf8") : undefined;

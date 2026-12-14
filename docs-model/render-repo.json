@@ -130,10 +130,22 @@
   ],
   [
     "define",
+    "instructions",
+    ["array/at", ["find", "?v", ["agents_config", "project_instructions", "?v"]], 0, ["quote", []]]
+  ],
+  [
+    "define",
+    "render-instruction",
+    ["lambda", ["row"], ["string/concat", "- ", ["object/get", "row", "id"], " ", ["object/get", "row", "statement"]]]
+  ],
+  [
+    "define",
     "agents-shared-body",
     [
       "string/concat",
       "agents-before",
+      "\n\n## Project instructions from factory/project.json\n\n",
+      ["string/join", ["array/map", "instructions", "render-instruction"], "\n"],
       "\n\n## Guidelines\n\n> **IMPORTANT**: Read the matching guideline in [`guidelines/`](guidelines/) in full before starting that kind of work (generated from `docs-model/repo/guidelines.json`).\n\n",
       "guidelines-list",
       "\n\nKeep `AGENTS.md` and `CLAUDE.md` under 200 lines each; `CLAUDE.md` auto-replicates from this ontology on `bun run docs`.\n\n",
@@ -170,7 +182,7 @@
         [
           "string/concat",
           "GENERATED_BANNER",
-          "\n\n# CLAUDE.md\n\n@AGENTS.md\n\n",
+          "\n\n# CLAUDE.md\n\n",
           "agents-shared-body"
         ]
       ]

@@ -30,6 +30,10 @@
  "mixed": {
   "intent-brief":"Validate data-only policy choices, verify the Lion plan, and publish a checked database snapshot.",
   "discover-intent":"Verifies both optima and binds scoped answers to active human intent evidence.",
+  "project":"Load the project checkpoint and apply private task transactions.",
+  "project-topic":"Validate incremental research steps against the Lion checkpoint and commit them atomically.",
+  "project-thread":"Read public messages from a project-linked local Codex session and render Markdown through Lion UI.",
+  "project-studio":"Serve the Lion project browser and bind named view preferences.",
   "plan-program":"Enumerates authorized expression productions and evaluates trusted predicates in isolated Lion sessions.",
   "plan-world":"Validates portable Factory inputs and records fingerprints.",
   "plan-dispatch":"Enumerates worker choices and checks the verified batch minima against dispatch.",

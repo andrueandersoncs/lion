@@ -76,7 +76,7 @@ export async function verifyMergePolicy(
 }
 export function createGateHandler({
   repoRoot,
-  intentDbPath,
+  projectDbPath,
   requireTask,
   ensureRuntime,
   persistAndBroadcast,
@@ -84,7 +84,7 @@ export function createGateHandler({
   runTaskUntilPauseInternal,
 }: {
   readonly repoRoot: string;
-  readonly intentDbPath: string | undefined;
+  readonly projectDbPath: string | undefined;
   readonly requireTask: (id: string) => LiveFactoryTask;
   readonly ensureRuntime: (task: LiveFactoryTask) => Promise<FactoryRuntime>;
   readonly persistAndBroadcast: (task: LiveFactoryTask) => void;
@@ -104,7 +104,7 @@ export function createGateHandler({
       "No pending gate"
     );
     const { gateName, intent } = gate;
-    const path = intentDbPath;
+    const path = projectDbPath;
     const binding = policyBinding(
       task,
       gateName,
@@ -214,7 +214,7 @@ export function createGateHandler({
       input.feedback.trim().length > 0
     ) {
       await recordLiveTaskIntent({
-        intentDbPath,
+        projectDbPath,
         locator: `gate:${taskId}:${gateName}`,
         sourceKind: "gate_answer",
         task,

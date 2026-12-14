@@ -44,8 +44,6 @@ docs/
 # Local Lion runtime WAL / store files (keep version-controlled lion-arch & formal decision record files)
 .lion/*
 !.lion/conventions.md
-!.lion/decisions/
-!.lion/decisions/**
 !.lion/research/
 !.lion/research/**
 !.lion/proofs/
@@ -58,7 +56,6 @@ docs/
 !.lion/datahike-integration/notes/
 !.lion/datahike-integration/eval/
 !.lion/datahike-integration/checks.json
-!.lion/datahike-integration/model.json
 !.lion/datahike-integration/seen/
 .lion/datahike-integration/seen/*
 !.lion/datahike-integration/seen/eval-baseline-3.txt

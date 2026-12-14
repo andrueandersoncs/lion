@@ -1,5 +1,6 @@
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -24,7 +25,7 @@ import { refreshGuardrailsSnapshot } from "../studio-snapshot.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const REPO_FACTORY_DIR = resolve(REPO_ROOT, "factory");
-const REPO_INTENT_DB = resolve(REPO_FACTORY_DIR, "intent/intent-db.json");
+const REPO_INTENT_DB = resolve(REPO_FACTORY_DIR, "project.json");
 
 const workerSlugArb = Arbitrary.schema(
   Schema.Literals([
@@ -170,11 +171,11 @@ describe("Lion Software Factory ACP kernel, resource budgets, worker rigor align
       Effect.promise(async () => {
         const tmpDir = mkdtempSync(join(tmpdir(), "lion-gr-refresh-"));
         try {
-          const tempIntentDb = join(tmpDir, "intent-db.json");
+          const tempIntentDb = join(tmpDir, "project.json");
           copyFileSync(REPO_INTENT_DB, tempIntentDb);
           const base = await loadFactoryConfigSnapshot({
             factoryDir: REPO_FACTORY_DIR,
-            intentDbPath: tempIntentDb,
+            projectDbPath: tempIntentDb,
           });
           const handle = await openIntentDatabase(tempIntentDb);
           const now = new Date().toISOString();
@@ -251,7 +252,7 @@ describe("Lion Software Factory ACP kernel, resource budgets, worker rigor align
       Effect.promise(async () => {
         const tmpDir = mkdtempSync(join(tmpdir(), "lion-secret-side-"));
         try {
-          const missingPath = join(tmpDir, "missing-intent-db.json");
+          const missingPath = join(tmpDir, "missing-project.json");
           const handle = await openIntentDatabase(missingPath);
           const fakeSecret = "ghp_1234567890abcdef1234567890abcdef1234";
           const now = new Date().toISOString();
@@ -361,6 +362,8 @@ describe("Lion Software Factory ACP kernel, resource budgets, worker rigor align
           runtimeDir: nestedRuntime,
         });
         try {
+          expect(existsSync(join(nestedRuntime, "tasks.json"))).toBe(false);
+          expect(existsSync(join(nestedRuntime, "project.journal"))).toBe(true);
           const recovered = orch2.getTask(taskId);
           expect(recovered?.activeStageRunning).toBe(false);
           expect(recovered?.autoRunning).toBe(false);

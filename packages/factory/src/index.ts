@@ -126,6 +126,8 @@ export {
   verifyWorkflow,
   type WorkerChoice,
 } from "./plan-workflow.ts";
+export { openProjectDatabase } from "./project.ts";
+export { openProjectTopic } from "./project-topic.ts";
 export {
   type FactoryRuntime,
   type FactoryStagePolicy,
@@ -185,16 +187,14 @@ export {
   renderLiveShellPageHtml,
   resolveLionUiAssetPath,
 } from "./studio-html.ts";
-export {
-  type FactoryStudioServerHandle,
-  startFactoryStudioServer,
-} from "./studio-server.ts";
+export { startFactoryStudioServer } from "./studio-server.ts";
 export {
   type FactoryAutomationSummary,
   type FactoryConfigSnapshot,
   type FactoryGuardrailEntry,
   type FactoryRuntimeTelemetry,
   type FactoryStageSummary,
+  type FactoryStudioServerHandle,
   type FactoryWebhookSummary,
   type FactoryWorkerSummary,
   loadFactoryConfigSnapshot,

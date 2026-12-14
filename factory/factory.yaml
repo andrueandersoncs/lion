@@ -46,7 +46,7 @@ blueprint:
       worker: triage
       outputs: >-
         Scope classification, relevant Lion context output, matching active
-        intents from factory/intent/intent-db.json, and affected specs/packages.
+        intents from factory/project.json, and affected specs/packages.
       prompt:
         file: stages/triage.md
       to:
@@ -140,4 +140,4 @@ x-lion:
   restrictedSecrets:
     NPM_PUBLISH_TOKEN:
       - foreman
-  intentDatabase: factory/intent/intent-db.json
+  projectDatabase: factory/project.json

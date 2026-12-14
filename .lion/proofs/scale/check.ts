@@ -148,9 +148,11 @@ const methods = [
   "partial-order reduction",
   "symmetry reduction",
 ];
-const model = JSON.parse(read("../../research/scale/model.json"));
+const model = JSON.parse(read("../../../factory/project.json"));
 const probe = JSON.parse(read("../../research/scale/probes/complete.json"));
-const sourceFacts = model.find((r: unknown[]) => r[0] === "fact").slice(1);
+const sourceFacts = model.flatMap((r: unknown[]) =>
+  r[0] === "fact" ? r.slice(1) : []
+);
 const matches = (rel: string) =>
   sourceFacts.filter((r: string[]) => r[0] === rel);
 const assessments = matches("assessment");
@@ -163,7 +165,11 @@ for (const [, , , moduleName, anchor] of assessments) {
     anchor
   );
 }
-for (const [, , id, quote] of matches("claim")) {
+const scope = new Set(matches("scale_source").map(([, id]: string[]) => id));
+const papers = matches("claim").filter(([, , id]: string[]) => scope.has(id));
+ensure.ok(papers.length >= 17);
+ensure.deepEqual(new Set(papers.map(([, , id]: string[]) => id)), scope);
+for (const [, , id, quote] of papers) {
   ensure(read(`../../research/scale/sources/${id}.txt`).includes(quote));
 }
 const research = evalLionSync([...model, ...probe.slice(1)]) as {

@@ -2,14 +2,7 @@
  * Factory health metrics calculation and serialized local git merge-queue helper.
  */
 
-import {
-  appendFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 
 import { dirname, join } from "node:path";
 import { classifyChangeRisk, runGitSync } from "./factory-exec.ts";
@@ -330,39 +323,6 @@ export const createTaskWorktree = (
   return addRes.ok
     ? { baseSha, branch, worktreePath: candidateWt }
     : { baseSha, branch: null, worktreePath: null };
-};
-
-/** Loads persisted tasks from disk and resets transient running flags. */
-export const loadPersistedTasks = (
-  tasksFile: string
-): readonly LiveFactoryTask[] => {
-  if (!existsSync(tasksFile)) {
-    return [];
-  }
-  try {
-    const saved = JSON.parse(
-      readFileSync(tasksFile, "utf8")
-    ) as LiveFactoryTask[];
-    for (const t of saved) {
-      t.activeStageRunning = false;
-      t.autoRunning = false;
-    }
-    return saved;
-  } catch {
-    return [];
-  }
-};
-
-/** Best-effort snapshot persistence of factory task registry to JSON. */
-export const persistTasksToFile = (
-  tasksFile: string,
-  tasks: Iterable<LiveFactoryTask>
-): void => {
-  try {
-    writeFileSync(tasksFile, JSON.stringify([...tasks], null, 2), "utf8");
-  } catch {
-    // Best-effort snapshot persistence.
-  }
 };
 
 /** Evaluates tree-SHA-pinned review/verify freshness, risk tier, and merge authorization for a task. */

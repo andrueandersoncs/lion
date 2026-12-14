@@ -1,6 +1,7 @@
 // What the scripts of this skill share: finding the project, keeping its
 // versions, matching quotes, and running Lion on the model. Runs under node
 // or bun, with nothing to install.
+
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -14,6 +15,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import {
   basename,
@@ -25,6 +27,22 @@ import {
   sep,
 } from "node:path";
 import { fileURLToPath } from "node:url";
+
+// Standalone installs do not require Factory. Only the registered project folder uses it.
+export const projectTopic = (folder = ".") => {
+  const root = resolve(folder, "../..");
+  if (resolve(folder) !== join(root, ".lion", "datahike-integration")) {
+    return undefined;
+  }
+  const path = join(root, "factory", "project.json");
+  if (!existsSync(path)) {
+    throw new Error(`Missing project checkpoint at ${path}`);
+  }
+  return createRequire(import.meta.url)("@lionlang/factory").openProjectTopic(
+    path,
+    "datahike-integration"
+  );
+};
 
 export const SKILL = join(dirname(fileURLToPath(import.meta.url)), "..");
 

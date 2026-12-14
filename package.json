@@ -5,6 +5,7 @@
     "packages/*"
   ],
   "scripts": {
+    "project": "bun run packages/factory/src/cli.ts project factory",
     "test": "turbo test --concurrency=2",
     "build": "turbo build && bun run packages/metrics/stamp-dist.ts",
     "typecheck": "turbo typecheck",

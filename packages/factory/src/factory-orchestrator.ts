@@ -27,8 +27,6 @@ import {
   createWorkerSlotPool,
   enforceTaskTokenBudget,
   evaluateTaskMergeAuthorization,
-  loadPersistedTasks,
-  persistTasksToFile,
   removeTaskWorktree,
   shouldAutoApproveWaitingGate,
 } from "./factory-metrics.ts";
@@ -42,6 +40,7 @@ import {
   type FactoryOrchestratorOptions,
   type LiveFactoryTask,
 } from "./factory-types.ts";
+import { openProjectTasks } from "./project.ts";
 import {
   currentHandoff,
   type FactoryRuntime,
@@ -83,7 +82,6 @@ export const createFactoryOrchestrator = (
   );
   const worktreesDir = join(runtimeDir, "worktrees");
   const journalsDir = join(runtimeDir, "journals");
-  const tasksFile = join(runtimeDir, "tasks.json");
   mkdirSync(worktreesDir, { recursive: true });
   mkdirSync(journalsDir, { recursive: true });
 
@@ -105,8 +103,11 @@ export const createFactoryOrchestrator = (
       tasks: [...tasks.values()],
     });
 
-  for (const t of loadPersistedTasks(tasksFile)) {
-    t.mergeAuthorized = false;
+  const project = openProjectTasks(
+    options.projectDbPath ?? join(factoryDir, "project.json"),
+    runtimeDir
+  );
+  for (const t of project.tasks) {
     tasks.set(t.id, t);
   }
 
@@ -118,7 +119,7 @@ export const createFactoryOrchestrator = (
     return task;
   };
 
-  const persistTasks = () => persistTasksToFile(tasksFile, tasks.values());
+  const persistTasks = () => project.commit(tasks.values());
 
   const persistAndBroadcast = (task: LiveFactoryTask): void => {
     task.updatedAt = new Date().toISOString();
@@ -137,9 +138,9 @@ export const createFactoryOrchestrator = (
     recordApplicableTaskScores({
       attempt: task.stageRuns.length,
       factoryDir,
-      ...(options.intentDbPath === undefined
+      ...(options.projectDbPath === undefined
         ? {}
-        : { intentDbPath: options.intentDbPath }),
+        : { projectDbPath: options.projectDbPath }),
       isTaskComplete,
       recordScore: rt.recordScore,
       stage,
@@ -163,7 +164,7 @@ export const createFactoryOrchestrator = (
           ...(await pendingPolicy(
             task,
             rt.gateFor(task.stage),
-            options.intentDbPath
+            options.projectDbPath
           )),
           decision: "pending",
           gateName: rt.gateFor(task.stage),
@@ -210,9 +211,9 @@ export const createFactoryOrchestrator = (
           options.verifyCandidate ??
           ((cwd, sha) => freezeAcceptance(repoRoot, task.baseSha)(cwd, sha)),
         factoryDir,
-        ...(options.intentDbPath === undefined
+        ...(options.projectDbPath === undefined
           ? {}
-          : { intentDbPath: options.intentDbPath }),
+          : { projectDbPath: options.projectDbPath }),
         maxAutoFiles,
         maxTaskTokens,
         onUpdate: persistAndBroadcast,
@@ -290,7 +291,7 @@ export const createFactoryOrchestrator = (
           `Fail-closed merge guard rejected "${taskId}": requires authorization, passing clean-context review, and verified proof/trace.`
         );
       }
-      await verifyMergePolicy(task, options.intentDbPath);
+      await verifyMergePolicy(task, options.projectDbPath);
       executeLocalVerifiedMerge(
         task,
         repoRoot,
@@ -434,6 +435,7 @@ export const createFactoryOrchestrator = (
 
     createTask: async (input) => {
       const id = `task-${String(tasks.size + 1).padStart(3, "0")}-${Date.now().toString(36).slice(-4)}`;
+      project.validateTask(id, input.title.trim(), input.goal.trim());
       const { baseSha, branch, worktreePath } = createTaskWorktree(
         repoRoot,
         worktreesDir,
@@ -462,7 +464,7 @@ export const createFactoryOrchestrator = (
 
       if (input.recordIntent === true) {
         await recordLiveTaskIntent({
-          intentDbPath: options.intentDbPath,
+          projectDbPath: options.projectDbPath,
           locator: `task:${id}:prompt`,
           sourceKind: "user_explicit",
           task,
@@ -477,7 +479,7 @@ export const createFactoryOrchestrator = (
 
     decideGate: createGateHandler({
       repoRoot,
-      intentDbPath: options.intentDbPath,
+      projectDbPath: options.projectDbPath,
       requireTask,
       ensureRuntime,
       persistAndBroadcast,

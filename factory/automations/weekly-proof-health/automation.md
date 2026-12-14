@@ -8,5 +8,5 @@ triggers:
       name: weekly-monday-utc
       cron: "0 13 * * 1"
 ---
-Run `bun run verify`, re-verify `factory/` and `factory/intent/intent-db.json`,
+Run `bun run verify`, re-verify `factory/` and `factory/project.json`,
 and report any uncovered mandatory user intents or proof-health regressions.

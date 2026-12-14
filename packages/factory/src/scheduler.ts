@@ -198,7 +198,7 @@ export const createFactoryScheduler = (options: {
   readonly factoryDir: string;
   readonly orchestrator: FactoryOrchestrator;
   readonly stateFile: string;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
 }): FactoryScheduler => {
   const autoStart = options.autoStart !== false;
   const factoryDir = resolve(options.factoryDir);
@@ -296,7 +296,9 @@ export const createFactoryScheduler = (options: {
         enqueue,
         scheduler,
         orchestrator: options.orchestrator,
-        ...(options.intentDbPath ? { intentDbPath: options.intentDbPath } : {}),
+        ...(options.projectDbPath
+          ? { projectDbPath: options.projectDbPath }
+          : {}),
         cooling: (name) =>
           now.getTime() -
             (state.scoutLastSeenMs[name] ?? Number.NEGATIVE_INFINITY) <

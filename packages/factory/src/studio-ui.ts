@@ -146,7 +146,7 @@ const resolveTargetTaskId = (
 export const dispatchFactoryUiAction = async (params: {
   readonly action: unknown;
   readonly getConfig: () => FactoryConfigSnapshot;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
   readonly orchestrator: FactoryOrchestrator;
   readonly reloadConfig: () => Promise<FactoryConfigSnapshot>;
   readonly reloadGuardrails?: () => Promise<FactoryConfigSnapshot>;
@@ -159,7 +159,7 @@ export const dispatchFactoryUiAction = async (params: {
   const {
     action,
     getConfig,
-    intentDbPath,
+    projectDbPath,
     orchestrator,
     reloadConfig,
     reloadGuardrails = reloadConfig,
@@ -395,10 +395,10 @@ export const dispatchFactoryUiAction = async (params: {
         };
         return;
       }
-      if (intentDbPath === undefined) {
-        throw new Error("No intent-db.json configured for this factory.");
+      if (projectDbPath === undefined) {
+        throw new Error("No project.json configured for this factory.");
       }
-      const handle = await openIntentDatabase(intentDbPath);
+      const handle = await openIntentDatabase(projectDbPath);
       const now = new Date().toISOString();
       const id = await handle.recordIntent(
         {
@@ -424,13 +424,13 @@ export const dispatchFactoryUiAction = async (params: {
           topic: `operator:${ui.draftGuardrailScope}:${Date.now().toString(36)}`,
         }
       );
-      handle.saveToFile(intentDbPath);
+      handle.saveToFile(projectDbPath);
       ui.draftGuardrailStatement = "";
       ui.showAddGuardrailForm = false;
       ui.selectedIntentId = id;
       await reloadGuardrails();
       ui.toast = {
-        message: "Guardrail saved to factory/intent/intent-db.json.",
+        message: "Guardrail saved to factory/project.json.",
         title: "Guardrail Added",
         tone: "ok",
       };
@@ -449,15 +449,15 @@ export const dispatchFactoryUiAction = async (params: {
       return;
     case "confirm-disable-guardrail":
     case "disable-guardrail": {
-      if (intentDbPath === undefined) {
-        throw new Error("No intent-db.json configured for this factory.");
+      if (projectDbPath === undefined) {
+        throw new Error("No project.json configured for this factory.");
       }
       const targetId =
         ui.selectedIntentId || getConfig().guardrails[0]?.id || "";
       if (targetId.length > 0) {
-        const handle = await openIntentDatabase(intentDbPath);
+        const handle = await openIntentDatabase(projectDbPath);
         await handle.disableIntent(targetId, "Disabled from Factory Console");
-        handle.saveToFile(intentDbPath);
+        handle.saveToFile(projectDbPath);
         ui.confirmDisableIntentId = "";
         const reloaded = await reloadGuardrails();
         ui.selectedIntentId = reloaded.guardrails[0]?.id ?? "";
@@ -470,14 +470,14 @@ export const dispatchFactoryUiAction = async (params: {
       return;
     }
     case "restore-guardrail": {
-      if (intentDbPath === undefined) {
-        throw new Error("No intent-db.json configured for this factory.");
+      if (projectDbPath === undefined) {
+        throw new Error("No project.json configured for this factory.");
       }
       const targetId = ui.selectedIntentId;
       if (targetId.length > 0) {
-        const handle = await openIntentDatabase(intentDbPath);
+        const handle = await openIntentDatabase(projectDbPath);
         await handle.restoreIntent(targetId);
-        handle.saveToFile(intentDbPath);
+        handle.saveToFile(projectDbPath);
         await reloadGuardrails();
         ui.toast = {
           message: `Re-enabled guardrail ${targetId}.`,

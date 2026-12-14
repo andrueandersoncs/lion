@@ -58,6 +58,7 @@ import {
   latestVersion,
   pathIn,
   projectRoot,
+  projectTopic,
   readJson,
   rowsOf,
   snapshot,
@@ -260,9 +261,14 @@ const main = (path) => {
   inTaskFolder();
   const notes = readJson(path);
   const root = projectRoot(".");
-  const model = existsSync("model.json") ? readJson("model.json") : [];
+  const project = projectTopic();
+  const model =
+    project?.program ??
+    (existsSync("model.json") ? readJson("model.json") : []);
   const whats = new Map(
-    rowsOf(model, "source").map(([id, , what]) => [id, what])
+    rowsOf(model, project ? "datahike_source" : "source").map(
+      ([id, , what]) => [id, what]
+    )
   );
   const ran = (id) => {
     const saved = join("seen", `${id}.json`);

@@ -4,12 +4,12 @@
 
 import type { CandidateVerifier } from "./acceptance.ts";
 import type { AcpServerCommand, AcpSettings } from "./acp-client.ts";
-import type { Judgment } from "./judgment.ts";
 import type {
   IntentBrief,
   PolicyAnswer,
   PresentedBrief,
 } from "./intent-brief.ts";
+import type { Judgment } from "./judgment.ts";
 import type { TraceConformanceReport } from "./runtime.ts";
 import type { RiskTier, StageExecutionMode } from "./runtime-kernel.ts";
 
@@ -20,7 +20,7 @@ export type FactoryOrchestratorOptions = WorkerLimits & {
   readonly autonomyMode?: FactoryAutonomyMode;
   readonly factoryDir: string;
   readonly failureThreshold?: number;
-  readonly intentDbPath?: string;
+  readonly projectDbPath?: string;
   readonly maxAutoFiles?: number;
   readonly maxConcurrentWorkers?: number;
   readonly maxStageTransitions?: number;
@@ -100,8 +100,8 @@ export interface LiveStageRun extends AcpSettings {
   readonly faultKind?: "harness" | "model";
   readonly finishedAt: string | null;
   readonly headSha: string;
-  readonly judgment?: Judgment;
   readonly intentBrief?: IntentBrief | "invalid";
+  readonly judgment?: Judgment;
   readonly methodRevision?: string;
   readonly ok: boolean | null;
   output: string;

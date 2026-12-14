@@ -10,5 +10,5 @@ and the 5-point Trace Litmus Test: freshness, discrimination, provenance,
 falsification, and completeness) and `guidelines/analysis.md`. Run `bun run verify`
 after the final edit, validate `factory/` with `@lionlang/factory`, confirm live
 `proof/trace` conformance passes `proof/valid?`, prove zero unresolved conflicts
-or uncovered mandatory intents in `factory/intent/intent-db.json`, and report exact
+or uncovered mandatory intents in `factory/project.json`, and report exact
 commands, outputs, and any unverified gaps plainly.

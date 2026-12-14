@@ -25,7 +25,7 @@ Lion dogfoods itself for all documentation. `docs-model/schema.json` declares th
 
 - `docs-model/pages/**/*.json` + `docs-model/blog/*.json` + `packages/site-runtime/src/site-catalog.ts` → `docs/index.html`, `docs/docs.html`, `docs/blog.html`, `docs/blog/<slug>.html`, `docs/llms.txt`, `docs/llms-full.txt` (including live `kind: "example"` programs, live `kind: "ui"` `@lionlang/ui` widgets, and OpenGraph/Twitter-card blog posts)
 - `docs-model/repo/readme.json` → `README.md` and `packages/core/README.md`
-- `docs-model/repo/agents.json` + `docs-model/repo/guidelines.json` → `AGENTS.md`, `CLAUDE.md`, and `guidelines/*.md` (computed by `docs-model/render-repo.json`)
+- `factory/project.json` + `docs-model/repo/agents.json` + `docs-model/repo/guidelines.json` → `AGENTS.md`, `CLAUDE.md`, and `guidelines/*.md` (computed by `docs-model/render-repo.json`)
 
 Never hand-edit any of those generated files: edit `docs-model/` and run `bun run docs`.
 

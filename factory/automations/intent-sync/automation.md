@@ -9,4 +9,4 @@ triggers:
       cron: "0 12 * * *"
 ---
 Scan new local agent session transcripts with `intent-extract.ts`, refresh
-`factory/intent/intent-db.json` without secret leakage, and verify all intent proofs.
+`factory/project.json` without secret leakage, and verify all intent proofs.

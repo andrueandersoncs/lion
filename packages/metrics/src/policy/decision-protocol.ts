@@ -1,68 +1,22 @@
 /**
  * Modular policy collector enforcing Track 1 of Lion's Agent Decision
  * Documentation Protocol:
- * - Validates `.lion/decisions/*.json` schema invariants (including hard-blocking `origin: "incidental"`).
+ * - Validates `factory/project.json` schema invariants (including hard-blocking `origin: "incidental"`).
  * - Verifies every decision's verbatim `{ file, snippet }` anchor exists in the repository.
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
-  type DecisionLedgerFile,
   type DecisionRecord,
-  indexLionDatabaseFacts,
   type LionDatabaseResearchIndex,
+  PROJECT_DATABASE,
+  readProjectDecisions,
   validateDecisionRecords,
   verifyResearchRefInIndex,
 } from "../decision-schema.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
-
-type CachedResearchDb =
-  | { readonly index: LionDatabaseResearchIndex; readonly ok: true }
-  | { readonly error: string; readonly ok: false };
-
-const loadResearchDbIndex = (
-  repoRoot: string,
-  dbRelPath: string,
-  cache: Map<string, CachedResearchDb>
-): CachedResearchDb => {
-  const existing = cache.get(dbRelPath);
-  if (existing !== undefined) {
-    return existing;
-  }
-  const abs = resolve(repoRoot, dbRelPath);
-  const relCheck = relative(resolve(repoRoot), abs);
-  let loaded: CachedResearchDb;
-  if (relCheck.startsWith("..") || relCheck.length === 0) {
-    loaded = {
-      error: "research database path must stay inside the repository",
-      ok: false,
-    };
-  } else if (existsSync(abs)) {
-    try {
-      const parsed = JSON.parse(readFileSync(abs, "utf8")) as unknown;
-      const index = indexLionDatabaseFacts(parsed);
-      loaded =
-        index === null
-          ? {
-              error:
-                'referenced file is not a valid Lion database (expected ["begin", ...] with relations/facts)',
-              ok: false,
-            }
-          : { index, ok: true };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      loaded = { error: `JSON parse error: ${msg}`, ok: false };
-    }
-  } else {
-    loaded = {
-      error: "referenced Lion research database does not exist",
-      ok: false,
-    };
-  }
-  cache.set(dbRelPath, loaded);
-  return loaded;
-};
 
 const isPopulatedResearchRef = (
   ref:
@@ -86,11 +40,10 @@ const isPopulatedResearchRef = (
   ref.id.trim().length > 0;
 
 const verifyDecisionResearchRefs = (
-  repoRoot: string,
+  index: LionDatabaseResearchIndex,
   allRecords: readonly DecisionRecord[],
   atoms: unknown[]
 ): void => {
-  const dbCache = new Map<string, CachedResearchDb>();
   for (const record of allRecords) {
     if (record.status !== "active" || !Array.isArray(record.research_refs)) {
       continue;
@@ -99,13 +52,12 @@ const verifyDecisionResearchRefs = (
       if (!isPopulatedResearchRef(ref)) {
         continue;
       }
-      const db = loadResearchDbIndex(repoRoot, ref.database.trim(), dbCache);
-      if (!db.ok) {
+      if (ref.database !== PROJECT_DATABASE) {
         atoms.push([
           "decision_research_problem",
           ["quote", record.id],
           ["quote", ref.database],
-          ["quote", db.error],
+          ["quote", `Research database must be ${PROJECT_DATABASE}`],
         ]);
         continue;
       }
@@ -115,7 +67,7 @@ const verifyDecisionResearchRefs = (
           id: ref.id.trim(),
           relation: ref.relation.trim(),
         },
-        db.index
+        index
       );
       if (err !== null) {
         atoms.push([
@@ -129,42 +81,358 @@ const verifyDecisionResearchRefs = (
   }
 };
 
-/** Collects Datalog atoms for `.lion/decisions/*.json` schema and anchor checks. */
+// Keep the independent check data-only. A candidate checkpoint can replace
+// its rules, attest its own aliases, or attempt to whitelist new ordinary words.
+// This digest pins the reviewed meanings and scoped notation, not the database.
+const reviewedVocabulary =
+  "ce1d1cdee9d7fcc62a2164ee540dbd8f14260c9b70016882fbff811f6535a6fd";
+const digestText = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
+const digest = (fields: readonly unknown[]) =>
+  digestText(JSON.stringify(fields));
+const projectTokens = (vocabulary: ReadonlyMap<string, string>) => {
+  const phrases = [...vocabulary]
+    .filter(([word, id]) => id && !/^\p{L}[\p{L}\p{M}\p{N}]*$/u.test(word))
+    .map(([word]) => word.replaceAll(/[.*+?^$()|[\]\\{}]/gu, "\\$&"))
+    .sort()
+    .reverse()
+    .join("|");
+  return new RegExp(
+    String.raw`\b([0-9a-f]{40}|[0-9a-f]{64})\b|(?<![\p{L}\p{M}\p{N}])(${phrases})(?![\p{L}\p{M}\p{N}])|("(?:id|summary|method|techniques|tradeoff|tradeoffs|positive_checks|negative_checks|positive_indicators|negative_indicators)":|https?://[^\s"<>]+|(?:/users/|packages/|specs/|factory/|docs-model/|guidelines/|\.lion/|seen/)[\w/.@-]*|\b[\w-]+\.(?:ts|mjs|cljc|md|txt|json|jsonl|html?)\b|\b(?:dh|rf|src|clm|obs|dec|c)_[\w-]+|\bdec-[a-z0-9-]+-\d+\b)|\p{L}[\p{L}\p{M}\p{N}]*`,
+    "gu"
+  );
+};
+
+const projectProse = ([relation, id, ...args]: readonly unknown[]) => {
+  const field = (value: unknown, name: string) =>
+    value && typeof value === "object" ? Reflect.get(value, name) : undefined;
+  const values = (value: unknown, skip: string[] = []) =>
+    JSON.stringify(
+      Object.entries(value ?? {})
+        .filter(([key]) => !skip.includes(key))
+        .map(([, v]) => v)
+    );
+  const record = (kind: string, text: unknown, key = id) => ({
+    kind,
+    id: String(key),
+    text: String(text ?? ""),
+  });
+  const goal = (text: unknown) => record("goal", text);
+  switch (relation) {
+    case "project_text":
+      return [record(String(id), args[1], args[0])];
+    case "project_item":
+      return [
+        "goal",
+        "decision",
+        "methodology",
+        "task",
+        "research",
+        "specification",
+        "check",
+        "cell",
+      ].includes(String(id))
+        ? [
+            record(
+              String(id),
+              [args[1], args[3], JSON.stringify(args[4])].join(" "),
+              args[0]
+            ),
+          ]
+        : [];
+    case "goal":
+      return [goal(args[0])];
+    case "intent_record":
+      return args[8] === false ? [goal(args[4])] : [];
+    case "decision": {
+      const body = args[1];
+      return [
+        goal(field(body, "goal")),
+        record(
+          "decision",
+          [
+            field(body, "title"),
+            field(body, "chosen"),
+            values(body, [
+              "anchors",
+              "research_refs",
+              "chosen_option",
+              "origin",
+              "status",
+              "reversibility",
+            ]),
+          ].join(" ")
+        ),
+      ];
+    }
+    case "task":
+      return [
+        goal(field(args[0], "goal")),
+        record(
+          "task",
+          [field(args[0], "title"), field(args[0], "goal")].join(" ")
+        ),
+      ];
+    case "specification":
+      return [
+        record("specification", [args[2], args[3], values(args[4])].join(" ")),
+      ];
+    case "specification_check":
+      return [
+        record(
+          "check",
+          ["Verification check", args[0], args[1]].join(" "),
+          `TEST/${id}`
+        ),
+      ];
+    case "assessment_answer":
+      return [record("cell", args[0])];
+    case "methodology": {
+      const scope = field(args[2], "scope");
+      const result = [
+        record(
+          "methodology",
+          [field(args[2], "title") ?? args[1], args[1]].join(" ")
+        ),
+      ];
+      if (scope) {
+        result.push(record("methodology", scope));
+      }
+      if (["goal", "objective"].includes(field(args[2], "kind"))) {
+        result.push(goal(args[1]));
+      }
+      return result;
+    }
+    case "source":
+      return [record("research", args[1])];
+    case "observed":
+      return [
+        record(
+          "research",
+          `Datahike integration check · ${Object.keys(args[2] ?? {}).join(", ")} ${JSON.stringify(args[3])}`
+        ),
+      ];
+    case "datahike_source":
+      return [
+        record(
+          "research",
+          `The research team ${args[0]} the following source during the comparison of Lion and Datahike. ${args[1]}`
+        ),
+      ];
+    case "datahike_decision":
+      return [
+        record(
+          "decision",
+          `${args[0]} ${args[3]} ${JSON.stringify([args[1], args[2], args[4]])}`
+        ),
+      ];
+    case "comparison":
+      return [
+        record(
+          "research",
+          `Datahike and Lion compared for ${args[0]} · ${id} The comparison favors ${args[1]}. The evidence below describes each database and the severity of the gap. ${JSON.stringify(args.slice(2))}`
+        ),
+      ];
+    case "finding":
+      return [record("research", `${args[0]} ${args[1]}`)];
+    case "claim":
+      return [record("research", `${args[1]} ${values(args[2])}`)];
+    default:
+      return [];
+  }
+};
+
+const definitionProblems = (rows: readonly (readonly unknown[])[]) => {
+  const problems: string[] = [];
+  const definitions = new Map<string, readonly unknown[]>();
+  const examples = new Map<string, readonly unknown[]>();
+  const vocabulary = new Map<string, string>();
+  const groups = new Map<string, readonly unknown[]>();
+  const reviews = new Map<string, string>();
+  const notation = new Map<string, Set<unknown>>();
+  const signatures: string[] = [];
+  const text = (s: unknown) =>
+    typeof s === "string" ? s.trim().toLowerCase() : "";
+  for (const [relation, id, a, b, c, e] of rows) {
+    if (typeof id !== "string") {
+      continue;
+    }
+    if (relation === "project_vocabulary_review") {
+      if (reviews.has(id) || typeof a !== "string") {
+        problems.push(`Invalid vocabulary review for ${id}`);
+      } else {
+        reviews.set(id, a);
+        signatures.push(a);
+      }
+    }
+    if (relation === "project_notation") {
+      if (!Array.isArray(c) || e !== digest([id, a, b, c])) {
+        problems.push(`Invalid notation review for ${id}/${a}`);
+      } else {
+        notation.set(JSON.stringify([id, a, b]), new Set(c));
+        signatures.push(e);
+      }
+    }
+    if (
+      relation === "project_word" ||
+      relation === "project_meaning" ||
+      relation === "project_phrases" ||
+      relation === "project_pattern" ||
+      relation === "project_canonical" ||
+      relation === "project_vocabulary_digest" ||
+      relation === "project_notation_word" ||
+      relation === "project_token" ||
+      (relation === "project_link" && b === "definition" && id !== "definition")
+    ) {
+      problems.push(
+        `Derived definition facts cannot be asserted directly: ${relation}`
+      );
+    }
+    if (relation === "project_vocabulary") {
+      if (!(Array.isArray(a) && a.length) || groups.has(id)) {
+        problems.push(`Invalid vocabulary for ${id}`);
+        continue;
+      }
+      groups.set(id, a);
+      for (const word of a) {
+        if (
+          typeof word !== "string" ||
+          !word ||
+          word !== text(word) ||
+          vocabulary.has(word)
+        ) {
+          problems.push(`Invalid or duplicate project word in ${id}`);
+        } else {
+          vocabulary.set(word, id);
+        }
+      }
+    }
+    if (relation !== "definition" && relation !== "definition_example") {
+      continue;
+    }
+    const seen = relation === "definition" ? definitions : examples;
+    if (
+      !text(id) ||
+      seen.has(id) ||
+      text(a) === text(b) ||
+      [a, b].some(
+        (v) =>
+          !text(v) ||
+          /^(?:none|n\/a|todo|tbd|unknown|placeholder|[-.?!]+)$/u.test(text(v))
+      )
+    ) {
+      problems.push(`Invalid or duplicate ${relation} for ${id}`);
+    }
+    seen.set(id, relation === "definition" ? [a, b, c] : [a, b]);
+  }
+  if (!(definitions.size && vocabulary.size)) {
+    problems.push("Missing project definitions or vocabulary");
+  }
+  if (digest(signatures.sort()) !== reviewedVocabulary) {
+    problems.push(
+      "Vocabulary approvals changed. Review the affected spellings, meanings, examples and notation."
+    );
+  }
+  for (const [id, definition] of definitions) {
+    const spelling = text(definition[0]);
+    const pair = examples.get(id);
+    if (!pair || pair.some((v) => text(v) === text(definition[1]))) {
+      problems.push(`Missing or invalid definition_example for ${id}`);
+    }
+    if (vocabulary.get(spelling) !== id) {
+      problems.push(`Canonical spelling ${spelling} must resolve to ${id}`);
+    }
+  }
+  for (const id of new Set([
+    ...examples.keys(),
+    ...groups.keys(),
+    ...reviews.keys(),
+  ])) {
+    const def = definitions.get(id);
+    if (id && !def) {
+      problems.push(`Missing definition for ${id}`);
+    }
+    const words = groups.get(id);
+    if (reviews.has(id)) {
+      if (
+        !words ||
+        reviews.get(id) !==
+          digest([id, words, ...(def ?? []), ...(examples.get(id) ?? [])])
+      ) {
+        problems.push(`Stale vocabulary review for ${id || "ordinary words"}`);
+      }
+    } else if (
+      words &&
+      !(def && words.length === 1 && words[0] === text(def[0]))
+    ) {
+      problems.push(`Unreviewed vocabulary for ${id || "ordinary words"}`);
+    }
+  }
+  const pattern = projectTokens(vocabulary);
+  const records = new Map<string, { linked: boolean; missing: Set<string> }>();
+  for (const { kind, id, text: prose } of rows.flatMap(projectProse)) {
+    const key = `${kind}/${id}`;
+    const state = records.get(key) ?? {
+      linked: false,
+      missing: new Set<string>(),
+    };
+    records.set(key, state);
+    if (
+      /^(?:please +)?(?:\p{L}+ +)?(?:it|them|this|those|that|these)(?: +again)?[.?!]*$/iu.test(
+        prose.trim()
+      )
+    ) {
+      state.missing.add("name the object instead of using a pronoun");
+    }
+    const scoped = notation.get(JSON.stringify([kind, id, digestText(prose)]));
+    for (const [token, hash] of prose.toLowerCase().matchAll(pattern)) {
+      if (token.startsWith('"')) {
+        continue;
+      }
+      const word = hash ? "hash" : token;
+      const ref = vocabulary.get(word);
+      if (ref === undefined && !scoped?.has(word)) {
+        state.missing.add(word);
+      } else if (ref && definitions.has(ref)) {
+        state.linked = true;
+      }
+    }
+  }
+  for (const [key, { linked, missing }] of records) {
+    if (!linked) {
+      missing.add("no defined object");
+    }
+    if (missing.size) {
+      problems.push(`${key} needs definitions for ${[...missing].join(", ")}`);
+    }
+  }
+  return problems;
+};
+
+/** Collects Datalog atoms for `factory/project.json` schema and anchor checks. */
 export const collectDecisionProtocolAtoms = (
   repoRoot: string
 ): readonly unknown[] => {
   const atoms: unknown[] = [];
-  const dir = join(repoRoot, ".lion", "decisions");
-  if (!existsSync(dir)) {
-    return atoms;
-  }
-  const files = readdirSync(dir)
-    .filter((name) => name.endsWith(".json"))
-    .sort();
-  const allRecords: DecisionRecord[] = [];
-  for (const file of files) {
-    const rel = `.lion/decisions/${file}`;
-    try {
-      const parsed = JSON.parse(
-        readFileSync(join(dir, file), "utf8")
-      ) as DecisionLedgerFile;
-      if (!Array.isArray(parsed.decisions)) {
-        atoms.push([
-          "decision_schema_problem",
-          ["quote", rel],
-          ["quote", "missing decisions array"],
-        ]);
-        continue;
-      }
-      allRecords.push(...parsed.decisions);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      atoms.push([
+  let project: ReturnType<typeof readProjectDecisions>;
+  try {
+    project = readProjectDecisions(repoRoot);
+  } catch (err) {
+    return [
+      [
         "decision_schema_problem",
-        ["quote", rel],
-        ["quote", `JSON parse error: ${msg}`],
-      ]);
-    }
+        ["quote", PROJECT_DATABASE],
+        ["quote", String(err)],
+      ],
+    ];
+  }
+  const allRecords = project.decisions;
+  for (const problem of definitionProblems(project.facts)) {
+    atoms.push([
+      "decision_schema_problem",
+      ["quote", PROJECT_DATABASE],
+      ["quote", problem],
+    ]);
   }
 
   for (const issue of validateDecisionRecords(allRecords)) {
@@ -230,7 +498,7 @@ export const collectDecisionProtocolAtoms = (
     }
   }
 
-  verifyDecisionResearchRefs(repoRoot, allRecords, atoms);
+  verifyDecisionResearchRefs(project.index, allRecords, atoms);
 
   return atoms;
 };

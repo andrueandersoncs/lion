@@ -89,9 +89,13 @@ bun add --dev @lionlang/cli
 | `lion dis` | Manage Distributed Index Space branches, commits, diffs, CALM merges, deep audits, and GC |
 | `lion explain` | Print static DP cost-based EXPLAIN plans for Lion queries without executing them |
 
+## Project database
+
+Run `bun run project` in a built checkout and open [Project database](http://127.0.0.1:4177/project/). Select goals, research, decisions, tasks or methodologies. Search for an ID such as `5.2` and follow its references. **Save current view** keeps your query in this browser and runs it against current records when reopened. The command leaves scheduling and worker resumption off.
+
 ## Engineering evidence
 
-From a built checkout run `bun run packages/factory/src/cli.ts scout factory`. The local Factory rebuilds a queryable Lion snapshot from recorded attempts. For example, a recursive change can add a structural check to a low-risk implementation. Inspect `allocation` for the depth, cost, evidence and best alternative to each choice. `practice_audit` flags missed checks and possible wasted effort. `prediction_check` compares paired benchmark predictions with measured outcomes. Follow `concern` to find missing evidence, `follow_up` for the next unblocked check and `comparison` for a reported forecast and outcome. See the software factory guide for the scope of those reports and the independent acceptance checks.
+From a built checkout run `bun run packages/factory/src/cli.ts scout factory`. The local Factory rebuilds a queryable Lion snapshot from recorded attempts. Follow `concern` to find missing evidence, `follow_up` for the next unblocked check and `comparison` for a reported forecast and outcome. See the software factory guide for the scope of those reports and the independent acceptance checks.
 
 ## Make this true
 
@@ -106,7 +110,7 @@ packages/
   store/        @lionlang/store — file://, sqlite://, HTTP, S3/R2 (SigV4), and browser IndexedDB object stores
   contracts/    @lionlang/contracts — AsyncAPI/OpenAPI/Avro ingestion & diffContracts blast radius
   arch/         @lionlang/arch — private verification of Lion’s own model and import graph
-  factory/      @lionlang/factory — Open Factory Spec v0.1 verifier, Antigravity and Codex ACP runtime, intent DB & @lionlang/ui console
+  factory/      @lionlang/factory — Open Factory Spec v0.1 verifier, Antigravity ACP runtime, intent DB & @lionlang/ui console
   server/       @lionlang/server — HTTP/SSE/DIS push & Streamable MCP host and RemoteDistributedReplica SDK
   ui/           @lionlang/ui — declarative ui/* primitives, DOM renderer & formal UI/UX verification
   repl/         @lionlang/repl — private graph and proof inspector built into Factory Studio

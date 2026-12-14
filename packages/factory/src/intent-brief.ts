@@ -1,12 +1,5 @@
 /** Worker text is data. Only the shipped Lion program builds executable rules. */
-import { randomUUID } from "node:crypto";
-import {
-  readFileSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { evalLionSync, type MakeTrueProblem, safeStdlib } from "@lionlang/core";
 import { Schema } from "effect";
@@ -184,23 +177,11 @@ export async function saveBrief(
     after.selected === option.name && (await db.verify()).ok,
     "Choice did not settle"
   );
-  const temp = `${path}.${randomUUID()}`;
-  try {
-    writeFileSync(temp, "", { flag: "wx", mode: statSync(path).mode });
-    db.saveToFile(temp);
-    const lock = `${path}.lock`;
-    writeFileSync(lock, "", { flag: "wx", mode: 0o600 });
-    try {
-      requireCondition(
-        current() && readFileSync(path).equals(bytes),
-        "Evidence or intent database changed"
-      );
-      renameSync(temp, path);
-    } finally {
-      rmSync(lock, { force: true });
-    }
-  } finally {
-    rmSync(temp, { force: true });
-  }
+  requireCondition(
+    current() && readFileSync(path).equals(bytes),
+    "Evidence or intent database changed"
+  );
+  // The project writer locks, validates and compares the pinned revision before rename.
+  db.saveToFile(path);
   return after;
 }

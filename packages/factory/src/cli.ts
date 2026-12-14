@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
 /**
  * CLI entrypoint for @lionlang/factory:
- *   bun run packages/factory/src/cli.ts start [factory-dir] [--intent <db>] [--port <n>]
+ *   bun run packages/factory/src/cli.ts start [factory-dir] [--project <db>] [--port <n>]
  *   bun run packages/factory/src/cli.ts validate <factory-dir>
  *   bun run packages/factory/src/cli.ts diff <base-dir> <candidate-dir>
- *   bun run packages/factory/src/cli.ts intent-verify <intent-db.json>
+ *   bun run packages/factory/src/cli.ts intent-verify <project.json>
  */
 
 import { existsSync } from "node:fs";
@@ -18,16 +18,16 @@ import {
 } from "./bench-runner.ts";
 import { recordEngineering } from "./engineering.ts";
 import { observeTaskRevision, runGitSync } from "./factory-exec.ts";
-import { loadPersistedTasks } from "./factory-metrics.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import { diffFactoryTrees, verifyFactoryTree } from "./ofs-verifier.ts";
+import { openProjectTasks } from "./project.ts";
 import { runLocalHealthScout } from "./scout.ts";
 import { startFactoryStudioServer } from "./studio-server.ts";
 import { effectiveTiming } from "./worker-clock.ts";
 
 const parseStartFlags = (args: readonly string[]) => {
   let factoryDir = "factory";
-  let intentDbPath: string | undefined;
+  let projectDbPath: string | undefined;
   let port = 4177;
   let manual = false;
   const seen = new Set<string>();
@@ -43,10 +43,10 @@ const parseStartFlags = (args: readonly string[]) => {
     seen.add(key);
     if (tok === "--manual") {
       manual = true;
-    } else if (tok === "--intent" && args[i + 1] !== undefined) {
-      intentDbPath = args[i + 1];
-      if (!intentDbPath?.trim() || intentDbPath.startsWith("-")) {
-        throw new Error("Invalid intent path");
+    } else if (tok === "--project" && args[i + 1] !== undefined) {
+      projectDbPath = args[i + 1];
+      if (!projectDbPath?.trim() || projectDbPath.startsWith("-")) {
+        throw new Error("Invalid project path");
       }
       i += 1;
     } else if (tok === "--port" && args[i + 1] !== undefined) {
@@ -62,12 +62,13 @@ const parseStartFlags = (args: readonly string[]) => {
     }
   }
   const absFactory = resolve(factoryDir);
-  const defaultIntent = join(absFactory, "intent", "intent-db.json");
+  const defaultProject = join(absFactory, "project.json");
   return {
     autonomyMode: manual ? ("manual" as const) : ("risk_tiered" as const),
     factoryDir: absFactory,
-    intentDbPath:
-      intentDbPath ?? (existsSync(defaultIntent) ? defaultIntent : undefined),
+    projectDbPath:
+      projectDbPath ??
+      (existsSync(defaultProject) ? defaultProject : undefined),
     port,
   };
 };
@@ -76,7 +77,7 @@ export const runFactoryCli = async (
   argv: readonly string[]
 ): Promise<number> => {
   const [cmd, arg1, arg2] = argv;
-  if (cmd === "start" || cmd === "studio") {
+  if (cmd === "start" || cmd === "studio" || cmd === "project") {
     try {
       parseStartFlags(argv.slice(1));
     } catch (error) {
@@ -111,25 +112,25 @@ export const runFactoryCli = async (
   }
   if (cmd === "scout") {
     const factoryDir = resolve(arg1 ?? "factory");
-    const intentDbPath = join(factoryDir, "intent", "intent-db.json");
+    const projectDbPath = join(factoryDir, "project.json");
     const report = await runLocalHealthScout({
       enqueue: false,
       factoryDir,
-      ...(existsSync(intentDbPath) ? { intentDbPath } : {}),
+      ...(existsSync(projectDbPath) ? { projectDbPath } : {}),
     });
     const directory = join(dirname(factoryDir), ".lion/factory");
-    const tasks = loadPersistedTasks(join(directory, "tasks.json"));
+    const { tasks } = openProjectTasks(projectDbPath, directory);
     const engineering = await recordEngineering(
       directory,
       tasks.map(observeTaskRevision),
-      intentDbPath
+      projectDbPath
     );
     console.log(JSON.stringify({ ...report, engineering }, null, 2));
     return report.healthy ? 0 : 1;
   }
   if (cmd === "bench") {
     const factoryDir = resolve("factory");
-    const intentDbPath = join(factoryDir, "intent", "intent-db.json");
+    const projectDbPath = join(factoryDir, "project.json");
     const defaultHoldoutDir = join(homedir(), ".lion-holdout-bench");
     const ablate = arg2 === "--ablate" ? argv[3] : undefined;
     if (
@@ -188,7 +189,7 @@ export const runFactoryCli = async (
     const report = await runFactoryBenchmarkSuite({
       factoryDir,
       ...(holdout ? { holdoutDir: holdout } : {}),
-      ...(existsSync(intentDbPath) ? { intentDbPath } : {}),
+      ...(existsSync(projectDbPath) ? { projectDbPath } : {}),
       repoRoot,
       ...(ablate ? { ablate } : { rollouts: 3 }),
       suiteSlug: arg1,
@@ -215,20 +216,22 @@ export const runFactoryCli = async (
     console.log(JSON.stringify(report, null, 2));
     return report.summaryByConfig.every((s) => s.passAtK === 1) ? 0 : 1;
   }
-  if (cmd === "start" || cmd === "studio") {
+  if (cmd === "start" || cmd === "studio" || cmd === "project") {
     const opts = parseStartFlags(argv.slice(1));
     const handle = await startFactoryStudioServer({
-      autoResume: true,
-      autonomyMode: opts.autonomyMode,
-      enableScheduler: true,
+      autoResume: cmd !== "project",
+      autonomyMode: cmd === "project" ? "manual" : opts.autonomyMode,
+      enableScheduler: cmd !== "project",
       factoryDir: opts.factoryDir,
-      ...(opts.intentDbPath === undefined
+      ...(opts.projectDbPath === undefined
         ? {}
-        : { intentDbPath: opts.intentDbPath }),
+        : { projectDbPath: opts.projectDbPath }),
       port: opts.port,
     });
     console.log(
-      `Lion Software Factory running at ${handle.url} (mode=${opts.autonomyMode}, schedules=${handle.scheduler.listSchedules().length})`
+      cmd === "project"
+        ? `Lion project database at ${handle.url}/project/`
+        : `Lion Software Factory running at ${handle.url} (mode=${opts.autonomyMode}, schedules=${handle.scheduler.listSchedules().length})`
     );
     console.log("Press Ctrl+C to stop.");
     await new Promise<void>((resolveStop) => {
@@ -244,7 +247,7 @@ export const runFactoryCli = async (
     return 0;
   }
   console.error(
-    "Usage: factory-cli <start [dir] [--port <n>] [--manual] | validate <dir> | diff <base-dir> <candidate-dir> | intent-verify <intent-db.json> | scout [dir] | bench <suite> <--dry-run | --execute | --ablate practice>>"
+    "Usage: factory-cli <start [dir] [--project <db>] [--port <n>] [--manual] | project [dir] [--port <n>] | validate <dir> | diff <base-dir> <candidate-dir> | intent-verify <project.json> | scout [dir] | bench <suite> <--dry-run | --execute>>"
   );
   return 2;
 };

@@ -29,6 +29,7 @@
         "!src/**/*.test.tsx",
         "!src/**/tests/**",
         "../../docs-model/**",
+        "../../factory/project.json",
         "../../history/releases/**",
         "../../packages/cli/src/**",
         "../../packages/examples/**",
@@ -68,6 +69,10 @@
     },
     "test": {
       "dependsOn": ["^build"]
+    },
+    "@lionlang/factory#test": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../../factory/**", "../../AGENTS.md", "../../CLAUDE.md"]
     },
     "@lionlang/site-runtime#test": {
       "dependsOn": ["build"]
