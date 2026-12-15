@@ -1,0 +1,7 @@
+{
+ "study":"MOVE.shared",
+ "question":"Does restoring a single shared compiler in the two disposable evaluators reproduce the original four errors, and does the local order then remove them?",
+ "prior":"The untouched copy gave two orders in the controlled example but no reconstruction failures in the large sweep. The copied evaluator and the symbolic input builder imported different instances of the module counter. This changes the history under test.",
+ "method":"Copy the whole input builder and load the same core module for every import in each trial. Use the original program order and the same local sort intervention. Compare all four types of disagreement in the untreated copy and its paired intervention. Do not change the history to search for a failure.",
+ "predictions":{"controlRebuild":4,"controlIntervals":4,"controlClasses":4,"controlCores":10,"treatedRebuild":0,"treatedIntervals":0,"treatedClasses":0,"treatedCores":0,"inputErrors":0}
+}

@@ -1,0 +1,4 @@
+'Observation.factors' depends on axioms: [Classical.choice]
+'Observation.joint' depends on axioms: [Quot.sound]
+'Observation.canonical' depends on axioms: [Quot.sound]
+'Observation.least' depends on axioms: [Quot.sound]

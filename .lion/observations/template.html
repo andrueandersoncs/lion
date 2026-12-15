@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lion · The observer lab</title>
+<style>
+:root{--ink:#142e36;--muted:#4a6065;--line:#d6dfdc;--green:#006352;--mint:#d6f1e0;--paper:#f8f8f4;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main,header>div{max-width:1490px;margin:auto;padding:0 clamp(16px,4.2vw,70px)}
+header{background:#102e35;color:#f9f9f4}header>div,.line,.brand,.right,.tools,.tagline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header>div{min-height:64px;justify-content:space-between;padding-block:9px}.brand{font-size:17px;font-weight:580;letter-spacing:-.02em}.brand b{display:grid;place-items:center;width:31px;height:31px;color:#123832;background:#c0f2c3;border-radius:8px;font:italic bold 23px Georgia}
+small,.upper,.counter{font:600 11px/1.5 var(--mono);letter-spacing:.07em;text-transform:uppercase}header small{color:#aac6c7;font-size:11px}
+button,select{font:inherit;color:inherit;background:white;border:1px solid #cbd5d1;border-radius:7px;cursor:pointer;min-width:0;max-width:100%;padding:7px 11px;line-height:1.32}
+button:hover,select:hover{border-color:#37776a}button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #d38725;outline-offset:2px}button:disabled{cursor:progress;opacity:.55}header button{background:transparent;color:#fff;border-color:#668487;font-size:13px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #c7d5d3;margin:21px 0 25px;gap:5px}
+nav button{display:flex;align-items:center;justify-content:center;gap:9px;border:0;background:transparent;border-radius:0;border-bottom:3px solid transparent;color:#526768;padding:12px 4px;font-weight:570}
+nav button:hover{background:#edf3ef}nav button[aria-pressed=true]{color:#025a4e;border-color:#00725c}
+.counter{font-size:12px;letter-spacing:.01em;font-weight:500;opacity:.84}
+h1{font:normal clamp(28px,3.05vw,48px)/1.1 Georgia,serif;letter-spacing:-.035em;max-width:1100px;margin:11px 0 12px}
+#idea{font-size:16px;max-width:995px;color:var(--muted);margin:0 0 18px}
+.line{justify-content:space-between}.choices{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.choices button{padding:7px 13px;font-size:14px;font-weight:500;border-radius:30px}
+.choices button[aria-pressed=true],.solid{background:#115c50;color:#fff;border-color:#115c50}.solid:hover{background:#154a44}#path{font:12px var(--mono);color:#4f6764;overflow-wrap:anywhere}
+#takeaway{background:#e3f2e6;border:1px solid #c4e0cb;border-radius:12px;margin:14px 0 21px;padding:16px 21px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+#takeaway h2{margin:0 0 2px;font-weight:660;font-size:17px;letter-spacing:-.02em}#takeaway p{margin:0;max-width:755px;font-size:14px;color:#2b534b}
+#numbers{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.measurement{color:#185744;border-radius:6px;background:#fff9;border:1px solid #c2dcca;padding:7px 10px;font:550 13px/1.3 var(--mono);white-space:nowrap}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.pane{display:flex;flex-direction:column;min-width:0;background:white;border:1px solid #d3dcda;border-radius:12px;overflow:hidden}
+.pane .line{padding:12px 16px 9px;min-height:61px}h2{margin:0;font-size:17px;letter-spacing:-.025em}.proposal{color:#005d50}
+.pane button,.pane select{font-size:13px}.tools{gap:5px}.pane .context{padding:0 16px 13px;min-height:84px;color:var(--muted);font-size:13px;margin:0}
+pre,textarea{margin:0;font:13px/1.57 var(--mono);tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;color:#273e48}
+pre.code,textarea{background:#f2f5f5;padding:17px 16px;min-height:465px;height:clamp(470px,50vh,650px);border:0;border-block:1px solid var(--line);width:100%;border-radius:0}
+#new{background:#f1f7f2}#editBox{background:#fffcf2;resize:vertical;outline-offset:-3px}
+.op{color:#7b3f82;font-weight:600}.ref{color:#085991}.str{color:#00644c}.num{color:#994811}.focus{color:#064b3c;font-weight:660;background:#cff0d4;border-radius:3px}
+details{overflow-wrap:anywhere}summary{cursor:pointer;color:var(--green);font-weight:550;padding:14px 16px}
+details pre{padding:10px 16px 17px;max-height:510px}.out{margin-top:auto}
+#note{font:13px/1.5 -apple-system,sans-serif;padding:12px 16px;color:#375a57;background:#f8faf9;border-bottom:1px solid var(--line)}
+#note.changed{color:#874106;background:#fff2dd}.actionsbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:12px 0}
+#foot{font-size:14px;color:#425b5b;margin:16px 2px 0}footer{font-size:13px;color:#55696a;max-width:880px;margin:16px 0 38px;line-height:1.6}dialog{color:var(--ink);background:#fff;width:min(680px,94vw);max-height:85vh;border:1px solid var(--line);border-radius:15px;padding:26px}dialog::backdrop{background:#0e2f35a8}dialog h2{font-size:21px}dl{margin:12px 0}dt{color:#104d47;font:600 13px var(--mono);padding:10px 0 5px}dd{margin:0;color:#394d52}code{font:13px var(--mono)}.kbd{font:11px var(--mono)}[hidden]{display:none!important}
+@media(min-width:1550px){pre,textarea{font-size:14px}}
+@media(max-width:960px){.pane .context{min-height:110px}.columns{gap:10px}.pane .line{align-content:center;min-height:88px}.measurement{font-size:12px}}
+@media(max-width:790px){.columns{grid-template-columns:minmax(0,1fr)}nav{grid-template-columns:repeat(2,1fr);margin:11px 0 16px;gap:2px}nav button{justify-content:flex-start;font-size:14px;padding:9px 4px}nav button[aria-pressed=true]{background:#e5f0eb}.pane .line,.pane .context{min-height:0}.pane{width:100%}#takeaway{display:block;padding:13px 14px}#numbers{justify-content:flex-start;margin-top:12px}#idea{font-size:15px}.choices button{font-size:13px}header small{display:none}pre.code,textarea{font-size:12px;min-height:240px;max-height:63vh;height:auto}textarea{height:58vh}#path{font-size:11px}.brand{font-size:15px}.tools{flex-wrap:wrap}}
+</style>
+<header><div><div class="brand"><b>λ</b> Lion <span style="opacity:.5">/</span> The observer lab</div><div class="right"><small>Design study · 081721ec4</small><button id="guide">Language guide</button></div></div></header>
+<main>
+<nav id="tabs" aria-label="Examples"></nav>
+<div id="path"></div>
+<h1 id="question"></h1>
+<p id="idea"></p>
+<div class="line"><div id="scenarios" class="choices" aria-label="Input cases"></div></div>
+<div id="takeaway" aria-live="polite"><div><h2 id="headline"></h2><p id="outcome"></p></div><div id="numbers"></div></div>
+<div class="columns">
+<section class="pane">
+<div class="line"><h2>Today’s Lion</h2><select id="scope" aria-label="Source selection"><option>Key expressions</option><option>Related definitions</option><option>Full example</option></select></div>
+<p id="currentText" class="context"></p>
+<pre class="code" id="old" tabindex="0" aria-label="Original source"></pre>
+<details class="out" id="todayResult"><summary>Current result · recorded in Lion</summary><pre id="before"></pre></details>
+</section>
+<section class="pane">
+<div class="line"><h2 class="proposal">Proposed Lion</h2><div class="tools"><button id="edit">Edit</button><button id="reset" hidden>Reset</button><button id="run" class="solid">Run ▷</button></div></div>
+<p id="proposalText" class="context"></p>
+<pre class="code" id="new" tabindex="0" aria-label="Proposed program"></pre>
+<textarea hidden id="editBox" aria-label="Edit program" spellcheck="false"></textarea>
+<div id="note" role="status"></div>
+<details id="proposedResult"><summary>Prototype result</summary><pre id="after"></pre></details>
+<details><summary>Input bindings</summary><pre id="bindings"></pre></details>
+</section>
+</div>
+<p id="foot"></p>
+<footer>Today’s source is shown at the pinned revision. Key expressions are excerpts printed separately. Preset runs may vary the data or the observation as described above. The right-hand program runs locally in an independent, finite interpreter. Edits stay in this page and never run against a database. Changing the input preserves edits for the same example.</footer>
+<dialog id="help"><div class="line"><h2>A question is a function</h2><button id="close">Close</button></div>
+<p>Read a program from its bindings down to its final expression. Strings are data. A dollar sign names a binding. Dots select fields. Lists with an operator at the head are calls. Use <code>list</code> to construct a list and <code>quote</code> to supply literal data.</p>
+<dl>
+<dt>["let", ["q", ["fn", ["s"], "$s.c"]], ["$q", "$init"]]</dt><dd>Bind names sequentially and evaluate the last expression. Here q reads the committed count from the initial state.</dd>
+<dt>["compare", "$q", "$left", "$right"]</dt><dd>Return the common observed value or show what differs. Equality compares records without field order and lists in order.</dd>
+<dt>["follow", "$read", "$moves"]</dt><dd>Extend a question to all enabled action paths. The moves function returns a record from observable action names to successors. Compare explores pairs breadth first and reports a shortest separating path, including different enabled choices.</dd>
+<dt>["classes", "$q", "$states"]</dt><dd>Group the supplied states that q cannot distinguish.</dd>
+<dt>["determines", "$q", "$r", "$states"]</dt><dd>Can the answer to q stand in for the information needed to answer r? A negative answer supplies a pair where q agrees and r differs.</dd>
+<dt>["refines", "$machine", "$start", 0, "$legal"]</dt><dd>Check the first observation and every visible step from reachable states. This is directional. Each concrete step must satisfy legal. The example explicitly allows a repeated count.</dd>
+<dt>Collection operations</dt><dd>For visits each binding combination in order. Where removes combinations. Group collects rows by a field into key and items. Sum adds one field. Distinct returns canonical unique values. Reach follows one or more edges. Actions builds a record of enabled labeled moves.</dd>
+</dl>
+<p>Per search the default limit is 400 states or pairs. An unfinished search yields open or stops with a diagnostic. The interpreter supports deterministic finite transitions, pure functions and bounded JavaScript arithmetic. Its conclusions are local to these inputs. It cannot certify an arbitrary Lion program.</p></dialog>
+</main>
+<script>
+const data=/*DATA*/
+const machine=/*WORKER*/
+const $=id=>document.getElementById(id)
+const write=(id,text)=>$(id).textContent=text
+function elem(tag,txt,cls){
+ const e=document.createElement(tag);e.textContent=txt;e.className=cls??"";return e
+}
+function highlight(id,text){
+ const pre=$(id);pre.replaceChildren();pre.scrollTop=0
+ const pat=/"(?:[^"\\]|\\.)*"|\b(?:true|false|null|\d+)\b/g
+ let last=0
+ for(const m of text.matchAll(pat)){
+   const raw=m[0],prefix=text.slice(last,m.index)
+   pre.append(prefix)
+   const cl=raw[0]!=='"'?'num':/^"(compare|follow|classes|refines|determines)"$/.test(raw)?'focus':/^"[?$]/.test(raw)?'ref':/\[\s*$/.test(prefix)?'op':'str'
+   pre.append(elem("span",raw,cl));last=m.index+raw.length
+ }
+ pre.append(text.slice(last))
+}
+const fmt=x=>JSON.stringify(x,null,2)
+let example,entry,idx,number,active,guard
+const initial=location.hash.slice(1).split("/")
+const buffers=data.map(d=>d.code)
+function closeJob(){clearTimeout(guard);active?.terminate();active=null;$("run").disabled=false}
+function original(){
+ const source=[example.focus,example.sourceCode,example.raw][Number($("scope").selectedIndex)]
+ highlight("old",source)
+}
+function banner(){
+ const different=buffers[idx]!==example.code
+ const info=entry.summary
+ write("headline",different?"Custom program · preset reference only":info[0])
+ write("outcome",different?"Run the edited code to see its result below. The recorded Lion observations stay fixed.":info[1])
+ $("numbers").replaceChildren(...(different?[]:info.slice(2)).map(x=>elem("span",x,"measurement")))
+ $("reset").hidden=!different
+ $("note").classList.toggle("changed",different)
+}
+function selectCase(j){
+ closeJob();number=j;entry=example.entries[j]
+ for(const [i,e] of [...$("scenarios").children].entries())e.setAttribute("aria-pressed",i===j)
+ write("bindings",fmt(entry.input));write("before",fmt(entry.now))
+ banner()
+ if(buffers[idx]===example.code){
+   write("after",fmt(entry.draft));write("note","Recorded result loaded. Run to evaluate the program here.")
+ }else{write("after","Run the edited program with these inputs.");write("note","Inputs changed. Run to refresh.")}
+ try{history.replaceState(null,"","#"+example.id+"/"+j)}catch{}
+}
+function choose(i,j){
+ closeJob();example=data[i];idx=i
+ for(const [k,e] of [...$("tabs").children].entries())e.setAttribute("aria-pressed",i===k)
+ for(const [id,key] of Object.entries({question:"question",idea:"idea",currentText:"source",proposalText:"proposal",foot:"foot",path:"path"}))write(id,example[key])
+ $("editBox").hidden=true;$("new").hidden=false;write("edit","Edit")
+ $("scope").selectedIndex=0;original()
+ highlight("new",buffers[i]);$("editBox").value=buffers[i]
+ $("proposedResult").open=false;$("todayResult").open=false
+ $("scenarios").replaceChildren(...example.entries.map((s,j)=>{
+  const b=elem("button",s.title);b.onclick=()=>selectCase(j);return b}))
+ selectCase(Number.isInteger(j)&&example.entries[j]?j:example.initial)
+}
+$("scope").onchange=original
+$("guide").onclick=()=>$("help").showModal()
+$("close").onclick=()=>$("help").close()
+$("edit").onclick=()=>{
+ const editing=$("editBox").hidden
+ $("editBox").hidden=!editing;$("new").hidden=editing
+ write("edit",editing?"Read":"Edit")
+ if(editing)$("editBox").focus();else highlight("new",buffers[idx])
+}
+$("editBox").oninput=()=>{
+ closeJob();buffers[idx]=$("editBox").value;banner()
+ write("note","Code changed. Run to refresh.");write("after","No result for this edit yet.")
+}
+$("reset").onclick=()=>{
+ buffers[idx]=example.code;$("editBox").value=example.code;highlight("new",example.code);selectCase(number)
+}
+$("run").onclick=()=>{
+ closeJob()
+ const original=buffers[idx]===example.code
+ const display=(out,msg)=>{
+   closeJob();write("note",msg);write("after",out);$("proposedResult").open=true
+   if(original)$("todayResult").open=true
+   $("note").scrollIntoView({block:"nearest"})
+ }
+ try{
+   const program=JSON.parse(buffers[idx])
+   const blob=new Blob([machine,'\nself.onmessage=e=>{try{self.postMessage({ok:true,result:evaluate(e.data.program,e.data.inputs)})}catch(x){self.postMessage({ok:false,error:x.message})}}'],{type:"text/javascript"})
+   const url=URL.createObjectURL(blob)
+   active=new Worker(url); URL.revokeObjectURL(url)
+   $("run").disabled=true;write("note","Running locally…")
+   active.onmessage=e=>{
+    if(!e.data.ok)return display(e.data.error,"No conclusion. Check the program.")
+    const result=fmt(e.data.result)
+    display(result,original?(result===fmt(entry.draft)?"Reproduced the saved prototype result.":"The result differs from the saved prototype output."):"Custom result. No reference comparison was made.")
+   }
+   active.onerror=e=>display(e.message||"Worker unavailable.","The local run stopped.")
+   guard=setTimeout(()=>display("No conclusion.","Local execution time limit reached."),3500)
+   active.postMessage({program,inputs:entry.input})
+ }catch(e){display(e.message,"Could not run this program.")}
+}
+$("editBox").onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter")$("run").click()}
+data.forEach((d,i)=>{
+ const b=elem("button",d.tab);b.prepend(elem("span","0"+(i+1),"counter"));b.onclick=()=>choose(i);$("tabs").append(b)
+})
+choose(Math.max(0,data.findIndex(x=>x.id===initial[0])),initial[1]===undefined?undefined:Number(initial[1]))
+</script></html>

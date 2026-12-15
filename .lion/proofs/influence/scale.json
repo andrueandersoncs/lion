@@ -1,0 +1,6 @@
+{
+ "study":"MOVE.scale",
+ "question":"Does this method avoid the table of assignments on a larger case with known dependence?",
+ "method":"Sixteen independent paths, each with a link, badge and gate. First priority either requires both link and badge or just link. The same plain link alternative is available. Predict exact dependencies from the rules across all assignments, compare against an independent formula for both symbolic functions and retained facts, then check sampled native sessions. Include every isolated path with and without its badge. Report the number of reachable decision nodes separately from all temporary allocations. A budget limit or disagreement is a failure, never a proof. Compare grouped versus separated variable order at several widths to seek a representation cost.",
+ "predictions":{"inputs":48,"truthBits":32,"badgeBits":48,"plainBits":32,"symbolicErrors":0,"nativeErrors":0,"firstPriorityGap":true,"reverseGap":false,"orderCostVisible":true}
+}

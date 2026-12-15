@@ -1,0 +1,26 @@
+$ bun .lion/first-principles/surfaces.mjs
+{"cliTools":5,"serverTools":5,"identicalToolDefinitions":true}
+{"session":"cli","kind":"integer","incomplete":false,"wireValue":42,"decoded":"Number"}
+{"session":"cli","kind":"integer","incomplete":true,"wireValue":42,"decoded":"Number","decodedPartial":"Number","wirePartial":42}
+{"session":"cli","kind":"rational","incomplete":false,"wireValue":{"$lion/rational":["1","3"]},"decoded":"Exact"}
+{"session":"cli","kind":"rational","incomplete":true,"wireValue":{"$lion/escaped":{"$lion/rational":["1","3"]}},"decoded":"Object","decodedPartial":"Exact","wirePartial":{"$lion/rational":["1","3"]}}
+{"session":"cli","kind":"literal","incomplete":false,"wireValue":{"$lion/escaped":{"$lion/rational":["1","3"]}},"decoded":"Object"}
+{"session":"cli","kind":"literal","incomplete":true,"wireValue":{"$lion/escaped":{"$lion/escaped":{"$lion/escaped":{"$lion/rational":["1","3"]}}}},"decoded":"Object","decodedPartial":"Object","wirePartial":{"$lion/escaped":{"$lion/rational":["1","3"]}}}
+{"session":"server","kind":"integer","incomplete":false,"wireValue":42,"decoded":"Number"}
+{"session":"server","kind":"integer","incomplete":true,"wireValue":42,"decoded":"Number","decodedPartial":"Number","wirePartial":42}
+{"session":"server","kind":"rational","incomplete":false,"wireValue":{"$lion/rational":["1","3"]},"decoded":"Exact"}
+{"session":"server","kind":"rational","incomplete":true,"wireValue":{"$lion/escaped":{"$lion/rational":["1","3"]}},"decoded":"Object","decodedPartial":"Exact","wirePartial":{"$lion/rational":["1","3"]}}
+{"session":"server","kind":"literal","incomplete":false,"wireValue":{"$lion/escaped":{"$lion/rational":["1","3"]}},"decoded":"Object"}
+{"session":"server","kind":"literal","incomplete":true,"wireValue":{"$lion/escaped":{"$lion/escaped":{"$lion/escaped":{"$lion/rational":["1","3"]}}}},"decoded":"Object","decodedPartial":"Object","wirePartial":{"$lion/escaped":{"$lion/rational":["1","3"]}}}
+{"kind":"constant","program":["begin",["relation","r",["id"]],["fact",["r",1]],["query",["r",1]]],"rows":[{}],"before":{"observations":0,"logs":[],"revision":2},"after":{"observations":0,"logs":[],"revision":2},"explanations":[{"answer":{},"tree":{"fact":["r",1],"given":true}}]}
+{"kind":"pre-query write","program":["begin",["relation","r",["id"]],["fact",["r",["next"]]],["query",["r","?x"]]],"rows":[{"x":1}],"before":{"observations":1,"logs":[],"revision":2},"after":{"observations":1,"logs":[],"revision":2},"explanations":[{"answer":{"x":1},"tree":{"fact":["r",1],"given":true}}]}
+{"kind":"in-query log","program":["begin",["relation","r",["id"]],["fact",["r",1]],["query",["and",["r","?x"],["=",["console/log","?x"],"?x"]]]],"rows":[{"x":1}],"before":{"observations":0,"logs":[1],"revision":2},"after":{"observations":0,"logs":[1,1],"revision":2},"explanations":[{"answer":{"x":1},"tree":{"fact":["and",["r",1],["=",["console/log",1],1]],"because":[{"fact":["r",1],"given":true}]}}]}
+{"kind":"in-query observer","program":["begin",["relation","r",["id"]],["fact",["r",1]],["query",["r",["next"]]]],"rows":[{}],"before":{"observations":1,"logs":[],"revision":2},"after":{"observations":2,"logs":[],"revision":2},"explanations":[{"answer":{},"tree":{"absent":["r",2],"because":[],"closedWorld":true}}]}
+{"program":["quote","typesafe/models"],"usesTypeSafeBindings":true}
+{"program":["typesafe/wilson",4,8],"usesTypeSafeBindings":true}
+{"program":["typesafe/models"],"usesTypeSafeBindings":true}
+{"program":["quote","literal"],"usesTypeSafeBindings":false}
+{"member":"wilson","classification":"pure"}
+{"member":"models","classification":"network"}
+{"member":"driftAudit","classification":"pure"}
+[exit status 0]

@@ -1,0 +1,10 @@
+[
+  "begin",
+  ["relation","checked_inputs",["revision","log","digest"]],
+  ["relation","remove_c",["id","supports","choice","remaining","next"]],
+  ["relation","different_after_removal",["left","right"]],
+  ["fact",["checked_inputs","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/basis/transcript.jsonl","cb8730bb31f48c147d907f8f84767bb4b45ea6fd45cc14ed9390ddbe1d6ba542"],["remove_c",39,"a+ab+bc","bc","a+ab","ab"],["remove_c",47,"a+ab+bc","bc","a+ab","a"]],
+  ["rule",["different_after_removal","?x","?y"],["checked_inputs","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/basis/transcript.jsonl","cb8730bb31f48c147d907f8f84767bb4b45ea6fd45cc14ed9390ddbe1d6ba542"],["remove_c","?x","?p","?w","?q","?a"],["remove_c","?y","?p","?w","?q","?b"],["not",["=","?a","?b"]]],
+  ["define","cert",["proof/prove",["different_after_removal",39,47]]],
+  {"verified":["proof/valid?","cert",["quote",["different_after_removal",39,47]]],"vacuous":["object/get","cert","vacuous",false],"wrongClaim":["proof/valid?","cert",["quote",["different_after_removal",39,39]]],"omitted":["assuming",["retract",["remove_c",47,"a+ab+bc","bc","a+ab","a"]],["different_after_removal",39,47]],"sameWinner":["assuming",["retract",["remove_c",47,"a+ab+bc","bc","a+ab","a"]],["fact",["remove_c",47,"a+ab+bc","bc","a+ab","ab"]],["different_after_removal",39,47]],"stale":["assuming",["retract",["checked_inputs","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/basis/transcript.jsonl","cb8730bb31f48c147d907f8f84767bb4b45ea6fd45cc14ed9390ddbe1d6ba542"]],["fact",["checked_inputs","stale",".lion/proofs/basis/transcript.jsonl","cb8730bb31f48c147d907f8f84767bb4b45ea6fd45cc14ed9390ddbe1d6ba542"]],["different_after_removal",39,47]]}
+]

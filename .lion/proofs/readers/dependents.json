@@ -1,0 +1,7 @@
+{
+  "study":"READER.dependents",
+  "prior":"A separate adversarial probe of the selective treatment observed an empty incremental delta and old graph nodes even after the relation itself matched the published table. Discarding the model corrected both. The first 180 checks and four publication scenarios do not measure this.",
+  "question":"Is it sufficient to expire a rule's rows, or must the same invalidation reach computed consumers and the evidence for a change report?",
+  "method":"Independently reproduce the adversarial case. Warm a log-dependent edge and graph/components. Derive the expected signed changes from fresh sessions before and after each edit. Check graph node sets against fresh graphs, a downstream consumer, and identity of an unrelated materialized relation. Exercise an insertion, another insertion and a retraction. Compare the selective and full treatments with two independent modifications and the combination. Mark expired rule groups as forgotten for incremental reporting and expire computed results that depend on these groups. Require the existing checks of preview, publications, failed edits, proof modes and independent caches to stay correct. This is still finite, in memory and excludes observers external to the model.",
+  "predictions":{"selectiveMissesDelta":true,"selectiveMissesGraph":true,"publishedMisses":0,"markerAloneFixesDelta":true,"markerAloneFixesGraph":false,"computedAloneFixesGraph":true,"computedAloneFixesDelta":false,"jointMisses":0,"jointRegressions":0,"jointRetainsIndependentRows":true}
+}

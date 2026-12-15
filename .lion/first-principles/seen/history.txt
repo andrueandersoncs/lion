@@ -1,0 +1,16 @@
+$ bun .lion/first-principles/history.mjs
+retain true
+{"label":"r1","journal":1,"db":3,"tx":1,"root":{"count":3,"hash":"92dbbf0a74965bef784c995672db87938f1c3fb2028cd34d2452d77a42073483","height":1}}
+{"label":"r2","journal":2,"db":4,"tx":1,"root":{"count":4,"hash":"a3f7920e243e0072607889366065f8ddf63f476463dfd2c536fa6cf3c5356ef8","height":1}}
+{"label":"r3","journal":3,"db":6,"tx":3,"root":{"count":4,"hash":"efd9e8958acf8a5e251e8baf8b819f231fca2fb02ea1fec0c6ee7d3fc7ec9ad1","height":1}}
+{"label":"r4","journal":4,"db":6,"tx":3,"root":{"count":4,"hash":"efd9e8958acf8a5e251e8baf8b819f231fca2fb02ea1fec0c6ee7d3fc7ec9ad1","height":1}}
+{"asOf1":["A"],"checkout1":[],"latest":["B"]}
+{"asOf1":["A"],"checkout1":[],"latest":["B"]}
+retain false
+{"label":"r1","journal":1,"db":3,"tx":1,"root":{"count":3,"hash":"92dbbf0a74965bef784c995672db87938f1c3fb2028cd34d2452d77a42073483","height":1}}
+{"label":"r2","journal":2,"db":4,"tx":1,"root":{"count":4,"hash":"a3f7920e243e0072607889366065f8ddf63f476463dfd2c536fa6cf3c5356ef8","height":1}}
+{"label":"r3","journal":3,"db":6,"tx":3,"root":{"count":4,"hash":"efd9e8958acf8a5e251e8baf8b819f231fca2fb02ea1fec0c6ee7d3fc7ec9ad1","height":1}}
+{"label":"r4","journal":4,"db":6,"tx":3,"root":{"count":4,"hash":"efd9e8958acf8a5e251e8baf8b819f231fca2fb02ea1fec0c6ee7d3fc7ec9ad1","height":1}}
+{"asOf1":["A"],"checkout1":[],"latest":["B"]}
+{"asOf1":["B"],"checkout1":[],"latest":["B"]}
+[exit status 0]

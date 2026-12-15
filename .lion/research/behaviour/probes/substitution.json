@@ -1,0 +1,7 @@
+["begin",
+  ["define","p",["quote",{"a":1,"b":2}]],
+  ["define","q",["quote",{"b":2,"a":1}]],
+  {"same":["=","p","q"],
+   "left":["object/keys","p"],
+   "right":["object/keys","q"],
+   "substitutableHere":["=",["object/keys","p"],["object/keys","q"]]}]

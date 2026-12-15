@@ -1,0 +1,6 @@
+{
+  "study":"NEED.control",
+  "question":"What happens if the observer omits one assumption, or if decisive inputs are not available as a single execution path?",
+  "method":"Use a branch selecting between two independent facts. Hold both facts true, vary the selector. Check both values as controls. Construct a correlated pair of completions where neither single input is fixed. Remove one outcome, mutate one result and contradict another. Require explicit unknown on incomplete or inconsistent coverage. Contrast counts for parity and a single disjunction as independent families with the same input width.",
+  "predictions":{"branchReadyWithMissingSelector":true,"directReaderWaits":true,"noSinglePath":true,"correlationBeyondFixedFields":true,"omissionRejected":true,"contradictionRejected":true,"mutantDetected":true,"parityConditionsAtEight":256,"orConditionsAtEight":9}
+}

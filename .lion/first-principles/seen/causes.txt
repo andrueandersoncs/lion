@@ -1,0 +1,3 @@
+$ bun .lion/first-principles/causes.mjs
+{"worlds":15,"checked":240,"pairs":105,"sameRows":105,"sameWhy":35,"costDiff":28,"editsDiff":35,"examples":[{"facts":["alice"],"rowNames":["a"],"why":{"fact":["allowed","a"],"rule":["rule",["allowed","?x"],["given","?x","?who"]],"because":[{"fact":["given","a","alice"],"given":true}]},"cost":1,"edits":["alice"]},{"facts":["alice","bob"],"rowNames":["a"],"why":{"fact":["allowed","a"],"rule":["rule",["allowed","?x"],["given","?x","?who"]],"because":[{"fact":["given","a","alice"],"given":true}]},"cost":2,"edits":["alice","bob"]}]}
+[exit status 0]

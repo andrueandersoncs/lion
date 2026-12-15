@@ -1,0 +1,13 @@
+["begin",
+  ["relation","item",["id"]],
+  ["relation","edge",["a","b"]],
+  ["relation","sink",["id"]],
+  ["relation","accepted",["id"]],
+  ["fact",["item","u"],["item","v"],["edge","u","u"],["edge","u","v"],["sink","u"],["sink","v"]],
+  ["rule",["accepted","?x"],["edge","?x","?y"],["sink","?y"]],
+  {
+    "matches":["query",["and",["edge","?x","?y"],["sink","?y"]]],
+    "answers":["query",["and",["item","?x"],["exists",["?y"],["and",["edge","?x","?y"],["sink","?y"]]]]],
+    "values":["find","?x",["and",["item","?x"],["exists",["?y"],["and",["edge","?x","?y"],["sink","?y"]]]]],
+    "throughRule":["find","?x",["accepted","?x"]]
+  }]

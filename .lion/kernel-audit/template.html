@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Lion · Derivation index</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f7f2;color:#202f31;margin:0;font:16px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main,header>div{max-width:1220px;margin:auto;padding:0 4vw}header{background:#103836;color:#fffdf4;border-top:5px solid #a5cd9b;padding:28px 0 34px}header .top{display:flex;justify-content:space-between;align-items:center;gap:16px;font:600 12px ui-monospace,monospace;letter-spacing:.12em;color:#c1e2cb}h1{font:normal clamp(34px,4.2vw,59px)/1.08 Georgia,serif;letter-spacing:-.03em;margin:31px 0 14px}header p{max-width:790px;margin:0;font-size:17px;color:#deefe8}button,input,select{font:inherit;border:1px solid #c4cfcb;border-radius:7px;padding:10px 13px;background:white;color:#163a39;min-width:0}button,summary,select{cursor:pointer}button:hover,button[aria-pressed=true]{background:#e0f1e2;border-color:#4c846d}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #cd760c;outline-offset:2px}.bar{display:grid;gap:12px;grid-template-columns:2fr 1fr 1fr auto;align-items:end;padding:23px 0 12px}label{display:grid;gap:5px;font-size:13px;color:#435b59;font-weight:600}select,input{width:100%;font-size:16px;font-weight:400}.quick{display:flex;flex-wrap:wrap;gap:7px;padding:7px 0}.quick button{font-size:14px;padding:5px 10px}details{font-size:14px;color:#385854;overflow-wrap:anywhere}summary{font-weight:600;color:#19614e}details p{max-width:900px;margin:.6em 0 .9em}#count{font-size:15px;color:#455c58;margin:21px 0 10px;border-bottom:1px solid #cfd9d4;padding-bottom:10px}article{display:grid;grid-template-columns:1.15fr 2fr 1.65fr;gap:22px;background:#fff;border:1px solid #dbe0da;padding:21px 23px;margin:10px 0;border-radius:8px;overflow-wrap:anywhere}h2{margin:6px 0 13px;font:600 18px/1.3 ui-monospace,monospace;letter-spacing:-.03em}h3,.tag{font:bold 11px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;text-transform:uppercase;letter-spacing:.12em;color:#567169;margin:0 0 8px}article p{margin:0;font-size:15px}.limit{color:#7b4b19}.pill{display:inline-block;background:#e1f0e8;color:#225a46;border-radius:5px;padding:3px 8px;font-size:13px;font-weight:600}.pill.hot{color:#873b17;background:#ffead4}.source{grid-column:1/-1;color:#536964;font:12px/1.45 ui-monospace,monospace;margin-top:-7px}.source details{margin-top:7px;font:14px/1.5 -apple-system,sans-serif}.more{white-space:pre-wrap;max-height:330px;overflow:auto;padding:12px;background:#f6f8f6}.pager{display:flex;align-items:center;justify-content:center;gap:13px;padding:22px 0 48px}.pager button:disabled{opacity:.45;cursor:default}.pager button{min-width:95px}a{color:#19614e}#no{padding:24px 0}
+@media(max-width:800px){.bar{grid-template-columns:1fr 1fr}.bar label:first-child,.bar>button{grid-column:1/-1}article{grid-template-columns:1fr;gap:15px;padding:17px 16px}.source{margin:0}h2{display:inline;margin-right:8px}.tag{display:block}header .top{letter-spacing:.05em}header{padding-top:20px}h1{margin-top:24px}}
+</style>
+<header><div><div class="top"><span>LION / DESIGN STUDY</span><span>081721ec4</span></div><h1>What does each feature need?</h1>
+<p>Look up a form, workload or API. Each entry gives a construction and the condition that could invalidate it. The 255 core names include 31 forms, 210 functions and 14 symbols.</p></div></header>
+<main>
+<div class="bar" id="bar"><label>Search<input type="search" placeholder="Try find, well-founded, drift or plan/" id="q"></label><label>Inventory<select id="scope"></select></label><label>Focus<select id="kind"></select></label><button id="clear">Reset</button></div>
+<div class="quick" id="quick"></div>
+<details><summary>How to read this index</summary>
+<p>Pure starts from exact scalars, branches and finite sets. Data highlights the need for positions, tags or decomposition. State adds explicit transitions. Policy needs an interpretation such as tie handling. Evidence needs a coverage or proof argument. Partial permits unfinished computation. Host requires an outside observation or action. Refused marks an explicit rejection.</p>
+<p>These labels flag one issue per entry. They overlap in the actual semantics. Family groups related APIs. Test describes an existing workload or context. Source lists spec declarations. The latter three are navigation aids. Mapping an entry gives no verification credit. Check the scope of the experiments in the report.</p>
+<p>All inventories overlap. The Atlas tab includes historical claims with caveats. The JS export tab groups names within a package across subpaths. Search also looks inside expandable details. Clear the selected inventory to search all sources.</p>
+</details>
+<p id="count" role="status" aria-live="polite"></p><section id="results"></section>
+<div class="pager"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+</main><script>
+const rows=/*ROWS*/
+const el=id=>document.getElementById(id),scope=el("scope"),kind=el("kind"),q=el("q"),per=24
+const core=["Forms","Library","Symbols"],groups=["All inventories","Core",...core,"Options","Proof modes","Certificate keys","Systems","Workloads","Atlas","JS exports",...[...new Set(rows.map(x=>x.area))].filter(x=>![...core,"Options","Proof modes","Certificate keys","Systems","Workloads","Atlas","JS exports"].includes(x)).sort()]
+const inside=(x,k)=>k===groups[0]||(k==="Core"?core.includes(x.area):x.area===k)
+for(const g of groups)scope.add(new Option(g+" · "+rows.filter(x=>inside(x,g)).length,g))
+for(const k of ["Any focus",...new Set(rows.map(r=>r.kind).sort())])kind.add(new Option(k,k))
+rows.sort((a,b)=>groups.indexOf(a.area)-groups.indexOf(b.area)||a.name.localeCompare(b.name))
+const search=rows.map(r=>Object.values(r).join(" ").toLowerCase())
+const node=(p,tag,t="",c="")=>{const z=document.createElement(tag);z.textContent=t;z.className=c;p.append(z);return z}
+let page=0
+const picks={"All":"All inventories","Core":"Core","Proof modes":"Proof modes","Workloads":"Workloads","Systems":"Systems","JS exports":"JS exports","Atlas":"Atlas"}
+for(const [txt,g] of Object.entries(picks)){const b=node(el("quick"),"button",txt);b.onclick=()=>{scope.value=g;kind.selectedIndex=0;render()}}
+function render(reset=true){
+ if(reset)page=0
+ for(const b of el("quick").children)b.setAttribute("aria-pressed",String(scope.value===picks[b.textContent]))
+ const terms=q.value.trim().toLowerCase().split(/\s+/)
+ const selected=rows.filter((r,i)=>inside(r,scope.value)&&(!kind.selectedIndex||kind.value===r.kind)&&terms.every(t=>search[i].includes(t)))
+ const n=selected.length,first=page*per
+ el("count").textContent=n?"Showing "+(first+1)+"–"+Math.min(first+per,n)+" of "+n+" entries · "+scope.value:"No matches. Clear the filters or try another inventory."
+ const result=el("results");result.replaceChildren()
+ for(const r of selected.slice(first,first+per)){
+ const item=node(result,"article"),title=node(item,"div")
+ node(title,"span",r.area,"tag");node(title,"h2",r.name);node(title,"span",r.kind,"pill"+(["Host","Partial","Refused"].includes(r.kind)?" hot":""))
+ const left=node(item,"div"),right=node(item,"div")
+ node(left,"h3",r.kind==="Source"?"Specification":r.area==="Grid expressions"?"Form":"Construction")
+ node(left,"p",r.recipe);node(right,"h3","What it depends on","limit");node(right,"p",r.limit)
+ const source=node(item,"div",r.source,"source")
+ if(r.detail){const d=node(source,"details");node(d,"summary","Details");node(d,"div",r.detail,"more")}
+ }
+ el("prev").disabled=page===0;el("next").disabled=first+per>=n
+ el("page").textContent=n?(page+1)+" / "+Math.ceil(n/per):"0 / 0"
+}
+for(const e of [q,scope,kind])e.oninput=()=>render()
+el("clear").onclick=()=>{scope.selectedIndex=kind.selectedIndex=0;q.value="";render();q.focus()}
+const hop=n=>{page+=n;render(false);el("bar").scrollIntoView()}
+el("prev").onclick=()=>hop(-1);el("next").onclick=()=>hop(1)
+scope.value="Core";render()
+</script></html>

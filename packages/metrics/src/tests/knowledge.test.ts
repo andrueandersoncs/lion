@@ -15,6 +15,58 @@ import { Schema } from "effect";
 import { cleanGitEnv, rawDiffCount } from "../git-env.ts";
 
 const root = resolve(import.meta.dirname, "../../../..");
+
+it.prop(
+  "a checkout without built packages lists local research by goal, regardless of fact order",
+  { index: Schema.Int, reverse: Schema.Boolean },
+  ({ index, reverse }) => {
+    const dir = mkdtempSync(join(tmpdir(), "lion-start-"));
+    try {
+      const id = `study-${index}`;
+      const path = `.lion/research/${id}.md`;
+      const fact = (kind: string, ...args: string[]) => [
+        kind,
+        ...args.map((arg) => ["quote", arg]),
+      ];
+      const rows = [
+        fact("specification", "AG.17", "", "", "", "Basis"),
+        fact("specification", "AG.18", "", "", "", "Question"),
+        fact("goal", id, "Design", "research"),
+        fact("finding", id, "Study", "Result", "report"),
+        fact("source", "report", path),
+        fact("finding", "orphan", "Unlinked", "Result", "report"),
+        fact("goal", "other", "History", "research"),
+        fact("finding", "other", "Private", "Result", "remote"),
+        fact("source", "remote", "thread://private"),
+      ];
+      mkdirSync(join(dir, "factory"));
+      mkdirSync(join(dir, ".lion/research"), { recursive: true });
+      writeFileSync(join(dir, path), "Study");
+      writeFileSync(
+        join(dir, "factory/project.json"),
+        JSON.stringify([["fact", ...(reverse ? rows.reverse() : rows)]])
+      );
+      cpSync(
+        join(root, "packages/metrics/knowledge.mjs"),
+        join(dir, "start.mjs")
+      );
+      const run = spawnSync("bun", ["--no-install", "start.mjs"], {
+        cwd: dir,
+        encoding: "utf8",
+      });
+      expect(run.status, run.stderr).toBe(0);
+      expect(run.stdout.trim().split("\n")).toEqual([
+        "AG.18 Question",
+        "AG.17 Basis",
+        `Research ${id} · Study · ${path}`,
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+  { arbitrary: { runs: 5 } }
+);
+
 it.prop(
   "the actual agent hook rejects missing or substituted inventory entries before delivering instructions",
   {
@@ -71,6 +123,12 @@ it.prop(
       const initial = run();
       expect(initial.status, initial.stderr).toBe(0);
       expect(initial.stdout).toContain("K.experiment");
+      expect(initial.stdout).toContain("UNIFY.1");
+      expect(initial.stdout).toContain(".lion/research/behaviour/unified.md");
+      expect(initial.stdout).toContain("GREENFIELD.1");
+      expect(initial.stdout).toContain(
+        ".lion/research/behaviour/greenfield.md"
+      );
       expect(run("--stop").status).toBe(0);
       writeFileSync(join(dir, "untracked"), String(index));
       expect(run("--stop").status).toBe(2);

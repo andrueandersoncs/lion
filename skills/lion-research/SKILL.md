@@ -73,7 +73,9 @@ Write the frame as `steps/01-frame.src.json` (or directly as `steps/01-frame.jso
 
 ### Building on earlier research
 
-If the project already keeps a research model, add the run to it instead of starting a new folder. Look for a folder with `steps/` and `sources/`, or instructions that name one; in the Lion repository it is `research/`. One model lets a later run start from what earlier runs established, and new evidence corrects their conclusions, since rules derive them.
+**For research on Lion, run `bun run knowledge` and query `factory/project.json`.** Apply [AG.18 on choosing a research question](../../guidelines/workflow.md#choosing-a-research-question). Search beyond the initial framing and record the sources, candidate questions and choice in the project. Follow [AG.17 on prior art](../../guidelines/workflow.md#prior-art-before-a-research-hypothesis) before forming a hypothesis. Record the basis and forecasts before experimenting and review priorities after each result. The local source recorder and `assumption` facts leave these project records to you.
+
+If the project already keeps a research model, add the run to it instead of starting a new folder. Look for a folder with `steps/` and `sources/`, or instructions that name one. One model lets a later run start from what earlier runs established, and new evidence corrects their conclusions, since rules derive them.
 
 - **Replay it, and ask it first.** Rebuild it, and ask what it already holds on the question before searching.
 - **Reuse its names.** Name features, techniques, sources, and conclusions as the model already names them, so that evidence from two runs meets on one question.
@@ -156,7 +158,7 @@ Treat the research run as constructing a formal proof whose axioms are verbatim 
    - Define shared formatting/rounding helpers once at top level with `{"persist": true}` (e.g. `["define", "pct", ["lambda", ["x"], ["number/round", ["number/multiply", 100, "x"], 2]], {"persist": true}]`) so `01-frame.json`, `checks.json`, and `page.json` reuse them without repetition.
    - Declare `Says` schema + `answer` rules (every recorded claim must be read by an `answer` rule!).
    - Declare `reading` keys for ambiguous senses (basis, period, SLA clock start) and `context` fields for numbers taken from headings/metadata.
-   - Write `assumption` facts + `violated` rules for hypotheses going in.
+   - Frame the questions first. Read the closest work and establish what it predicts before adding any new hypothesis as an `assumption` with a `violated` rule.
    - Write **live proof rules** for your obligations using Lion's native v2 primitives (never hand-roll what the engine already computes!):
      - **`proof/bounds` + `proof/valid?`**: handles continuous linear, integer/mixed-integer linear, linear-fractional ratios (continuous AND integer via Dinkelbach — **keep `value/integer?` on integer counts!**), and univariate quadratic / coupled bilinear `x * y` products (finds exact interior edge stationary points!). Always read parameters from `backing`/`accepted` facts, verify with `["proof/valid?", "?b"]` or `["proof/valid?", "?b", {"atLeast": T}]`, and round rational outputs with `["pct", ...]` or `["number/round", ..., 2]` for JSON display.
      - **`proof/prove`**: for universal impossibility proofs (`["not", ["exists", ...]]`) to obtain a kernel-valid certificate (`proof/valid?`), minimal `contradicting` unsat core, or concrete `counterexample` witness, and for empirical findings (`["corroborated", ...]`) to obtain `facts` and `assumptions`.
@@ -183,12 +185,12 @@ node <this skill's folder>/scripts/lion.mjs steps/00-core.json --database model.
 
 ### 2. Frame the model
 
-Do this before the deep reading, after a first skim tells you what the topic is made of. The frame is a first draft that grows as you learn. Write `steps/01-frame.json` (plain JSON; no `.src.json` needed when using native `time/` functions) with six things:
+Start with the questions and vocabulary. As you record sources in step 3, revisit the frame to add assumptions and rules. Write `steps/01-frame.json` in plain JSON with these six elements as they become relevant.
 1. **`obligation` facts** for each question the user needs proved, refuted, or bounded.
 2. **The kinds of statement (`Says` schema + invariant)** so typos fail loudly.
 3. **An `answer` rule for each kind** (keep `"Which statements does no answer rule read?"` empty `[]`).
 4. **`reading` and `context` declarations** for multi-sense terms and headline/context numbers.
-5. **`assumption` facts and `violated` rules** for beliefs going in.
+5. **`assumption` facts and `violated` rules** for supplied premises and hypotheses about what the prior work leaves open.
 6. **Live proof & derivation rules** (`proof/bounds`, `proof/prove`, `assuming`, `time/`, `graph/dominators`, `graph/cycles`, aggregates) that derive `closed_obligation` directly from recorded facts — never hard-coded vertices or hand-worked corners!
 
 ```json

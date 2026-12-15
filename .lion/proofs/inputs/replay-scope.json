@@ -1,0 +1,6 @@
+{
+ "study":"INPUT.scope",
+ "question":"Does the proof's root control whether its assumptions are checked locally or reconstructed?",
+ "test":"Positive ground fact and single-premise derivation across declaration changes and a duplicate-premise rule. Compare checking the parent with requiring the ambient child separately. Include an absence before and after a rule with no matches, a change of revision with restored values, unrelated declarations, a wrong claim, direct and claimless calls, a mixed proof array and a closed numeric bound. Check a decision based on the checker actually requesting its world.",
+ "predictions":{"rootErrors":0,"independentPremiseFails":true,"unrelatedDeclarationChanges":0,"deadRuleChangesAbsenceProof":true,"sameFactsAfterUndo":true,"boundReadsDatabase":false,"mixedReadsDatabase":true,"wrongClaimAccepted":0,"rootSwitches":true}
+}

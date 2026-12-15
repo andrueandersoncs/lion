@@ -1,0 +1,7 @@
+{
+ "study":"INPUT.frontier",
+ "question":"Can identifying which rules must run and identifying which rows must be revisited fail independently?",
+ "prior":"The sibling mention alone missed 38 updates. Adding a mention of an unrelated relation inside the test as well reduced misses to zero. This contradicts a prediction about the sibling. A rule must be reached and its potentially affected rows must survive the search for candidates.",
+ "method":"Use disposable copies of the same evaluator. Repeat the four strategies from repair without edits, then disable retention of non-atom filters in the candidate skeleton, or skip incremental following for reached chosen rules, or force this group to be reached and recomputed. Keep all other behavior fixed. Compare both directions, both polarities, unrelated writes, inverse changes, and direct checks in the same session. Interventions are diagnostics. They may cost extra work or lose safety outside these inputs.",
+ "predictions":{"trialsPerCell":64,"baselineHidden":48,"baselineSibling":38,"relaxedHidden":48,"relaxedSibling":0,"recomputeHidden":48,"recomputeSibling":0,"forcedHidden":0,"forcedSibling":0,"controlErrors":0}
+}

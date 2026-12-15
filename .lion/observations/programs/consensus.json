@@ -1,0 +1,25 @@
+["let",
+  ["moves", ["fn", ["s"],
+    ["actions",
+      ["enqueue", ["<", ["+", "$s.c", "$s.pending"], "$depth"],
+        {"c": "$s.c", "pending": ["+", "$s.pending", 1]}],
+      ["flush", ["<", 0, "$s.pending"],
+        {"c": ["+", "$s.c", 1], "pending": ["-", "$s.pending", 1]}],
+      ["crash_skip", ["and", "$fault", ["<", "$s.c", "$depth"]],
+        {"c": ["+", "$s.c", 2], "pending": 0}]]]],
+
+  ["entries", ["fn", ["s"], "$s.c"]],
+  ["pairs", ["fn", ["s"], ["floor", ["/", "$s.c", 2]]]],
+  ["legal", ["fn", ["a", "b"],
+    ["or", ["=", "$b", "$a"], ["=", "$b", ["+", "$a", 1]]]]],
+
+  ["log", ["follow", "$entries", "$moves"]],
+  ["batched", ["follow", "$pairs", "$moves"]],
+
+  {
+    "now": ["compare", "$entries", "$init", "$queued"],
+    "future": ["compare", "$log", "$init", "$queued"],
+    "perEntry": ["refines", "$log", "$init", 0, "$legal"],
+    "perPair": ["refines", "$batched", "$init", 0, "$legal"]
+  }
+]

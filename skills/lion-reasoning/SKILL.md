@@ -11,7 +11,7 @@ You keep a **model**: what you saw, with the words that showed it, and what you 
 
 - **Evidence that is out of date.** Every observation records the files it depends on, by content hash. When one changes, through your edit, the user's, or a pull, the observation stops counting as the present. "The tests pass" from before your last edit is not evidence that they pass now.
 - **Beliefs the evidence contradicts.** A belief predicts answers to questions. When an observation answers one of them differently, the belief is contradicted, whether or not you were thinking about it at the time.
-- **What would tell two explanations apart.** When rival explanations of a problem predict different answers to a question nobody has checked, that question is the next experiment to run.
+- **What would tell two explanations apart.** When rival explanations predict different answers, check what is already known and whether the difference would change a decision.
 - **What you only heard.** What you ran or read yourself overrules what you were told or recalled, and the model lists every time it did, so a wrong doc, note, or memory surfaces instead of being silently ignored.
 - **Reasons.** `why` on any conclusion gives the observations it rests on, each with its quote, so you can say exactly what a claim stands on.
 
@@ -101,6 +101,8 @@ A **problem** is something wrong that you can observe, as the question and value
  "question": {"loads first": "special-forms/lambda"}, "value": "throws"}
 ```
 
+**For research on Lion, apply [AG.18 on choosing a research question](../../guidelines/workflow.md#choosing-a-research-question) before [AG.17 on prior art](../../guidelines/workflow.md#prior-art-before-a-research-hypothesis).** Record the candidates and choice in `factory/project.json`, then the research basis before the belief and forecasts. Reassess priorities after each result. The local `record.mjs` writes beliefs and predictions together and cannot supply the project research records.
+
 A **belief** is anything you hold true that evidence could overturn: a hypothesis about a cause, an assumption about the code, an expectation about a change. It **predicts** answers to questions, and may **explain** problems:
 
 ```json
@@ -116,7 +118,7 @@ Which evidence judges a belief:
 
 - **A belief is about the project from the version you formed it in on.** Evidence from that version or any later one can contradict it, and once contradicted it stays contradicted, even after the files change again. An assumption such as "nothing else calls `total`" is caught by the edit that adds a caller, and a belief you disproved before a fix does not come back after it.
 - **A belief that explains a problem is about the project where the problem shows.** It is judged in those versions only, so once you fix the problem, the fixed code does not count against the explanation of the old code. Its predictions should be about that project too: what the code does there, what an experiment on it shows. Put what the fix will do in a separate belief.
-- **An expectation about a change is a belief about the changed project.** Record it after you make the change and before you check it, such as "with the table built lazily, every module loads first". Recorded before the change, it is judged against the unchanged project too, and the bug you are about to fix contradicts it. When the change is an experiment of a direction, say which direction it `tries`: see [What an experiment was expected to fix](#what-an-experiment-was-expected-to-fix).
+- **A local expectation about a change belongs to the changed version.** After editing and before testing, use `record.mjs` to bind the expectation to that version. For example, "with the table built lazily, every module loads first" could fail on the original version. For an experiment, say which direction it `tries`. See [What an experiment was expected to fix](#what-an-experiment-was-expected-to-fix).
 
 When a belief needs more than predictions to be tested, such as "no test covers this", add a rule for `violated` in a step of your own; see [references/patterns.md](references/patterns.md).
 
@@ -214,7 +216,7 @@ After an early exit that cut the comparisons to 27 but failed a test, the standi
 
 The 27 does not count, the best is still insertion's 117, and the early exit used up its patience. Binary search then brought the best to 62, and when the user said "No built-ins, please", `built-in` moved from waiting to ruled out: `{"needs": {"may use built-ins": "sort.mjs"}, "to be": true, "but is": false}`. `why` on a payoff ends in the runs it compared: `["why", ["paid_off", "binary", "v0004", ["quote", {"comparisons": "bench.mjs"}]]]` reaches the observations of 62 and 117 and the check `["number/lessThan", 62, 117]`.
 
-"Where should the next experiment go?" lists the live directions, those that paid off most first, then those tried least. It is advice, not an order: choose with your judgment, and say why when you go against it.
+"Where should the next experiment go?" lists the live directions for a given score, those that paid off most first, then those tried least. Explain any departure from this advice. Use AG.18 to choose which research question deserves attention in the first place.
 
 ### What an experiment was expected to fix
 
@@ -239,7 +241,7 @@ A score says whether a change helped. It does not say whether the change did wha
                 {"question": {"case": "trailing mark", "suite": "titles"}, "value": "pass"}]}]}
 ```
 
-Record the belief after you make the change and before the run, then record what the run showed, with `"tries": "collapse"` on the run of the score.
+Record this version-specific expectation after you make the change and before the run, then record what the run showed, with `"tries": "collapse"` on the run of the score. For a Lion research experiment, the project forecast under AG.17 must already be in place before the change.
 
 - **A belief that tries a direction is judged in the version it was recorded in, and no other.** It says what that change does. What the files show after you put them back, or after the next experiment, neither confirms nor contradicts it.
 - **An experiment targets a problem** when its belief predicts the problem's question otherwise than the problem shows. The direction then addresses that problem, whether or not it said so.
@@ -296,7 +298,7 @@ Record what you observe before you change what it depends on. `see.mjs` hashes t
 | `holds(belief)` | Beliefs with no evidence against them. |
 | `borne_out(belief, question, value, observation)` | Predictions the evidence confirmed. |
 | `untested(belief, question, value)` | Predictions of standing beliefs that nothing has answered. |
-| `decisive(problem, question, predictions)` | Questions the standing explanations of a problem answer differently, that nothing has answered yet: the experiments that would tell them apart. |
+| `decisive(problem, question, predictions)` | Questions the standing explanations of one problem answer differently. Check for existing answers before proposing an experiment. |
 | `remaining(problem, beliefs)` | The explanations of a problem still standing. |
 | `settled(problem, belief)` | A problem with one explanation left, every prediction of which the evidence bore out. |
 | `unexplained(problem)` | A problem whose every explanation failed. You need a new one. |

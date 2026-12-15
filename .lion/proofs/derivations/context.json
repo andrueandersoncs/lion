@@ -1,0 +1,9 @@
+{
+  "study":"TRACE.world",
+  "question":"If a proof and claim have identical values, can the way they were obtained change which database verifies them inside assuming?",
+  "prior":"An unregistered check of the C proof inside assuming after adding group and A returned true. A live session at the destination rejected that proof. The language reference for assuming says to evaluate in the changed database. Source inspection suggests a call with concrete arguments can run while the assumption is being built, before the copy exists.",
+  "test":"Cross all 16 original permission states, all 16 target states and each of three distinct positive proofs. Compare the same proof and explicit claim in actual sessions, counterfactual calls with constant inputs, and calls obtaining that identical proof through a find over a fixed one-row relation. Validate the input itself under each assumption. Compare the goal, why and proof/prove with actual destination readings. Require the original session to be unchanged. Include no-op edits. Check both directions of discrepancy and separately count old proofs valid in the source.",
+  "expectation":"The three proofs replay in 4, 2 and 5 states, respectively. A check that sees the original state instead of the target will accept 4*12 + 2*14 + 5*11 = 131 invalid transfers and reject the same number of valid ones.",
+  "alternatives":"A problem with the derivation formula alone predicts no difference between two native paths. A disagreement isolated to concrete inputs predicts the determining factor is when Lion supplies the database to the call. If both versions disagree, investigate the database supplied after deferral. No change to the semantics is authorized.",
+  "predictions":{"comparisons":768,"wrongAccept":131,"wrongReject":131,"matchesOrigin":true,"deferredErrors":0,"valueErrors":0,"goalErrors":0,"whyErrors":0,"proveErrors":0,"leaks":0}
+}

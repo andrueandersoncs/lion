@@ -1,0 +1,7 @@
+{"splits":654,"unstable":72,"disagreements":0,"lostWhenRefined":0}
+{"name":"open","splits":511,"unstable":24,"disagreements":0,"lostWhenRefined":0}
+{"name":"deployment","splits":3,"unstable":0,"disagreements":0,"lostWhenRefined":0}
+{"name":"deployment-control","splits":31,"unstable":0,"disagreements":0,"lostWhenRefined":0}
+{"name":"authority-all","splits":31,"unstable":0,"disagreements":0,"lostWhenRefined":0}
+{"name":"authority-limited","splits":15,"unstable":0,"disagreements":0,"lostWhenRefined":0}
+{"name":"authority-handoff","splits":63,"unstable":48,"disagreements":0,"lostWhenRefined":0}

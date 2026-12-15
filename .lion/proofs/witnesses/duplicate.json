@@ -1,0 +1,7 @@
+{
+ "study":"KEEP.duplicate",
+ "question":"Does Lion discard an identical written rule or every logically equivalent way to prove the same answer?",
+ "prior":"The original test predicted that two copies would produce two failure paths. The observed explanations were identical. The addRules function uses the rule key. A snapshot should have only one copy. Keep that failure separate from a variable rename.",
+ "method":"Across all 64 states, install the same rule, a second exact copy or a second copy changing only the local variable y to z. Count via rules in snapshots. Compare answers, selected positive reasons, explanations of failure and validity of the earlier proof for the same polarity. There are 16 states with no links on either path. Only there must the explanation of an absent access include all the failed via rules.",
+ "predictions":{"cases":64,"exactExtraRules":0,"renamedExtraRules":64,"exactDifferences":0,"renamedMatchDifferences":0,"renamedSuccessDifferences":0,"renamedFailureDifferences":16,"renamedInvalid":16}
+}

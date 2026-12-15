@@ -1,0 +1,8 @@
+{
+ "goal":"OBS.1",
+ "revision":"081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+ "question":"When does identifying states independently for two command sets give a sound identification for their union?",
+ "hypothesis":"The map to the pair of separate equivalence classes supports all transitions exactly when equal images have identical current observations and identical one-step responses and next images. The earlier unrestricted search is the reference.",
+ "prior":"Experiment H already reported unsafe intersections in 24 permission splits and 48 handoff splits. Those are replication targets. The new measurement tests whether a local factorization check detects each failure individually. Scope is the original deterministic interface tables and their all-state observations. No claim about a new program construct or external actor.",
+ "predictions":{"splits":654,"unstable":72,"disagreements":0,"lostWhenRefined":0}
+}

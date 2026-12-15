@@ -1,0 +1,7 @@
+{
+ "study":"INPUT.repair",
+ "prior":"A pretest with distinct singleton arms kept old query rows after a change in all three sessions using the guarded union. Waiting alone leaves a dependency on the grant outside the rule's argument list.",
+ "question":"Which information must be kept to maintain the rows of a guarded choice across writes?",
+ "method":"Test all 32 worlds and both polarities of grant. Compare the demand-based guard marked arguments-only with an unmarked equivalent, a guarded union on the actual relation, and a version that keeps the verifier but mentions the grant in an explicit tautology in the rule. Include a return to the original facts and an unrelated edit. The direct relation is justified only for the fixed single grant with a fixed declaration and no additional rules. Break that assumption with a second derivation for the same row. Test both database transition directions.",
+ "predictions":{"cases":64,"hiddenReadErrors":48,"opaqueReadErrors":0,"explicitReadErrors":0,"visibleReadErrors":0,"unrelatedErrors":0,"directBreaksWhenRuleChanges":true}
+}

@@ -1,0 +1,6 @@
+{
+ "study":"INPUT.bindings",
+ "question":"Exactly when can a consumer of a relation forget which output was produced?",
+ "method":"Prove a representation result in Lean for all sets in a single universe, using possible outputs and predicates on them. Include identity, composition, local changes, guarded union, observational equivalence, reconstruction and the criterion for observing only success. Reject a mutation ignoring the output. On two elements, enumerate all 16 binary relations, every pair and every output predicate. Compare ordinary Lion joins with an independent bit calculation. Check both direct questions and derived rules, scoped edits and restoration. Count pairs of distinct relations a test for any output cannot separate and test whether singleton predicates recover every distinction. No assertion about order, evidence, errors, divergence or incremental maintenance outside the separately tested conditions.",
+ "predictions":{"relations":16,"pairs":120,"successClasses":4,"successMisses":42,"singletonMisses":0,"fullClasses":16,"products":256,"nativeErrors":0,"scopeLeaks":0,"constantConsumers":2}
+}

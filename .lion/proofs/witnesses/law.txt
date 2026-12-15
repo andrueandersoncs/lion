@@ -1,0 +1,12 @@
+'Retraction.mono' does not depend on any axioms
+'Retraction.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Retraction.adjunction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Retraction.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Retraction.compose' depends on axioms: [propext, Quot.sound]
+'Retraction.restrict' depends on axioms: [propext, Quot.sound]
+'Retraction.least' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Retraction.exact_key' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Retraction.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Retraction.joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Retraction.factors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Retraction.two_reasons' depends on axioms: [propext, Quot.sound]

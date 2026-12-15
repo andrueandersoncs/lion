@@ -1,0 +1,6 @@
+{
+  "study":"FUTURE.workflows",
+  "question":"Can we preserve real deployment constraints and distinguish a limited role from a possible change of authority?",
+  "method":"In the deployment fixture keep Bo's deployment answer, actually enforce preservation constraints after each individual attempted action, and compare the supplied three actions with an expanded repertoire of role and suspension assignments. Include valid starting configurations even when unreachable from the shipped initial state. In the plan workflow evaluate the recorded step and projections on six phases. Compare all labels, removing approval, and role transfer with a common request interface. The workflow is a pure model. The limited role and handoff are experimental. A null step becomes a refused request. The observation does not include phase ID or actor unless a request exposes the difference.",
+  "predictions":{"deploymentStates":4,"deploymentClasses":3,"expandedClasses":3,"deploymentHasRefusal":true,"allPhases":6,"limitedPhases":6,"handoffClasses":9,"handoffHasMergedRoles":true,"handoffHasSeparatedRoles":true,"preservationLeak":false}
+}

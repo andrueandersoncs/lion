@@ -1,0 +1,10 @@
+$ bun .lion/first-principles/observations.mjs
+{"phase":"two sources","rev":4,"rows":["a"],"why":{"fact":["allowed","a"],"rule":["rule",["allowed","?x"],["given","?x","?who"]],"because":[{"fact":["given","a","alice"],"given":true}]},"calls":0,"oldReplay":true,"fresh":true}
+{"phase":"assuming","preview":{"rows":["a"],"reason":{"fact":["allowed","a"],"rule":["rule",["allowed","?x"],["given","?x","?who"]],"because":[{"fact":["given","a","bob"],"given":true}]}}}
+{"phase":"after assuming","rev":4,"rows":["a"],"why":{"fact":["allowed","a"],"rule":["rule",["allowed","?x"],["given","?x","?who"]],"because":[{"fact":["given","a","alice"],"given":true}]},"calls":0,"oldReplay":true,"fresh":true}
+{"phase":"one source","rev":5,"rows":["a"],"why":{"fact":["allowed","a"],"rule":["rule",["allowed","?x"],["given","?x","?who"]],"because":[{"fact":["given","a","bob"],"given":true}]},"calls":0,"oldReplay":false,"fresh":true}
+{"phase":"zero sources","rev":6,"rows":[],"why":{"absent":["allowed","a"],"because":[{"rule":["rule",["allowed","?x"],["given","?x","?who"]],"because":[],"but":{"absent":["given","a","?who"],"because":[]}}]},"calls":1,"oldReplay":false,"fresh":false}
+{"find":[1],"changes":0}
+{"find":[1,1],"changes":0}
+{"find":[1,1,2],"changes":1}
+[exit status 0]

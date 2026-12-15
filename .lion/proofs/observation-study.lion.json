@@ -1,0 +1,12 @@
+[
+  "begin",
+  ["relation","recorded",["revision","log","sha256"]],
+  ["relation","tally",["k","v"]],
+  ["relation","conflict",["k"]],
+  ["relation","supported",["scope"]],
+  ["fact",["recorded","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/observation-study/transcript.jsonl","52bd7f4bae5d77a4b534f0c5f117a069ad70009aa2cd5ac2298631b9271323ca"],["tally","requests",6],["tally","phases",4],["tally","logs",10],["tally","beliefs",15],["tally","predictions",22],["tally","observations",56],["tally","unpaired",34],["tally","targets",7]],
+  ["rule",["conflict","?k"],["tally","?k","?a"],["tally","?k","?b"],["!=","?a","?b"]],
+  ["rule",["supported","study-inventory"],["recorded","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/observation-study/transcript.jsonl","52bd7f4bae5d77a4b534f0c5f117a069ad70009aa2cd5ac2298631b9271323ca"],["tally","requests",6],["tally","phases",4],["tally","logs",10],["tally","beliefs",15],["tally","predictions",22],["tally","observations",56],["tally","unpaired",34],["tally","targets",7],["not",["conflict","?_"]]],
+  ["define","p",["proof/prove",["supported","study-inventory"]]],
+  {"proved":["object/get","p","proved"],"valid":["proof/valid?","p",["quote",["supported","study-inventory"]]],"vacuous":["object/get","p","vacuous",false],"omitted":["assuming",["retract",["tally","requests",6]],["supported","study-inventory"]],"stale":["assuming",["retract",["recorded","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/observation-study/transcript.jsonl","52bd7f4bae5d77a4b534f0c5f117a069ad70009aa2cd5ac2298631b9271323ca"]],["fact",["recorded","other",".lion/proofs/observation-study/transcript.jsonl","52bd7f4bae5d77a4b534f0c5f117a069ad70009aa2cd5ac2298631b9271323ca"]],["supported","study-inventory"]],"contradiction":["assuming",["fact",["tally","requests",0]],["supported","study-inventory"]],"substituted":["assuming",["retract",["tally","requests",6]],["fact",["tally","requests",0]],["supported","study-inventory"]]}
+]

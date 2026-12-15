@@ -1,0 +1,403 @@
+{
+  "title": "When can Lion forget a distinction?",
+  "summary": ["cond",[["closed_obligation","influence","bounded","?_"],["string/concat","With six optional facts, a question that always fails can distinguish ",["words/number",["words/first",["find","?n",["move_measure","never","removeClasses","?n"]]]]," starting states through its explanations under removals and ",["words/number",["words/first",["find","?n",["move_measure","never","addClasses","?n"]]]]," under additions."]],["else","The required evidence is missing."]],
+  "views": [
+    {"name":"What can an edit reveal?","blocks":[
+      {"type":"text","text":"A rule checks a sequence of optional facts, then a final condition that always fails. The answer is always false. To explain why, Lion shows how far the rule got. Two starting states count as the same if they keep giving identical results after every allowed sequence of edits."},
+      {"type":"lookup","title":"How many states can a failure distinguish?","note":"Try Add only. Filling in the first missing fact exposes the next one. With removals, the search can only stop earlier. Truth counts patterns of true or false results. Why counts patterns of complete explanations.","choose":{"edits":{"label":"Allowed edits","options":["quote",["Remove only","Add only","Add or remove"]]}},"example":{"edits":"Remove only"},"query":["lambda",["edits"],["query",["failed_question","edits","?inputs","?states","?truth","?why"]]]},
+      {"type":"lookup","title":"When do answers determine proofs of success?","note":"Truth counts patterns of answers. Proofs counts the selected proof for each success and treats all failures alike. Enough means that states with the same future answers also have the same future proofs. Compare the two priorities for a badge and a link.","choose":{"edits":{"label":"Allowed edits","options":["quote",["Remove only","Add only","Add or remove"]]}},"example":{"edits":"Remove only"},"query":["lambda",["edits"],["query",["edit_profile","edits","?program","?truth","?proofs","?enough"]]]},
+      {"type":"text","text":"Three facts tries a and b together, then a alone, then b and c. Removing facts cannot expose b in the answer when c is missing. Adding c and removing a can. The two access programs prefer either a link with a badge or a link alone. Release uses the six edges in the next view."},
+      {"type":"answer","question":"Is a public snapshot enough to reproduce a proof?","answer":["cond",[["closed_obligation","influence","bounded","?_"],"An unrelated session changed the internal names of two anonymous variables. That reversed the order of two failed matches. Lion then rejected a previously valid proof of absence in the same public snapshot."],["else","The required evidence is missing."]]}
+    ]},
+    {"name":"Prior art","blocks":[
+      {"type":"text","text":"The minimum number of states comes from Moore-machine minimization. A database question can also have several separate meanings of cause, proof and failure. Use this comparison to see where a known result applies and which assumptions still need a test."},
+      {"type":"lookup","title":"How does each result apply to Lion?","note":"The comparison is our assessment. The Sources view contains the papers and short extracts. An analogy gives us a test to try. It supplies no proof for Lion.","choose":{"area":{"label":"Topic","options":["quote",["State","Databases","Evaluation","Evidence","Proof identity"]]}},"example":{"area":"State"},"query":["lambda",["area"],["query",["exists",["?id","?finding","?url","?where"],["prior_work","?id","?finding","area","?topic","?fit","?use","?paper","?url","?where"]]]]}
+    ]},
+    {"name":"Which edges matter?","blocks":[
+      {"type":"text","text":"Start at the pull request (PR). Can a chain of dependencies reach the release? The graph includes a shortcut to Billing and a return from Migration to the PR. You can remove any edge. We want the smallest graph that still answers correctly after every later removal."},
+      {"type":"figures","items":[{"label":"Starting graphs","value":["words/number",["words/first",["find","?n",["keep_measure","graph","worlds","?n"]]]]},{"label":"Distinct answer patterns","value":["words/number",["words/first",["find","?n",["keep_measure","graph","truthClasses","?n"]]]]},{"label":"With positive proofs","value":["words/number",["words/first",["find","?n",["keep_measure","graph","positiveClasses","?n"]]]]},{"label":"With failures explained","value":["words/number",["words/first",["find","?n",["keep_measure","graph","fullClasses","?n"]]]]}]},
+      {"type":"lookup","title":"Which edges must Lion keep?","note":"Choose the starting edges. Answer marks edges needed for reachability and the selected proof of success. If this column is all No, the release is unreachable. Why also keeps edges needed to explain failure. Try removing Billing → Release.","choose":{"link1":{"label":"PR → Migration","options":["quote",["Yes","No"]]},"link2":{"label":"Migration → Checkout","options":["quote",["Yes","No"]]},"link3":{"label":"Checkout → Billing","options":["quote",["Yes","No"]]},"link4":{"label":"Billing → Release","options":["quote",["Yes","No"]]},"link5":{"label":"PR → Billing","options":["quote",["Yes","No"]]},"link6":{"label":"Migration → PR","options":["quote",["Yes","No"]]}},"example":{"link1":"Yes","link2":"Yes","link3":"Yes","link4":"Yes","link5":"Yes","link6":"Yes"},"query":["lambda",["link1","link2","link3","link4","link5","link6"],["query",["exists",["?number"],["and",["edge_choice","link1","link2","link3","link4","link5","link6","?number","?_"],["edge_need","?number","?edge","?present","?answer","?why"]]]]]},
+      {"type":"answer","question":"How can an edge that goes back to the start matter?","answer":["cond",[["closed_obligation","removal","bounded","?_"],"Returning to the PR never helps reach the release. When the release is unreachable, the return edge can change the explanation of the failed search. It must remain if the caller can ask why after a removal."],["else","The measurements need checking."]],"evidence":["query",["edge_need",63,"?edge","Yes","No","Yes"]]},
+      {"type":"text","text":"These conclusions apply when only the assigned question is visible. Adding edges or reporting whether a removal succeeded can expose facts that the smaller graph omitted."}
+    ]},
+    {"name":"What counts as a match?","blocks":[
+      {"type":"text","text":"One edge connects u to v. Ask for its starting point in either of two identical branches. Give the ending point one name shared by both branches, then give each branch its own private name."},
+      {"type":"answer","question":"Can moving the variable change a list without changing a single query answer?","answer":["cond",[["closed_obligation","witnesses","bounded","?_"],"Yes. One shared witness gives u once. Separate witnesses give u twice. Both queries give one answer."],["else","The measurements need checking."]],"evidence":{"shared":["find","?x",["exists",["?y"],["or",["edge","?x","?y"],["edge","?x","?y"]]]],"separate":["find","?x",["or",["exists",["?y"],["edge","?x","?y"]],["exists",["?y"],["edge","?x","?y"]]]],"sharedQuery":["query",["exists",["?y"],["or",["edge","?x","?y"],["edge","?x","?y"]]]],"separateQuery":["query",["or",["exists",["?y"],["edge","?x","?y"]],["exists",["?y"],["edge","?x","?y"]]]]}},
+      {"type":"figures","items":[{"label":"Pairs of relations","value":["words/number",["words/first",["find","?n",["input_measure","distribution","worlds","?n"]]]]},{"label":"Different lists","value":["words/number",["words/first",["find","?n",["input_measure","distribution","distributionChanges","?n"]]]]},{"label":"Different query answers","value":["words/number",["words/first",["find","?n",["input_measure","distribution","queryChanges","?n"]]]]},{"label":"Different rule results","value":["words/number",["words/first",["find","?n",["input_measure","distribution","ruleChanges","?n"]]]]}]},
+      {"type":"lookup","title":"When do the lists differ?","note":"Each relation can contain four edges. Choose how many edges occur in both relations. The result counts databases with that overlap and how often the lists changed.","choose":{"count":{"label":"Shared edges","options":["find","?count",["common_witnesses","?count","?_","?_"]]}},"example":{"count":"1"},"query":["lambda",["count"],["query",["common_witnesses","count","?databases","?changes"]]]},
+      {"type":"text","text":"The count changes once for each shared edge. If the branches share no edge, the two ways of writing the question agree. The test covered every pair of relations on two values."}
+    ]},
+    {"name":"Proof verification","blocks":[
+      {"type":"text","text":"A grant is present. Imagine removing it. One guard is the literal true. The other asks about a different grant and returns true either way. Can this change whether the original proof still passes?"},
+      {"type":"answer","question":"Can replacing an always true guard change the answer?","answer":["cond",[["preview_case",1,"-a",0,true,false],"Yes. The literal checked the proof before the removal. The question made verification wait until the grant was gone."],["else","This result needs to be checked again."]],"evidence":["query",["and",["preview_case","?from","?action","?to","?literal","?question"],["!=","?literal","?question"]]]},
+      {"type":"figures","items":[{"label":"Distinct behaviors in Lion","value":["words/number",["words/first",["find","?n",["context_measure","timing","distinctNative","?n"]]]]},{"label":"With delayed verification","value":["words/number",["words/first",["find","?n",["context_measure","timing","distinctWaiting","?n"]]]]},{"label":"Conditional triples tested","value":["words/number",["words/first",["find","?n",["context_measure","timing","conditionalCases","?n"]]]]}]},
+      {"type":"text","text":"The counts use one grant and one fixed proof. The second run changed only when verification reads its database. The interpreter in the project is unchanged."},
+      {"type":"lookup","title":"When do the two guards disagree?","note":"World 0 has no grants, 1 has a, 2 has b and 3 has both. A plus adds the grant and a minus removes it. The proof concerns a.","choose":{"edit":{"label":"Edit","options":["aggregate/unique",["find","?edit",["preview_case","?_","?edit","?_","?_","?_"]]]}},"example":{"edit":"-a"},"query":["lambda",["edit"],["query",["preview_case","?from","edit","?to","?literal","?question"]]]}
+    ]},
+    {
+      "name": "The rule",
+      "blocks": [
+        {"type":"text","text":["cond",[["and",["closed_obligation","witnesses","bounded","?_"],["closed_obligation","tables","bounded","?_"]],["string/concat","Two ways to ask about the same edges gave identical query answers. Moving a variable changed the list of matches in ",["words/number",["words/first",["find","?n",["input_measure","distribution","distributionChanges","?n"]]]]," of ",["words/number",["words/first",["find","?n",["input_measure","distribution","worlds","?n"]]]]," cases. The rule for comparing states also agreed with full search on ",["words/number",["words/first",["find","?n",["tested","total","?n","?_","?_","?_"]]]]," ways to group requests. In ",["words/number",["words/first",["find","?n",["tested","total","?_","?n","?_","?_"]]]]," cases the two separate answers missed a difference."]],["else","The required evidence is missing."]]},
+        {
+          "type": "text",
+          "text": "Imagine giving two states the same name. Can you predict what every command will say and which name it will leave behind? If the current view also agrees, you can use the names as states of a smaller machine."
+        },
+        {
+          "type": "answer",
+          "question": "Can separate checks miss a difference?",
+          "answer": [
+            "cond",
+            [
+              ["contrast", "worker:0", "authority:0"],
+              "Yes. In the simulated approval workflow, both roles can search and verify. Only the authority can then approve. Neither interface alone reveals this difference from the start."
+            ],
+            ["else", "The required evidence is missing."]
+          ],
+          "evidence": [
+            "query",
+            [
+              "and",
+              ["offers", "?interface", "?request"],
+              ["!=", "?interface", "joint"]
+            ]
+          ]
+        },
+        {
+          "type": "answer",
+          "question": "Where does the distinction first become necessary?",
+          "answer": [
+            "cond",
+            [
+              ["different", "right", "worker:1", "authority:1"],
+              "Immediately after search, the second interface can distinguish the roles by verifying and then attempting approval."
+            ],
+            ["else", "The required evidence is missing."]
+          ],
+          "evidence": [
+            "query",
+            [
+              "and",
+              ["step", "?before", "approve", "?reply", "?after"],
+              [
+                "or",
+                ["=", "?before", "worker:2"],
+                ["=", "?before", "authority:2"]
+              ]
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "The two action sets share a state. Combining them adds new ways to ask questions. Pairing two views of the same fully specified machine keeps exactly the same possible histories."
+        },
+        {
+          "type": "table",
+          "title": "Scope of the machine checks",
+          "query": [
+            "query",
+            ["closed_obligation", "?id", "?status", "?detail"]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lion expressions",
+      "blocks": [
+        {
+          "type": "answer",
+          "question": "Is record equality enough to replace a value?",
+          "answer": [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "object/get",
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "p",
+                      [
+                        "quote",
+                        {
+                          "a": 1,
+                          "b": 2
+                        }
+                      ]
+                    ],
+                    [
+                      "define",
+                      "q",
+                      [
+                        "quote",
+                        {
+                          "b": 2,
+                          "a": 1
+                        }
+                      ]
+                    ],
+                    {
+                      "same": ["=", "p", "q"],
+                      "left": ["object/keys", "p"],
+                      "right": ["object/keys", "q"],
+                      "substitutableHere": [
+                        "=",
+                        ["object/keys", "p"],
+                        ["object/keys", "q"]
+                      ]
+                    }
+                  ],
+                  "same"
+                ],
+                [
+                  "not",
+                  [
+                    "object/get",
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "p",
+                        [
+                          "quote",
+                          {
+                            "a": 1,
+                            "b": 2
+                          }
+                        ]
+                      ],
+                      [
+                        "define",
+                        "q",
+                        [
+                          "quote",
+                          {
+                            "b": 2,
+                            "a": 1
+                          }
+                        ]
+                      ],
+                      {
+                        "same": ["=", "p", "q"],
+                        "left": ["object/keys", "p"],
+                        "right": ["object/keys", "q"],
+                        "substitutableHere": [
+                          "=",
+                          ["object/keys", "p"],
+                          ["object/keys", "q"]
+                        ]
+                      }
+                    ],
+                    "substitutableHere"
+                  ]
+                ]
+              ],
+              "No. Lion considers the two records equal. Reading their keys gives different lists."
+            ],
+            ["else", "The recorded counterexample did not reproduce."]
+          ],
+          "evidence": [
+            "query",
+            [
+              "and",
+              [
+                "=",
+                "?left",
+                [
+                  "object/get",
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "p",
+                      [
+                        "quote",
+                        {
+                          "a": 1,
+                          "b": 2
+                        }
+                      ]
+                    ],
+                    [
+                      "define",
+                      "q",
+                      [
+                        "quote",
+                        {
+                          "b": 2,
+                          "a": 1
+                        }
+                      ]
+                    ],
+                    {
+                      "same": ["=", "p", "q"],
+                      "left": ["object/keys", "p"],
+                      "right": ["object/keys", "q"],
+                      "substitutableHere": [
+                        "=",
+                        ["object/keys", "p"],
+                        ["object/keys", "q"]
+                      ]
+                    }
+                  ],
+                  "left"
+                ]
+              ],
+              [
+                "=",
+                "?right",
+                [
+                  "object/get",
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "p",
+                      [
+                        "quote",
+                        {
+                          "a": 1,
+                          "b": 2
+                        }
+                      ]
+                    ],
+                    [
+                      "define",
+                      "q",
+                      [
+                        "quote",
+                        {
+                          "b": 2,
+                          "a": 1
+                        }
+                      ]
+                    ],
+                    {
+                      "same": ["=", "p", "q"],
+                      "left": ["object/keys", "p"],
+                      "right": ["object/keys", "q"],
+                      "substitutableHere": [
+                        "=",
+                        ["object/keys", "p"],
+                        ["object/keys", "q"]
+                      ]
+                    }
+                  ],
+                  "right"
+                ]
+              ],
+              [
+                "=",
+                "?equal",
+                [
+                  "object/get",
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "p",
+                      [
+                        "quote",
+                        {
+                          "a": 1,
+                          "b": 2
+                        }
+                      ]
+                    ],
+                    [
+                      "define",
+                      "q",
+                      [
+                        "quote",
+                        {
+                          "b": 2,
+                          "a": 1
+                        }
+                      ]
+                    ],
+                    {
+                      "same": ["=", "p", "q"],
+                      "left": ["object/keys", "p"],
+                      "right": ["object/keys", "q"],
+                      "substitutableHere": [
+                        "=",
+                        ["object/keys", "p"],
+                        ["object/keys", "q"]
+                      ]
+                    }
+                  ],
+                  "same"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "The records have the same fields. One inserts a before b, the other b before a. This test concerns the equality operator. It leaves open whether a stronger equivalence respects all admitted contexts."
+        },
+        {
+          "type": "table",
+          "title": "Open question",
+          "query": [
+            "query",
+            [
+              "and",
+              ["open_obligation", "?id"],
+              ["obligation", "?id", "?question"]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Checks",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Action splits",
+          "query": [
+            "query",
+            ["tested", "?interface", "?splits", "?unstable", "?disagreements", "?lost"]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Unstable means that the paired summaries fail the local rule. Disagreements count conflicts with the full search. Lost counts cases where refining the summaries under all requests failed to recover the full partition. The calculations use the same transition tables."
+        },
+        {
+          "type": "table",
+          "title": "Mathematical background",
+          "query": [
+            "query",
+            [
+              "answer",
+              {
+                "topic": "?topic"
+              },
+              "?statement",
+              "?claim"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Source coverage",
+      "blocks": [
+        {
+          "type": "trust"
+        }
+      ]
+    },
+    {
+      "name": "Sources",
+      "blocks": [
+        {
+          "type": "sources"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+$ bun run packages/metrics/integrity.ts
+{
+  "counts": {
+    "factoryModule": 56,
+    "consumerUse": 10,
+    "mutation": 680,
+    "theorem": 623,
+    "exemption": 0,
+    "proof": 212,
+    "invariant": 78,
+    "metric": 17,
+    "benchmark": 26,
+    "task": 2,
+    "gate": 21
+  },
+  "declarations": {
+    "targets": 99,
+    "rules": 78,
+    "observations": 17
+  },
+  "covered": true,
+  "identicalInputs": 7,
+  "scope": "Spec theorems, JSON proof expressions (including examples), mutation catalog, policy rules, structural observations, timed workloads, Factory YAML tasks and local commands. Coverage does not imply correctness."
+}
+[exit status 0]

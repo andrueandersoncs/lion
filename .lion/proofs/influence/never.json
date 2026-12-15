@@ -1,0 +1,7 @@
+{
+ "study":"MOVE.never",
+ "question":"What information does a question require when no successful application is possible even with every input?",
+ "prior":"The native sweep starts at tuples produced by the maximal grounding. It cannot cover questions which are false in every world. The single input case can still distinguish missing premises.",
+ "method":"Supply q(u) explicitly for six rules with one to six independent premises followed by an always empty relation. Check all subsets and the order of successful premises in every native failure. A removal can shorten the successful prefix only. An insertion can supply every missing earlier premise and expose any remaining input. Compare symbolic conditions with independent future equivalence by raw edits.",
+ "predictions":{"programs":6,"states":126,"applications":0,"positiveClasses":1,"removeClasses":7,"addClasses":64,"freeClasses":64,"prefixErrors":0,"profileErrors":0}
+}

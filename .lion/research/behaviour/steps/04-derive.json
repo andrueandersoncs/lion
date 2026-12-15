@@ -1,0 +1,6 @@
+[
+  "begin",
+  ["rule",["violated","separable","search then verify then approve"],["contrast","worker:0","authority:0"]],
+  ["rule",["closed_obligation","tables","bounded","Agreement on the recorded interfaces"],["=","?proof",["proof/prove",["matches","tables"]]],["proof/valid?","?proof",["quote",["matches","tables"]]]],
+  ["rule",["closed_obligation","separable","refuted","Worker and authority at the start of the simulated workflow"],["=","?proof",["proof/prove",["contrast","worker:0","authority:0"]]],["proof/valid?","?proof",["quote",["contrast","worker:0","authority:0"]]]]
+]

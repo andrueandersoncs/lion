@@ -65,6 +65,20 @@ const controls = new Map([
     ["replayApplication(report, String(n))", "replayApplication(report, n)"],
   ],
   [
+    "AG.17",
+    [
+      "researchProblems(plan)",
+      "researchProblems([...agenda, belief, forecast])",
+    ],
+  ],
+  [
+    "AG.18",
+    [
+      "researchProblems([...candidates, choice, basis])",
+      "researchProblems([...candidates, basis, choice])",
+    ],
+  ],
+  [
     "K.recall",
     [
       'prompt.includes("AUTHOR_REASONING")',

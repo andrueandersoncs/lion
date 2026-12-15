@@ -1,0 +1,12 @@
+{
+  "depth": 3,
+  "fault": true,
+  "init": {
+    "c": 0,
+    "pending": 0
+  },
+  "queued": {
+    "c": 0,
+    "pending": 1
+  }
+}

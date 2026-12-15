@@ -8,17 +8,6 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { evalLionSync } from "@lionlang/core";
-import { assembleStagePrompt } from "../factory/src/factory-prompts.ts";
-
-import {
-  auditApplication,
-  beginApplication,
-  predict,
-  stop,
-} from "./application.mjs";
-
-import { rawDiffCount } from "./src/git-env.ts";
 
 const read = (path) => readFileSync(path, "utf8");
 const git = (...args) =>
@@ -31,15 +20,15 @@ const project = "factory/project.json";
 const root = ".lion/proofs/knowledge";
 const receipt = `${root}.lion.json`;
 const sourceText = read(project);
-const facts = JSON.parse(sourceText)
+const rawFacts = JSON.parse(sourceText)
   .filter((f) => f[0] === "fact")
   .flatMap((f) => f.slice(1));
-const rows = facts
-  .filter((f) => f[0].startsWith("knowledge_"))
-  .map(([k, ...args]) => [
-    k,
-    ...args.map((a) => (a[0] === "quote" ? a[1] : a)),
-  ]);
+// Decode for display while retaining the original Lion expressions for verification.
+const facts = rawFacts.map(([k, ...args]) => [
+  k,
+  ...args.map((a) => (a?.[0] === "quote" ? a[1] : a)),
+]);
+const rows = facts.filter((f) => f[0].startsWith("knowledge_"));
 const table = (name) =>
   rows.filter((r) => r[0] === `knowledge_${name}`).map((r) => r.slice(1));
 const sessions = table("session"),
@@ -57,9 +46,32 @@ const routes = new Map(
   ])
 );
 const entries = new Map(messages.map((row) => [row[0], row]));
-const context = rules
-  .map(([id, source, body]) => `${id} (${source}) ${body}`)
-  .join("\n");
+const researchInstructions = ["AG.18", "AG.17"].map((rule) => {
+  const spec = facts.find(
+    ([kind, id]) => kind === "specification" && id === rule
+  );
+  ok(spec, `Missing ${rule} research procedure`);
+  return `${rule} ${spec[5]}`;
+});
+// Follow goal → same-ID finding → source before workspace packages are built.
+const researchGuides = facts.flatMap(([kind, id, , origin]) => {
+  if (kind !== "goal" || origin !== "research") {
+    return [];
+  }
+  const finding = facts.find(([k, key]) => k === "finding" && key === id);
+  const source = facts.find(
+    ([k, key]) => k === "source" && key === finding?.[4]
+  );
+  const path = source?.[2];
+  return path?.startsWith(".lion/")
+    ? [`Research ${id} · ${finding[2]} · ${path}`]
+    : [];
+});
+const context = [
+  ...rules.map(([id, source, body]) => `${id} (${source}) ${body}`),
+  ...researchInstructions,
+  ...researchGuides,
+].join("\n");
 const [command, key] = process.argv.slice(2);
 const local = () =>
   join(
@@ -93,7 +105,7 @@ function traceCoverage() {
   const references = new Set([
     ...rules.map((r) => r[0]),
     ...facts.filter((f) => f[0] === "decision").map((f) => f[1]),
-    ...facts.filter((f) => f[0] === "agent_order").map((f) => f[1][1]),
+    ...facts.filter((f) => f[0] === "agent_order").map((f) => f[1]),
   ]);
   for (const [id, sequence, target, parent] of traces) {
     ok(Number.isSafeInteger(sequence) && sequence > 0, id);
@@ -172,6 +184,9 @@ function verifyRows() {
   }
 }
 async function delivery() {
+  const { assembleStagePrompt } = await import(
+    "../factory/src/factory-prompts.ts"
+  );
   const prompt = await assembleStagePrompt({
     stage: "review",
     worker: "reviewer",
@@ -186,6 +201,9 @@ async function delivery() {
     gitDiff: "",
   });
   const lines = prompt.split("\n");
+  for (const instruction of researchInstructions) {
+    equal(lines.filter((l) => l === `- ${instruction}`).length, 1);
+  }
   for (const [id, , body] of rules) {
     equal(lines.filter((l) => l === `- ${id} ${body}`).length, 1, id);
   }
@@ -193,7 +211,7 @@ async function delivery() {
 const fingerprints = () =>
   [
     ...rows,
-    ...facts
+    ...rawFacts
       .filter((r) => r[0] === "decision" && r[3][1].status === "active")
       .map((r) => ["decision", r[1], digest(JSON.stringify(r))]),
     ...[
@@ -204,12 +222,13 @@ const fingerprints = () =>
         "packages/metrics/src/decision-schema.ts",
         "packages/metrics/src/decision-validators.ts",
         "packages/metrics/src/policy/decision-protocol.ts",
+        "packages/metrics/src/policy/research-basis.ts",
         "packages/factory/src/acceptance.ts",
         "packages/factory/src/lion/engineering-proofs.json",
         "packages/metrics/application.mjs",
         "packages/factory/src/application.ts",
         "packages/factory/src/lion/application.json",
-        ...facts
+        ...rawFacts
           .filter((r) => r[0] === "application_check")
           .map((r) => r[2][1]),
       ]),
@@ -222,13 +241,14 @@ const fingerprints = () =>
       );
       return ["application_input", file, digest(read(file))];
     }),
-    ...facts
+    ...rawFacts
       .filter((r) => ["application_check", "application_basis"].includes(r[0]))
       .map((r) => [r[0], JSON.stringify(r.slice(1).map((x) => x[1]))]),
   ]
     .map((row) => [`${row[0]}/${row[1]}`, digest(JSON.stringify(row))])
     .sort(([a], [b]) => a.localeCompare(b, "en"));
-function replaySources() {
+async function replaySources() {
+  const { rawDiffCount } = await import("./src/git-env.ts");
   const actual = JSON.parse(
     execFileSync("python3", ["packages/metrics/knowledge_sources.py"], {
       encoding: "utf8",
@@ -370,7 +390,8 @@ function replaySources() {
     }
   }
 }
-function prove() {
+async function prove() {
+  const { evalLionSync } = await import("@lionlang/core");
   const pinned = JSON.parse(
     read(`${root}/transcript.jsonl`).trim().split("\n").at(-1)
   );
@@ -442,10 +463,13 @@ function source(id) {
   );
 }
 if (command === "--challenge") {
+  const { beginApplication } = await import("./application.mjs");
   console.log(`${context}\n${beginApplication()}`);
 } else if (command === "--predict") {
+  const { predict } = await import("./application.mjs");
   predict(key, process.argv[4]);
 } else if (command === "--stop") {
+  const { stop } = await import("./application.mjs");
   try {
     stop();
   } catch (error) {
@@ -455,7 +479,7 @@ if (command === "--challenge") {
 } else if (command === "--archive") {
   archiveEvidence(key, false);
 } else if (command === "--capture") {
-  replaySources();
+  await replaySources();
 } else if (command === "--session") {
   const selected = messages
     .filter(([, s]) => s === key)
@@ -467,8 +491,9 @@ if (command === "--challenge") {
 } else if (command === "--source") {
   source(key);
 } else if (command === "--hook") {
+  const { beginApplication } = await import("./application.mjs");
   verifyRows();
-  prove();
+  await prove();
   console.log(
     JSON.stringify({
       hookSpecificOutput: {
@@ -486,9 +511,10 @@ if (command === "--challenge") {
   inventory();
   await delivery();
   if (command !== "--check") {
-    replaySources();
+    await replaySources();
   }
   const inputs = fingerprints();
+  const { auditApplication } = await import("./application.mjs");
   const application = auditApplication(rules, JSON.parse(sourceText));
   equal(read(project), sourceText, "Project changed during verification");
   same(
@@ -515,7 +541,7 @@ if (command === "--challenge") {
     }
     writeFileSync(path, `${JSON.stringify(line)}\n`, { flag: "a" });
   }
-  prove();
+  await prove();
   const report = {
     sessions: sessions.length,
     messages: messages.length,

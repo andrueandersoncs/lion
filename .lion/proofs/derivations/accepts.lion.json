@@ -1,0 +1,6 @@
+["lambda", ["required", "forbidden", "states"],
+  ["array/map", "states", ["lambda", ["state"],
+    ["begin",
+      ["define", "contains", ["lambda", ["subset"],
+        ["array/every?", "subset", ["lambda", ["factId"], ["array/includes?", "state", "factId"]]]]],
+      ["and", ["contains", "required"], ["not", ["array/some?", "forbidden", "contains"]]]]]]]

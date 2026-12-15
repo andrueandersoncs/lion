@@ -1,0 +1,778 @@
+{
+  "title": "Experiment H. Which future actions matter?",
+  "goal": "OBS.1 asks which changes preserve answers, evidence and actions. NEED.next proposed testing equivalence under restrictions. Experiment G found 32 groups for the 64 permission states under arbitrary field assignments. This experiment fixes the questions, then varies which requests can be made, the conditions for their effects and what their responses reveal.",
+  "revision": "081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+  "finding": [
+    "Agreement on a question lets us reuse its answer now. Agreement after every request lets us substitute a state for a specified interface. Combining interfaces can invalidate that substitution even if each is correct in isolation.",
+    "With the same actions and responses we can combine observations by intersecting the relations that preserve each observation. With several sources of actions on shared state we must check the combined transitions. One source can reach a state in which a second source reveals an otherwise hidden difference.",
+    "Removing a request uniformly can only preserve or increase equivalence. Refusing it conditionally is different. The decision to refuse can itself be an observation. Even when the response is hidden, the later absence of an effect can reveal the guard."
+  ],
+  "example": [
+    "Run bun run packages/cli/src/bin.ts .lion/proofs/actions.lion.json. The two roles begin at phase zero. The left interface has idle and search. The right has verify, approve, replay, reject and handoff. Both see whether the modeled plan has landed or terminated. Each request returns success or refusal.",
+    "With only the left interface neither role can reach verification. With only the right neither can reach a search result. Both roles agree under any repetition of either interface alone. With both interfaces available, search followed by verify reaches the approval step. The worker is refused and the authority role succeeds. The three requests form a shortest witness. No real request or approval is issued.",
+    "The proof uses a positive recursive rule. A pair is distinguishable if its current answers differ, if a shared request has different responses, or if that request reaches a distinguishable pair. Its contrast claim requires a joint distinction and absence of any distinction on either side alone. Replay binds all 84 steps, views, memberships and digests to the measured model. The absence claim depends on that coverage."
+  ],
+  "observations": [
+    [
+      "Across 9 interfaces the Lion rules and two independent checks agreed on 8172 pairs. Of these, 381 had no difference under any sequence of requests.",
+      {
+        "states": 288,
+        "requests": 2106,
+        "traces": 2450,
+        "equal": 381
+      }
+    ],
+    [
+      "The same 64 inputs gave 32 groups with all changes and 15 with removal alone. Reporting whether the removal changed anything gave 27 groups.",
+      {
+        "answers": 10,
+        "guard": 64,
+        "refused": 32
+      }
+    ],
+    [
+      "The deployment example gave 3 groups for 4 states. The approval example with two roles gave 9 groups for 12 states.",
+      {
+        "deployment": 6,
+        "roles": 45,
+        "depth": 3
+      }
+    ],
+    [
+      "Checking only requests allowed on both sides missed 75 differences. Ignoring the response missed 243.",
+      {
+        "failure": false,
+        "control": true
+      }
+    ],
+    [
+      "For removal alone the table went from 256 entries to 60. The smaller table did not always take less time.",
+      {
+        "before": 6084,
+        "after": 1994,
+        "samples": 6
+      }
+    ],
+    [
+      "A condition on one request changed the number of groups from 32 to 64. Even when the response was hidden a later query could show the difference.",
+      {
+        "visible": 64,
+        "hidden": 64,
+        "probe": 32
+      }
+    ],
+    [
+      "The second check accepted keeping every state separate in all 5 tests even though 3 allowed a reduction.",
+      {
+        "partial": 5,
+        "empty": 5
+      }
+    ],
+    [
+      "Checking two sets of requests separately lost differences in 24 of 511 ways to split the permission requests and 48 of 63 in the approval example with two roles.",
+      {
+        "questions": 6,
+        "errors": 0,
+        "remaining": 0
+      }
+    ]
+  ],
+  "contradictions": [
+    {
+      "name": "weak",
+      "metric": "nonTransitiveInFixtures",
+      "predicted": true,
+      "actual": false
+    }
+  ],
+  "assumptions": [
+    "Each machine is deterministic and finite. Every state has exactly one response and one successor for each request in its alphabet. The observable transcript contains the initial view, then every response and resulting view. State IDs, timestamps, physical identity and full errors are private to this test. Responses use the stated status, including refusal. A refused request leaves the modeled state unchanged. All 288 starting positions count separately by interface, including valid configurations not necessarily reachable from one initial state.",
+    "Permissions reuse G's complete results for the access decision, selected positive source or null, and source count before blocking. Fresh Lion sessions check the results. Revoke permits the four removals of the earlier study. Report adds the distinction between a redundant edit and a recorded transaction. Guard uses the sixth input as a synthetic requirement for adding a direct grant. It is fixed for that run. This tests a proposed restriction, without changing Lion policy.",
+    "Deployment uses packages/factory/src/lion/deployment.json. The experiment exposes Bo's deployment answer and response. It enforces the three preservation requirements as invariants and checks protected rows. Lead and editor while suspended remain interchangeable here. An observer of membership itself could immediately tell them apart. Requests can be repeated even after reaching a goal. Planner search budgets, one-use actions, plan identity and approval are outside this interface.",
+    "The approval model evaluates the original step, project and terminal functions of packages/factory/src/lion/plan-model.json. Source null becomes refusal. Removing approval from the alphabet, adding a worker role that cannot approve and allowing a one-way handoff are synthetic controls. This tests a model rather than live Factory behavior. It grants no new authority."
+  ],
+  "method": [
+    "A stable relation requires equal current views and for every request the same response and related successors. By induction this suffices for every finite word. Conversely, if no word distinguishes two states, the empty word forces equal views and prefixing each possible request forces equal responses and indistinguishable successors. Thus this is the largest safe relation for the observation contract.",
+    "Independent breadth-first search visits pairs until finding the first differing answer or response, or exhausting all reachable pairs. A second algorithm splits states by preceding classes, responses and successor classes. Round k distinguishes exactly those separated within k requests. At stability it suffices to check one step for every original state mapped to its representative. Every split must have a witness. The smallest machine needs at least one state per class.",
+    "A third comparison uses 18 unchanged forms from packages/examples/bisimulation-cofix.json. Encode the visible result and ordered responses as the payload and successors as labeled children. The adapter rejects incomplete transitions, bad targets, duplicate labels and inputs outside the example's size gate of 500 states. Views use consistent JSON field order. The study does not define equality for arbitrary host values.",
+    "The original cofix/check-bisimulation function separately checked a supplied relation on the five smaller workflow machines. Identity passed in all five, even where a smaller machine existed. An empty or incomplete list of pairs also passed under the omitted-pair control. Require independent coverage and a witness for every pair claimed different. Checking closure on a complete relation proves preservation. Maximality needs the additional distinctions.",
+    "For the nine machines all 2106 labeled edges and both constructions of shortest separating sequences were compared to native sessions or evaluation of source functions. Repeated identical traces are cached. In check.jsonl, a machine's witnesses index words for each unordered pair in upper triangle order. An empty word means the current views differ. Null means no distinguishing word exists. Aggregate counts weight each machine separately."
+  ],
+  "alternatives": [
+    "Current answers and immediate responses alone left 542 distinguishable pairs together. Comparing only jointly successful requests missed 75 differences. The forecast that the latter comparison would violate transitivity in the nine fixtures failed. In a separate control, the first and last states both allow an action with different visible outcomes. The middle state refuses it. Ignoring every noncommon action makes the middle state appear equivalent to each endpoint. The endpoints remain distinguishable.",
+    "The open and guarded controls have the same ten request labels. With an existing direct grant, both sides can appear unchanged when asked to grant it again. Suppressing the response still leaves remove then add as a distinguishing sequence. A separate probe with no state change ceases to distinguish when its response is hidden. controls.jsonl records both cases.",
+    "For fixed transitions, equality of the combined observation for every word is exactly equality of each component for every word. All six tested observer splits matched. In contrast, words over a union of alphabets include mixed words missing from both separate tests. Among 511 unordered nonempty splits of the ten permission labels, 24 had an unsound intersection. Among 63 splits of the handoff alphabet, 48 did. These are exhaustive counts over the specified alphabets, not estimates of real-world frequency.",
+    "Rechecking stability under the union from the intersected groups recovered the exact result in all 654 splits. This works because the intersection preserves every distinction already found by either side, and all those words are still available in the combined interface. These tests hold the actual transitions and observers fixed during composition. Changing how an action works requires a fresh argument."
+  ],
+  "cost": [
+    "Compare exact behavior first, then state count, serialized bytes and elapsed time. The revocation interface shrank from 256 transition entries to 60 and from 6084 to 1994 JSON bytes. The reduced representation includes the source index map. For interfaces with no possible reduction the map increased size. These bytes measure this encoding, not heap use.",
+    "Medians in detail.costs are local milliseconds. Six rounds followed a warmup. Each execution sample covers three 24-request traces. Table execution repeats the batch 128 times and divides by 128. Order rotates. Native timing includes fresh sessions or source evaluation and study checks such as deployment row inventories. Table timings assume all states and transitions have already been measured. Timing differences cannot establish an end-to-end production improvement.",
+    "Datalog measures construction and validation of the representative relation with Lion. Partition measures refinement in JavaScript. Packing separately checks and maps every state. The table builder consumes previously recorded permission observations. Its timings exclude G's original enumeration. The two table forms were close in these samples. No production optimization or general memory saving follows."
+  ],
+  "detail": {
+    "counts": {
+      "states": 288,
+      "edges": 2106,
+      "pairs": 8172,
+      "nativeTraces": 2450,
+      "indistinguishable": 381,
+      "commonMisses": 75,
+      "silentMisses": 243,
+      "sameRepliesButDifferent": 542
+    },
+    "machines": [
+      {
+        "name": "all",
+        "states": 64,
+        "actions": 12,
+        "sizes": [
+          10,
+          29,
+          32
+        ],
+        "withReplies": 10,
+        "refusals": 0,
+        "indistinguishable": 32,
+        "depths": {
+          "0": 1664,
+          "1": 308,
+          "2": 12
+        }
+      },
+      {
+        "name": "revoke",
+        "states": 64,
+        "actions": 4,
+        "sizes": [
+          10,
+          15
+        ],
+        "withReplies": 10,
+        "refusals": 0,
+        "indistinguishable": 292,
+        "depths": {
+          "0": 1664,
+          "1": 60
+        }
+      },
+      {
+        "name": "report",
+        "states": 64,
+        "actions": 4,
+        "sizes": [
+          10,
+          27
+        ],
+        "withReplies": 27,
+        "refusals": 0,
+        "indistinguishable": 52,
+        "depths": {
+          "0": 1664,
+          "1": 300
+        }
+      },
+      {
+        "name": "guard",
+        "states": 64,
+        "actions": 10,
+        "sizes": [
+          10,
+          57,
+          64
+        ],
+        "withReplies": 20,
+        "refusals": 32,
+        "indistinguishable": 0,
+        "depths": {
+          "0": 1664,
+          "1": 345,
+          "2": 7
+        }
+      },
+      {
+        "name": "deployment",
+        "states": 4,
+        "actions": 3,
+        "sizes": [
+          2,
+          3
+        ],
+        "withReplies": 3,
+        "refusals": 6,
+        "indistinguishable": 1,
+        "depths": {
+          "0": 3,
+          "1": 2
+        }
+      },
+      {
+        "name": "deployment-control",
+        "states": 4,
+        "actions": 6,
+        "sizes": [
+          2,
+          3
+        ],
+        "withReplies": 3,
+        "refusals": 8,
+        "indistinguishable": 1,
+        "depths": {
+          "0": 3,
+          "1": 2
+        }
+      },
+      {
+        "name": "authority-all",
+        "states": 6,
+        "actions": 6,
+        "sizes": [
+          3,
+          6
+        ],
+        "withReplies": 6,
+        "refusals": 22,
+        "indistinguishable": 0,
+        "depths": {
+          "0": 9,
+          "1": 6
+        }
+      },
+      {
+        "name": "authority-limited",
+        "states": 6,
+        "actions": 5,
+        "sizes": [
+          3,
+          6
+        ],
+        "withReplies": 6,
+        "refusals": 17,
+        "indistinguishable": 0,
+        "depths": {
+          "0": 9,
+          "1": 6
+        }
+      },
+      {
+        "name": "authority-handoff",
+        "states": 12,
+        "actions": 7,
+        "sizes": [
+          3,
+          7,
+          8,
+          9
+        ],
+        "withReplies": 7,
+        "refusals": 45,
+        "indistinguishable": 3,
+        "depths": {
+          "0": 36,
+          "1": 25,
+          "2": 1,
+          "3": 1
+        }
+      }
+    ],
+    "comparison": {
+      "name": "authority-handoff",
+      "start": [
+        "worker:0",
+        "authority:0"
+      ],
+      "word": [
+        "search",
+        "verify",
+        "approve"
+      ],
+      "left": [
+        {
+          "view": {
+            "landed": false,
+            "terminal": false
+          }
+        },
+        {
+          "view": {
+            "landed": false,
+            "terminal": false
+          },
+          "out": "ok"
+        },
+        {
+          "view": {
+            "landed": false,
+            "terminal": false
+          },
+          "out": "ok"
+        },
+        {
+          "view": {
+            "landed": false,
+            "terminal": false
+          },
+          "out": "refused"
+        }
+      ],
+      "right": [
+        {
+          "view": {
+            "landed": false,
+            "terminal": false
+          }
+        },
+        {
+          "view": {
+            "landed": false,
+            "terminal": false
+          },
+          "out": "ok"
+        },
+        {
+          "view": {
+            "landed": false,
+            "terminal": false
+          },
+          "out": "ok"
+        },
+        {
+          "view": {
+            "landed": false,
+            "terminal": false
+          },
+          "out": "ok"
+        }
+      ]
+    },
+    "guard": {
+      "starts": [
+        "000100",
+        "000101"
+      ],
+      "direct": [
+        "+direct"
+      ],
+      "delayed": [
+        "-direct",
+        "+direct"
+      ],
+      "traces": [
+        [
+          {
+            "view": {
+              "allowed": true,
+              "reason": "direct",
+              "count": 1
+            }
+          },
+          {
+            "view": {
+              "allowed": false,
+              "reason": null,
+              "count": 0
+            },
+            "out": "ok"
+          },
+          {
+            "view": {
+              "allowed": false,
+              "reason": null,
+              "count": 0
+            },
+            "out": "refused"
+          }
+        ],
+        [
+          {
+            "view": {
+              "allowed": true,
+              "reason": "direct",
+              "count": 1
+            }
+          },
+          {
+            "view": {
+              "allowed": false,
+              "reason": null,
+              "count": 0
+            },
+            "out": "ok"
+          },
+          {
+            "view": {
+              "allowed": true,
+              "reason": "direct",
+              "count": 1
+            },
+            "out": "ok"
+          }
+        ]
+      ]
+    },
+    "witness": {
+      "ids": [
+        "001010",
+        "010010"
+      ],
+      "word": [
+        "+group",
+        "-blocked"
+      ],
+      "split": [
+        {
+          "actions": [
+            "+group",
+            "-group"
+          ],
+          "same": true,
+          "classes": 21
+        },
+        {
+          "actions": [
+            "+a",
+            "-a",
+            "+b",
+            "-b",
+            "+direct",
+            "-direct",
+            "+blocked",
+            "-blocked"
+          ],
+          "same": true,
+          "classes": 20
+        }
+      ],
+      "trace": [
+        [
+          {
+            "view": {
+              "allowed": false,
+              "reason": null,
+              "count": 0
+            }
+          },
+          {
+            "view": {
+              "allowed": false,
+              "reason": null,
+              "count": 1
+            },
+            "out": "ok"
+          },
+          {
+            "view": {
+              "allowed": true,
+              "reason": "b",
+              "count": 1
+            },
+            "out": "ok"
+          }
+        ],
+        [
+          {
+            "view": {
+              "allowed": false,
+              "reason": null,
+              "count": 0
+            }
+          },
+          {
+            "view": {
+              "allowed": false,
+              "reason": null,
+              "count": 1
+            },
+            "out": "ok"
+          },
+          {
+            "view": {
+              "allowed": true,
+              "reason": "a",
+              "count": 1
+            },
+            "out": "ok"
+          }
+        ]
+      ]
+    },
+    "alternation": [
+      {
+        "name": "open",
+        "splits": 511,
+        "failures": 24,
+        "affected": 12,
+        "extraPairs": 224,
+        "refinementErrors": 0,
+        "histogram": {
+          "0": 487,
+          "8": 16,
+          "12": 8
+        },
+        "example": {
+          "left": [
+            "+group"
+          ],
+          "right": [
+            "-group",
+            "+a",
+            "-a",
+            "+b",
+            "-b",
+            "+direct",
+            "-direct",
+            "+blocked",
+            "-blocked"
+          ],
+          "starts": [
+            "001010",
+            "010010"
+          ],
+          "word": [
+            "+group",
+            "+a"
+          ]
+        }
+      },
+      {
+        "name": "deployment",
+        "splits": 3,
+        "failures": 0,
+        "affected": 0,
+        "extraPairs": 0,
+        "refinementErrors": 0,
+        "histogram": {
+          "0": 3
+        },
+        "example": null
+      },
+      {
+        "name": "deployment-control",
+        "splits": 31,
+        "failures": 0,
+        "affected": 0,
+        "extraPairs": 0,
+        "refinementErrors": 0,
+        "histogram": {
+          "0": 31
+        },
+        "example": null
+      },
+      {
+        "name": "authority-all",
+        "splits": 31,
+        "failures": 0,
+        "affected": 0,
+        "extraPairs": 0,
+        "refinementErrors": 0,
+        "histogram": {
+          "0": 31
+        },
+        "example": null
+      },
+      {
+        "name": "authority-limited",
+        "splits": 15,
+        "failures": 0,
+        "affected": 0,
+        "extraPairs": 0,
+        "refinementErrors": 0,
+        "histogram": {
+          "0": 15
+        },
+        "example": null
+      },
+      {
+        "name": "authority-handoff",
+        "splits": 63,
+        "failures": 48,
+        "affected": 2,
+        "extraPairs": 80,
+        "refinementErrors": 0,
+        "histogram": {
+          "0": 15,
+          "1": 16,
+          "2": 32
+        },
+        "example": {
+          "left": [
+            "idle",
+            "search"
+          ],
+          "right": [
+            "verify",
+            "approve",
+            "replay",
+            "reject",
+            "handoff"
+          ],
+          "starts": [
+            "worker:0",
+            "authority:0"
+          ],
+          "word": [
+            "search",
+            "verify",
+            "approve"
+          ]
+        }
+      }
+    ],
+    "costs": [
+      {
+        "name": "all",
+        "full": 64,
+        "small": 32,
+        "entries": 768,
+        "reducedEntries": 384,
+        "bytes": 11221,
+        "reducedBytes": 6065,
+        "medians": {
+          "datalog": 133.17141650000002,
+          "partition": 0.094625,
+          "packing": 0.069417,
+          "native": 25.18225,
+          "table": 0.005016765625,
+          "reduced": 0.004958171875
+        }
+      },
+      {
+        "name": "revoke",
+        "full": 64,
+        "small": 15,
+        "entries": 256,
+        "reducedEntries": 60,
+        "bytes": 6084,
+        "reducedBytes": 1994,
+        "medians": {
+          "datalog": 62.785354,
+          "partition": 0.046417,
+          "packing": 0.0371045,
+          "native": 22.749083499999998,
+          "table": 0.00391226953125,
+          "reduced": 0.0039428710937500005
+        }
+      },
+      {
+        "name": "report",
+        "full": 64,
+        "small": 27,
+        "entries": 256,
+        "reducedEntries": 108,
+        "bytes": 7620,
+        "reducedBytes": 3697,
+        "medians": {
+          "datalog": 56.215333,
+          "partition": 0.0451665,
+          "packing": 0.042229,
+          "native": 22.6959785,
+          "table": 0.00393587109375,
+          "reduced": 0.003947265625
+        }
+      },
+      {
+        "name": "guard",
+        "full": 64,
+        "small": 64,
+        "entries": 640,
+        "reducedEntries": 640,
+        "bytes": 10102,
+        "reducedBytes": 10286,
+        "medians": {
+          "datalog": 105.7410625,
+          "partition": 0.081646,
+          "packing": 0.0696455,
+          "native": 25.477124500000002,
+          "table": 0.0047693710937500005,
+          "reduced": 0.0047545585937499996
+        }
+      },
+      {
+        "name": "deployment",
+        "full": 4,
+        "small": 3,
+        "entries": 12,
+        "reducedEntries": 9,
+        "bytes": 368,
+        "reducedBytes": 320,
+        "medians": {
+          "datalog": 1.3412085,
+          "partition": 0.0107085,
+          "packing": 0.009646,
+          "native": 70.377292,
+          "table": 0.003865234375,
+          "reduced": 0.0039978828125
+        }
+      },
+      {
+        "name": "deployment-control",
+        "full": 4,
+        "small": 3,
+        "entries": 24,
+        "reducedEntries": 18,
+        "bytes": 539,
+        "reducedBytes": 464,
+        "medians": {
+          "datalog": 1.5823745,
+          "partition": 0.010187499999999999,
+          "packing": 0.010416,
+          "native": 84.920792,
+          "table": 0.00430436328125,
+          "reduced": 0.00420768359375
+        }
+      },
+      {
+        "name": "authority-all",
+        "full": 6,
+        "small": 6,
+        "entries": 36,
+        "reducedEntries": 36,
+        "bytes": 743,
+        "reducedBytes": 757,
+        "medians": {
+          "datalog": 2.6695415000000002,
+          "partition": 0.0133545,
+          "packing": 0.0118545,
+          "native": 7.6718955,
+          "table": 0.0043076171875,
+          "reduced": 0.004321937499999999
+        }
+      },
+      {
+        "name": "authority-limited",
+        "full": 6,
+        "small": 6,
+        "entries": 30,
+        "reducedEntries": 30,
+        "bytes": 654,
+        "reducedBytes": 668,
+        "medians": {
+          "datalog": 1.9815204999999998,
+          "partition": 0.010395999999999999,
+          "packing": 0.0103955,
+          "native": 7.6613335,
+          "table": 0.0041736640625000005,
+          "reduced": 0.00419091796875
+        }
+      },
+      {
+        "name": "authority-handoff",
+        "full": 12,
+        "small": 9,
+        "entries": 84,
+        "reducedEntries": 63,
+        "bytes": 1672,
+        "reducedBytes": 1312,
+        "medians": {
+          "datalog": 5.336854,
+          "partition": 0.027563,
+          "packing": 0.0174795,
+          "native": 7.488958,
+          "table": 0.0042446328124999995,
+          "reduced": 0.00427571875
+        }
+      }
+    ]
+  },
+  "verify": "Run bun .lion/proofs/actions/replay.mjs from the root. It checks the executable witness, model inventory, database records, every stored separating word, logged benchmark arithmetic and fresh deterministic transcripts. Run bench.mjs separately for new measurements. The 69 forecasts include controls and follow-ups motivated by earlier observations. The failed prediction is retained.",
+  "next": "FUTURE.next. Can the same evidence for a current result maintain equivalence after the rules, available requests or observations change? A split can be justified by one witness. Combining previously distinct groups requires ruling out every remaining witness. Compare incremental repairs with a fresh calculation and measure both verification and update costs before considering a shared implementation."
+}

@@ -1,0 +1,5 @@
+[
+  "begin",
+  ["fact",["obligation","fragment","Do the recorded observations agree with the scoped models?"]],
+  ["rule",["closed_obligation","fragment","bounded","The checked examples agree with the two models in their declared fragments."],["=","?p",["proof/prove",["checked_contexts","2026-12-14"]]],["proof/valid?","?p",["quote",["checked_contexts","2026-12-14"]]]]
+]

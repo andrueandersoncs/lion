@@ -1,0 +1,12 @@
+["let",
+  ["label", ["fn", ["id"], ["get", "$labels", "$id"]]],
+  ["children", ["fn", ["id"], ["get", "$slots", "$id"]]],
+
+  ["tree", ["follow", "$label", "$children"]],
+
+  {
+    "here": ["compare", "$label", "n0", "n1"],
+    "anyDepth": ["compare", "$tree", "n0", "n1"],
+    "groups": ["classes", "$tree", "$roots"]
+  }
+]

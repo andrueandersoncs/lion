@@ -1,0 +1,15 @@
+'Bindings.left_id' depends on axioms: [propext, Quot.sound]
+'Bindings.right_id' depends on axioms: [propext, Quot.sound]
+'Bindings.assoc' depends on axioms: [propext, Quot.sound]
+'Bindings.reindex' does not depend on any axioms
+'Bindings.choice' depends on axioms: [propext, Quot.sound]
+'Bindings.backward' does not depend on any axioms
+'Bindings.separation' depends on axioms: [propext, Quot.sound]
+'Bindings.representation' depends on axioms: [propext, Quot.sound]
+'Bindings.blind_iff' depends on axioms: [propext]
+'Bindings.enumerate_laws' depends on axioms: [propext, Quot.sound]
+'Bindings.forget' depends on axioms: [propext, Quot.sound]
+'Bindings.sum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bindings.distribution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bindings.support_distribution' does not depend on any axioms
+'Bindings.coverage' depends on axioms: [propext, Classical.choice, Quot.sound]

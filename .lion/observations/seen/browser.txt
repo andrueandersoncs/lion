@@ -1,0 +1,4 @@
+$ bun .lion/observations/browser.mjs
+{"width":1420,"cases":10,"edited":true,"syntaxErrorCaught":true,"reset":true,"errors":[]}
+{"width":390,"cases":10,"edited":true,"syntaxErrorCaught":true,"reset":true,"errors":[]}
+[exit status 0]

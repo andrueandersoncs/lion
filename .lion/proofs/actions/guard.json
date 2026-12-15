@@ -1,0 +1,7 @@
+{
+ "study":"FUTURE.guard",
+ "question":"Does the larger partition with the hidden guard come from seeing refusals, or can a later question reveal the denied effect?",
+ "prior":"The Datalog smoke run gave 32 classes with all assignments, 15 with revocation alone, 27 with a change report and 64 with the guard. The unguarded repertoire included assignment to the sixth field and the guard held it fixed. Isolate both changes before interpreting this comparison.",
+ "method":"Keep the same states, answers and ten labels. Remove both assignments to the sixth field in the open control. Compare a guard on adding direct, a guard with an indistinguishable response but unchanged refusal effects, and a pure response probe with an otherwise inert request. Add a guard on a redundant request that never changes a row. Contrast dropping the request altogether. Check all computed classes using both pair search and the existing Lion rules. These are controlled variations of the input interface, never an implementation of access policy.",
+ "predictions":{"openClasses":32,"guardedClasses":64,"silentGuardClasses":64,"immediateDifferenceCanDisappear":true,"laterDifferencePersists":true,"responseOnlyClasses":64,"silentProbeClasses":32,"droppedRequestHidesPrivilege":true,"pairedErrors":0}
+}

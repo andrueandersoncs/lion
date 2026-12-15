@@ -1,0 +1,1 @@
+removing points from the training set which were not selected for the compression set does not alter the resulting classifier

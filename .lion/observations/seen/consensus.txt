@@ -1,0 +1,170 @@
+$ bun .lion/observations/consensus-source.mjs
+{
+  "path": "packages/examples/consensus-liveness-refinement.json",
+  "fixture": {
+    "depth": 3,
+    "fault": false,
+    "observe": "c",
+    "init": {
+      "c": 0,
+      "pending": 0
+    }
+  },
+  "reports": [
+    {
+      "observe": "c",
+      "fault": false,
+      "refines": true,
+      "valid": true,
+      "checkedStates": 10,
+      "checkedTransitions": 12,
+      "stutters": 6,
+      "abstractSteps": 6
+    },
+    {
+      "observe": "c",
+      "fault": true,
+      "refines": false,
+      "valid": false,
+      "checkedStates": 3,
+      "checkedTransitions": 2,
+      "counterexample": {
+        "abstractFrom": 0,
+        "abstractTo": 2,
+        "action": "crash_skip",
+        "from": {
+          "c": 0,
+          "pending": 0
+        },
+        "kind": "step",
+        "to": {
+          "c": 2,
+          "pending": 0
+        },
+        "trace": [
+          {
+            "c": 0,
+            "pending": 0
+          },
+          {
+            "c": 2,
+            "pending": 0
+          }
+        ]
+      }
+    },
+    {
+      "observe": "pairs",
+      "fault": false,
+      "refines": true,
+      "valid": true,
+      "checkedStates": 10,
+      "checkedTransitions": 12,
+      "stutters": 10,
+      "abstractSteps": 2
+    },
+    {
+      "observe": "pairs",
+      "fault": true,
+      "refines": true,
+      "valid": true,
+      "checkedStates": 11,
+      "checkedTransitions": 21,
+      "stutters": 10,
+      "abstractSteps": 11
+    },
+    {
+      "observe": "pending",
+      "fault": false,
+      "refines": false,
+      "valid": false,
+      "checkedStates": 4,
+      "checkedTransitions": 3,
+      "counterexample": {
+        "abstractFrom": 1,
+        "abstractTo": 0,
+        "action": "flush",
+        "from": {
+          "c": 0,
+          "pending": 1
+        },
+        "kind": "step",
+        "to": {
+          "c": 1,
+          "pending": 0
+        },
+        "trace": [
+          {
+            "c": 0,
+            "pending": 0
+          },
+          {
+            "c": 0,
+            "pending": 1
+          },
+          {
+            "c": 1,
+            "pending": 0
+          }
+        ]
+      }
+    },
+    {
+      "observe": "pending",
+      "fault": true,
+      "refines": false,
+      "valid": false,
+      "checkedStates": 5,
+      "checkedTransitions": 4,
+      "counterexample": {
+        "abstractFrom": 1,
+        "abstractTo": 0,
+        "action": "flush",
+        "from": {
+          "c": 0,
+          "pending": 1
+        },
+        "kind": "step",
+        "to": {
+          "c": 1,
+          "pending": 0
+        },
+        "trace": [
+          {
+            "c": 0,
+            "pending": 0
+          },
+          {
+            "c": 0,
+            "pending": 1
+          },
+          {
+            "c": 1,
+            "pending": 0
+          }
+        ]
+      }
+    },
+    {
+      "observe": "constant",
+      "fault": false,
+      "refines": true,
+      "valid": true,
+      "checkedStates": 10,
+      "checkedTransitions": 12,
+      "stutters": 12,
+      "abstractSteps": 0
+    },
+    {
+      "observe": "constant",
+      "fault": true,
+      "refines": true,
+      "valid": true,
+      "checkedStates": 11,
+      "checkedTransitions": 21,
+      "stutters": 21,
+      "abstractSteps": 0
+    }
+  ]
+}
+[exit status 0]

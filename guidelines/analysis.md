@@ -10,6 +10,7 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
 - **Separate objective from surface ask:** Identify the real goal, hard constraints, and acceptance criteria before reading broadly or editing.
 - **Factor into subproblems and load-bearing unknowns:** Decompose complex work into orthogonal parts and dependencies. Identify which unknown or assumption would invalidate the plan if wrong, and resolve it first.
+- **Compare research questions before choosing an experiment.** Apply [AG.18](workflow.md#choosing-a-research-question) to the decision at stake. A test can distinguish two explanations yet leave the decision unchanged.
 - **Compare alternatives for every decision.** Compare all options that could change the decision or resolve uncertainty against explicit criteria (goal, mechanical verification & expected results with positive + negative indicators, per-option tradeoffs, deep-research rationale, and mitigations) and trace second-order effects. Apply the [AI labor assumption and reporting requirements](../AGENTS.md#report-every-decision) to every comparison.
 - **Escalate high-impact ambiguity sharply:** When a choice hinges on unspecified requirements, ask a focused question presenting concrete options and trade-offs rather than guessing silently or asking open-ended prompts.
 

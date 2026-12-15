@@ -1,0 +1,27 @@
+{
+  "direct": {
+    "definitions": [],
+    "reuse": {
+      "rows": ["=", ["readRows"], "savedRows"],
+      "proof": ["replayProof"],
+      "plan": ["verifyPlan"]
+    },
+    "admit": ["cond", ["complete", "proved"], ["else", false]]
+  },
+  "library": {
+    "definitions": [
+      ["define", "preserves?", ["lambda", ["question", "saved"], ["=", ["question"], "saved"]]]
+    ],
+    "reuse": {
+      "rows": ["preserves?", "readRows", "savedRows"],
+      "proof": ["preserves?", "replayProof", true],
+      "plan": ["preserves?", "verifyPlan", true]
+    },
+    "admit": ["preserves?", ["lambda", [], ["cond", ["complete", "proved"], ["else", false]]], true]
+  },
+  "questions": [
+    ["define", "readRows", ["lambda", [], ["find", "?user", ["can_access", "?user"]]]],
+    ["define", "replayProof", ["lambda", [], ["cond", ["hadProof", ["proof/valid?", "savedProof", ["quote", ["can_access", "user"]]]], ["else", false]]]],
+    ["define", "verifyPlan", ["lambda", [], ["cond", [["=", ["object/get", "savedPlan", "status"], "optimal"], ["plan/verify?", "problem", "savedPlan"]], ["else", false]]]]
+  ]
+}

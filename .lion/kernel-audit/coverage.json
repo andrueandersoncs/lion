@@ -1,0 +1,217 @@
+{
+  "rev": "081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+  "unmapped": 0,
+  "controls": {
+    "omission": 1,
+    "substitution": 2
+  },
+  "areas": {
+    "Library": 210,
+    "Options": 18,
+    "Certificate keys": 27,
+    "TypeSafe": 11,
+    "Commands": 12,
+    "Lints": 15,
+    "Policy": 20,
+    "Examples": 21,
+    "Symbols": 14,
+    "Forms": 31,
+    "Proof modes": 11,
+    "UI bindings": 50,
+    "UI skills": 10,
+    "DSL": 62,
+    "Grid expressions": 142,
+    "Grid positions": 18,
+    "Systems": 31,
+    "MCP": 5,
+    "Local gates": 21,
+    "JS exports": 684,
+    "API spec": 26,
+    "Atlas": 40,
+    "Workloads": 90,
+    "Lion specs": 99
+  },
+  "primary": {
+    "Data": 124,
+    "Pure": 52,
+    "Policy": 34,
+    "Host": 9,
+    "State": 25,
+    "Evidence": 9,
+    "Partial": 2
+  },
+  "compare": {
+    "special-forms": {
+      "onlyInAtlas": [],
+      "onlyInRegistry": [],
+      "duplicatesRuntime": []
+    },
+    "stdlib": {
+      "onlyInAtlas": [],
+      "onlyInRegistry": [],
+      "duplicatesRuntime": []
+    },
+    "proofs": {
+      "onlyInAtlas": [
+        "calc",
+        "rewrite",
+        "rewrite-eq",
+        "transport",
+        "lion-release-certificate"
+      ],
+      "onlyInRegistry": [
+        "calm",
+        "finite-exhaustion",
+        "finite-state-check"
+      ],
+      "duplicatesRuntime": []
+    },
+    "cli": {
+      "onlyInAtlas": [],
+      "onlyInRegistry": [],
+      "duplicatesRuntime": []
+    },
+    "ui": {
+      "onlyInAtlas": [],
+      "onlyInRegistry": [
+        "ui/node?"
+      ],
+      "duplicatesRuntime": []
+    },
+    "lints": {
+      "onlyInAtlas": [],
+      "onlyInRegistry": [
+        "escaped_capability",
+        "delay_capture_escape",
+        "impure_transition_capture"
+      ],
+      "duplicatesRuntime": []
+    },
+    "policy": {
+      "onlyInAtlas": [],
+      "onlyInRegistry": [],
+      "duplicatesRuntime": []
+    },
+    "examples": {
+      "onlyInAtlas": [],
+      "onlyInRegistry": [],
+      "duplicatesRuntime": []
+    }
+  },
+  "unresolvedAtlasPaths": [
+    "packages/core/src/logic/fts.ts",
+    "packages/core/src/logic/search-index.ts",
+    "packages/cli/src/ossie.ts",
+    "packages/core/src/logic/calc.ts",
+    "packages/core/src/logic/simp.ts",
+    "packages/core/src/logic/transport.ts",
+    "packages/core/src/logic/spine.ts",
+    "packages/core/src/logic/quorum.ts",
+    "packages/cli/src/server.ts",
+    "packages/cli/src/storage.ts",
+    "packages/cli/src/s3-object-store.ts",
+    "packages/cli/src/vector-ann.ts",
+    "packages/cli/src/tenants.ts",
+    "packages/cli/src/admission.ts",
+    "packages/cli/src/ast-commands.ts",
+    "packages/cli/src/citation-ingest.ts"
+  ],
+  "absentSources": [],
+  "checks": {
+    "Forms": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "Library": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "Symbols": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "Options": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "Proof modes": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "Certificate keys": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "UI bindings": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "TypeSafe": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "Commands": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "UI skills": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "Policy": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "Examples": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "DSL": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "Grid expressions": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "Grid positions": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "Lints": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "api": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "corpus": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    },
+    "atlas": {
+      "missing": [],
+      "extra": [],
+      "duplicates": []
+    }
+  }
+}

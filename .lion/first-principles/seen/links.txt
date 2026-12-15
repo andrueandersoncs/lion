@@ -1,0 +1,22 @@
+$ bun .lion/first-principles/links.mjs
+Projected endpoints 3807 self rows 39 self pairs 19 missing 2
+Collisions [
+  [ "specification:S15 → specification:K04",
+    2
+  ], [ "decision:DEC-PROJECT-001 → decision:DEC-PROJECT-001",
+    6
+  ], [ "decision:DEC-PROJECT-002 → decision:DEC-PROJECT-002",
+    6
+  ], [ "decision:DEC-PROJECT-003 → decision:DEC-PROJECT-003",
+    6
+  ], [ "decision:DEC-PROJECT-004 → decision:DEC-PROJECT-004",
+    6
+  ]
+]
+[{"from":"S15","to":"K04","role":"references","pair":"specification:S15 → specification:K04"},{"from":"S15","to":"K04","role":"traces_to","pair":"specification:S15 → specification:K04"}]
+[{"from":"DEC-PROJECT-001","to":"DEC-PROJECT-001.option.mirror","role":"references","pair":"decision:DEC-PROJECT-001 → decision:DEC-PROJECT-001"},{"from":"DEC-PROJECT-001","to":"DEC-PROJECT-001.option.tracked","role":"references","pair":"decision:DEC-PROJECT-001 → decision:DEC-PROJECT-001"}]
+[{"from":"DEC-PROJECT-002","to":"DEC-PROJECT-002.option.manual","role":"references","pair":"decision:DEC-PROJECT-002 → decision:DEC-PROJECT-002"},{"from":"DEC-PROJECT-002","to":"DEC-PROJECT-002.option.classifier","role":"references","pair":"decision:DEC-PROJECT-002 → decision:DEC-PROJECT-002"}]
+[{"from":"DEC-PROJECT-003","to":"DEC-PROJECT-003.option.existence","role":"references","pair":"decision:DEC-PROJECT-003 → decision:DEC-PROJECT-003"},{"from":"DEC-PROJECT-003","to":"DEC-PROJECT-003.option.exact","role":"references","pair":"decision:DEC-PROJECT-003 → decision:DEC-PROJECT-003"}]
+[{"from":"DEC-PROJECT-004","to":"DEC-PROJECT-004.option.link","role":"references","pair":"decision:DEC-PROJECT-004 → decision:DEC-PROJECT-004"},{"from":"DEC-PROJECT-004","to":"DEC-PROJECT-004.option.copy","role":"references","pair":"decision:DEC-PROJECT-004 → decision:DEC-PROJECT-004"}]
+All excluded are self false
+[exit status 0]

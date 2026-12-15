@@ -1,0 +1,7 @@
+["begin",
+  ["relation","edge",["person","via","first","second"]],
+  ["relation","allowed",["id"]],
+  ["relation","access",["id"]],
+  ["fact",["edge","u","a","A","Z"],["edge","u","b","Z","A"]],
+  ["rule",["access","?x"],["edge","?x","?y","?_left","?_right"],["allowed","?y"]],
+  ["why",["access","u"]]]

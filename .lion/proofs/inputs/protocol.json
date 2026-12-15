@@ -1,0 +1,12 @@
+{
+ "study":"INPUT.result",
+ "goal":"OBS.1",
+ "parent":"CONTEXT.timing",
+ "revision":"081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+ "question":"When is a proof check independent of its surroundings, and does waiting only on actual reads make substitution safe?",
+ "prior":"TRACE.world, READER.result and CONTEXT.timing establish a timing problem for live verification. A reviewer found a loss of bindings for delayed guards in an initial positive example and 48 pure cases. The root of a proof can select local or portable replay. These are replication targets. The new tests include changes of world, negative claims, all choices of branches and the effect on further consumers.",
+ "scope":"The same old ground certificates across changes. Compare a current check to a fresh target check with the same declarations. Include a claim-bound true and false numeric bound, a grant and its absence. Vary declarations separately from edits. Test current behavior, waiting on all checks, and an isolated probe of the actual checker with the database withheld. The probe waits only when the checker attempts to read the database. Preserve the arguments-only marker for all three. Test rule maintenance separately. No language change.",
+ "inputs":"All 32 states of two independently chosen subsets of a two-item domain and one grant bit. Six guards including a literal and an always true question. Use the corresponding fresh directly selected branch as a reference for the task of returning a binding. Use an explicit Boolean observation for success. Compare exact sorted substitutions, errors and results, including empty bindings versus no results. Check current, single and nested scoped edits, and cold and updated rules. Compare conditional syntax with a guarded union of the two alternatives in ordinary Lion.",
+ "criteria":"Use the documented filter rule when explaining current behavior. Returning all bindings from the selected arm is the experimental specification for relational choice only. Reject a model that conflates that task with filtering. Block generalization if target values, binding sets or errors differ. A passing proof is about the abstract semantics only. Record any disagreements and repeat against new controls.",
+ "predictions":{"worlds":32,"guards":6,"portableWaitLoss":true,"portableDemandLoss":0,"eagerPreviewErrors":true,"demandPreviewErrors":0,"demandBindingLoss":true,"guardedQueryErrors":0,"guardedFindErrors":0,"guardedColdRuleErrors":0,"warmRuleErrors":true,"lostBindingWithoutProof":true,"truthAloneMisses":true,"scopeLeaks":0}
+}

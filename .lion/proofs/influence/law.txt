@@ -1,0 +1,18 @@
+'Influence.involution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.conjugate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.normal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.exact_mixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.least_mixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.all_writes' depends on axioms: [propext, Quot.sound]
+'Influence.determines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.reconstruct' does not depend on any axioms
+'Influence.leaves_exact' does not depend on any axioms
+'Influence.drop_delta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.cited_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.concatenate' depends on axioms: [propext]
+'Influence.continuation' depends on axioms: [propext]
+'Influence.update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.execute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Influence.unavoidable' depends on axioms: [propext, Classical.choice, Quot.sound]

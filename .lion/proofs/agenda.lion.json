@@ -1,0 +1,10 @@
+[
+  "begin",
+  ["relation","run",["revision","log","sha256"]],
+  ["relation","orders",["policy","failed","successful"]],
+  ["relation","separates",["left","middle","right"]],
+  ["fact",["run","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/agenda/transcript.jsonl","8028cec997026537a809bbc493c256a5f61f10fa26f74d11469b72b22cd9fa7a"],["orders","exact",1,1],["orders","failed_siblings",6,1],["orders","all_premises",6,2]],
+  ["rule",["separates","?x","?y","?z"],["run","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/agenda/transcript.jsonl","8028cec997026537a809bbc493c256a5f61f10fa26f74d11469b72b22cd9fa7a"],["orders","?x","?f","?p"],["orders","?y","?g","?p"],["orders","?z","?g","?q"],["not",["=","?f","?g"]],["not",["=","?p","?q"]]],
+  ["define","cert",["proof/prove",["separates","exact","failed_siblings","all_premises"]]],
+  {"verified":["proof/valid?","cert",["quote",["separates","exact","failed_siblings","all_premises"]]],"vacuous":["object/get","cert","vacuous",false],"otherClaim":["proof/valid?","cert",["quote",["separates","failed_siblings","exact","all_premises"]]],"missing":["assuming",["retract",["orders","failed_siblings",6,1]],["separates","exact","failed_siblings","all_premises"]],"tie":["assuming",["retract",["orders","all_premises",6,2]],["fact",["orders","all_premises",6,1]],["separates","exact","failed_siblings","all_premises"]],"stale":["assuming",["retract",["run","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/agenda/transcript.jsonl","8028cec997026537a809bbc493c256a5f61f10fa26f74d11469b72b22cd9fa7a"]],["fact",["run","stale",".lion/proofs/agenda/transcript.jsonl","8028cec997026537a809bbc493c256a5f61f10fa26f74d11469b72b22cd9fa7a"]],["separates","exact","failed_siblings","all_premises"]]}
+]

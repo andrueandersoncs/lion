@@ -1,0 +1,162 @@
+# Names within module | strongest point to inspect | construction | obligation
+[array]
+make concat zip|Data|Give each argument a position. For concatenation shift positions by earlier lengths. For zip join on equal positions.|Shortest input bounds zip. Preserve zero-argument behavior.
+head tail slice at length|Data|Count positions, select zero or the resolved index, restrict to an interval and rebase the retained positions.|Respect nonempty checks, negative indexing, slice clipping, defaults and errors.
+includes? indexOf find|Data|Keep positions with equal values or a satisfied predicate. Test existence or select the first position or its value.|A missed match has a specified fallback or failure. Stop after the first when calls are observable.
+map flat-map filter group-by|Data|Map or mark occurrences, compact positions by rank, flatten by ordered pairs of indices or partition by computed key.|Keep order within groups. Evaluate effectful callbacks in the specified order with their failures.
+reduce reductions|Data|Take one fold step per position, ignoring the visited member. Look up the next index and apply the function. Emit the final state or indexed prefixes including the seed.|The lookup is functional only with dense unique positions. An unordered reduction by the caller’s function can disagree.
+some? every?|Data|Scan to first true or false respectively. Fold by disjunction or conjunction for total pure predicates.|Preserve short circuiting, Boolean checks and empty identities.
+reverse sort|Data|Map i to n−1−i. For sorting rank by the comparison with original index as tie key, or replay the exact merge schedule.|Reject forbidden scalarset orders. With an inconsistent or effectful comparator the schedule matters.
+range|Data|Iterate max(0,end−start) times, emitting start+i.|Need an iterable number representation, recursion or a fixed limit. Retain Lion’s size check.
+[boolean]
+equals? not and or xor nand nor|Pure|Select entries of each finite truth table by nested conditionals on the input Booleans.|Validate types. These functions receive evaluated arguments. The logical forms also work with bindings.
+[number]
+equals? lessThan greaterThan lessThanOrEqualTo greaterThanOrEqualTo min max absolute|Pure|Use exact scalar comparison, or compare cross products of normalized rational pairs with positive denominators. Branch on sign for absolute value and extrema.|Check arity and domain. Preserve the chosen representation when values tie.
+add subtract multiply divide remainder|Pure|Use exact scalar operations, or form common denominators for ± and multiply numerators and denominators for products. Invert a nonzero divisor. Remainder is a−trunc(a/b)×b.|Addition starts at zero and multiplication at one. Retain division errors and exact digit handling.
+floor ceiling round|Data|Apply integer division with sign correction. Round by scaling by 10^places, adding 1/2, taking floor and unscaling.|Need integral quotient or a traversal of digits. Negative ties are observable.
+power|Policy|Square and multiply along integral exponent bits. Invert for negative exponent. A noninteger exponent uses the runtime’s floating power on nearest values.|Exact rational arithmetic alone does not specify those approximations, digit guards or errors.
+toString fromString|Data|Fold digit positions in a declared grammar to accumulate a rational. Reverse via division and remainder with grouping and canonical formatting.|Expose digits, separators, precision and invalid-input conventions.
+[quantity]
+add subtract in|Pure|Normalize away zero unit exponents. Compare dimension maps. Add or subtract equal-unit magnitudes, or extract the magnitude for the required unit.|Reject mismatches. A dimensionless result can collapse to a number. No exchange-rate inference.
+multiply divide power|Pure|Join exponent maps with implicit zeroes and add, subtract or scale exponents. Combine magnitudes by the matching arithmetic.|Keep exact arithmetic guards and integral exponent restrictions.
+[string]
+equals?|Pure|Compare literal strings by scalar equality.|No automatic case folding or canonical normalization.
+lessThan greaterThan lessThanOrEqualTo greaterThanOrEqualTo|Data|Compare the first unequal UTF-16 units or, for prefixes, lengths.|The order cannot be derived from equality on opaque text.
+length chars slice|Data|Count UTF-16 positions, pair recognized surrogate units for character iteration, or restrict a code-unit interval.|A supplementary character can count as two units and produce one character. Grapheme grouping would differ.
+concat join padStart padEnd|Data|Reindex inputs contiguously, interleaving a separator for join. For padding generate and truncate repeated filler on the requested side.|Preserve empty filler and width conventions. Width provides an iteration bound.
+startsWith endsWith includes indexOf|Data|For each allowed start compare the indexed units of the candidate. Restrict to either boundary, test existence or minimize position.|Handle an empty search and the missing sentinel.
+split replaceAll|Data|Select nonoverlapping matches in order, then index the gaps or interleave them with replacements.|Match literal separators and empty-string and substitution rules.
+trim toLowerCase toUpperCase normalize|Policy|Apply whitespace classification, case mapping or the specified normalization pipeline to ordered units.|Character tables, expansions, locale behavior and normalization choices are substantive inputs.
+matches? match matchAll|Policy|Interpret the pattern and flags as a search over ordered positions and capture states. Test success or emit one or all matches and groups.|Reproduce regex engine semantics, captures, empty advances and Lion’s pattern and length guards. A plain finite-state recognizer does not specify them.
+numbers|Data|Scan the text for eligible numeric runs, parse signs, grouping and digits, and emit numbers in order.|The extraction grammar and separator parameters must be supplied.
+sha256|Data|Encode bytes, pad blocks, expand the message schedule and fold the fixed bit-level round function over blocks.|Need byte encoding, constants and modular bit operations obtainable from digits. A digest alone grants no authority.
+base64-encode base64-decode|Data|Regroup ordered bytes into six-bit words or invert the table and decode text.|Preserve alphabet, padding, encoding and invalid-input behavior.
+[object]
+get has? get-path|Data|Treat own fields as a partial map. Resolve a key, test domain membership, or fold lookup over dotted path segments including array indices.|Distinguish a missing key from a present null or undefined. Preserve error location and fallback.
+keys values entries|Data|Read field occurrences in enumeration order and project each pair to its key, value or both.|An unordered extensional map loses observable field order including the runtime’s numeric-key convention.
+fromEntries merge set remove|Data|Fold ordered assignments with right-biased replacement or filter a key out. Preserve the enumeration metadata of remaining fields.|Validate keys. Unordered union leaves collisions ambiguous.
+json-parse json-stringify|Data|Fold over ordered tokens with a stack, or walk a tagged tree emitting escaped tokens, separators and whitespace.|Keep exact number codec, object ordering, unsupported values, replacer behavior and failures. A foreign replacer is a host call.
+new get-method call-method get-method-path call-method-path|Host|Resolve an object handle and path, construct a request with receiver and arguments, and resume with the observed result or exception.|Foreign identity, prototypes, construction and effects require the actual host or a declared simulator.
+[value]
+function? number? integer? string? boolean? object? unknown? array? promise? null? undefined? symbol? any?|Data|Inspect the runtime tag and representation. Integer checks exact integrality. Object excludes special representations. Any returns true.|Plain JSON collapses or omits several tags. Retain handles for foreign objects, closures, delayed values and symbols.
+force|State|Read the suspension cell, run a pending thunk in its environment, memoize its outcome and share it on later reads. Other values pass through.|Detect re-entry, preserve failure and avoid repeating effects.
+equals? identity|Pure|Use the data equality contract or return the argument unchanged.|References need identity tokens. No equality test for arbitrary functions by behavior.
+compare|Policy|Compare type tags, then lexicographically compare their components under Lion’s total data order.|Equality never selects an order. Reject ordering for scalarsets.
+[func]
+apply partial|Data|Build a closure over a prefix and apply it to the concatenated argument vector, or spread a last vector with a receiver.|Preserve arity metadata, evaluation order and effect propagation. Foreign receiver behavior needs the host.
+bind callback|Host|Package a receiver and argument prefix or capture context and expose a host-callable adapter that trims arguments.|Foreign calls, callback timing, error delivery and ambient context are observations.
+catch raise|State|Pass explicit success and failure continuations, or return tagged results and dispatch catchable failures to the handler.|Keep the catchability boundary and failure payload. An empty relation cannot distinguish an exception.
+reset shift|State|Pass a delimited continuation and an outer stack. Reset installs a delimiter. Shift packages the continuation up to it as a function.|Preserve capture boundary, resume behavior and the state seen at resumption. Changing one local subexpression without translating callers is insufficient.
+hole|Policy|Allocate a named unresolved input with expected type, location and dependency edges. Compute partial results or request a completion.|Shared uses must agree. A preview value is not proof for every completion.
+mock|Policy|Interpret the contract as a test-value constructor with simulated outcomes.|Test mode and defaults are explicit policy. Contract membership does not identify a real implementation.
+[console]
+log log-json|Host|Format arguments or JSON and append an ordered output request.|A returned trace describes the request. The host determines delivery.
+[aggregate]
+count countUnique|Pure|Add one per occurrence or per distinct payload after projection.|Occurrences come from distinct bindings or indexed list items. These cardinalities can differ.
+sum mean|Pure|Fold the pair (sum,count), then project the sum or divide by count.|Retain the empty-input result and exact-number checks.
+median quantile|Data|Rank numeric occurrences. Interpolate adjacent order statistics at (n−1)p, using p=1/2 for median.|Check p and empty cases. Ties have multiplicity.
+variance varianceSample covar covarSample|Pure|Accumulate n, sums and cross-products. Center the cross-product and divide by n or n−1. Reuse x twice for variance.|Retain pairing and insufficient-sample conventions.
+histogram binnedHistogram|Data|Group occurrences by value or by the bin containing the value, count and order the groups.|Respect edge inclusion, degenerate extent, bin count and ordering.
+lttb|Data|Scan indexed sample buckets. Maximize triangle area using the previous selection and next bucket average, retaining endpoints.|Preserve thresholds, bucket boundaries and deterministic ties.
+argMin argMax min max shortest|Policy|Reduce by a deterministic comparator on key and payload, on the value, or on length and value respectively.|Preserve empty behavior and tie break. Only the declared lattice operators have the recursive merge contract.
+union collect unique|Data|Flatten and deduplicate collections for union. Sort occurrences for collect and sort distinct values for unique.|Do not deduplicate before collect. Preserve Lion’s sorting rules.
+[graph]
+components stronglyConnected|Pure|Close reachability on symmetrized or directed edges. Group by undirected or mutual reachability.|Use Lion’s canonical representative, including isolated vertices where available.
+cycles|Policy|Within each cyclic strongly connected component enumerate cycles and choose the designated shortest representative.|One canonical witness per cyclic component differs from listing all cycles.
+topologicalOrder transitiveReduction|Data|Remove a least eligible source repeatedly or filter out edges that have an alternative directed route.|Respect cycle handling, ordering and graph class.
+dominators lca|Pure|Find vertices whose removal destroys reachability and select immediate dominators. Intersect ancestor closures and retain the lowest common elements for LCA.|Respect root, direction, reachability, DAG assumptions and ties.
+shortestPath simplePaths|Data|Extend paths by valid edges without repeating vertices. Honor hop limits, weight and parallel-edge policy, then rank or retain paths.|Finite enumeration may be factorial. Preserve nonnegative shortest-path restrictions and deterministic ties.
+betweenness influence|Data|Sum fractions of shortest paths through a node, or sum products of weights along eligible simple paths.|Keep normalization, endpoint and numeric rounding conventions. Avoid enumerating all paths in production.
+pageRank|Policy|Fold the rank update on a fixed iteration budget with damping and a convergence test.|Require numeric precision, sink policy, tolerance and stopping rule. The exact limit is a different question.
+[schema]
+fits? problems assert|Policy|Interpret the schema against a value, accumulate path-specific violations, test emptiness or raise and wrap higher-order contracts.|Check blame polarity and deferred values. A predicate alone cannot recover explanations.
+allOf anyOf arrayOf recordOf optional open|Pure|Build descriptors for intersection, union, universal item or field tests and absence or extra-key policies.|Keep descriptions for later inspection. Missing and null can differ.
+scalarset|Policy|Use a tagged finite sort of interchangeable atoms. Permit equality and enumerate representatives where justified.|Enforce abstraction. Ordering the atoms changes the symmetry argument.
+fn dependent|State|Wrap a callable to check inputs, retain actual bindings, then evaluate the result obligation against them.|A monitored call gives evidence only for that call. Preserve responsibility for violations.
+inductive elim|Data|Represent constructors with recursive positions. Apply the handler to each constructor after computing its children’s results.|Requires finite well-founded structure or a justified recursion argument.
+includes?|Evidence|Seek an element satisfying the narrower description and violating the other. For recursive descriptors track pairs of obligations.|Negative search requires exhaustion or sound structural rules. Sampling cannot establish inclusion.
+[proof]
+prove|Evidence|Construct the goal and domain, then return a witness, refutation or checked derivation with explicit hypotheses. See individual modes.|Do not confuse proof failure, counterexample, vacuity and incomplete search.
+valid?|Evidence|Parse the submitted evidence, replay the appropriate rules and check the binding to the requested claim and basis when applicable.|Require sound rules and a faithful translation. A self-reported success flag cannot certify itself.
+liveness|Evidence|Test reachable cycles against progress and fairness, or check an inductive progress argument.|Infinite paths require a finite-state argument or a well-founded variant.
+bounds optimize|Evidence|Project feasible solutions onto the objective and prove order bounds. For an optimum supply attainment and exclude better solutions.|Open bounds, infeasibility and unboundedness need separate evidence.
+sensitivity|Evidence|Re-evaluate after retracting supports, starting with individual facts then selected pairs if needed.|The search scope limits the meaning of an empty cut list.
+facts assumptions|Data|Traverse a chosen evidence tree, retaining and deduplicating given facts or absence assumptions separately.|Derivations with the same answer can have different support.
+[time]
+parse fromParts format parts|Data|Parse fields and offset, apply Gregorian day counts and convert to integer UTC epoch milliseconds, or invert those steps and emit text or fields.|Invalid text and invalid explicit parts have different failure contracts. Preserve signed years, rounding and format choices.
+diff add|Pure|Subtract epoch values and divide by a unit factor, or add a scaled duration.|Check units. Durations are distinct from calendar scheduling.
+virtual-clock|State|Carry simulated time in a cell and interpret the clock operations as transitions.|This is a controlled test environment. Real elapsed time needs observation.
+[db]
+describe|Data|Inspect relation declarations, keys and metadata and summarize the visible rows.|Limit to visible scope and preserve schema version and metadata.
+tx-log tx-range tx-data history|Data|Restrict ordered datoms by transaction interval, transaction ID or relation and tuple, then project the requested log view.|Keep assertion polarity, occurrence, provenance and cutoff conventions. Final facts lose removed history.
+history-view excisions|Data|Expose past datoms as relations or read the retained record of removed data.|Omitted history is unrecoverable. Excision effects in durable storage require a host.
+as-of since filter|State|Replay the prefix through the cutoff or the suffix after it, or restrict facts and history by predicate. Evaluate in the isolated view.|Keep declaration and cutoff policy. Suffix replay can differ from subtracting two query results.
+valid-at valid-between valid-during|State|Select versions whose effective intervals contain an instant, overlap a window or cover the entire window. Evaluate in the resulting view.|Transaction time and effective time can disagree. Two intervals jointly covering a window need not individually cover it.
+pull pull-many|Data|Expand requested keys through directed, reverse and bridge joins. Carry path, depth, aliases and defaults. Repeat per root.|Retain cycle, multiplicity, ordering and limit policy. A reachable set alone cannot reconstruct a nested result.
+[plan]
+make-true|Evidence|Generate prefixes of distinct permitted edits, check guards, goals and preservation on the relevant states, then minimize declared cost.|Costs, rights, transition policy and admissible actions must be supplied. A truncated search need not prove optimality.
+verify?|Evidence|Rebind the request and basis, replay edits or validate the coverage cuts, then compare observed consequences and status.|A valid incomplete report is possible. Identical row snapshots need not share a live basis.
+replay|State|Check the matching approval and verified optimum, apply edits to a fresh isolated basis, then serialize the result.|Approval is an input. Persistence and authority to publish are external.
+[@options]
+define.persist|State|Include the designated definition and required closed bindings in durable replay data.|Check representability and scope.
+invariant.assert query.assert|Policy|Test whether the goal produces some or no bindings in the relevant state.|Preserve assertion stage, errors and incomplete status.
+query.order query.limit query.offset|Data|Order answer bindings by declared keys, then slice an indexed result.|Keep ties and validation. A page does not certify all answers.
+query.stats query.explain|State|Reify the chosen execution plan or fold over instrumented step events.|Equivalent result relations may have different plans and work counts. Actual timing needs a clock.
+relation.key relation.merge|Policy|Group by key and reject, replace or combine collisions under the declared update semantics.|A uniqueness constraint alone cannot determine a winning update. Check algebraic laws where required.
+relation.schema relation.backfill|Policy|Validate columns against descriptors. Initialize added fields in old rows by the specified migration.|Do not infer a unique new field value from its type.
+relation.description relation.synonyms relation.certified relation.history relation.references|Data|Keep relation metadata as keyed facts. Join descriptions, alternate search terms, trust annotations, retention settings and reference edges to consumers.|Metadata must be supplied. A certified flag alone is not a proof.
+retract.where|State|Join candidate supports against the condition in the correct binding scope and remove matched support.|Use the declared pre-change basis and recompute consequences.
+[@certs]
+finite-exhaustion|Refused|Return false in the kind dispatcher.|A registry key with explicit refusal. Exclude from any count of supported proofs.
+bmc finite-state-check|Evidence|Replay the bounded checks or the finite state exploration and validate the covered initial states, transitions and property.|Do not extrapolate a bounded check to unvisited states.
+calm|Evidence|Recompute the dependency and monotonicity checks for the declared merge and rule program.|A sufficient syntactic criterion can reject a semantically monotone program.
+cases lemma|Evidence|Recheck the branches and their coverage, or bind a previously justified claim to the premises and conclusion.|Substituting a different claim or leaving out a case must fail.
+induction k-induction inductive-invariant|Evidence|Check bases and preservation for constructors, k-step windows, or an inductive strengthening that implies the property.|An induction scheme needs its domain, variable discipline and a justified induction principle.
+law-bundle|Evidence|Check the required algebraic law certificates on the same operator and domain.|Include closure requirements. A few agreeing permutations do not establish the laws.
+liveness ltl symbolic-liveness|Evidence|Check finite progress or acceptance on a product graph, or recheck a symbolic progress certificate.|Fairness, enabledness and progress assumptions affect the result.
+optimize|Evidence|Bind the objective, attaining witness when required and exclusion of improvement to the same feasible set.|Distinguish an extremum from a limiting bound.
+refinement trace|Evidence|Check the simulation map or the initial state and adjacent transitions of the proposed trace.|Honor allowed stuttering and observation scope.
+trivial|Evidence|Recognize only the designated immediate cases and re-evaluate their side conditions.|A proof tag by itself carries no authority.
+adt-axiom|Evidence|Validate constructor, discriminator or selector instances under the declared datatype rules.|The constructor theory supplies the justification.
+array-axiom array-ext|Evidence|Replay read-over-write instances or check a distinguishing index for different arrays.|Preserve index equalities and extensionality conditions.
+congruence|Evidence|Close equality over the involved terms and verify the conflict or required equality.|Congruence applies to functions on the same arguments under the same interpretation.
+dpll-t rup|Evidence|Verify theory lemmas and Boolean conflict steps. For reverse unit propagation negate a proposed clause and propagate to conflict.|Bind the original clauses and the final contradiction.
+forall-inst|Evidence|Check that the formula is the capture-avoiding substitution instance of the quantified premise.|A finite set of instances may refute a claim without exhausting its domain.
+linear split|Evidence|Check weighted linear consequences and covering case splits including integrality and strictness constraints.|A gap in the split or wrong sign invalidates the argument.
+sos|Evidence|Expand the polynomial identity and check weights, squares and applicable assumptions.|The domain and nonnegativity rules carry the inference.
+[@typesafe]
+typesafe/choice typesafe/noul typesafe/score|Data|Construct typed question descriptors from instructions and criteria.|Keep SDK validation and defaults. The descriptor does not give a provider’s answer.
+typesafe/models typesafe/system-one|Host|Construct the request and decode the recorded provider reply.|Network availability, credentials, response and failure are external.
+typesafe/driftAudit typesafe/graduate typesafe/snapshotFallback|State|Apply the supplied labels, graduation thresholds and fallback logic to a specific classifier state.|Preserve the sampling position for continuation and explicit fallback policy. Calls to a teacher require a host.
+typesafe/abstain typesafe/wilson|Policy|Compute the student’s prediction and confidence gate, or evaluate the Wilson lower bound on observed counts.|Require threshold and numeric conventions. A confidence bound cannot provide ground truth.
+typesafe/symbol|Data|Use a distinct namespace token scoped to this module instance.|Do not equate different fresh instances solely by their printed description.
+[@cli]
+check inspect explain|Data|Parse a program and database, then project diagnostics, descriptions or explanation data.|The executable reads artifacts and returns exit status and rendered output through a host.
+diff fmt bundle|Data|Compare two snapshots, pretty-print syntax or close the import graph and order definitions.|Require resolved file contents and identity, ordering and import rules.
+holes schema ingest|Data|Walk the syntax for unresolved inputs or structural descriptors, or tokenize incoming records and infer or check fields.|Keep source locations, errors and user mapping rules. Input and publication require a host.
+worker mcp dis|Host|Decode ordered protocol or store requests into transitions, dispatch and emit responses.|Worker scheduling, stream delivery, credentials and durable storage require external guarantees.
+[@lints]
+list_written_as_call multi_goal_question bare_var_in_fact|Data|Join syntax nodes, sizes, variable positions and unquoted scopes to locate suspect calls, goal shapes or fact variables.|Syntax reveals a risk. Intent needs the author.
+mixed_aggregate_relation join_fanout|Data|Join rule heads by relation and check aggregation positions or repeated detail keys on the measured side.|A join can preserve distinct bindings and inflate projected totals. Missing key facts weaken the diagnosis.
+proxy_length_rule prose_claim strict_boolean_guard|Policy|Find the corresponding content checks, text patterns and strict Boolean calls in the extracted syntax tree.|These syntactic tests can overapproximate semantic mistakes.
+unclosed_resource shared_toctou_race markov_copy_risk linear_drop_in_rule escaped_capability delay_capture_escape impure_transition_capture|Policy|Match resource use, ownership, capture and scope edges against the declared effect classes. Emit offending paths.|The analysis uses declared effects. Foreign calls can hide additional state.
+[@policy]
+agent-hygiene living-arch-and-hook-hygiene decision-protocol|Policy|Extract declarations, prescribed files, hooks, evidence and decision fields. Check required membership, shape and cross-links.|A syntactic obligation cannot prove that a human intended the recorded judgment.
+bundled-asset-paths tsdown-asset-exports lockfile-workspace-version-sync|Data|Compare requested assets, build outputs, export targets, package versions and lockfile edges against their declared relationships.|Need actual build inputs and resolved metadata.
+cli-docs-parity grammar-mcp-exhaustiveness component-boundaries dom-boundary-hygiene|Data|Extract command, grammar, import or DOM occurrences. Compare sets in both directions or filter prohibited dependencies.|Coverage depends on extraction including indirect paths and dynamic constructs.
+evidence-coverage non-vacuous-proofs spec-proof-trust unified-smt-proof-spine unused-kernel-exports|Evidence|Match claims to concrete checks, detect missing use and forbidden paths, test reachable premises and inspect verifier dependencies.|Structural gates alone cannot establish theorem soundness or successful independent replay.
+factory-limits test-determinism-guards unisolated-process-global-test unsanitized-git-spawn unscaled-test-timeout|Policy|Recognize configured execution, process, test and timeout sites and check their surrounding controls against declared rules.|Source matches are limited by recognized forms. Enforcing a duration requires the running host.
+[@showcases]
+approval-tasks.json deploy-policy.json|State|Join roles and prerequisites to requests, close inheritance, then re-evaluate after an isolated policy change.|Retain the selected derivation and current subject. Permission to act is separate.
+pricing-margin-guardrail.json cloud-cost-sla-optimizer.json|Evidence|Encode feasible orders or deployments, solve for a violation or minimize cost, and check the model or exclusion of a better assignment.|The allowed quantities, rounding, objective and resource constraints define the question.
+cloud-iam-spof-auditor.json service-graph.json|Data|Close dependency edges, remove candidates to detect mandatory vertices, or multiply influence along paths and compare alternate routes.|Keep edge direction, weights and source identity.
+treasury-ledger-conservation.json verified-escrow-protocol.json|Evidence|Model account updates as keyed transformations, prove conservation or protocol obligations initially and after each action.|Unbounded amounts require symbolic arithmetic and array laws. Real settlement requires a separate authority.
+regulatory-compliance-prover.json|Policy|Apply the encoded classifications and exceptions to supplied records. Keep violation witnesses and aggregate declared exposure.|The program only describes encoded rules. Their legal adequacy is outside this audit.
+consensus-liveness-refinement.json|Evidence|Explore enabled transitions under the stated fairness conditions. Check fair progress and map concrete steps to abstract steps or allowed stutter.|A finite successful trace gives no assurance about every fair run.
+verified-ui-ux-studio.json|Evidence|Project UI nodes and layout constraints into predicates, then seek offending viewport dimensions or failed observations.|Browser measurement and design goals must be supplied.
+research-stream.json research-graph.json company-brain.json|Data|Join evidence, attribution and dependency edges. Derive inconsistent claims under the specified rules and retain competing support.|An inconsistency report cannot decide source credibility.
+booking-rules.json|Pure|Apply a serialized predicate to a booking and combine exact computed charges with branch conditions.|Input validity, calendar and pricing policy are premises.
+graph-as-code-agent-memory.json engineering-dev-graph.json agent-work-queue.json|State|Close dependency and blocking relationships, filter ready or affected items, then compare a proposed edit with the current graph.|Concurrent work needs a fresh basis and guarded assignment.
+hardware-program.json|Evidence|Roll up resource contributions by subsystem and seek parameter assignments violating the specified budget.|Physical accuracy and sensor data are external.
+governed-enterprise-ontology.json|Policy|Validate references and keys, aggregate at the intended grain, then join to descriptive facts.|Joining before aggregation can change multiplicity.
+capability-atlas.json|Data|Group reference facts by section and render them. Compare declared names and paths against observed inventories.|Catalog text can lag executable bindings. See the reconciliation record.

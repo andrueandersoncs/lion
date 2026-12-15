@@ -1,0 +1,8 @@
+$ bun .lion/observations/check.mjs
+{"presets":10}
+{"graphs":26,"graphMismatches":0,"shortcutSameClosure":true,"direct":{"left":["mig_job"],"right":["billing_svc","mig_job"],"verdict":"different"}}
+{"splits":72,"salesMismatches":0,"units":230}
+{"redirects":48,"pairChecks":2352,"cyclicMismatches":0,"witness":{"left":"Const(1)","path":["right","left"],"right":"Const(0)","verdict":"different"}}
+{"walChecks":24,"walMismatches":0,"hiddenSkip":true,"visible":{"from":0,"path":["crash_skip"],"to":2,"verdict":"no"},"hidden":{"states":11,"stutters":10,"transitions":21,"verdict":"yes"}}
+{"controls":["bounded comparison","bounded partition","bounded refinement","forbid stutter","record order","machine opacity","missing name"]}
+[exit status 0]

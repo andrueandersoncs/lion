@@ -1,0 +1,636 @@
+[
+  {
+    "facts": [
+      "alice"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "alice"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 1,
+    "edits": [
+      "alice"
+    ]
+  },
+  {
+    "facts": [
+      "bob"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "bob"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 1,
+    "edits": [
+      "bob"
+    ]
+  },
+  {
+    "facts": [
+      "alice",
+      "bob"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "alice"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 2,
+    "edits": [
+      "alice",
+      "bob"
+    ]
+  },
+  {
+    "facts": [
+      "carol"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "carol"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 1,
+    "edits": [
+      "carol"
+    ]
+  },
+  {
+    "facts": [
+      "alice",
+      "carol"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "alice"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 2,
+    "edits": [
+      "alice",
+      "carol"
+    ]
+  },
+  {
+    "facts": [
+      "bob",
+      "carol"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "bob"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 2,
+    "edits": [
+      "bob",
+      "carol"
+    ]
+  },
+  {
+    "facts": [
+      "alice",
+      "bob",
+      "carol"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "alice"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 3,
+    "edits": [
+      "alice",
+      "bob",
+      "carol"
+    ]
+  },
+  {
+    "facts": [
+      "dan"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "dan"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 1,
+    "edits": [
+      "dan"
+    ]
+  },
+  {
+    "facts": [
+      "alice",
+      "dan"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "alice"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 2,
+    "edits": [
+      "alice",
+      "dan"
+    ]
+  },
+  {
+    "facts": [
+      "bob",
+      "dan"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "bob"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 2,
+    "edits": [
+      "bob",
+      "dan"
+    ]
+  },
+  {
+    "facts": [
+      "alice",
+      "bob",
+      "dan"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "alice"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 3,
+    "edits": [
+      "alice",
+      "bob",
+      "dan"
+    ]
+  },
+  {
+    "facts": [
+      "carol",
+      "dan"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "carol"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 2,
+    "edits": [
+      "carol",
+      "dan"
+    ]
+  },
+  {
+    "facts": [
+      "alice",
+      "carol",
+      "dan"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "alice"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 3,
+    "edits": [
+      "alice",
+      "carol",
+      "dan"
+    ]
+  },
+  {
+    "facts": [
+      "bob",
+      "carol",
+      "dan"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "bob"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 3,
+    "edits": [
+      "bob",
+      "carol",
+      "dan"
+    ]
+  },
+  {
+    "facts": [
+      "alice",
+      "bob",
+      "carol",
+      "dan"
+    ],
+    "rowNames": [
+      "a"
+    ],
+    "why": {
+      "fact": [
+        "allowed",
+        "a"
+      ],
+      "rule": [
+        "rule",
+        [
+          "allowed",
+          "?x"
+        ],
+        [
+          "given",
+          "?x",
+          "?who"
+        ]
+      ],
+      "because": [
+        {
+          "fact": [
+            "given",
+            "a",
+            "alice"
+          ],
+          "given": true
+        }
+      ]
+    },
+    "cost": 4,
+    "edits": [
+      "alice",
+      "bob",
+      "carol",
+      "dan"
+    ]
+  }
+]

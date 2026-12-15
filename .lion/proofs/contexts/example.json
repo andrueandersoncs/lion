@@ -1,0 +1,14 @@
+["begin",
+  ["relation","grant",["who"]],
+  ["fact",["grant","a"]],
+  ["define","old",["proof/prove",["grant","a"]]],
+  {
+    "before":["proof/valid?","old",["quote",["grant","a"]]],
+    "preview":["assuming",["retract",["grant","a"]],{
+      "grant":["grant","a"],
+      "tautology":["cond",[["grant","b"],true],["else",true]],
+      "literal":["cond",[true,["proof/valid?","old",["quote",["grant","a"]]]],["else",false]],
+      "question":["cond",[["cond",[["grant","b"],true],["else",true]],["proof/valid?","old",["quote",["grant","a"]]]],["else",false]]
+    }],
+    "after":["grant","a"]
+  }]

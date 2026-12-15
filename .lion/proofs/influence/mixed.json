@@ -1,0 +1,8 @@
+{
+ "study":"MOVE.mixed","goal":"OBS.1","parent":"KEEP.next","revision":"081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+ "question":"Can the least representation for removal be reused under any combination of independently insertable, removable and freely writable facts?",
+ "scope":"A fixed total observer over all subsets of a finite named universe. Each coordinate has at least one allowed direction, independent of state, without action receipts. Fixed background facts are part of the observer. No guarded edits, constraints or invalid worlds.",
+ "derivation":"Complement insert-only coordinates and read a set bit as deviation from the default. In those coordinates all facts can be reset and some can also be set. Enrich the observer by all subsets of settable facts after each common mask. Predict the least representative is the intersection of the starting set with the deletion core of the enlarged world containing every settable fact. Minimality refers to deviations, not ordinary inclusion. Prove the formula and action normal form for all finite domains and a corollary for arbitrary overwrites.",
+ "method":"Compare an independent partition refinement by single raw edits with the proposed formula, transition law and least member under the transformed order on all 256 Boolean observers of three bits and all 27 direction assignments. Seek counterexamples to removal alone, global dependence alone, dropping polarity, raw inclusion minimality and exposing receipts.",
+ "predictions":{"tables":256,"policies":27,"experiments":6912,"pairs":193536,"equivalenceErrors":0,"leastErrors":0,"transitionErrors":0,"removalFails":true,"globalTooLarge":true,"wrongPolarityFails":true,"noRawLeast":true,"receiptBreaks":true}
+}

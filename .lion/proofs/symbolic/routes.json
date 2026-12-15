@@ -1,0 +1,16 @@
+{
+  "study": "KEY.routes",
+  "after": "The initial 40-switch search used 33 independent leaves. The follow-up varies the topology while retaining the fields, targets, solver and witness checks.",
+  "domain": "Start with the six-edge family. Add two independently switchable dependencies for each new service, from migration to that service and from it to checkout. Use two such services for exhaustive comparison, and seventeen at forty switches.",
+  "argument": "Old counterexamples extend with the added edges disabled. Migration is reachable exactly when directly linked. The direct count and billing shortcut then determine whether checkout is direct. Release still has billing as its only predecessor. Added routes should change downstream answers without changing the minimal keys.",
+  "predictions": {
+    "smallRouteWorlds":1024,
+    "smallRouteChecks":64,
+    "routeSolverComplete":true,
+    "routeDirectOnlyTriple":true,
+    "routeReleaseMinima":2,
+    "routeSourceReadsUnder64":true,
+    "eachRouteCanChangeRelease":true
+  },
+  "checks": "Separately toggle each route to demonstrate a change to release reachability. Verify all subsets against the small exhaustive oracle. At 40 switches require the same minima as at six, native replay of all witnesses, refutations for sufficient keys and a covering witness or certified subset for each proposed key. Report unknown on a decision limit. Report discovery and validation separately."
+}

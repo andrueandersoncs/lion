@@ -1,0 +1,8 @@
+{
+ "study":"DERIVE.recovery",
+ "prior":"All 109 ground atoms matched the existing planner's Boolean goal lineage, including 45 after variable normalization. The new fold computed minimal supports. This follow-up tests whether that output and exact dependence can be recovered directly from the pre-existing planner representation, without the fold.",
+ "method":"Use the saved tuple names as requested goals, one planner call per goal. Copy no derivation from the previous audit. At a decision node take the minimal supports of the low child, then add the decision variable to each minimal high support that does not already satisfy the low child. Compare with all independently checked supports. Require monotonicity and reject an actual negative premise that breaks it. Independently traverse reachable reduced nodes for essential input bits. Compare structural and essential candidate counts per directed edit.",
+ "falsifier":"Replace a one-premise rule by an otherwise identical two-premise rule repeating its single premise. Predict identical Boolean answers in every world, but distinct explanations and no valid replay of the earlier proof in the new program.",
+ "predictions":{"recoveredGoals":109,"supportDisagreements":0,"influenceDisagreements":0,"negativeRefused":true,"sameTruthDifferentReasons":true,"oldProofAccepted":false},
+ "limit":"A reduced Boolean diagram of an atom does not identify all syntactic derivations. The experiment measures selected reads, not latency or end-to-end planning."
+}

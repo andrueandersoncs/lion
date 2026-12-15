@@ -1,0 +1,5 @@
+$ bun .lion/first-principles/partial.mjs
+{"viaName":{"proof":{"kind":"trivial","value":true},"proved":true},"inline":{"__lion_hole__":true,"blockedByHoles":["hole-1"],"holeId":"hole-2","proved":false,"verdict":"incomplete"},"preview":["b"]}
+{"v":"a","preview":["a","b"],"viaName":false,"inline":false}
+{"v":"b","preview":["b"],"viaName":true,"inline":true}
+[exit status 0]

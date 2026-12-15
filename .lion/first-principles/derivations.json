@@ -1,0 +1,3952 @@
+{
+  "costs": {
+    "fact": [
+      "answer",
+      {
+        "witness": "same why different costs"
+      },
+      true,
+      "o5"
+    ],
+    "rule": [
+      "rule",
+      [
+        "answer",
+        "?q",
+        "?value",
+        "?o"
+      ],
+      [
+        "answer_in",
+        "now",
+        "?q",
+        "?value",
+        "?o"
+      ]
+    ],
+    "because": [
+      {
+        "fact": [
+          "answer_in",
+          "now",
+          {
+            "witness": "same why different costs"
+          },
+          true,
+          "o5"
+        ],
+        "rule": [
+          "rule",
+          [
+            "answer_in",
+            "?v",
+            "?q",
+            "?value",
+            "?o"
+          ],
+          [
+            "seen_in",
+            "?v",
+            "?o",
+            "?q",
+            "?value",
+            "?_"
+          ],
+          [
+            "not",
+            [
+              "overruled_in",
+              "?v",
+              "?o",
+              "?_"
+            ]
+          ]
+        ],
+        "because": [
+          {
+            "fact": [
+              "seen_in",
+              "now",
+              "o5",
+              {
+                "witness": "same why different costs"
+              },
+              true,
+              "ran"
+            ],
+            "rule": [
+              "rule",
+              [
+                "seen_in",
+                "?v",
+                "?o",
+                "?q",
+                "?value",
+                "?kind"
+              ],
+              [
+                "valid",
+                "?o",
+                "?v"
+              ],
+              [
+                "observed",
+                "?o",
+                "?s",
+                "?_",
+                "?q",
+                "?value"
+              ],
+              [
+                "source",
+                "?s",
+                "?kind",
+                "?_"
+              ]
+            ],
+            "because": [
+              {
+                "fact": [
+                  "valid",
+                  "o5",
+                  "now"
+                ],
+                "rule": [
+                  "rule",
+                  [
+                    "valid",
+                    "?o",
+                    "?v"
+                  ],
+                  [
+                    "version",
+                    "?v",
+                    "?_"
+                  ],
+                  [
+                    "observed",
+                    "?o",
+                    "?s",
+                    "?_",
+                    "?_",
+                    "?_"
+                  ],
+                  [
+                    "not",
+                    [
+                      "and",
+                      [
+                        "about",
+                        "?s",
+                        "?path",
+                        "?then"
+                      ],
+                      [
+                        "at",
+                        "?v",
+                        "?path",
+                        "?there"
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "?then",
+                          "?there"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "fact": [
+                      "version",
+                      "now",
+                      2
+                    ],
+                    "given": true
+                  },
+                  {
+                    "fact": [
+                      "observed",
+                      "o5",
+                      "causes",
+                      "\"sameWhy\":35,\"costDiff\":28,\"editsDiff\":35",
+                      {
+                        "witness": "same why different costs"
+                      },
+                      true
+                    ],
+                    "given": true
+                  },
+                  {
+                    "absent": [
+                      "and",
+                      [
+                        "about",
+                        "causes",
+                        "?path",
+                        "?then"
+                      ],
+                      [
+                        "at",
+                        "now",
+                        "?path",
+                        "?there"
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "?then",
+                          "?there"
+                        ]
+                      ]
+                    ],
+                    "because": [
+                      {
+                        "because": [
+                          {
+                            "fact": [
+                              "about",
+                              "causes",
+                              ".",
+                              "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                            ],
+                            "given": true
+                          },
+                          {
+                            "fact": [
+                              "at",
+                              "now",
+                              ".",
+                              "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                            ],
+                            "given": true
+                          }
+                        ],
+                        "but": {
+                          "check": [
+                            "=",
+                            "c576846cb9a5281c9e710b416ddc034aa47cfeee",
+                            "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "fact": [
+                  "observed",
+                  "o5",
+                  "causes",
+                  "\"sameWhy\":35,\"costDiff\":28,\"editsDiff\":35",
+                  {
+                    "witness": "same why different costs"
+                  },
+                  true
+                ],
+                "given": true
+              },
+              {
+                "fact": [
+                  "source",
+                  "causes",
+                  "ran",
+                  "bun .lion/first-principles/causes.mjs"
+                ],
+                "given": true
+              }
+            ]
+          },
+          {
+            "absent": [
+              "overruled_in",
+              "now",
+              "o5",
+              "?_"
+            ],
+            "because": [
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "recalled",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "ran",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o5",
+                    "?q",
+                    "?said",
+                    "recalled"
+                  ],
+                  "because": [
+                    {
+                      "rule": [
+                        "rule",
+                        [
+                          "seen_in",
+                          "?v",
+                          "?o",
+                          "?q",
+                          "?value",
+                          "?kind"
+                        ],
+                        [
+                          "valid",
+                          "?o",
+                          "?v"
+                        ],
+                        [
+                          "observed",
+                          "?o",
+                          "?s",
+                          "?_",
+                          "?q",
+                          "?value"
+                        ],
+                        [
+                          "source",
+                          "?s",
+                          "?kind",
+                          "?_"
+                        ]
+                      ],
+                      "because": [
+                        {
+                          "fact": [
+                            "valid",
+                            "o5",
+                            "now"
+                          ],
+                          "rule": [
+                            "rule",
+                            [
+                              "valid",
+                              "?o",
+                              "?v"
+                            ],
+                            [
+                              "version",
+                              "?v",
+                              "?_"
+                            ],
+                            [
+                              "observed",
+                              "?o",
+                              "?s",
+                              "?_",
+                              "?_",
+                              "?_"
+                            ],
+                            [
+                              "not",
+                              [
+                                "and",
+                                [
+                                  "about",
+                                  "?s",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "?v",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "because": [
+                            {
+                              "fact": [
+                                "version",
+                                "now",
+                                2
+                              ],
+                              "given": true
+                            },
+                            {
+                              "fact": [
+                                "observed",
+                                "o5",
+                                "causes",
+                                "\"sameWhy\":35,\"costDiff\":28,\"editsDiff\":35",
+                                {
+                                  "witness": "same why different costs"
+                                },
+                                true
+                              ],
+                              "given": true
+                            },
+                            {
+                              "absent": [
+                                "and",
+                                [
+                                  "about",
+                                  "causes",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "now",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "fact": [
+                            "observed",
+                            "o5",
+                            "causes",
+                            "\"sameWhy\":35,\"costDiff\":28,\"editsDiff\":35",
+                            {
+                              "witness": "same why different costs"
+                            },
+                            true
+                          ],
+                          "given": true
+                        }
+                      ],
+                      "but": {
+                        "absent": [
+                          "source",
+                          "causes",
+                          "recalled",
+                          "?_"
+                        ],
+                        "because": []
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "recalled",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "read",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o5",
+                    "?q",
+                    "?said",
+                    "recalled"
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "told",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "ran",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o5",
+                    "?q",
+                    "?said",
+                    "told"
+                  ],
+                  "because": [
+                    {
+                      "rule": [
+                        "rule",
+                        [
+                          "seen_in",
+                          "?v",
+                          "?o",
+                          "?q",
+                          "?value",
+                          "?kind"
+                        ],
+                        [
+                          "valid",
+                          "?o",
+                          "?v"
+                        ],
+                        [
+                          "observed",
+                          "?o",
+                          "?s",
+                          "?_",
+                          "?q",
+                          "?value"
+                        ],
+                        [
+                          "source",
+                          "?s",
+                          "?kind",
+                          "?_"
+                        ]
+                      ],
+                      "because": [
+                        {
+                          "fact": [
+                            "valid",
+                            "o5",
+                            "now"
+                          ],
+                          "rule": [
+                            "rule",
+                            [
+                              "valid",
+                              "?o",
+                              "?v"
+                            ],
+                            [
+                              "version",
+                              "?v",
+                              "?_"
+                            ],
+                            [
+                              "observed",
+                              "?o",
+                              "?s",
+                              "?_",
+                              "?_",
+                              "?_"
+                            ],
+                            [
+                              "not",
+                              [
+                                "and",
+                                [
+                                  "about",
+                                  "?s",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "?v",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "because": [
+                            {
+                              "fact": [
+                                "version",
+                                "now",
+                                2
+                              ],
+                              "given": true
+                            },
+                            {
+                              "fact": [
+                                "observed",
+                                "o5",
+                                "causes",
+                                "\"sameWhy\":35,\"costDiff\":28,\"editsDiff\":35",
+                                {
+                                  "witness": "same why different costs"
+                                },
+                                true
+                              ],
+                              "given": true
+                            },
+                            {
+                              "absent": [
+                                "and",
+                                [
+                                  "about",
+                                  "causes",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "now",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "fact": [
+                            "observed",
+                            "o5",
+                            "causes",
+                            "\"sameWhy\":35,\"costDiff\":28,\"editsDiff\":35",
+                            {
+                              "witness": "same why different costs"
+                            },
+                            true
+                          ],
+                          "given": true
+                        }
+                      ],
+                      "but": {
+                        "absent": [
+                          "source",
+                          "causes",
+                          "told",
+                          "?_"
+                        ],
+                        "because": []
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "told",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "read",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o5",
+                    "?q",
+                    "?said",
+                    "told"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "scope": {
+    "fact": [
+      "answer",
+      {
+        "witness": "stable row lost proof"
+      },
+      true,
+      "o6"
+    ],
+    "rule": [
+      "rule",
+      [
+        "answer",
+        "?q",
+        "?value",
+        "?o"
+      ],
+      [
+        "answer_in",
+        "now",
+        "?q",
+        "?value",
+        "?o"
+      ]
+    ],
+    "because": [
+      {
+        "fact": [
+          "answer_in",
+          "now",
+          {
+            "witness": "stable row lost proof"
+          },
+          true,
+          "o6"
+        ],
+        "rule": [
+          "rule",
+          [
+            "answer_in",
+            "?v",
+            "?q",
+            "?value",
+            "?o"
+          ],
+          [
+            "seen_in",
+            "?v",
+            "?o",
+            "?q",
+            "?value",
+            "?_"
+          ],
+          [
+            "not",
+            [
+              "overruled_in",
+              "?v",
+              "?o",
+              "?_"
+            ]
+          ]
+        ],
+        "because": [
+          {
+            "fact": [
+              "seen_in",
+              "now",
+              "o6",
+              {
+                "witness": "stable row lost proof"
+              },
+              true,
+              "ran"
+            ],
+            "rule": [
+              "rule",
+              [
+                "seen_in",
+                "?v",
+                "?o",
+                "?q",
+                "?value",
+                "?kind"
+              ],
+              [
+                "valid",
+                "?o",
+                "?v"
+              ],
+              [
+                "observed",
+                "?o",
+                "?s",
+                "?_",
+                "?q",
+                "?value"
+              ],
+              [
+                "source",
+                "?s",
+                "?kind",
+                "?_"
+              ]
+            ],
+            "because": [
+              {
+                "fact": [
+                  "valid",
+                  "o6",
+                  "now"
+                ],
+                "rule": [
+                  "rule",
+                  [
+                    "valid",
+                    "?o",
+                    "?v"
+                  ],
+                  [
+                    "version",
+                    "?v",
+                    "?_"
+                  ],
+                  [
+                    "observed",
+                    "?o",
+                    "?s",
+                    "?_",
+                    "?_",
+                    "?_"
+                  ],
+                  [
+                    "not",
+                    [
+                      "and",
+                      [
+                        "about",
+                        "?s",
+                        "?path",
+                        "?then"
+                      ],
+                      [
+                        "at",
+                        "?v",
+                        "?path",
+                        "?there"
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "?then",
+                          "?there"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "fact": [
+                      "version",
+                      "now",
+                      2
+                    ],
+                    "given": true
+                  },
+                  {
+                    "fact": [
+                      "observed",
+                      "o6",
+                      "observations",
+                      "\"calls\":0,\"oldReplay\":false,\"fresh\":true",
+                      {
+                        "witness": "stable row lost proof"
+                      },
+                      true
+                    ],
+                    "given": true
+                  },
+                  {
+                    "absent": [
+                      "and",
+                      [
+                        "about",
+                        "observations",
+                        "?path",
+                        "?then"
+                      ],
+                      [
+                        "at",
+                        "now",
+                        "?path",
+                        "?there"
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "?then",
+                          "?there"
+                        ]
+                      ]
+                    ],
+                    "because": [
+                      {
+                        "because": [
+                          {
+                            "fact": [
+                              "about",
+                              "observations",
+                              ".",
+                              "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                            ],
+                            "given": true
+                          },
+                          {
+                            "fact": [
+                              "at",
+                              "now",
+                              ".",
+                              "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                            ],
+                            "given": true
+                          }
+                        ],
+                        "but": {
+                          "check": [
+                            "=",
+                            "c576846cb9a5281c9e710b416ddc034aa47cfeee",
+                            "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "fact": [
+                  "observed",
+                  "o6",
+                  "observations",
+                  "\"calls\":0,\"oldReplay\":false,\"fresh\":true",
+                  {
+                    "witness": "stable row lost proof"
+                  },
+                  true
+                ],
+                "given": true
+              },
+              {
+                "fact": [
+                  "source",
+                  "observations",
+                  "ran",
+                  "bun .lion/first-principles/observations.mjs"
+                ],
+                "given": true
+              }
+            ]
+          },
+          {
+            "absent": [
+              "overruled_in",
+              "now",
+              "o6",
+              "?_"
+            ],
+            "because": [
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "recalled",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "ran",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o6",
+                    "?q",
+                    "?said",
+                    "recalled"
+                  ],
+                  "because": [
+                    {
+                      "rule": [
+                        "rule",
+                        [
+                          "seen_in",
+                          "?v",
+                          "?o",
+                          "?q",
+                          "?value",
+                          "?kind"
+                        ],
+                        [
+                          "valid",
+                          "?o",
+                          "?v"
+                        ],
+                        [
+                          "observed",
+                          "?o",
+                          "?s",
+                          "?_",
+                          "?q",
+                          "?value"
+                        ],
+                        [
+                          "source",
+                          "?s",
+                          "?kind",
+                          "?_"
+                        ]
+                      ],
+                      "because": [
+                        {
+                          "fact": [
+                            "valid",
+                            "o6",
+                            "now"
+                          ],
+                          "rule": [
+                            "rule",
+                            [
+                              "valid",
+                              "?o",
+                              "?v"
+                            ],
+                            [
+                              "version",
+                              "?v",
+                              "?_"
+                            ],
+                            [
+                              "observed",
+                              "?o",
+                              "?s",
+                              "?_",
+                              "?_",
+                              "?_"
+                            ],
+                            [
+                              "not",
+                              [
+                                "and",
+                                [
+                                  "about",
+                                  "?s",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "?v",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "because": [
+                            {
+                              "fact": [
+                                "version",
+                                "now",
+                                2
+                              ],
+                              "given": true
+                            },
+                            {
+                              "fact": [
+                                "observed",
+                                "o6",
+                                "observations",
+                                "\"calls\":0,\"oldReplay\":false,\"fresh\":true",
+                                {
+                                  "witness": "stable row lost proof"
+                                },
+                                true
+                              ],
+                              "given": true
+                            },
+                            {
+                              "absent": [
+                                "and",
+                                [
+                                  "about",
+                                  "observations",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "now",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "fact": [
+                            "observed",
+                            "o6",
+                            "observations",
+                            "\"calls\":0,\"oldReplay\":false,\"fresh\":true",
+                            {
+                              "witness": "stable row lost proof"
+                            },
+                            true
+                          ],
+                          "given": true
+                        }
+                      ],
+                      "but": {
+                        "absent": [
+                          "source",
+                          "observations",
+                          "recalled",
+                          "?_"
+                        ],
+                        "because": []
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "recalled",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "read",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o6",
+                    "?q",
+                    "?said",
+                    "recalled"
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "told",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "ran",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o6",
+                    "?q",
+                    "?said",
+                    "told"
+                  ],
+                  "because": [
+                    {
+                      "rule": [
+                        "rule",
+                        [
+                          "seen_in",
+                          "?v",
+                          "?o",
+                          "?q",
+                          "?value",
+                          "?kind"
+                        ],
+                        [
+                          "valid",
+                          "?o",
+                          "?v"
+                        ],
+                        [
+                          "observed",
+                          "?o",
+                          "?s",
+                          "?_",
+                          "?q",
+                          "?value"
+                        ],
+                        [
+                          "source",
+                          "?s",
+                          "?kind",
+                          "?_"
+                        ]
+                      ],
+                      "because": [
+                        {
+                          "fact": [
+                            "valid",
+                            "o6",
+                            "now"
+                          ],
+                          "rule": [
+                            "rule",
+                            [
+                              "valid",
+                              "?o",
+                              "?v"
+                            ],
+                            [
+                              "version",
+                              "?v",
+                              "?_"
+                            ],
+                            [
+                              "observed",
+                              "?o",
+                              "?s",
+                              "?_",
+                              "?_",
+                              "?_"
+                            ],
+                            [
+                              "not",
+                              [
+                                "and",
+                                [
+                                  "about",
+                                  "?s",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "?v",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "because": [
+                            {
+                              "fact": [
+                                "version",
+                                "now",
+                                2
+                              ],
+                              "given": true
+                            },
+                            {
+                              "fact": [
+                                "observed",
+                                "o6",
+                                "observations",
+                                "\"calls\":0,\"oldReplay\":false,\"fresh\":true",
+                                {
+                                  "witness": "stable row lost proof"
+                                },
+                                true
+                              ],
+                              "given": true
+                            },
+                            {
+                              "absent": [
+                                "and",
+                                [
+                                  "about",
+                                  "observations",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "now",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "fact": [
+                            "observed",
+                            "o6",
+                            "observations",
+                            "\"calls\":0,\"oldReplay\":false,\"fresh\":true",
+                            {
+                              "witness": "stable row lost proof"
+                            },
+                            true
+                          ],
+                          "given": true
+                        }
+                      ],
+                      "but": {
+                        "absent": [
+                          "source",
+                          "observations",
+                          "told",
+                          "?_"
+                        ],
+                        "because": []
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "told",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "read",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o6",
+                    "?q",
+                    "?said",
+                    "told"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "certainty": {
+    "fact": [
+      "answer",
+      {
+        "witness": "binding affects proof"
+      },
+      true,
+      "o7"
+    ],
+    "rule": [
+      "rule",
+      [
+        "answer",
+        "?q",
+        "?value",
+        "?o"
+      ],
+      [
+        "answer_in",
+        "now",
+        "?q",
+        "?value",
+        "?o"
+      ]
+    ],
+    "because": [
+      {
+        "fact": [
+          "answer_in",
+          "now",
+          {
+            "witness": "binding affects proof"
+          },
+          true,
+          "o7"
+        ],
+        "rule": [
+          "rule",
+          [
+            "answer_in",
+            "?v",
+            "?q",
+            "?value",
+            "?o"
+          ],
+          [
+            "seen_in",
+            "?v",
+            "?o",
+            "?q",
+            "?value",
+            "?_"
+          ],
+          [
+            "not",
+            [
+              "overruled_in",
+              "?v",
+              "?o",
+              "?_"
+            ]
+          ]
+        ],
+        "because": [
+          {
+            "fact": [
+              "seen_in",
+              "now",
+              "o7",
+              {
+                "witness": "binding affects proof"
+              },
+              true,
+              "ran"
+            ],
+            "rule": [
+              "rule",
+              [
+                "seen_in",
+                "?v",
+                "?o",
+                "?q",
+                "?value",
+                "?kind"
+              ],
+              [
+                "valid",
+                "?o",
+                "?v"
+              ],
+              [
+                "observed",
+                "?o",
+                "?s",
+                "?_",
+                "?q",
+                "?value"
+              ],
+              [
+                "source",
+                "?s",
+                "?kind",
+                "?_"
+              ]
+            ],
+            "because": [
+              {
+                "fact": [
+                  "valid",
+                  "o7",
+                  "now"
+                ],
+                "rule": [
+                  "rule",
+                  [
+                    "valid",
+                    "?o",
+                    "?v"
+                  ],
+                  [
+                    "version",
+                    "?v",
+                    "?_"
+                  ],
+                  [
+                    "observed",
+                    "?o",
+                    "?s",
+                    "?_",
+                    "?_",
+                    "?_"
+                  ],
+                  [
+                    "not",
+                    [
+                      "and",
+                      [
+                        "about",
+                        "?s",
+                        "?path",
+                        "?then"
+                      ],
+                      [
+                        "at",
+                        "?v",
+                        "?path",
+                        "?there"
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "?then",
+                          "?there"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "fact": [
+                      "version",
+                      "now",
+                      2
+                    ],
+                    "given": true
+                  },
+                  {
+                    "fact": [
+                      "observed",
+                      "o7",
+                      "partial",
+                      [
+                        "\"viaName\":{\"proof\":{\"kind\":\"trivial\",\"value\":true},\"proved\":true}",
+                        "\"verdict\":\"incomplete\"",
+                        "\"viaName\":false,\"inline\":false"
+                      ],
+                      {
+                        "witness": "binding affects proof"
+                      },
+                      true
+                    ],
+                    "given": true
+                  },
+                  {
+                    "absent": [
+                      "and",
+                      [
+                        "about",
+                        "partial",
+                        "?path",
+                        "?then"
+                      ],
+                      [
+                        "at",
+                        "now",
+                        "?path",
+                        "?there"
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "?then",
+                          "?there"
+                        ]
+                      ]
+                    ],
+                    "because": [
+                      {
+                        "because": [
+                          {
+                            "fact": [
+                              "about",
+                              "partial",
+                              ".",
+                              "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                            ],
+                            "given": true
+                          },
+                          {
+                            "fact": [
+                              "at",
+                              "now",
+                              ".",
+                              "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                            ],
+                            "given": true
+                          }
+                        ],
+                        "but": {
+                          "check": [
+                            "=",
+                            "c576846cb9a5281c9e710b416ddc034aa47cfeee",
+                            "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "fact": [
+                  "observed",
+                  "o7",
+                  "partial",
+                  [
+                    "\"viaName\":{\"proof\":{\"kind\":\"trivial\",\"value\":true},\"proved\":true}",
+                    "\"verdict\":\"incomplete\"",
+                    "\"viaName\":false,\"inline\":false"
+                  ],
+                  {
+                    "witness": "binding affects proof"
+                  },
+                  true
+                ],
+                "given": true
+              },
+              {
+                "fact": [
+                  "source",
+                  "partial",
+                  "ran",
+                  "bun .lion/first-principles/partial.mjs"
+                ],
+                "given": true
+              }
+            ]
+          },
+          {
+            "absent": [
+              "overruled_in",
+              "now",
+              "o7",
+              "?_"
+            ],
+            "because": [
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "recalled",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "ran",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o7",
+                    "?q",
+                    "?said",
+                    "recalled"
+                  ],
+                  "because": [
+                    {
+                      "rule": [
+                        "rule",
+                        [
+                          "seen_in",
+                          "?v",
+                          "?o",
+                          "?q",
+                          "?value",
+                          "?kind"
+                        ],
+                        [
+                          "valid",
+                          "?o",
+                          "?v"
+                        ],
+                        [
+                          "observed",
+                          "?o",
+                          "?s",
+                          "?_",
+                          "?q",
+                          "?value"
+                        ],
+                        [
+                          "source",
+                          "?s",
+                          "?kind",
+                          "?_"
+                        ]
+                      ],
+                      "because": [
+                        {
+                          "fact": [
+                            "valid",
+                            "o7",
+                            "now"
+                          ],
+                          "rule": [
+                            "rule",
+                            [
+                              "valid",
+                              "?o",
+                              "?v"
+                            ],
+                            [
+                              "version",
+                              "?v",
+                              "?_"
+                            ],
+                            [
+                              "observed",
+                              "?o",
+                              "?s",
+                              "?_",
+                              "?_",
+                              "?_"
+                            ],
+                            [
+                              "not",
+                              [
+                                "and",
+                                [
+                                  "about",
+                                  "?s",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "?v",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "because": [
+                            {
+                              "fact": [
+                                "version",
+                                "now",
+                                2
+                              ],
+                              "given": true
+                            },
+                            {
+                              "fact": [
+                                "observed",
+                                "o7",
+                                "partial",
+                                [
+                                  "\"viaName\":{\"proof\":{\"kind\":\"trivial\",\"value\":true},\"proved\":true}",
+                                  "\"verdict\":\"incomplete\"",
+                                  "\"viaName\":false,\"inline\":false"
+                                ],
+                                {
+                                  "witness": "binding affects proof"
+                                },
+                                true
+                              ],
+                              "given": true
+                            },
+                            {
+                              "absent": [
+                                "and",
+                                [
+                                  "about",
+                                  "partial",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "now",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "fact": [
+                            "observed",
+                            "o7",
+                            "partial",
+                            [
+                              "\"viaName\":{\"proof\":{\"kind\":\"trivial\",\"value\":true},\"proved\":true}",
+                              "\"verdict\":\"incomplete\"",
+                              "\"viaName\":false,\"inline\":false"
+                            ],
+                            {
+                              "witness": "binding affects proof"
+                            },
+                            true
+                          ],
+                          "given": true
+                        }
+                      ],
+                      "but": {
+                        "absent": [
+                          "source",
+                          "partial",
+                          "recalled",
+                          "?_"
+                        ],
+                        "because": []
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "recalled",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "read",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o7",
+                    "?q",
+                    "?said",
+                    "recalled"
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "told",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "ran",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o7",
+                    "?q",
+                    "?said",
+                    "told"
+                  ],
+                  "because": [
+                    {
+                      "rule": [
+                        "rule",
+                        [
+                          "seen_in",
+                          "?v",
+                          "?o",
+                          "?q",
+                          "?value",
+                          "?kind"
+                        ],
+                        [
+                          "valid",
+                          "?o",
+                          "?v"
+                        ],
+                        [
+                          "observed",
+                          "?o",
+                          "?s",
+                          "?_",
+                          "?q",
+                          "?value"
+                        ],
+                        [
+                          "source",
+                          "?s",
+                          "?kind",
+                          "?_"
+                        ]
+                      ],
+                      "because": [
+                        {
+                          "fact": [
+                            "valid",
+                            "o7",
+                            "now"
+                          ],
+                          "rule": [
+                            "rule",
+                            [
+                              "valid",
+                              "?o",
+                              "?v"
+                            ],
+                            [
+                              "version",
+                              "?v",
+                              "?_"
+                            ],
+                            [
+                              "observed",
+                              "?o",
+                              "?s",
+                              "?_",
+                              "?_",
+                              "?_"
+                            ],
+                            [
+                              "not",
+                              [
+                                "and",
+                                [
+                                  "about",
+                                  "?s",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "?v",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "because": [
+                            {
+                              "fact": [
+                                "version",
+                                "now",
+                                2
+                              ],
+                              "given": true
+                            },
+                            {
+                              "fact": [
+                                "observed",
+                                "o7",
+                                "partial",
+                                [
+                                  "\"viaName\":{\"proof\":{\"kind\":\"trivial\",\"value\":true},\"proved\":true}",
+                                  "\"verdict\":\"incomplete\"",
+                                  "\"viaName\":false,\"inline\":false"
+                                ],
+                                {
+                                  "witness": "binding affects proof"
+                                },
+                                true
+                              ],
+                              "given": true
+                            },
+                            {
+                              "absent": [
+                                "and",
+                                [
+                                  "about",
+                                  "partial",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "now",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "fact": [
+                            "observed",
+                            "o7",
+                            "partial",
+                            [
+                              "\"viaName\":{\"proof\":{\"kind\":\"trivial\",\"value\":true},\"proved\":true}",
+                              "\"verdict\":\"incomplete\"",
+                              "\"viaName\":false,\"inline\":false"
+                            ],
+                            {
+                              "witness": "binding affects proof"
+                            },
+                            true
+                          ],
+                          "given": true
+                        }
+                      ],
+                      "but": {
+                        "absent": [
+                          "source",
+                          "partial",
+                          "told",
+                          "?_"
+                        ],
+                        "because": []
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "told",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "read",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o7",
+                    "?q",
+                    "?said",
+                    "told"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "history": {
+    "fact": [
+      "answer",
+      {
+        "witness": "equality depends on view"
+      },
+      true,
+      "o12"
+    ],
+    "rule": [
+      "rule",
+      [
+        "answer",
+        "?q",
+        "?value",
+        "?o"
+      ],
+      [
+        "answer_in",
+        "now",
+        "?q",
+        "?value",
+        "?o"
+      ]
+    ],
+    "because": [
+      {
+        "fact": [
+          "answer_in",
+          "now",
+          {
+            "witness": "equality depends on view"
+          },
+          true,
+          "o12"
+        ],
+        "rule": [
+          "rule",
+          [
+            "answer_in",
+            "?v",
+            "?q",
+            "?value",
+            "?o"
+          ],
+          [
+            "seen_in",
+            "?v",
+            "?o",
+            "?q",
+            "?value",
+            "?_"
+          ],
+          [
+            "not",
+            [
+              "overruled_in",
+              "?v",
+              "?o",
+              "?_"
+            ]
+          ]
+        ],
+        "because": [
+          {
+            "fact": [
+              "seen_in",
+              "now",
+              "o12",
+              {
+                "witness": "equality depends on view"
+              },
+              true,
+              "ran"
+            ],
+            "rule": [
+              "rule",
+              [
+                "seen_in",
+                "?v",
+                "?o",
+                "?q",
+                "?value",
+                "?kind"
+              ],
+              [
+                "valid",
+                "?o",
+                "?v"
+              ],
+              [
+                "observed",
+                "?o",
+                "?s",
+                "?_",
+                "?q",
+                "?value"
+              ],
+              [
+                "source",
+                "?s",
+                "?kind",
+                "?_"
+              ]
+            ],
+            "because": [
+              {
+                "fact": [
+                  "valid",
+                  "o12",
+                  "now"
+                ],
+                "rule": [
+                  "rule",
+                  [
+                    "valid",
+                    "?o",
+                    "?v"
+                  ],
+                  [
+                    "version",
+                    "?v",
+                    "?_"
+                  ],
+                  [
+                    "observed",
+                    "?o",
+                    "?s",
+                    "?_",
+                    "?_",
+                    "?_"
+                  ],
+                  [
+                    "not",
+                    [
+                      "and",
+                      [
+                        "about",
+                        "?s",
+                        "?path",
+                        "?then"
+                      ],
+                      [
+                        "at",
+                        "?v",
+                        "?path",
+                        "?there"
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "?then",
+                          "?there"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "fact": [
+                      "version",
+                      "now",
+                      2
+                    ],
+                    "given": true
+                  },
+                  {
+                    "fact": [
+                      "observed",
+                      "o12",
+                      "restore",
+                      [
+                        "\"sameProjectViews\":true,\"sameBaseFacts\":false",
+                        "\"itemsOk\":true,\"linksOk\":true,\"baseOk\":true,\"originalLog\":9,\"restoredLog\":0"
+                      ],
+                      {
+                        "witness": "equality depends on view"
+                      },
+                      true
+                    ],
+                    "given": true
+                  },
+                  {
+                    "absent": [
+                      "and",
+                      [
+                        "about",
+                        "restore",
+                        "?path",
+                        "?then"
+                      ],
+                      [
+                        "at",
+                        "now",
+                        "?path",
+                        "?there"
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "?then",
+                          "?there"
+                        ]
+                      ]
+                    ],
+                    "because": [
+                      {
+                        "because": [
+                          {
+                            "fact": [
+                              "about",
+                              "restore",
+                              ".",
+                              "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                            ],
+                            "given": true
+                          },
+                          {
+                            "fact": [
+                              "at",
+                              "now",
+                              ".",
+                              "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                            ],
+                            "given": true
+                          }
+                        ],
+                        "but": {
+                          "check": [
+                            "=",
+                            "c576846cb9a5281c9e710b416ddc034aa47cfeee",
+                            "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "fact": [
+                  "observed",
+                  "o12",
+                  "restore",
+                  [
+                    "\"sameProjectViews\":true,\"sameBaseFacts\":false",
+                    "\"itemsOk\":true,\"linksOk\":true,\"baseOk\":true,\"originalLog\":9,\"restoredLog\":0"
+                  ],
+                  {
+                    "witness": "equality depends on view"
+                  },
+                  true
+                ],
+                "given": true
+              },
+              {
+                "fact": [
+                  "source",
+                  "restore",
+                  "ran",
+                  "bun .lion/first-principles/restore.mjs"
+                ],
+                "given": true
+              }
+            ]
+          },
+          {
+            "absent": [
+              "overruled_in",
+              "now",
+              "o12",
+              "?_"
+            ],
+            "because": [
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "recalled",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "ran",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o12",
+                    "?q",
+                    "?said",
+                    "recalled"
+                  ],
+                  "because": [
+                    {
+                      "rule": [
+                        "rule",
+                        [
+                          "seen_in",
+                          "?v",
+                          "?o",
+                          "?q",
+                          "?value",
+                          "?kind"
+                        ],
+                        [
+                          "valid",
+                          "?o",
+                          "?v"
+                        ],
+                        [
+                          "observed",
+                          "?o",
+                          "?s",
+                          "?_",
+                          "?q",
+                          "?value"
+                        ],
+                        [
+                          "source",
+                          "?s",
+                          "?kind",
+                          "?_"
+                        ]
+                      ],
+                      "because": [
+                        {
+                          "fact": [
+                            "valid",
+                            "o12",
+                            "now"
+                          ],
+                          "rule": [
+                            "rule",
+                            [
+                              "valid",
+                              "?o",
+                              "?v"
+                            ],
+                            [
+                              "version",
+                              "?v",
+                              "?_"
+                            ],
+                            [
+                              "observed",
+                              "?o",
+                              "?s",
+                              "?_",
+                              "?_",
+                              "?_"
+                            ],
+                            [
+                              "not",
+                              [
+                                "and",
+                                [
+                                  "about",
+                                  "?s",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "?v",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "because": [
+                            {
+                              "fact": [
+                                "version",
+                                "now",
+                                2
+                              ],
+                              "given": true
+                            },
+                            {
+                              "fact": [
+                                "observed",
+                                "o12",
+                                "restore",
+                                [
+                                  "\"sameProjectViews\":true,\"sameBaseFacts\":false",
+                                  "\"itemsOk\":true,\"linksOk\":true,\"baseOk\":true,\"originalLog\":9,\"restoredLog\":0"
+                                ],
+                                {
+                                  "witness": "equality depends on view"
+                                },
+                                true
+                              ],
+                              "given": true
+                            },
+                            {
+                              "absent": [
+                                "and",
+                                [
+                                  "about",
+                                  "restore",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "now",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "fact": [
+                            "observed",
+                            "o12",
+                            "restore",
+                            [
+                              "\"sameProjectViews\":true,\"sameBaseFacts\":false",
+                              "\"itemsOk\":true,\"linksOk\":true,\"baseOk\":true,\"originalLog\":9,\"restoredLog\":0"
+                            ],
+                            {
+                              "witness": "equality depends on view"
+                            },
+                            true
+                          ],
+                          "given": true
+                        }
+                      ],
+                      "but": {
+                        "absent": [
+                          "source",
+                          "restore",
+                          "recalled",
+                          "?_"
+                        ],
+                        "because": []
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "recalled",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "read",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o12",
+                    "?q",
+                    "?said",
+                    "recalled"
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "told",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "ran",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o12",
+                    "?q",
+                    "?said",
+                    "told"
+                  ],
+                  "because": [
+                    {
+                      "rule": [
+                        "rule",
+                        [
+                          "seen_in",
+                          "?v",
+                          "?o",
+                          "?q",
+                          "?value",
+                          "?kind"
+                        ],
+                        [
+                          "valid",
+                          "?o",
+                          "?v"
+                        ],
+                        [
+                          "observed",
+                          "?o",
+                          "?s",
+                          "?_",
+                          "?q",
+                          "?value"
+                        ],
+                        [
+                          "source",
+                          "?s",
+                          "?kind",
+                          "?_"
+                        ]
+                      ],
+                      "because": [
+                        {
+                          "fact": [
+                            "valid",
+                            "o12",
+                            "now"
+                          ],
+                          "rule": [
+                            "rule",
+                            [
+                              "valid",
+                              "?o",
+                              "?v"
+                            ],
+                            [
+                              "version",
+                              "?v",
+                              "?_"
+                            ],
+                            [
+                              "observed",
+                              "?o",
+                              "?s",
+                              "?_",
+                              "?_",
+                              "?_"
+                            ],
+                            [
+                              "not",
+                              [
+                                "and",
+                                [
+                                  "about",
+                                  "?s",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "?v",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "because": [
+                            {
+                              "fact": [
+                                "version",
+                                "now",
+                                2
+                              ],
+                              "given": true
+                            },
+                            {
+                              "fact": [
+                                "observed",
+                                "o12",
+                                "restore",
+                                [
+                                  "\"sameProjectViews\":true,\"sameBaseFacts\":false",
+                                  "\"itemsOk\":true,\"linksOk\":true,\"baseOk\":true,\"originalLog\":9,\"restoredLog\":0"
+                                ],
+                                {
+                                  "witness": "equality depends on view"
+                                },
+                                true
+                              ],
+                              "given": true
+                            },
+                            {
+                              "absent": [
+                                "and",
+                                [
+                                  "about",
+                                  "restore",
+                                  "?path",
+                                  "?then"
+                                ],
+                                [
+                                  "at",
+                                  "now",
+                                  "?path",
+                                  "?there"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "?then",
+                                    "?there"
+                                  ]
+                                ]
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "fact": [
+                            "observed",
+                            "o12",
+                            "restore",
+                            [
+                              "\"sameProjectViews\":true,\"sameBaseFacts\":false",
+                              "\"itemsOk\":true,\"linksOk\":true,\"baseOk\":true,\"originalLog\":9,\"restoredLog\":0"
+                            ],
+                            {
+                              "witness": "equality depends on view"
+                            },
+                            true
+                          ],
+                          "given": true
+                        }
+                      ],
+                      "but": {
+                        "absent": [
+                          "source",
+                          "restore",
+                          "told",
+                          "?_"
+                        ],
+                        "because": []
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": [
+                  "rule",
+                  [
+                    "overruled_in",
+                    "?v",
+                    "?o",
+                    "?by"
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?o",
+                    "?q",
+                    "?said",
+                    "?heard"
+                  ],
+                  [
+                    "in",
+                    "?heard",
+                    [
+                      "quote",
+                      [
+                        "told",
+                        "recalled"
+                      ]
+                    ]
+                  ],
+                  [
+                    "seen_in",
+                    "?v",
+                    "?by",
+                    "?q",
+                    "?seen",
+                    "?kind"
+                  ],
+                  [
+                    "in",
+                    "?kind",
+                    [
+                      "quote",
+                      [
+                        "ran",
+                        "read"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?said",
+                      "?seen"
+                    ]
+                  ]
+                ],
+                "because": [
+                  {
+                    "check": [
+                      "in",
+                      "told",
+                      [
+                        "quote",
+                        [
+                          "told",
+                          "recalled"
+                        ]
+                      ]
+                    ]
+                  },
+                  {
+                    "check": [
+                      "in",
+                      "read",
+                      [
+                        "quote",
+                        [
+                          "ran",
+                          "read"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                "but": {
+                  "absent": [
+                    "seen_in",
+                    "now",
+                    "o12",
+                    "?q",
+                    "?said",
+                    "told"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

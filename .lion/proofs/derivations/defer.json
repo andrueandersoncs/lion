@@ -1,0 +1,8 @@
+{
+  "study":"TRACE.defer",
+  "question":"Is deferring the existing proof verifier until a database is selected sufficient to make the hypothetical and actual results agree?",
+  "prior":"The concrete call in TRACE.world agreed with the original database in every test. The reference db/describe method returns WaitingError while a question is being written. Test the same mechanism in an isolated environment, without changing verification, core or public syntax.",
+  "test":"Run the source runtime unchanged and with a session-local wrapper using isWriting and WaitingError for proof/valid? only. Cross every old proof and the same 16 by 16 possible states with constant and deferred arguments. Also test nesting by applying edits in two stages with a middle state independent of the two endpoints. Check top-level, unbound portable, wrong-claim and altered proof controls. Compare against actual sessions and the previous log.",
+  "alternatives":"If the problem is inside verification itself, changing only the time the same function runs should not eliminate the discrepancies. No adoption if either input form disagrees or controls change. Other readers, write permissions, rule scheduling and dependency tracking need separate investigation.",
+  "predictions":{"baselineDisagreements":262,"fixedDisagreements":0,"nestedDisagreements":0,"dynamicDisagreements":0,"topLevelDisagreements":0,"badProofAccepted":false,"badClaimAccepted":false,"portableChanged":false}
+}

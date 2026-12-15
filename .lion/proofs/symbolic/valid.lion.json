@@ -1,0 +1,8 @@
+["lambda", ["result", "clauses"],
+  ["and",
+    ["=", ["object/get", "result", "satisfiable"], false],
+    ["not", ["object/get", "result", "unknown", false]],
+    ["object/get", "result", "proved", false],
+    ["=", ["object/get", ["object/get", "result", "proof"], ["quote","clauses"]], "clauses"],
+    ["=", ["object/get", ["object/get","result","proof"], "kind"], ["quote","rup"]],
+    ["proof/valid?", ["object/get","result","proof"]]]]

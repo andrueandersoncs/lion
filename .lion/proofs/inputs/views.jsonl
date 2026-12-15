@@ -1,0 +1,2 @@
+{"cases":128,"suppliedErrors":0,"ambientFails":false,"inputDisagreement":false,"instrumentationChanges":0,"equalRowsInsufficient":true}
+{"ambientErrors":0,"evidence":[{"inputId":0,"reads":256,"disagreements":0,"failures":0,"misses":0},{"inputId":1,"reads":256,"disagreements":0,"failures":0,"misses":0}],"control":{"granted":true,"live":false,"local":true}}

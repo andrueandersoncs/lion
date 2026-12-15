@@ -1,0 +1,242 @@
+[
+  {
+    "family": "scheme-racket",
+    "title": "Functional Core & 10 Special Forms",
+    "recipe": "Represent code by tagged, positioned nodes. Evaluate in a lexical environment of locations. A store maps them to values or suspended computations. Quoting returns nodes, sequencing threads the store, closures capture locations and forcing records a result.",
+    "limit": "The atlas includes call dispatch in its functional count. Calls need no separate keyword. Dynamic eval needs inspectable syntax. Unbounded recursion and waiting for unbound inputs exceed a fixed fold over syntax."
+  },
+  {
+    "family": "scheme-racket",
+    "title": "Scheme / Racket Control Effects & Higher-Order Primitives",
+    "recipe": "Represent the rest of a computation as frames up to a prompt. Capture that prefix on shift and consume its ID on resume. Route tagged failures to the nearest handler. Bind and apply arguments by position. Mocks advance explicit model state and holes report an unmet requirement.",
+    "limit": "A copied pure function can be invoked twice. One-shot behavior requires shared consumption state or a linear use rule. A JavaScript callback also needs its external caller and scheduling."
+  },
+  {
+    "family": "scheme-racket",
+    "title": "Universal Exact Numeric Tower & Dimensional Quantities",
+    "recipe": "Represent a rational by a reduced numerator and positive denominator, a dimension by a map of unit exponents and an instant by an integer count of milliseconds. Add compatible quantities, add exponent maps on multiplication and drain virtual timers by deadline.",
+    "limit": "GCD, digit conversion and calendar parsing assume traversable integers or supplied scalar operations. Parsing through a rounded host number can lose the original rational. A virtual clock supplies no wall time."
+  },
+  {
+    "family": "scheme-racket",
+    "title": "Standard Library, Capability Sandbox, Profiler & Lossless Wire Codecs",
+    "recipe": "Build an environment by excluding disallowed bindings. Carry counters and permission checks through evaluation, group the resulting trace by operation and encode tagged values with escape tags and explicit node IDs for sharing.",
+    "limit": "Registry correction. 210 functions in 16 namespaces, with 9 names excluded from safeStdlib. Elapsed time, external capabilities and real host identity require a runtime boundary."
+  },
+  {
+    "family": "types-contracts-schemas",
+    "title": "Universal Schemas, 10 Combinators & 5 Operations",
+    "recipe": "Interpret a schema as a predicate plus paths witnessing failures. Combine conjunction, alternatives and optional fields by Boolean operations. Extend the environment for dependent fields. In logic, return all matching bindings. Eliminate inductive values by constructor and recursively computed fields.",
+    "limit": "A Boolean fit result discards diagnostic paths and bindings. A function contract constrains future calls, which requires wrapping the function. Structural recursion requires well-founded constructors."
+  },
+  {
+    "family": "types-contracts-schemas",
+    "title": "Recursive Schemas, Subtyping, Finite Enumeration & Contracts",
+    "recipe": "For finite domains close recursive membership rules, seek a member of the narrower schema outside the wider one and subtract earlier match cases to test reachability. Wrap calls with contravariant input and covariant output checks and track the offending side.",
+    "limit": "Enumeration must be complete to establish inclusion. Arbitrary predicates and recursive functions can diverge. A claim about every call needs a proof or a restricted language."
+  },
+  {
+    "family": "types-contracts-schemas",
+    "title": "JSON Schema Draft 2020-12 & LLM Constrained Decoding",
+    "recipe": "Traverse schema definitions once per name. Emit references for recursion, alternatives for unions and tuple bounds for arity. Build a program grammar from legal forms, call signatures and declared relations. Check generated candidates again against Lion.",
+    "limit": "A structural decoder can admit a well-shaped value violating a dependent predicate. Provider behavior and enforcement require separate observations."
+  },
+  {
+    "family": "datalog-logic-graph",
+    "title": "19 Logic Special Forms & Differential Incremental Engine",
+    "recipe": "Represent a goal by compatible binding rows. Join conjunctions, union alternatives and project local variables. Iterate rule consequences over finite candidates, track support counts for updates and maintain separate true and possible sets through negation. Evaluate assumptions on a local copy.",
+    "limit": "A single Boolean erases undecided cases under recursive negation. Deleting one support can leave an answer true. Finite closure needs a bound on invented values."
+  },
+  {
+    "family": "datalog-logic-graph",
+    "title": "Aggregates, Lattice Recursion, Datalog± Chase & Query Optimization",
+    "recipe": "Group derivation occurrences, then reduce by count, sum, order or lattice join. Keep witnesses and equality classes for existential rules and unification. Restrict joins to demanded keys. Build explanations from supporting rule applications or failed alternatives.",
+    "limit": "Registry correction. 21 aggregate functions. Arbitrary merge order needs associativity, commutativity and idempotence for duplicate tolerance. Value invention can make closure infinite."
+  },
+  {
+    "family": "datalog-logic-graph",
+    "title": "12 First-Class Graph Algorithms, Ontology/OSSIE & Search Indexes",
+    "recipe": "Close edge relations for reachability and components. Minimize weighted paths, count path participation, intersect predecessor sets for dominators and iterate influence scores. Profile keys and join paths for ontology queries. Invert tokens into postings for text lookup.",
+    "limit": "Mixed. 12 graph functions and ontology code are present. The cited OSSIE CLI and full-text source paths are missing. No db/search binding. Ranked or iterative answers need tie, precision and stopping rules."
+  },
+  {
+    "family": "datomic-reactive",
+    "title": "Time-Travel Views, Introspection & Declarative Pull",
+    "recipe": "Select transaction records by cutoff or valid interval and fold them in occurrence order. Reify history for inspection. Follow forward and reverse references under a finite pull pattern. Remove excised data while retaining a distinct audit record.",
+    "limit": "Registry correction. 15 db functions. Current rules over old facts can differ from old rules over old facts. A retained snapshot cannot recover missing transaction history or ensure physical erasure."
+  },
+  {
+    "family": "datomic-reactive",
+    "title": "Runnable Snapshots, TxReport Listeners, Reactive Watch & Reconciler",
+    "recipe": "Encode declarations, rules and current rows as a runnable program. Compare query answers before and after a committed transaction. Derive pending requests by subtracting completed IDs. Replay the ordered event sequence against trajectory properties.",
+    "limit": "A query difference omits timing and listener delivery. A claim with no completion can follow a crash either before or after execution. Safe retries need evidence from the recipient."
+  },
+  {
+    "family": "lean-prover",
+    "title": "Trusted Proof Kernel (proof/valid?) & Core Proving",
+    "recipe": "Treat a proof as data. Check premises by inference rule, recompute each derived judgment and compare the root with the requested goal and assumptions. For recursive relations check base and recursive rule obligations separately.",
+    "limit": "Registry correction. 27 entries across two verifier maps. Rule induction uses the rules mode of proof/prove. Search failure proves nothing. Soundness depends on the trusted inference checks."
+  },
+  {
+    "family": "lean-prover",
+    "title": "Automated Induction, Lean-Style Tactics & Proof Transport",
+    "recipe": "Split a recursive claim into base and step cases with an explicit decreasing argument. Check algebraic laws as quantified obligations. A calculational chain would check each edge, rewriting would cite equalities and transport would require a preservation theorem.",
+    "limit": "Mixed. Induction and the laws mode are present. The atlas paths for calc, simp and transport are absent and those names are missing from the proof registry. The proposed reductions do not assert those tactics ship."
+  },
+  {
+    "family": "lean-prover",
+    "title": "Graduated Verification, Epistemic Sensitivity & Signed Proof Envelopes",
+    "recipe": "Classify a proof, failure witness, sample run or assumption by its evidence. Compute sensitivity by removing each support and asking again. Extract leaves and negative premises. Bind a canonical evidence payload and context to a signed envelope.",
+    "limit": "Verification uses the verify mode of proof/prove. Sample success is weaker than universal proof. A signature authenticates bytes relative to a trusted key. Key custody and trust remain external."
+  },
+  {
+    "family": "smt-sat-opt",
+    "title": "Native CDCL SAT Solver (proof/sat)",
+    "recipe": "Generate all Boolean assignments by doubling a set of partial assignments per variable. Retain models satisfying each clause. A compressed refutation can be checked by assuming each learned clause false and propagating units to a contradiction.",
+    "limit": "The public entry is proof/prove in sat mode. Enumeration has 2^n candidates. An empty search prefix is inconclusive and a satisfying assignment gives no refutation."
+  },
+  {
+    "family": "smt-sat-opt",
+    "title": "Native Lazy DPLL(T) SMT Solver (proof/smt) — 7 Integrated Theories",
+    "recipe": "Search Boolean abstractions and reject inconsistent atom assignments by theory evidence. Replay arithmetic combinations, equality closure, bit decomposition, constructor clashes, array witnesses, quantified instances and polynomial identities in their respective theories.",
+    "limit": "The public entry is proof/prove in smt mode. A finite set of instances need not cover an infinite theory. Each theory needs sound rules, explicit grounding conditions and an inconclusive result when limits bind."
+  },
+  {
+    "family": "smt-sat-opt",
+    "title": "Exact Symbolic & Mathematical Optimization (proof/bounds, proof/optimize)",
+    "recipe": "Evaluate the objective on feasible finite assignments and discard dominated candidates. For symbolic bounds combine inequalities, split integer cases or transform ratios with justified denominator signs. Check both a bound and an attaining witness where required.",
+    "limit": "Rational points cannot be exhaustively listed in an interval. A strict upper bound may have no attaining witness. Polynomial techniques and optimization guarantees are fragment-specific."
+  },
+  {
+    "family": "tla-model-checking",
+    "title": "Two-State Invariants, Symbolic BMC, k-Induction & IC3/PDR",
+    "recipe": "Represent transitions as pairs and evaluate was against the first state. Unroll paths up to k to seek bad states or transitions. For induction check initialization and preservation. PDR proposes stronger clauses whose adequacy must also be checked.",
+    "limit": "Use bmc and invariant modes of proof/prove. Passing depth k leaves longer traces unresolved. A proposed strengthening must include all initial states and survive every allowed transition."
+  },
+  {
+    "family": "tla-model-checking",
+    "title": "LTL-to-Büchi Model Checking, WF/SF Fairness & Symbolic Ranking Liveness",
+    "recipe": "Pair each state with outstanding temporal obligations. Search the reachable product graph for a cycle satisfying acceptance and the chosen fairness conditions while violating the property. Alternatively certify strict progress with a well-founded ranking.",
+    "limit": "A long finite delay and permanent starvation may share every observed event. Fairness is an assumption about infinite runs. A ranking needs a lower bound and a justified decrease on the relevant steps."
+  },
+  {
+    "family": "tla-model-checking",
+    "title": "Stuttering Refinement, TLC-Sound Symmetry Reduction & Trace Conformance",
+    "recipe": "Map concrete states to abstract states. Check each reachable transition for an abstract match or a permitted stutter. Identify symmetric states only under property-preserving permutations. Replay observed traces against initial conditions and step rules.",
+    "limit": "Use refines and trace modes of proof/prove. One conforming trace is evidence for that run alone. Quotienting states that differ on an observed label can hide a violation."
+  },
+  {
+    "family": "distributed-storage-cloud",
+    "title": "Prolly Merkle B-Trees, Paged LSM RelationSpines & SlateDB ObjectStores",
+    "recipe": "Sort canonical key and value encodings, split at content-defined boundaries and hash nodes up to a root. Subtract reachable block sets for sync. A sorted-run store could merge signed updates by key and prune by range summaries.",
+    "limit": "Mixed. Tree and store adapters exist, including relocated S3 and SQLite code. The atlas spine path is absent. Physical durability, atomic writes, collision assumptions and performance need separate checks."
+  },
+  {
+    "family": "distributed-storage-cloud",
+    "title": "WAL Journal, SWMR Replicas, CALM Lattice Sync & Raft Quorum",
+    "recipe": "Thread a log through expected-revision checks, idempotent receipts, checkpoints and replica replay. Merge eligible monotone facts by set union or lattice join. A model of consensus could count distinct eligible votes per term and log position.",
+    "limit": "Mixed. The cited quorum path is missing. Local vote arithmetic alone cannot enforce persistent votes, delivery, leader authority or progress. Nonmonotone changes may require coordination."
+  },
+  {
+    "family": "distributed-storage-cloud",
+    "title": "Object-Store SPANN/IVF+RaBitQ Vector ANN & Hybrid BM25",
+    "recipe": "For the advertised design, partition vectors by centroid, encode residuals, prune under checked distance bounds, rank surviving vectors and combine lexical and vector ranks over permitted rows.",
+    "limit": "Atlas claim only for this ANN and BM25 pipeline. The cited vector-ann path is absent. The separate core vector index returned different top hits at equal score and equal digest when insertion order reversed."
+  },
+  {
+    "family": "distributed-storage-cloud",
+    "title": "Sandboxed HTTP/SSE/MCP Server, Multi-Tenant Hibernation, Auth & Multi-Language SDKs",
+    "recipe": "Decode requests, check admission and session state, dispatch the operation, then encode results or stream ordered changes. A tenant scheduler could fold queued requests with per-tenant credits, idle timers and persisted state.",
+    "limit": "Mixed. HTTP, SSE, MCP and clients exist. The CLI registry lacks serve and the cited tenant and admission paths are absent. Real transport, authentication, isolation and fair scheduling require host guarantees."
+  },
+  {
+    "family": "self-hosting-meta",
+    "title": "Self-Hosted Verified Compiler & 3-Stage Bootstrap",
+    "recipe": "Represent the specification and target program as tagged trees. Check declarative obligations, fold child results into generated TypeScript, recompile the compiler using its own output and compare successive outputs against the seed and each other.",
+    "limit": "The atlas count of 182 specs is stale. This checkout has 99 tracked .lion.json files under specs. Self-reproduction checks a fixed point. A consistently incorrect translator can reach one too."
+  },
+  {
+    "family": "self-hosting-meta",
+    "title": "Static Analysis, Self-Hosted Datalog Linting & RFC 6902 Autofix",
+    "recipe": "Emit syntax facts keyed by position and lexical scope. Join references to bindings, arities and usage profiles. Query warnings and typed holes. Fold ordered patch operations over a copy and recheck the resulting syntax.",
+    "limit": "A locally valid patch can change behavior or resolve a name in another scope. Binding and equivalence checks need the relevant program context. Dynamic eval limits static coverage."
+  },
+  {
+    "family": "self-hosting-meta",
+    "title": "Typed-Hole AST Refactoring & Graduated Verification CLI",
+    "recipe": "Represent holes and conflicts as typed nodes with source positions. A rename would replace only references resolving to the chosen binder. Three-way merge could compare each side against the base and leave unresolved conflicts as holes.",
+    "limit": "Mixed. The 12 registered commands include holes, fmt and check. The atlas AST command path is missing. The advertised view, edit, rename, merge-file, verify and doc commands are absent from this registry."
+  },
+  {
+    "family": "ui-ux-ide",
+    "title": "Declarative UI System & Verified VDOM Kernel (@lionlang/ui)",
+    "recipe": "Build typed node descriptions from props and indexed children. Fold UI actions over state, lower the resulting tree to virtual nodes and derive patches by matching keys, types and positions. Preserve opaque island boundaries.",
+    "limit": "Registry correction. 50 UI bindings including node?. Equal rendered markup can hide different focus or selection. Actual patching, user events and imperative islands require the browser."
+  },
+  {
+    "family": "ui-ux-ide",
+    "title": "Formal UI/UX Verification, 10 Craft Skills, Proof-Gated Codegen & Browser Oracle",
+    "recipe": "Turn nodes, styles and measured rectangles into facts. Evaluate hard constraints and skill rubrics separately. Gate generation on required checks, emit HTML or React from the tree and compare measured browser results with predicted geometry.",
+    "limit": "The registry contains 10 skills. Layout assumptions and empirical rubrics are distinct from browser observations. A checked viewport cannot establish every font, translation or device. No ui command appears in the current CLI registry."
+  },
+  {
+    "family": "ui-ux-ide",
+    "title": "Graph-as-Code Layout & Zero-Server Artifacts",
+    "recipe": "Join graph versions on stable IDs, label changes, collapse group members, route edges and derive enclosing regions from positions. Serialize the view and its inputs into standalone HTML or an encoded fragment.",
+    "limit": "Geometry depends on the layout procedure, tie order, text dimensions and viewport. Round-tripping an encoded graph does not establish that a browser can render every possible artifact."
+  },
+  {
+    "family": "ui-ux-ide",
+    "title": "@lionlang/repl — Fold Map Graph Editor, Proof & Moldable Inspectors",
+    "recipe": "Track selection, open groups and edits as state. Project visible nodes and boundary edges into portals. Select inspectors by schema predicates and derive proof and trace views from recorded evidence. Treat worker and live server messages as events.",
+    "limit": "A local projection cannot predict remote commits or worker results. Preserve source revisions, event order and actual certificate checks. An inspector label alone grants no proof credit."
+  },
+  {
+    "family": "agent-ai-grounding",
+    "title": "TypeSafe AI System-One & Understudy Shadow Distillation Proxy (@lionlang/typesafe-ai)",
+    "recipe": "Fold labeled requests into token counts, agreement windows, graduation state and an audit counter. Compare confidence thresholds, select local or teacher routes and derive rules from graduated observations.",
+    "limit": "A classifier snapshot that drops sampling phase may change the next route despite identical predictions. Teacher labels, model availability and external calls must be supplied. Statistical confidence differs from a deductive guarantee."
+  },
+  {
+    "family": "agent-ai-grounding",
+    "title": "Code-Attached Citation Ingest (@lionlang/cli)",
+    "recipe": "For the advertised workflow, divide text into positioned passages, associate claims with exact source spans, conjoin quality checks and invalidate linked claims when a source is withdrawn or its relevant facts change.",
+    "limit": "Atlas claim only. The cited citation-ingest implementation is absent. The current ingest command handles structured rows. Even a verbatim quote needs a judgment about relevance and evidential support."
+  },
+  {
+    "family": "docs-history-skills",
+    "title": "Diátaxis Docs-as-Lion-Code & Site Runtime (@lionlang/site-runtime)",
+    "recipe": "Treat the documentation model as data. Evaluate embedded examples in pinned environments, join required topics against covered ones, render each target from the same definitions and stamp content hashes on assets.",
+    "limit": "A synchronized export can repeat an inaccurate source claim. Execution results depend on the actual evaluator, versions and resource limits. Writing files and publishing the site are host actions."
+  },
+  {
+    "family": "docs-history-skills",
+    "title": "3 Formal Agent Skills (skills/)",
+    "recipe": "Encode expected architecture links, revisioned reasoning claims and research citations as relations. Join claims to evidence, detect stale hashes and missing or conflicting links, and retain quoted spans and origins.",
+    "limit": "These are project workflows. Their predicates need current files and source material. A passing structural check cannot establish completeness of the source set or accuracy of interpretation."
+  },
+  {
+    "family": "quality-evals-policy",
+    "title": "Quality Proofs, Telemetry, Mutation & Verification Suites",
+    "recipe": "Enumerate required cases independently from observed runs. Anti-join for omissions, mutate code at identified positions, compare against independent oracles and group traces by workload, revision and outcome. Apply declared formulas to produce metrics.",
+    "limit": "Coverage depends on the inventory and oracle. Agreement can miss shared errors. Benchmarks, process failures and resource consumption require observations. Finite examples do not bound all inputs."
+  },
+  {
+    "family": "quality-evals-policy",
+    "title": "Declarative Policy Engine & Release Automation",
+    "recipe": "Materialize repository facts, derive violations per invariant, compare package and lockfile versions and order release waves by dependency closure. Recheck packed contents and observed publication state before advancing.",
+    "limit": "Registry check. 20 policy identifiers are listed, a different unit from the atlas extension count. Operating system state, credentials, registry responses and publication authority lie outside the pure checks."
+  },
+  {
+    "family": "showcase-examples",
+    "title": "Formal Verification & Proof Studios (8 Interactive @lionlang/ui Apps)",
+    "recipe": "Compile cost and pricing scenarios to feasible sets and objectives, IAM and compliance to satisfiability, treasury and escrow to transition obligations, consensus to liveness and refinement, and UI cases to layout predicates. Render evidence and counterexamples.",
+    "limit": "The eight named examples appear in the showcase inventory. Some labels retain earlier proof names while calls use proof/prove modes. A result covers the supplied model, assumptions and inputs. It cannot certify a deployed service."
+  },
+  {
+    "family": "showcase-examples",
+    "title": "Graph-as-Code, Policy Demos & Edge Host",
+    "recipe": "Use typed edges and path queries for company, research and engineering graphs. Join agents to eligible work, check booking and deployment rules, and select conflict-free subsets of hyperedges for schedules. Replay persisted requests for the edge example.",
+    "limit": "The examples directory includes demonstrations beyond the 21 named showcases. A model omitting a dependency can admit an invalid schedule. Durable Object execution needs external storage and request delivery."
+  }
+]

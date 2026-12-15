@@ -1,0 +1,4 @@
+$ bun .lion/kernel-audit/browser.mjs
+{"width":390,"searches":6,"overflows":0,"errors":[]}
+{"width":1280,"searches":6,"overflows":0,"errors":[]}
+[exit status 0]

@@ -1,0 +1,48 @@
+[
+  "begin",
+  ["relation","grant",["state","person"]],
+  ["relation","initial",["state"]],
+  ["relation","step",["operation","before","visible","after"]],
+  ["fact",
+    ["grant","a","Alice"],["grant","b","Bob"],["grant","ab","Alice"],["grant","ab","Bob"],
+    ["initial","a"],["initial","b"],
+    ["step","addAlice","a","done","a"],["step","addAlice","b","done","ab"],
+    ["step","partial","a","lit","a"]
+  ],
+  ["rule",["step","test","?s","lit","?s"],["initial","?s"],["grant","?s","Alice"]],
+  ["rule",["step","test","?s","dark","?s"],["initial","?s"],["not",["grant","?s","Alice"]]],
+  ["rule",["step","noise","?s","lit","?s"],["initial","?s"]],
+  ["rule",["step","noise","?s","dark","?s"],["initial","?s"]],
+
+  ["relation","after",["operation","visible","state"]],
+  ["rule",["after","?t","?o","?v"],["initial","?w"],["step","?t","?w","?o","?v"]],
+  ["relation","possible",["operation","visible"]],
+  ["rule",["possible","?t","?o"],["after","?t","?o","?_"]],
+  ["relation","remains",["operation","visible","remove"]],
+  ["rule",["remains","?t","?o","?p"],["after","?t","?o","?v"],["grant","?v","?other"],["grant","?_","?p"],["not",["=","?other","?p"]]],
+  ["relation","safe",["operation","visible","remove"]],
+  ["rule",["safe","?t","?o","?p"],["possible","?t","?o"],["grant","?_","?p"],["not",["remains","?t","?o","?p"]]],
+
+  ["relation","enabled",["operation","state"]],
+  ["rule",["enabled","?t","?w"],["step","?t","?w","?_","?_"]],
+  ["relation","blocked",["operation"]],
+  ["rule",["blocked","?t"],["possible","?t","?_"],["initial","?w"],["not",["enabled","?t","?w"]]],
+  ["relation","covered",["operation","visible"]],
+  ["rule",["covered","?t","?o"],["safe","?t","?o","?_"]],
+  ["rule",["blocked","?t"],["possible","?t","?o"],["not",["covered","?t","?o"]]],
+  ["relation","solves",["operation"]],
+  ["rule",["solves","?t"],["possible","?t","?_"],["not",["blocked","?t"]]],
+
+  ["relation","separates",["sensor","write","signal"]],
+  ["rule",["separates","?s","?w","?n"],["safe","?s","lit","Alice"],["solves","?s"],["remains","?w","done","Alice"],["blocked","?n"],["possible","?n","lit"],["possible","?n","dark"]],
+  ["define","cert",["proof/prove",["separates","test","addAlice","noise"]]],
+  {
+    "verified":["proof/valid?","cert",["quote",["separates","test","addAlice","noise"]]],
+    "vacuous":["object/get","cert","vacuous",false],
+    "swapped":["proof/valid?","cert",["quote",["separates","noise","addAlice","test"]]],
+    "after":["query",["after","?t","?o","?v"]],
+    "safe":["query",["safe","?t","?o","?p"]],
+    "solves":["query",["solves","?t"]],
+    "withoutDark":["assuming",["retract",["initial","b"]],["query",["solves","?t"]]]
+  }
+]

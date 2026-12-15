@@ -1,0 +1,5 @@
+[
+  "begin",
+  ["fact",["obligation","witnesses","When does moving an existential variable into the alternatives change the number of values?"]],
+  ["rule",["closed_obligation","witnesses","bounded","The two forms gave different counts exactly when the alternatives shared a witness in the tested relations."],["=","?proof",["proof/prove",["checked_inputs","2026-12-15"]]],["proof/valid?","?proof",["quote",["checked_inputs","2026-12-15"]]]]
+]

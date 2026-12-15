@@ -1,0 +1,12 @@
+{
+  "study":"CONTEXT.result",
+  "goal":"OBS.1",
+  "parent":"MATH.result",
+  "revision":"081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+  "question":"What exactly must two ground Boolean expressions preserve for safe replacement?",
+  "fragment":"Literal Booleans, ground questions, total binary cond and a scoped total edit. Only the final Boolean is visible. One hole, fixed ground questions, no escaping effects. The stronger observer also sees whether the expression is available before a database is supplied.",
+  "method":"Prove both directions for arbitrary worlds, questions, edits and finite contexts in Lean. Check native source separately. Two writable grants, all four assignments as actions, four initial databases. Construct all 16 truth functions in each variable order, plus literal true and false. Compare every expression pair at the empty database. Search all 21 words up to depth two, independently bound shortest paths by the number of changed bits. Check all unary scoped actions and every ordered cond triple over the proposed 18 semantic classes. Run the same proof through both arms of a conditional to test whether waiting is observable. Use a second observer placing verification inside a branch. Try goal explanations and quotation separately.",
+  "prior":"TRACE.world had a timing discrepancy. Before this protocol two reviewers independently tested tautologies in proof consumers. Those tiny examples are replications. Prediction for a wider test is that a single availability bit suffices for the specified observer with any Boolean context from this grammar. The monitor is a hypothesis about this checkout, not a recommended language policy.",
+  "controls":"Reject false theorems with Lean. Omission, stale identity and substitution controls must fail in the Lion proof. Hold the proof value constant, use worlds in which validity stays equal as a control, and recheck original facts. If observations disagree with the formalization retain the witness. The theorem cannot certify native correspondence.",
+  "predictions":{"terms":34,"booleanClasses":16,"observedClasses":18,"pairs":561,"equalBooleanPairs":20,"phaseSeparations":4,"twoEditPairs":40,"nativeMismatches":0,"condTriples":5832,"availabilityErrors":0,"readErrors":0,"scopeLeaks":0,"proofTimingVisible":true,"evidenceVisible":true,"syntaxVisible":true}
+}

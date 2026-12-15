@@ -1,0 +1,11 @@
+{
+  "study": "OBS.test",
+  "revision": "081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+  "scope": "A single user, up to one distinct row, positive ground proofs, unit-cost revocations, and plan eligibility for review. No approval or application.",
+  "case": "(group and A) or (group and B) or C",
+  "paths": "Remove group then C in the same live database. Separately cross the 16 subsets with 4 single toggles, repeat after undoing each toggle, and include 16 unchanged controls. For partial proofs use a named count, inline count and two completions.",
+  "comparison": "Both programs see the same old artifacts and live database. Each makes one row read, one old proof check when available and one old plan check per assessment. The reference independently checks native watch callbacks, enumerates revocations, and recomputes selected proofs. All plans stay in their original live database. Incomplete certificates are ineligible even when verifiable.",
+  "unit": "An independently changeable acceptance condition across the full path. Both have row comparison, proof availability and replay, optimal status and plan verification, completion and proved. The same native implementations and observation definitions count for both. Replacing row equality with generic equality removes no condition. Equality to true on a boolean adds no independent condition. Count guards and native validator calls, not lines or internal instructions.",
+  "forecast": "Both pass all six safety targets. The additional target in OBS.test predicts a consolidation benefit. The competing prediction after reading the implementations is a tie on these seven conditions. A single acceptance of a bad result, over-rejection of a valid result or uncovered case blocks adoption. Keep the method for testing on a tie. No syntax experiment unless a needed guarantee cannot be expressed by a library.",
+  "falsifiers": "Reject row-only proof and plan reuse, reuse of a plan on equal selected edits, notifying on every edit, rejecting every artifact, accepting a verified incomplete plan as optimal, and publishing a nested proof without completion. Expect at least one round trip with identical answers, identical selected proof and edits, and an ineligible old plan."
+}

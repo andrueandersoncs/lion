@@ -20,7 +20,9 @@ It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/factory** (Open F
 
 ## Start a task
 
-**Run `bun run knowledge` first.** Before edits answer the project hook with `bun run knowledge --predict <nonce> <letters>`. Use `bun run knowledge --challenge` when no challenge arrived. Run `bun run verify` on the final files. Read the applicable source IDs, state their consequences and unknowns, and test the result. Use [Project workflow](guidelines/workflow.md) for retrieval, capture and replay. Treat implementations as experiments. When an observation contradicts a forecast, reopen the assumption and preserve the counterexample. Require each approval check to reject a plausible fault, block missing evidence and accept the repair. Check the check itself against a disguised failure. See DEC-ENGINEERING-006.
+**Run `bun run knowledge` first.** It lists local research goals and their reports even before installation. Before edits answer the project hook with `bun run knowledge --predict <nonce> <letters>`. Use `bun run knowledge --challenge` when no challenge arrived. Run `bun run verify` on the final files. Read the applicable source IDs, state their consequences and unknowns, and test the result. Use [Project workflow](guidelines/workflow.md) for retrieval, capture and replay. Treat implementations as experiments. When an observation contradicts a forecast, reopen the assumption and preserve the counterexample. Require each approval check to reject a plausible fault, block missing evidence and accept the repair. Check the check itself against a disguised failure. See DEC-ENGINEERING-006.
+
+**Before choosing a research question, apply [AG.18](guidelines/workflow.md#choosing-a-research-question).** Search beyond the initial framing and compare what each answer could change. Then follow [AG.17 on prior art](guidelines/workflow.md#prior-art-before-a-research-hypothesis) before forming a hypothesis. Reconsider priorities after each result.
 
 Read the applicable guidelines below. Query the project before planning. Inspect the task, its source, evidence and checks in Studio with `bun run project`. To find the next database milestone from the checkout alone, run
 
@@ -72,6 +74,8 @@ Use the [decision guidelines](guidelines/decisions.md) for formal records. `bun 
 - AG.14 Include every applicable obligation. Keep global rules and uncertain cases visible. Never truncate the list.
 - AG.15 Measure input tokens, cost, selection precision and missed obligations on comparable tasks.
 - AG.16 Enforce rules with Lion checks where possible. Distinguish instructions from demonstrated enforcement.
+- AG.17 Before proposing a research hypothesis, cite the closest work, state its assumptions and predict what follows for Lion. Design a test for the remaining uncertainty. In the project database record the research basis before the hypothesis and its predictions.
+- AG.18 Before selecting a research question, search beyond the initial approach. Compare information gain, decisions, dependencies and tests. Record why this question has priority and reconsider the choice after results.
 
 ## Guidelines
 
@@ -88,7 +92,7 @@ Use the [decision guidelines](guidelines/decisions.md) for formal records. `bun 
 - **[Effect and React patterns](guidelines/patterns.md)**: read it before you write Effect or React code, compile a special form, handle an error, or add a UI component. Patterns for Effect services, special forms, errors, and React.
 - **[Amber Oracle · Lion’s landing page](guidelines/amber-oracle.md)**: read it before changing the lionlang.dev homepage, its artwork, copy, navigation or live example. Use the illustrated design guide to preserve the atmosphere, the proof behind the lion’s response and the small-screen experience.
 - **[Specs and verified extraction](guidelines/specs-and-extraction.md)**: read it before you edit `@lionlang/core` or `specs/*.lion.json`. Almost all of `@lionlang/core` (and `lion-compiler.ts`) is generated from `specs/*.lion.json` by Lion's self-hosted compiler. Never hand-edit generated `.ts` files: edit the spec, run `bun run extract --changed`, and verify with `bun run extract --check` and `bun run policy`.
-- **[Project workflow and command reference](guidelines/workflow.md)**: read it before working on the project database, Factory workflows, verified exports or agent instructions. Rules for retrieving applicable obligations, inspecting coverage and checking generated views.
+- **[Project workflow and command reference](guidelines/workflow.md)**: read it before choosing a research question, forming a hypothesis or working on the project database, Factory workflows, verified exports or agent instructions. Rules for retrieving applicable obligations, inspecting coverage and checking generated views.
 
 Keep `AGENTS.md` and `CLAUDE.md` under 200 lines each; `CLAUDE.md` auto-replicates from this ontology on `bun run docs`.
 

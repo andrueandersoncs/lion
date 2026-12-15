@@ -1,0 +1,7 @@
+{
+  "study":"NEED.compatible",
+  "question":"Can we avoid synthesizing all minimal conditions by retaining only branches compatible with the observed inputs? Can a prior value already be ruled out before a unique answer is known?",
+  "prior":"A single branch may require the selector even when both arms agree. The limited adapters have been smoke tested separately. The prior hole trial suggests count can be bounded without being fixed.",
+  "method":"Evaluate the same five domains using an ordinary Lion function. Pass the possible inputs as alternatives of field constraints, including overlapping and correlated ones. Select each reachable answer in an exhaustive cover. Require exact agreement with every native completion set, including null, false and zero. For each old value derive yes if all agree, no if all disagree, unknown if both are possible. Report no conclusion from an empty domain. Compare with requiring a definite new answer before deciding either way. No claim of permission. Compare field tests and storage separately from cost of compiling, validating and enumerating.",
+  "predictions":{"lionSetErrors":0,"compatibleSetErrors":0,"reuseVerdictErrors":0,"earlyNegativePossible":true,"earlyPositiveWithoutUniqueValue":false,"emptyDomainUnknown":true,"correlatedVerdictsCorrect":true,"conditionLiteralsSometimesLarger":true}
+}

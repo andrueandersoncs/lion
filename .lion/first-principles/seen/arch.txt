@@ -1,0 +1,55 @@
+$ bun run packages/cli/src/bin.ts anchor check --root . --model .lion/model.json --evidence .lion/evidence.json --reflexion
+DESCRIPTION
+  Evaluate, check, inspect, diff, format, ingest, and serve MCP for Lion programs
+
+USAGE
+  lion <subcommand> [flags] [<file...>]
+
+ARGUMENTS
+  file... string    Paths to Lion JSON programs (evaluated in order against one database), or - to read from standard input (optional)
+
+FLAGS
+  --eval, -e string         Lion JSON program given directly on the command line
+  --database string         Lion JSON file that holds the logic database. It is loaded before the program runs and saved afterwards if changed.
+  --read-only, -r           Load --database without writing any changes back to disk
+  --bind, -b string         Bind a top-level name to a JSON value, as name=<json> (repeatable; exact numbers preserved)
+  --bind-file string        Bind a top-level name to the JSON value in a file, as name=<path> (repeatable; exact numbers preserved)
+  --max-steps integer       Maximum cooperative evaluation steps per program
+  --max-ms integer          Cooperative wall-clock time limit in milliseconds per program evaluation
+  --format string           Output format: json, box, markdown, or csv (raw json is unconditional on non-TTY pipes unless explicitly overridden)
+  --tty-box                 Enable DuckBox TTY table rendering on interactive terminals (ignored on non-TTY pipes)
+  --max-rows integer        Maximum visible rows before middle-elision in DuckBox/Markdown output
+  --max-width integer       Maximum render width in columns for DuckBox/Markdown output (0 = auto)
+  --large-numbers string    DuckBox large-number rendering mode: none, footer, or all
+  --profile-tree            Render a framed Unicode query-stats tree when evaluating query(..., { stats: true })
+  --no-fold                 Expand all low-heat clauses in --profile-tree output
+  --progress                Display a monotonic progress bar on stderr while evaluating program sources
+  --incomplete              Evaluate incomplete programs with core typed-hole live membranes (["func/hole", name, schema?, meta?])
+
+GLOBAL FLAGS
+  --help, -h                                                          Show help information
+  --version, -v                                                       Show version information
+  --wizard                                                            Start wizard mode for a command
+  --completions <bash|zsh|fish|powershell|sh|pwsh>                    Print shell completion script (choices: bash, zsh, fish, powershell, sh, pwsh)
+  --log-level <all|trace|debug|info|warn|warning|error|fatal|none>    Sets the minimum log level (choices: all, trace, debug, info, warn, warning, error, fatal, none)
+
+SUBCOMMANDS
+  check      Read a Lion JSON program without running it, and print what is wrong with it: parts that fail when they run, parts that are wrong though nothing fails, such as a match case no value can reach, and what the lints written as Lion rules find, such as a list written as a call
+  inspect    Summarize a saved Lion database's relations, columns, keys, merges, schemas, invariants, and counts as JSON without modifying it
+  diff       Compute the semantic diff between two Lion databases (or --git-base / --apply / --eval), as json or markdown with --derived
+  fmt        Canonically format Lion JSON programs (and optionally separate evidence.json)
+  bundle     Resolve top-level ["import", ...] forms into a single self-contained Lion JSON program
+  worker     Print the Lion evaluator as a Web Worker script, for a page that runs Lion in a browser. It loads a saved database and runs programs against it, as --database does.
+  holes      List all unfilled typed, pending-change, and merge-conflict func/hole expressions in a Lion JSON program
+  schema     Emit a Draft 2020-12 JSON Schema for valid Lion programs (optionally tailored to a --database)
+  ingest     Ingest JSON, JSONL, CSV, TSV, or contract sources declaratively into Lion
+  mcp        Run a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio
+  dis        Manage Distributed Index Space (DIS) branches, commits, diffs, CALM merges, cryptographic audits, and GC
+  explain    Print the static DP cost-based EXPLAIN plan for a Lion query or find expression without executing it
+
+ERRORS
+  Unrecognized flag: --root in command lion
+  Unrecognized flag: --model in command lion
+  Unrecognized flag: --evidence in command lion
+  Unrecognized flag: --reflexion in command lion
+[exit status 1]

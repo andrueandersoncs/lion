@@ -1,0 +1,289 @@
+{
+  "observations": [
+    {
+      "id": "o1",
+      "source": "map",
+      "question": {
+        "inventory": "matches reflexion"
+      },
+      "value": true,
+      "quote": "\"ok\":true,\"anchors\":40,\"edges\":27,\"issues\":0"
+    },
+    {
+      "id": "o2",
+      "source": "map",
+      "question": {
+        "inventory": "manifest edges outside model"
+      },
+      "value": true,
+      "quote": "[\"@lionlang/metrics -> @lionlang/cli\",\"dependencies\"]"
+    },
+    {
+      "id": "o3",
+      "source": "map",
+      "question": {
+        "project": "project_link and register_link both populated"
+      },
+      "value": true,
+      "quote": "Links 26948 3828"
+    },
+    {
+      "id": "o4",
+      "source": "map",
+      "question": {
+        "proofs": "multiple gap relations"
+      },
+      "value": true,
+      "quote": "Receipt files and gap relations 22 21"
+    },
+    {
+      "id": "o5",
+      "source": "causes",
+      "question": {
+        "witness": "same why different costs"
+      },
+      "value": true,
+      "quote": "\"sameWhy\":35,\"costDiff\":28,\"editsDiff\":35"
+    },
+    {
+      "id": "o6",
+      "source": "observations",
+      "question": {
+        "witness": "stable row lost proof"
+      },
+      "value": true,
+      "quote": "\"calls\":0,\"oldReplay\":false,\"fresh\":true"
+    },
+    {
+      "id": "o7",
+      "source": "partial",
+      "question": {
+        "witness": "binding affects proof"
+      },
+      "value": true,
+      "quote": [
+        "\"viaName\":{\"proof\":{\"kind\":\"trivial\",\"value\":true},\"proved\":true}",
+        "\"verdict\":\"incomplete\"",
+        "\"viaName\":false,\"inline\":false"
+      ]
+    },
+    {
+      "id": "o8",
+      "source": "semantics",
+      "question": {
+        "witness": "spelling affects closure"
+      },
+      "value": true,
+      "quote": [
+        "\"blocked\":[\"high\",\"ok\"]",
+        "\"blocked\":[\"item/high\"]",
+        "\"assumptions\":[[\"item/high\",\"a\"]]",
+        "\"proved\":false,\"replay\":false"
+      ]
+    },
+    {
+      "id": "o9",
+      "source": "surfaces",
+      "question": {
+        "witness": "observation repeated"
+      },
+      "value": true,
+      "quote": [
+        "\"observations\":2",
+        "\"absent\":[\"r\",2]"
+      ]
+    },
+    {
+      "id": "o10",
+      "source": "history",
+      "question": {
+        "witness": "time axes differ"
+      },
+      "value": true,
+      "quote": [
+        "\"asOf1\":[\"A\"],\"checkout1\":[],\"latest\":[\"B\"]",
+        "\"asOf1\":[\"B\"],\"checkout1\":[],\"latest\":[\"B\"]"
+      ]
+    },
+    {
+      "id": "o11",
+      "source": "archive",
+      "question": {
+        "witness": "checkpoint differences"
+      },
+      "value": true,
+      "quote": "\"itemsAdded\":218,\"itemsRemoved\":1,\"itemsChanged\":68,\"linksAdded\":4144,\"linksRemoved\":18"
+    },
+    {
+      "id": "o12",
+      "source": "restore",
+      "question": {
+        "witness": "equality depends on view"
+      },
+      "value": true,
+      "quote": [
+        "\"sameProjectViews\":true,\"sameBaseFacts\":false",
+        "\"itemsOk\":true,\"linksOk\":true,\"baseOk\":true,\"originalLog\":9,\"restoredLog\":0"
+      ]
+    },
+    {
+      "id": "o13",
+      "source": "projection",
+      "question": {
+        "witness": "roles restored"
+      },
+      "value": true,
+      "quote": "\"roles\":3828,\"rolesOk\":true,\"txLog\":0"
+    },
+    {
+      "id": "o14",
+      "source": "generator",
+      "question": {
+        "witness": "dispatch disagreement"
+      },
+      "value": true,
+      "quote": "\"k:toString\":6,\"k:valueOf\":6,\"k:constructor\":6,\"k:hasOwnProperty\":6,\"k:toLocaleString\":6"
+    },
+    {
+      "id": "o15",
+      "source": "refs",
+      "question": {
+        "witness": "selector mismatch"
+      },
+      "value": true,
+      "quote": [
+        "database ?tx=1 [[\"A\",\"current\"]]",
+        "store ?tx=1 []"
+      ]
+    },
+    {
+      "id": "o16",
+      "source": "contracts",
+      "question": {
+        "witness": "impact mismatch"
+      },
+      "value": true,
+      "quote": [
+        "\"summary\":[\"A\"]",
+        "\"fact\":[\"impacted_service\",\"B\",\"message\",\"consumer_removed\""
+      ]
+    },
+    {
+      "id": "o17",
+      "source": "grammar",
+      "question": {
+        "witness": "grammar mismatch"
+      },
+      "value": true,
+      "quote": [
+        "\"mode\":\"query\",\"add_read_yes_bad\":[false,true,false,true]",
+        "MalformedFormError"
+      ]
+    },
+    {
+      "id": "o18",
+      "source": "coverage",
+      "question": {
+        "witness": "checked source inventory"
+      },
+      "value": true,
+      "quote": [
+        "packages 13 indexed files 1986",
+        "Non-test under src 561"
+      ]
+    },
+    {
+      "id": "o19",
+      "source": "links",
+      "question": {
+        "witness": "projection collision"
+      },
+      "value": true,
+      "quote": [
+        "\"from\":\"S15\",\"to\":\"K04\",\"role\":\"references\"",
+        "\"from\":\"S15\",\"to\":\"K04\",\"role\":\"traces_to\""
+      ]
+    },
+    {
+      "id": "o20",
+      "source": "plans",
+      "question": {
+        "witness": "optimal vs incomplete"
+      },
+      "value": true,
+      "quote": [
+        "\"status\":\"optimal\",\"cost\":2,\"visited\":5",
+        "\"status\":\"incomplete\",\"cost\":2,\"visited\":4"
+      ]
+    },
+    {
+      "id": "o21",
+      "source": "arch",
+      "question": {
+        "witness": "workflow stale"
+      },
+      "value": true,
+      "quote": "Unrecognized flag: --reflexion"
+    },
+    {
+      "id": "o22",
+      "source": "integrity",
+      "question": {
+        "witness": "inventory scope"
+      },
+      "value": true,
+      "quote": "Coverage does not imply correctness."
+    },
+    {
+      "id": "o23",
+      "source": "surfaces",
+      "question": {
+        "witness": "MCP double encoding"
+      },
+      "value": true,
+      "quote": "\"decoded\":\"Object\",\"decodedPartial\":\"Exact\""
+    },
+    {
+      "id": "o24",
+      "source": "semantics",
+      "question": {
+        "witness": "lambda contract changes scope"
+      },
+      "value": true,
+      "quote": [
+        "\"tail\":\"local\",\"strict\":\"local\"",
+        "\"typed\":true,\"tail\":\"local\",\"error\":\"UndefinedYetError"
+      ]
+    },
+    {
+      "id": "o25",
+      "source": "semantics",
+      "question": {
+        "witness": "varargs refused"
+      },
+      "value": true,
+      "quote": [
+        "\"params\":\"args\",\"strict\":[1,2]",
+        "malformed: lambda"
+      ]
+    },
+    {
+      "id": "o26",
+      "source": "observations",
+      "question": {
+        "witness": "membership ignores duplicates"
+      },
+      "value": true,
+      "quote": "{\"find\":[1,1],\"changes\":0}"
+    },
+    {
+      "id": "o27",
+      "source": "surfaces",
+      "question": {
+        "witness": "quoted text flagged"
+      },
+      "value": true,
+      "quote": "{\"program\":[\"quote\",\"typesafe/models\"],\"usesTypeSafeBindings\":true}"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+$ bun .lion/possible-states/check.mjs
+{"worlds":[["Alice"],["Bob"]],"status":"enumerated","accessCertain":true,"cheapAfterObservation":true,"cheapBeforeObservation":false,"minimumUniformEdits":[["Alice","Bob"]],"uniformCost":2,"adaptiveCost":1}
+{"families":16,"gaps":2,"orderings":2}
+{"graphs":512,"starts":3,"orders":2,"checks":3072,"mismatches":0}
+[exit status 0]

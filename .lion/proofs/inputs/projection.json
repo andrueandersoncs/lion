@@ -1,0 +1,7 @@
+{
+ "study":"INPUT.projection",
+ "question":"Which consumers identify equal outputs of distinct matches?",
+ "prior":"The first measurement accidentally counted the answers of find as if they reported only existence. It produced 9 classes and 10 missed pairs. Signatures include two copies of u. Keep that failed measurement unchanged. The reference specifies one record per distinct answer in query and one value per match in find. A separate audit of the rule comparison found results equal to neither the old nor the new rows.",
+ "method":"Repeat the 64 relation and sink combinations with every single edge change. Compare query, find, an explicit unique operation, find on a separately named derived relation and find after repeating the same goal as alternatives. Check both visible and hidden intermediate variables. Test the order of direct find under opposite fact orders. Independently classify old, new and other results on the 64 rule edits for two policies. Confirm against freshly built rules. The audit supplied the two error counts and the 22 novel results, so those are replications.",
+ "predictions":{"observations":320,"supportClasses":4,"supportMisses":42,"singletonsMiss":0,"constantPredicates":2,"queryErrors":0,"findCountErrors":0,"hiddenCountErrors":0,"uniqueErrors":0,"derivedErrors":0,"alternativeErrors":0,"orderVisible":true,"stockOld":48,"waitingOld":16,"waitingOther":22,"freshErrors":0}
+}

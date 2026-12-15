@@ -1,0 +1,12 @@
+[
+  "begin",
+  ["relation","tested",["interface","splits","unstable","disagreements","lost"]],
+  ["relation","matches",["test"]],
+  ["schema","Says",["schema/anyOf",{"topic":"value/string?","statement":"value/string?"},{"name":"value/string?","splits":"value/integer?","unstable":"value/integer?","disagreements":"value/integer?","lostWhenRefined":"value/integer?"}]],
+  ["invariant",["and",["claim","?id","?_","?_","?says"],["not",["Says","?says"]]],{"assert":"none"}],
+  ["rule",["answer",{"topic":"?topic"},"?value","?c"],["claim","?c","?_","?_",{"topic":"?topic","statement":"?value"}]],
+  ["rule",["tested","?interface","?splits","?unstable","?disagreements","?lost"],["claim","?_","test","?_",{"name":"?interface","splits":"?splits","unstable":"?unstable","disagreements":"?disagreements","lostWhenRefined":"?lost"}]],
+  ["rule",["answer",{"interface":"?interface"},{"splits":"?splits","unstable":"?unstable","disagreements":"?d","lost":"?l"},"?c"],["claim","?c","test","?_",{"name":"?interface","splits":"?splits","unstable":"?unstable","disagreements":"?d","lostWhenRefined":"?l"}]],
+  ["fact",["assumption","separable","Separate checks always suffice on shared state."],["obligation","tables","Does the local law agree with the full search in the recorded cases?"],["obligation","separable","Do separate checks always suffice on shared state?"],["obligation","contexts","Can a Lion expression be replaced in every admitted program context?"]],
+  ["rule",["matches","tables"],["tested","total",654,"?_0",0,0],["tested","open",511,"?_1",0,0],["tested","deployment",3,"?_2",0,0],["tested","deployment-control",31,"?_3",0,0],["tested","authority-all",31,"?_4",0,0],["tested","authority-limited",15,"?_5",0,0],["tested","authority-handoff",63,"?_6",0,0]]
+]

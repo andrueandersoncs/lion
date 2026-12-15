@@ -1,0 +1,10 @@
+[
+"begin",
+["relation","recorded",["revision","transcript","sha256"]],
+["relation","trial",["fixed","informed","families","gaps","graphs","checks","errors"]],
+["relation","supported",["scope"]],
+["fact",["recorded","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/possible-states/transcript.jsonl","3e3d40dcf66e86403d6b25cda516db454b455e1ae32705d7db12e72ebb8d90f6"],["trial",2,1,16,2,512,3072,0]],
+["rule",["supported","finite-sample"],["trial","?fixed","?informed",16,2,512,3072,0],["number/lessThan","?informed","?fixed"]],
+["define","p",["proof/prove",["supported","finite-sample"]]],
+{"proved":["object/get","p","proved"],"valid":["proof/valid?","p",["quote",["supported","finite-sample"]]],"vacuous":["object/get","p","vacuous",false],"omitted":["assuming",["retract",["trial",2,1,16,2,512,3072,0]],["supported","finite-sample"]],"reversed":["assuming",["retract",["trial",2,1,16,2,512,3072,0]],["fact",["trial",1,2,16,2,512,3072,0]],["supported","finite-sample"]],"mismatch":["assuming",["retract",["trial",2,1,16,2,512,3072,0]],["fact",["trial",2,1,16,2,512,3072,1]],["supported","finite-sample"]]}
+]

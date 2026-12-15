@@ -1,0 +1,7 @@
+{
+ "study":"FUTURE.closure",
+ "question":"Can the project's second existing check verify that the proposed reduction is exact?",
+ "prior":"An independent example probe found that checking the supplied pairs alone can accept both identity and an incomplete witness. This tests whether a proof of preservation is enough to establish the largest safe reduction.",
+ "method":"Use the existing cofix/check-bisimulation definition on machine layers from the source workflow and deployment trials. Check complete relations for stable classes, identity and deliberately coarse groups. Remove inconvenient pairs or all pairs. Audit coverage separately. Compare with searching for separating sequences for every pair across classes. A partial relation can prove a local claim if it is closed. An unchecked supplied list cannot establish maximality.",
+ "predictions":{"allStablePass":true,"identityPassDespiteMisses":true,"coarseRejected":true,"emptyCanPass":true,"partialCanPass":true,"coverageCatchesOmission":true}
+}

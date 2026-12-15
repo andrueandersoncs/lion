@@ -1,0 +1,1 @@
+the essential arity of f is the number of its essential variables
