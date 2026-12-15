@@ -1,0 +1,28 @@
+[
+  "begin",
+  ["relation","handoff",["request"]],
+  ["rule",["handoff","?request"],
+    ["register_link","?request","traces_to","goal:GREENFIELD.1"],
+    ["project_link",["quote","goal"],"GREENFIELD.1",["quote","research"],"GREENFIELD.1"],
+    ["project_link",["quote","research"],"GREENFIELD.1",["quote","research"],"greenfield_brief"],
+    ["project_link",["quote","goal"],"GREENFIELD.1",["quote","goal"],"UNIFY.1"],
+    ["project_link",["quote","goal"],"UNIFY.1",["quote","research"],"UNIFY.1"],
+    ["project_link",["quote","research"],"UNIFY.1",["quote","research"],"unify_u_report"],
+    ["source","greenfield_brief",".lion/research/behaviour/greenfield.md","?_","?_","?_","?_"],
+    ["source","unify_u_report",".lion/research/behaviour/unified.md","?_","?_","?_","?_"],
+    ["project_link",["quote","goal"],"GREENFIELD.1",["quote","research"],"SELECT.result"],
+    ["project_link",["quote","goal"],"GREENFIELD.1",["quote","research"],"UNIFY.composition"],
+    ["project_link",["quote","goal"],"GREENFIELD.1",["quote","research"],"UNIFY.basis"],
+    ["project_link",["quote","goal"],"GREENFIELD.1",["quote","research"],"UNIFY.history"],
+    ["project_link",["quote","goal"],"GREENFIELD.1",["quote","research"],"UNIFY.logic"],
+    ["project_link",["quote","goal"],"GREENFIELD.1",["quote","research"],"UNIFY.progress"]
+  ],
+  ["define","cert",["proof/prove",["handoff","S30"]]],
+  {
+    "proved":["object/get","cert","proved"],
+    "valid":["proof/valid?","cert",["quote",["handoff","S30"]]],
+    "wrongRequest":["proof/valid?","cert",["quote",["handoff","S29"]]],
+    "vacuous":["object/get","cert","vacuous",false],
+    "omission":["assuming",["retract",["project_link",["quote","goal"],"GREENFIELD.1",["quote","research"],"UNIFY.progress"]],["query",["handoff","S30"]]]
+  }
+]

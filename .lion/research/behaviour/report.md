@@ -2,6 +2,8 @@
 
 **[A common basis for Lion](unified.md)** brings questions, evidence, choices and changes together. The [composition study](composition.md) and [Lean proofs](../../proofs/unified/Core.lean) explain what justifies each step in a program. The [final correction](unified.md#correction-and-stopping-point) records a failed prediction about agreement and success.
 
+The [next design experiment](greenfield.md) asks how many independent language rules this foundation can eliminate. Find `GREENFIELD.1` with `bun run knowledge`.
+
 [What counts as an answer?](answers.md) explains why observational equivalence follows as a special case for exact answers.
 
 [When may Lion choose one answer?](selection.md) derives the difference between a shared choice and independent witnesses. [Try the three plans](selection.html).

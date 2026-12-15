@@ -8,8 +8,6 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { evalLionSync } from "@lionlang/core";
-import { assembleStagePrompt } from "../factory/src/factory-prompts.ts";
 
 const read = (path) => readFileSync(path, "utf8");
 const git = (...args) =>
@@ -23,13 +21,12 @@ const root = ".lion/proofs/knowledge";
 const receipt = `${root}.lion.json`;
 const facts = JSON.parse(read(project))
   .filter((f) => f[0] === "fact")
-  .flatMap((f) => f.slice(1));
-const rows = facts
-  .filter((f) => f[0].startsWith("knowledge_"))
+  .flatMap((f) => f.slice(1))
   .map(([k, ...args]) => [
     k,
-    ...args.map((a) => (a[0] === "quote" ? a[1] : a)),
+    ...args.map((a) => (a?.[0] === "quote" ? a[1] : a)),
   ]);
+const rows = facts.filter((f) => f[0].startsWith("knowledge_"));
 const table = (name) =>
   rows.filter((r) => r[0] === `knowledge_${name}`).map((r) => r.slice(1));
 const sessions = table("session"),
@@ -49,14 +46,29 @@ const routes = new Map(
 const entries = new Map(messages.map((row) => [row[0], row]));
 const researchInstructions = ["AG.18", "AG.17"].map((rule) => {
   const spec = facts.find(
-    ([kind, id]) => kind === "specification" && id[1] === rule
+    ([kind, id]) => kind === "specification" && id === rule
   );
   ok(spec, `Missing ${rule} research procedure`);
-  return `${rule} ${spec[5][1]}`;
+  return `${rule} ${spec[5]}`;
+});
+// Follow goal → same-ID finding → source before workspace packages are built.
+const researchGuides = facts.flatMap(([kind, id, , origin]) => {
+  if (kind !== "goal" || origin !== "research") {
+    return [];
+  }
+  const finding = facts.find(([k, key]) => k === "finding" && key === id);
+  const source = facts.find(
+    ([k, key]) => k === "source" && key === finding?.[4]
+  );
+  const path = source?.[2];
+  return path?.startsWith(".lion/")
+    ? [`Research ${id} · ${finding[2]} · ${path}`]
+    : [];
 });
 const context = [
   ...rules.map(([id, source, body]) => `${id} (${source}) ${body}`),
   ...researchInstructions,
+  ...researchGuides,
 ].join("\n");
 const [command, key] = process.argv.slice(2);
 const local = () =>
@@ -91,7 +103,7 @@ function traceCoverage() {
   const references = new Set([
     ...rules.map((r) => r[0]),
     ...facts.filter((f) => f[0] === "decision").map((f) => f[1]),
-    ...facts.filter((f) => f[0] === "agent_order").map((f) => f[1][1]),
+    ...facts.filter((f) => f[0] === "agent_order").map((f) => f[1]),
   ]);
   for (const [id, sequence, target, parent] of traces) {
     ok(Number.isSafeInteger(sequence) && sequence > 0, id);
@@ -170,6 +182,9 @@ function verifyRows() {
   }
 }
 async function delivery() {
+  const { assembleStagePrompt } = await import(
+    "../factory/src/factory-prompts.ts"
+  );
   const prompt = await assembleStagePrompt({
     stage: "review",
     worker: "reviewer",
@@ -337,7 +352,8 @@ function replaySources() {
     }
   }
 }
-function prove() {
+async function prove() {
+  const { evalLionSync } = await import("@lionlang/core");
   const pinned = JSON.parse(
     read(`${root}/transcript.jsonl`).trim().split("\n").at(-1)
   );
@@ -423,7 +439,7 @@ if (command === "--archive") {
   source(key);
 } else if (command === "--hook") {
   verifyRows();
-  prove();
+  await prove();
   console.log(
     JSON.stringify({
       hookSpecificOutput: {
@@ -462,7 +478,7 @@ if (command === "--archive") {
     }
     writeFileSync(path, `${JSON.stringify(line)}\n`, { flag: "a" });
   }
-  prove();
+  await prove();
   const report = {
     sessions: sessions.length,
     messages: messages.length,

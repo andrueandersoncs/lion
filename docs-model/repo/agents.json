@@ -20,7 +20,7 @@
           "",
           "## Start a task",
           "",
-          "**Run `bun run knowledge` first.** Read the applicable source IDs, state their consequences and unknowns, and test the result. Use [Project workflow](guidelines/workflow.md) for retrieval, capture and replay. Treat implementations as experiments. When an observation contradicts a forecast, reopen the assumption and preserve the counterexample.",
+          "**Run `bun run knowledge` first.** It lists local research goals and their reports even before installation. Read the applicable source IDs, state their consequences and unknowns, and test the result. Use [Project workflow](guidelines/workflow.md) for retrieval, capture and replay. Treat implementations as experiments. When an observation contradicts a forecast, reopen the assumption and preserve the counterexample.",
           "",
           "**Before choosing a research question, apply [AG.18](guidelines/workflow.md#choosing-a-research-question).** Search beyond the initial framing and compare what each answer could change. Then follow [AG.17 on prior art](guidelines/workflow.md#prior-art-before-a-research-hypothesis) before forming a hypothesis. Reconsider priorities after each result.",
           "",
