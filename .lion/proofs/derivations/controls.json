@@ -1,0 +1,10 @@
+{
+  "study":"FOLD.next.E.controls",
+  "question":"Which distinctions can change selected evidence, proof replay, or plan eligibility while leaving the answer fixed?",
+  "predictions":{
+    "ruleOrderMatters":true,"factOrderMatters":false,"renamingMatters":true,"premiseOrderMatters":true,"repetitionMatters":true,
+    "hiddenValueMatters":true,"redundantInputMatters":true,"recursiveLevelMatters":true,"globalDepthWrong":true,"lostSeedBreaksCycle":true,
+    "inactiveRuleChangesAbsence":true,"portableAccepted":true,"declaredEmptyAccepted":false,
+    "restoredProofAccepted":true,"restoredPlanAccepted":false,"otherPlanAccepted":false,"negativeGroundingFails":true
+  }
+}

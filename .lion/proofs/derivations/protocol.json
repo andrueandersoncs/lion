@@ -1,0 +1,19 @@
+{
+  "study": "FOLD.next.E",
+  "revision": "081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+  "goal": "OBS.1",
+  "question": "With fixed compiled rules and a closed input universe, how little must be retained per grounded application to recover rows, selected positive reasons and current proof replay without repeating joins?",
+  "priority": "Preserve the current observations exactly. Then remove redundant representations. Do not infer speed from record counts. The comparison concerns research prototypes within the existing semantics.",
+  "scope": "The seven previously measured positive programs. Exhaust every subset, every directed one-fact toggle and restoration. No new rule, fact outside the universe, invented value, computed term, aggregate, equality, key, unknown, authorization or cost semantics in the interpreter. A ground atom is a relation name and a complete tuple. Absence is an answer, but an absent explanation is a separate observer, tested on a control only.",
+  "method": "Use the native compiled body matcher over the fully populated model to collect settled applications before selecting a reason. This repeats joins once. It does not record the engine's execution history. Preserve compiled templates with original sources, order and recursive relation groups. Compare (rule, ordered grounded premises) with (rule, values in binding order) by round trip. Explicit head, binding names and level should be reconstructible. Recompute from given facts, deriving levels only from premises in the same group, then choose by level, rule order and binding order. No proof tree or answer from the reference may be used to choose a reason.",
+  "oracle": "Compare with the public runtime's fresh relation queries, why, proof/prove evidence and proof/valid? against the named live claim. After each edit predict old proof validity by equality of the reconstructed tree for every previously true derived goal. Compare live rows, selected reasons and restoration. Compare application inventory with the earlier independent per-body query path. Use the existing planner replay for the same membership universe. Portable, current and plan validity are separate questions.",
+  "rivals": "Facts and rules alone suffice if recomputation is allowed. A selected explanation alone should fail after a retraction. A canonical set of supports can forget which proof won. The union of applications selected somewhere should suffice without retaining every successful application. Delete each retained application in a witness state to check inclusion-minimality within this no-rejoin representation. This cannot establish information-theoretic minimality.",
+  "controls": "Reverse rule order and fact order separately. Rename a rule variable, reorder and repeat premises. Project out a hidden binding. Toggle a redundant premise of an earlier rule. Remove alternative support or the last seed of a cycle. Compare a deeper nonrecursive derivation with a shallow one and a recursive candidate with a direct one. Change an inactive rule. Compare live versus portable proof, restored revision and another session. A complete finite negation control must expose the all-present grounding limit.",
+  "decision": "Any unexplained mismatch prevents consolidation. Preserve failed forecasts and their inputs. Test a smaller replacement before proposing any deletion. Keep proof checking independent and measure performance separately before adoption. No production edits.",
+  "predictions": {
+    "programs": 7, "worlds": 552, "directedEdits": 3736, "goals": 109,
+    "applicationErrors": 0, "encodingErrors": 0, "rowErrors": 0, "whyErrors": 0, "proofErrors": 0, "liveErrors": 0, "replayErrors": 0,
+    "reasonOnlyChanges": true, "selectedOnlyFails": true, "unusedApplicationsExist": true,
+    "prunedErrors": 0, "unnecessaryRetained": 0
+  }
+}

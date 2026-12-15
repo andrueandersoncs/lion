@@ -1,0 +1,7 @@
+{
+ "study":"INPUT.placement",
+ "question":"Does the position of the same read matter when maintaining a rule?",
+ "prior":"A separate tautology over grant missed 38 of 64 flips. An extra argument containing the grant worked even when the host function ignored it. The before and after values agreed with live checks in the second experiment, contradicting the forecast about a wrong world. The incremental evaluator drops a literal that mentions another relation from the skeleton used to identify potentially affected rows.",
+ "method":"Use only existing Lion syntax in the untouched evaluator. Obtain the identical positive or negative proof by selecting the first of two array items. Put the changing grant or a fixed unrelated question second. Independently vary a sibling mention of the grant. Check all grant flips, reversals, unused changes, query rows and claims. Also try a second relation producing the same truth from a different reason. This is a diagnostic dependency, not a recommendation for writing ordinary code.",
+ "predictions":{"cases":64,"extraArgumentErrors":0,"wrongArgumentErrors":48,"bothMentionsErrors":0,"siblingOnlyErrors":38,"proofValueErrors":0,"initialErrors":0,"reverseErrors":0}
+}

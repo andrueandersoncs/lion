@@ -1,0 +1,8 @@
+{
+ "study":"CONTEXT.timing",
+ "question":"Does observing when an expression is available explain the proof discrepancy once the verifier itself can occur anywhere in the expression?",
+ "scope":"One grant with one fixed proof, a claim bound to that grant, literals, cond and scoped edits setting or clearing it. The only observable result is a Boolean. A deferred answer is read at the target. A suspended conditional is re-evaluated there. The source database can affect verification while an assumption is built.",
+ "options":"If every reader waits, only four Boolean functions on the two worlds should matter. If the verifier can run early, each origin can yield two ready values or four suspended functions. The two origins together allow 36 descriptions. A reviewer reported agreement on a sample. We will test the complete operation tables and try to distinguish every description using programs at just one base world.",
+ "method":"Generate one representative for each ordered pair of descriptions using verification as the switch. At each origin observe both destination values and which stage a conditional reveals by verifying the same proof in both arms. Force the origin from one starting state with a suspended tautology. Compare native behavior for every representative, single edit and conditional triple with the model. Repeat on the same syntax with session-local waiting for proof verification alone. Leave all production code untouched.",
+ "predictions":{"representatives":36,"conditionalCases":46656,"editCases":72,"distinctNative":36,"distinctWaiting":4,"nativeErrors":0,"waitingErrors":0,"rebaseErrors":0,"missedPairs":0}
+}

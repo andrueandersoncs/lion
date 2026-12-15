@@ -1,0 +1,17 @@
+$ bun .lion/first-principles/semantics.mjs
+{"n":"high","complete":false,"truncated":false,"blocked":["high","ok"],"pos":["b"],"neg":{"__lion_hole__":true,"dependsOn":["hole-1"],"expectedType":"array","id":"hole-4","kind":"propagated","label":"find","pointer":"/7/neg","reason":"non-monotonic-blocked: find","scopeBindings":{},"sourcePreview":"[\"find\",\"?x\",[\"ok\",\"?x\"]]"},"unrelated":true,"proved":false,"verdict":"incomplete","validInPartial":{"__lion_hole__":true,"blockedByHoles":["hole-3","hole-1"],"holeId":"hole-5","proved":false,"verdict":"incomplete"}}
+{"n":"high","fill":"a","pos":["a","b"],"neg":[],"proved":false}
+{"n":"high","fill":"b","pos":["b"],"neg":["a"],"proved":true}
+{"n":"item/high","complete":false,"truncated":false,"blocked":["item/high"],"pos":["b"],"neg":["a"],"unrelated":true,"proved":true,"assumptions":[["item/high","a"]],"validInPartial":true}
+{"n":"item/high","fill":"a","pos":["a","b"],"neg":[],"proved":false,"replay":false}
+{"n":"item/high","fill":"b","pos":["b"],"neg":["a"],"proved":true,"replay":true}
+{"n":"high-again","complete":false,"truncated":false,"blocked":["high-again","ok"],"pos":["b"],"neg":{"__lion_hole__":true,"dependsOn":["hole-1"],"expectedType":"array","id":"hole-4","kind":"propagated","label":"find","pointer":"/7/neg","reason":"non-monotonic-blocked: find","scopeBindings":{},"sourcePreview":"[\"find\",\"?x\",[\"ok\",\"?x\"]]"},"unrelated":true,"proved":false,"verdict":"incomplete","validInPartial":{"__lion_hole__":true,"blockedByHoles":["hole-3","hole-1"],"holeId":"hole-5","proved":false,"verdict":"incomplete"}}
+{"n":"high-again","fill":"a","pos":["a","b"],"neg":[],"proved":false}
+{"n":"high-again","fill":"b","pos":["b"],"neg":["a"],"proved":true}
+{"typed":false,"tail":"local","strict":"local"}
+{"typed":false,"tail":["f"],"strict":42}
+{"typed":true,"tail":"local","error":"UndefinedYetError: \"local\" is read before it is defined. A define binds its name from the start of the body it is in, and a relation or schema form from the start of the program, s"}
+{"typed":true,"tail":["f"],"strict":42}
+{"params":["a","b"],"strict":[1,2],"partial":[1,2],"complete":true,"reasons":[]}
+{"params":"args","strict":[1,2],"partial":{"__lion_hole__":true,"dependsOn":[],"expectedType":"unknown","id":"hole-2","kind":"runtime_error","label":"stmt-2","pointer":"/2","reason":"[\"f\",1,2] is not a call: its first element must be a special form or evaluate to a function.","scopeBindings":{"f":"?lambda : unknown"},"sourcePreview":"[\"f\",1,2]"},"complete":false,"reasons":["malformed: lambda","[\"f\",1,2] is not a call: its first element must be a special form or evaluate to a function."]}
+[exit status 0]

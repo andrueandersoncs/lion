@@ -1,0 +1,7 @@
+{
+  "study":"READER.commit",
+  "prior":"In the first run of the history rule, db/tx-log returned lengths 1,1,1 while top-level lengths were 1,2,3. The shared policy gave 1,1,2. Its proof and pull rules matched the new rows. Upkeep and invariant checks precede log append. In the first snapshot probe, top-level atom evaluation returned a relation expression, so the harness was corrected to ask a query and require one matching row.",
+  "question":"Does a rule that reads the log see a different version of the database than the row it accompanies? Can a value computed during maintenance be reused once the transaction is published?",
+  "method":"Check log size plus the current row in one derived relation, its downstream consumer and the independently queried base. Compare cold, warm and invariant-forced reads, a rejected write, an accepted update, undo and an unrelated write. Observe reads before and after publication. Compare the shared prototype with a variant forgetting opaque groups during maintenance, and a diagnostic variant that discards cached models after publication before notifying observers. Never discard or alter the delta tap in the experiment. Test only local sessions. A full discard is a causal control, not a production recommendation.",
+  "predictions":{"sharedBehind":true,"lazyWarmCorrect":true,"lazyForcedBehind":true,"publishedErrors":0,"refusalLeaks":0,"phaseWitness":true}
+}

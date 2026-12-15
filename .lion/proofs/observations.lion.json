@@ -1,0 +1,12 @@
+[
+"begin",
+["relation","result",["name","value"]],
+["relation","basis",["revision","log","digest"]],
+["relation","conflict",["name"]],
+["relation","supported",["scope"]],
+["fact",["basis","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/observations/transcript.jsonl","2445cc07a2d5dd1c6b7731786f823357cb885771b60d181dde51973ee82e3d57"],["result","presets",10],["result","graphs",26],["result","stable",true],["result","splits",72],["result","redirects",48],["result","pairs",2352],["result","wal",24],["result","hidden",true],["result","controls",7],["result","browser",20],["result","mismatches",0]],
+["rule",["conflict","?k"],["result","?k","?x"],["result","?k","?y"],["!=","?x","?y"]],
+["rule",["supported","finite-controls"],["basis","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/observations/transcript.jsonl","2445cc07a2d5dd1c6b7731786f823357cb885771b60d181dde51973ee82e3d57"],["result","presets",10],["result","graphs",26],["result","stable",true],["result","splits",72],["result","redirects",48],["result","pairs",2352],["result","wal",24],["result","hidden",true],["result","controls",7],["result","browser",20],["result","mismatches",0],["not",["conflict","?_"]]],
+["define","p",["proof/prove",["supported","finite-controls"]]],
+{"proved":["object/get","p","proved"],"valid":["proof/valid?","p",["quote",["supported","finite-controls"]]],"vacuous":["object/get","p","vacuous",false],"omitted":["assuming",["retract",["result","mismatches",0]],["supported","finite-controls"]],"substituted":["assuming",["retract",["result","mismatches",0]],["fact",["result","mismatches",1]],["supported","finite-controls"]],"contradictory":["assuming",["fact",["result","mismatches",1]],["supported","finite-controls"]],"stale":["assuming",["retract",["basis","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/observations/transcript.jsonl","2445cc07a2d5dd1c6b7731786f823357cb885771b60d181dde51973ee82e3d57"]],["fact",["basis","different",".lion/observations/transcript.jsonl","2445cc07a2d5dd1c6b7731786f823357cb885771b60d181dde51973ee82e3d57"]],["supported","finite-controls"]]}
+]

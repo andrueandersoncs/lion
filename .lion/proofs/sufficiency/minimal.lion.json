@@ -1,0 +1,7 @@
+["lambda", ["sufficient"],
+  ["array/filter", "sufficient", ["lambda", ["candidate"],
+    ["not", ["array/some?", "sufficient", ["lambda", ["other"],
+      ["and",
+        ["number/lessThan", ["array/length", "other"], ["array/length", "candidate"]],
+        ["array/every?", "other", ["lambda", ["field"],
+          ["array/includes?", "candidate", "field"]]]]]]]]]]

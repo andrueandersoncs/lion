@@ -1,0 +1,3 @@
+$ bun .lion/observations/engineering-source.mjs
+{"shortcut":{"from":"pr_418","to":"billing_svc","rel":"UNMIGRATED_WRITE (P0 RISK)","tone":"warn"},"check":{"before":{"blast":["billing_svc","checkout_svc","mig_job","rel_24"],"direct":["mig_job"]},"after":{"blast":["billing_svc","checkout_svc","mig_job","rel_24"],"direct":["billing_svc","mig_job"]},"restored":{"blast":["billing_svc","checkout_svc","mig_job","rel_24"],"direct":["mig_job"]}}}
+[exit status 0]

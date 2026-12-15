@@ -1,0 +1,9 @@
+["begin",
+  ["relation","edge",["from","to"]],
+  ["fact",["edge","u","v"]],
+  {
+    "shared":["find","?x",["exists",["?y"],["or",["edge","?x","?y"],["edge","?x","?y"]]]],
+    "separate":["find","?x",["or",["exists",["?y"],["edge","?x","?y"]],["exists",["?y"],["edge","?x","?y"]]]],
+    "sharedQuery":["query",["exists",["?y"],["or",["edge","?x","?y"],["edge","?x","?y"]]]],
+    "separateQuery":["query",["or",["exists",["?y"],["edge","?x","?y"]],["exists",["?y"],["edge","?x","?y"]]]]
+  }]

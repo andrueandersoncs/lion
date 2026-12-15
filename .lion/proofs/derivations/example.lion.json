@@ -1,0 +1,24 @@
+["begin",
+  ["relation", "grant", ["id"]],
+  ["relation", "allowed", ["id"]],
+  ["rule", ["allowed", "?x"], ["grant", "?x"]],
+  ["fact", ["grant", "alice"]],
+  ["define", "old", ["proof/prove", ["allowed", "alice"]]],
+  ["define", "hypothetical", ["assuming",
+    ["retract", ["grant", "alice"]],
+    {
+      "allowed": ["allowed", "alice"],
+      "proved": ["object/get", ["proof/prove", ["allowed", "alice"]], "proved"],
+      "oldReplays": ["proof/valid?", "old", ["quote", ["allowed", "alice"]]]
+    }]],
+  ["define", "before", ["find", "?x", ["allowed", "?x"]]],
+  ["retract", ["grant", "alice"]],
+  {
+    "hypothetical": "hypothetical",
+    "allowedAfterPreview": "before",
+    "actual": {
+      "allowed": ["allowed", "alice"],
+      "proved": ["object/get", ["proof/prove", ["allowed", "alice"]], "proved"],
+      "oldReplays": ["proof/valid?", "old", ["quote", ["allowed", "alice"]]]
+    }
+  }]

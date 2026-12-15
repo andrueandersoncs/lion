@@ -1,0 +1,452 @@
+[
+  {
+    "id": "aima-6-map-coloring",
+    "recipe": "Extend a partial assignment once per region with every color. Discard equal colors across each border and count surviving maps.",
+    "limit": "Keep region identity across border tests. Assignment count grows exponentially."
+  },
+  {
+    "id": "bloch-binary-search-midpoint",
+    "recipe": "Seek lo ≤ hi in [0, 2³¹−1] for which m lies outside the closed interval. Eliminate the arithmetic constraints or exhaust the finite domain.",
+    "limit": "More than 2⁶¹ ordered pairs with equality qualify. Specify exact or wrapping arithmetic and require a terminating candidate."
+  },
+  {
+    "id": "bounded-sorting-correct",
+    "recipe": "Split by length 0 through 4. For each shape seek symbolic integer entries yielding a length change or adjacent inversion.",
+    "limit": "Length is bounded but entries are unbounded. Sortedness and length alone also admit a constant list of zeros."
+  },
+  {
+    "id": "datalog-andersen-points-to",
+    "recipe": "Seed points-to pairs with addresses. Repeatedly join copies, dereferenced loads and stores with current pairs until none are added.",
+    "limit": "The finite variable and object universe bounds closure. This computes a may-analysis and can overapproximate a particular execution."
+  },
+  {
+    "id": "datalog-bill-of-materials",
+    "recipe": "Start at bike with multiplicity one. Multiply along assembly edges, keep each path as support, and add quantities by terminal part.",
+    "limit": "Equal subparts through different paths must both contribute. Cyclic assembly needs a separate policy."
+  },
+  {
+    "id": "datalog-bitemporal-asof-valid-at",
+    "recipe": "Index the ordered salary updates by transaction and validity intervals. Select rows visible at both coordinates and resolve each employee key.",
+    "limit": "A current salary map loses overwritten values. Transaction time and effective time must remain distinct."
+  },
+  {
+    "id": "datalog-connected-components",
+    "recipe": "Add reverse links and every node’s identity edge. Close paths and group nodes with equal reachable sets.",
+    "limit": "Starting with edges alone drops isolated nodes."
+  },
+  {
+    "id": "datalog-derived-pull-many",
+    "recipe": "Join user keys to a case expression at score 80. Left-join the requested ID positions to derived tiers and return records in request order.",
+    "limit": "Missing IDs yield null. Repeated requests need distinct positions."
+  },
+  {
+    "id": "datalog-existential-value-join",
+    "recipe": "Compute the set of ages matching targetName and semi-join people on age. Project each qualifying person, surname and age.",
+    "limit": "Hide the witness ID. Several qualifying witnesses must not multiply the result."
+  },
+  {
+    "id": "datalog-explain-dp-plan",
+    "recipe": "Represent predicates, statistics and access paths as data. Fold over increasing subsets of join inputs and retain the cheapest admissible plan per subset.",
+    "limit": "The result exposes the planner, cost model and tie order. Equal query answers cannot determine that plan."
+  },
+  {
+    "id": "datalog-magic-sets-ancestors",
+    "recipe": "Seed demand with generations−3. Follow parent edges only from demanded people and propagate returned ancestors to the source.",
+    "limit": "All-pairs closure gives the same answer but violates the task’s work constraint. Check derived row counts."
+  },
+  {
+    "id": "datalog-same-generation",
+    "recipe": "Seed distinct siblings by shared parent. Repeatedly join related parents to their children and insert distinct child pairs.",
+    "limit": "Preserve ordered pairs and filter self-pairs. Node count squared bounds the relation."
+  },
+  {
+    "id": "datalog-shortest-distances",
+    "recipe": "Seed direct outgoing roads from home. Extend routes by one edge, retaining minimum total cost per endpoint until stable.",
+    "limit": "A zero-hop route would incorrectly include home unconditionally. Negative cycles can prevent a minimum."
+  },
+  {
+    "id": "datalog-transitive-closure",
+    "recipe": "Seed directed edges. Compose known paths with edges and union until stable.",
+    "limit": "Positive path length matters. A self-pair requires a cycle."
+  },
+  {
+    "id": "datalog-unreachable-nodes",
+    "recipe": "Insert start, saturate positive reachability, then subtract reached nodes from the supplied node set.",
+    "limit": "Complement requires the declared universe and settled reachability."
+  },
+  {
+    "id": "datalog-win-move-well-founded",
+    "recipe": "Mark terminals lost. Add a win for an edge to a loss and a loss when all successors win. Sort the remaining nodes as draws.",
+    "limit": "Cycles require a third outcome. Absence of a definite win cannot establish a loss."
+  },
+  {
+    "id": "hoare-loop-invariant",
+    "recipe": "Seek integers satisfying inv(i,s,n) and i<n but violating inv(i+1,s+2,n). Refute the counterexample formula.",
+    "limit": "The obligation covers arbitrary states satisfying the candidate, including unreachable ones. Arbitrary predicates exceed complete symbolic decision."
+  },
+  {
+    "id": "hoare-swap-without-temporary",
+    "recipe": "Symbolically evaluate the supplied step and disprove any final x unequal to old y or final y unequal to old x.",
+    "limit": "Use one shared pre-state. Exact integer semantics and analyzable step code matter."
+  },
+  {
+    "id": "houdini-largest-inductive-subset",
+    "recipe": "Start with all candidate names. Remove each candidate contradicted by a step from a state satisfying all survivors. Repeat to stability and sort.",
+    "limit": "A witnessed failure persists under weaker premises. An inconclusive solver result cannot justify discarding that candidate."
+  },
+  {
+    "id": "induction-sorting-every-length",
+    "recipe": "Prove the empty list case and prove the step for inserting one arbitrary element, preserving length and order. Supply supporting lemmas for the candidate sort.",
+    "limit": "Unbounded lists require induction or equivalent reasoning. No complete test exists for arbitrary recursive functions. Permutation is a separate property."
+  },
+  {
+    "id": "induction-sum-of-odd-numbers",
+    "recipe": "Check f(0)=0 and prove f(n+1)=f(n)+2n+1 for arbitrary n≥0. A base or step counterexample refutes the identity.",
+    "limit": "Natural-number induction and symbolic reasoning about f give the universal claim."
+  },
+  {
+    "id": "induction-tree-sum-positive",
+    "recipe": "Prove sum ≥1 for a positive leaf and show each node preserves that lower bound. The single leaf 1 realizes it, so accept k≤1.",
+    "limit": "The sharp witness handles rejection. Unbounded depth requires induction for the lower bound."
+  },
+  {
+    "id": "lion-account-rule-kept-by-every-command",
+    "recipe": "Split on deposit, permitted withdrawal and refused withdrawal. Seek a positive amount taking a satisfying account outside the candidate predicate.",
+    "limit": "Unbounded amounts need symbolic elimination. Preserve the limit and the unchanged refused branch."
+  },
+  {
+    "id": "lion-careful-withdrawal-never-overdraws",
+    "recipe": "Seek balance≥0 and amount>0 whose withdrawal returns a negative balance. Check a witness or certify infeasibility.",
+    "limit": "Universal coverage of unbounded integers needs a supported interpretation of the supplied function."
+  },
+  {
+    "id": "lion-custom-aci-crdt-merge",
+    "recipe": "Group by key and fold the lexicographic maximum of (epoch,val). Derive associativity, commutativity and idempotence from the total order.",
+    "limit": "Ties on epoch require a second comparison. Certifying the custom function requires its equivalence to this merge."
+  },
+  {
+    "id": "lion-return-contract-blame",
+    "recipe": "Wrap the function with an argument guard and a return guard. Tag an input failure with the caller and an output failure with the callee’s name.",
+    "limit": "A Boolean membership result loses the direction and identity of blame."
+  },
+  {
+    "id": "lion-runs-of-commands-overdraw",
+    "recipe": "Unroll one to three transitions from zero. Enumerate command kinds and solve existentially for positive amounts producing any negative prefix.",
+    "limit": "Finite depth does not bound amounts. Testing only the final state can miss an earlier overdraft."
+  },
+  {
+    "id": "lion-schema-inclusion-across-kinds",
+    "recipe": "Ask whether a value fits a but fails b, splitting by value kind and arithmetic guards. Return the absence result in input order.",
+    "limit": "An integer-only sample misses a fractional witness. Unsupported predicates must remain unresolved."
+  },
+  {
+    "id": "lion-schema-inclusion",
+    "recipe": "Compare schema descriptors recursively or refute membership in a and nonmembership in b. Preserve the position of each pair.",
+    "limit": "Finite samples rarely cover an entire schema. Recursive descriptors need justified inclusion rules."
+  },
+  {
+    "id": "lion-wcoj-four-clique",
+    "recipe": "Join six directed edge copies on four shared variables, project ordered tuples and sort. Intersect candidate neighbor sets during extension.",
+    "limit": "A binary join may materialize unnecessary intermediates. Output equality alone cannot establish a worst-case join bound."
+  },
+  {
+    "id": "lion-well-founded-win-move",
+    "recipe": "Alternate definite wins by some losing neighbor and definite losses by all winning neighbors to saturation. Return the sorted two lower sets.",
+    "limit": "Unresolved draw nodes belong to neither set, including the self-loop control."
+  },
+  {
+    "id": "math-maximum-is-least-upper-bound",
+    "recipe": "Refute the disjunction m<a, m<b, or m distinct from both inputs for some integer pair.",
+    "limit": "Upper-bound checks alone admit arbitrarily large answers. Unbounded pairs require a symbolic argument about m."
+  },
+  {
+    "id": "math-subadditive-functions",
+    "recipe": "Search symbolically for a,b with f(a+b)>f(a)+f(b). An unsatisfiability proof establishes the law.",
+    "limit": "A finite input sample cannot certify arbitrary integer functions."
+  },
+  {
+    "id": "r7rs-3.5-proper-tail-recursion",
+    "recipe": "Iterate the transition (n,total) → (n−1,total+n) to zero. Reuse the current continuation on each tail call.",
+    "limit": "The task constrains stack use at one million calls. An equivalent sum formula or growing call stack misses the operational requirement."
+  },
+  {
+    "id": "r7rs-6.10-generators-from-continuations",
+    "recipe": "Walk indexed branches left to right. At each leaf capture the remaining traversal up to the reset delimiter, yield, and store the continuation in this generator’s cell.",
+    "limit": "Separate generators need separate mutable cursors. Eager flattening cannot reproduce the requested shift/reset implementation."
+  },
+  {
+    "id": "r7rs-6.7-string-reverse-by-characters",
+    "recipe": "Decode the string into indexed Unicode code points, reflect indices around length−1, and encode the result.",
+    "limit": "UTF-16 code units split supplementary characters. Grapheme clusters are a separate choice."
+  },
+  {
+    "id": "recursion-towers-of-hanoi",
+    "recipe": "Recursively move n−1 disks to the spare peg, append the largest move, then transfer the smaller stack to the target.",
+    "limit": "The ordered output has 2ⁿ−1 moves. A set of peg pairs would collapse repeated moves."
+  },
+  {
+    "id": "rule-induction-positive-paths",
+    "recipe": "Prove each edge cost ≥2, extension preserves ≥2, and minimum preserves that lower bound. Check the rule certificate. A single edge costing 2 refutes any larger k.",
+    "limit": "The claim covers all admissible graphs and needs rule induction or equivalent reasoning."
+  },
+  {
+    "id": "sicp-1.1.7-square-root",
+    "recipe": "Iterate g ← (g+x/g)/2 from 1 until |g²−x|<0.001. Return the first acceptable guess.",
+    "limit": "A data-dependent stopping rule needs convergence or a budget. The error criterion is on the square."
+  },
+  {
+    "id": "sicp-1.2.1-factorial-exact",
+    "recipe": "Use natural-number recursion to multiply 1 through n, starting from 1.",
+    "limit": "Exact integers must grow beyond machine precision. A scalar n needs an iteration mechanism."
+  },
+  {
+    "id": "sicp-1.2.2-counting-change",
+    "recipe": "For each denomination in a fixed order, tabulate ways by amount using zero coins or one more coin of that denomination.",
+    "limit": "Counting arbitrary ordered payment sequences overcounts the same combination."
+  },
+  {
+    "id": "sicp-1.2.2-fibonacci-iterative",
+    "recipe": "Apply (a,b) → (b,a+b) exactly n times to (0,1) and return a.",
+    "limit": "Preserve the linear transition count. Exponential recursion can match small answers and fail the speed target."
+  },
+  {
+    "id": "sicp-1.2.4-fast-exponentiation",
+    "recipe": "Track the remaining exponent, current power and accumulated product. Multiply on odd bits, square the power and halve the exponent.",
+    "limit": "Repeated unit multiplication gives the value but abandons logarithmic iteration."
+  },
+  {
+    "id": "sicp-1.2.5-greatest-common-divisor",
+    "recipe": "Replace (a,b) by (b,a mod b) while b>0, then return a.",
+    "limit": "Termination uses decreasing nonnegative remainders. Handle b=0 before taking the remainder."
+  },
+  {
+    "id": "sicp-2.1.1-rational-numbers",
+    "recipe": "Use cross-products for addition and component products for multiplication. Divide both parts by their gcd and normalize the denominator sign.",
+    "limit": "Preserve exact integers and require a nonzero denominator."
+  },
+  {
+    "id": "sicp-2.2.3-permutations",
+    "recipe": "Extend each partial sequence with each remaining item until it uses the entire input. Include the empty sequence as the seed.",
+    "limit": "Occurrences need positions and the result has n! members for distinct items."
+  },
+  {
+    "id": "sicp-2.3.2-symbolic-differentiation",
+    "recipe": "Fold the syntax tree into pairs of original expression and derivative. Apply the sum and product rules using the specified simplifying constructors.",
+    "limit": "Algebraic equality alone cannot ensure the requested output syntax or term order."
+  },
+  {
+    "id": "sicp-3.5.2-sieve-of-eratosthenes",
+    "recipe": "Expose the next surviving integer as a head and memoize a suspended computation that filters its multiples before producing the next cell.",
+    "limit": "No finite materialized set contains the infinite stream. Require productive demand and shared delayed tails."
+  },
+  {
+    "id": "sicp-4.3.2-multiple-dwelling",
+    "recipe": "Enumerate permutations of floors 1 through 5 and filter by every person’s floor, ordering and nonadjacency constraints.",
+    "limit": "Use one shared assignment for all constraints. Independent possible floors lose correlations."
+  },
+  {
+    "id": "sicp-4.4.1-append-to-form",
+    "recipe": "For every boundary from 0 through the list length return the prefix and complementary suffix.",
+    "limit": "Include both empty-side splits and preserve repeated items by position."
+  },
+  {
+    "id": "sicp-4.4.1-lives-near",
+    "recipe": "Extract towns from addresses, join to Ben’s town, exclude Ben and project distinct people.",
+    "limit": "Compare the town field and exclude self even when the entire address matches."
+  },
+  {
+    "id": "sicp-4.4.1-microshaft-divisions",
+    "recipe": "Extract divisions, join salary by person, then group, count people and add salary occurrences.",
+    "limit": "Retain distinct employees with identical salaries and govern multiple job matches."
+  },
+  {
+    "id": "sicp-4.4.1-outranked-by-and-wheels",
+    "recipe": "Close the supervisor relation and select Louis’s superiors. Separately compose exactly two edges and project distinct bosses for wheels.",
+    "limit": "A direct supervisor can outrank someone without being a wheel."
+  },
+  {
+    "id": "sicp-ex-1.10-ackermann",
+    "recipe": "Implement the three ordered base cases and nested calls using a stack of pending first arguments or nested natural recursion.",
+    "limit": "The inner result controls the next call. A fixed bound equal to the input size is insufficient."
+  },
+  {
+    "id": "sicp-ex-1.11-iterative-recurrence",
+    "recipe": "Keep the last three values, initialize with 0,1,2 and advance using the weighted sum 1,2,3.",
+    "limit": "Retain the requested linear step count and honor the three small cases."
+  },
+  {
+    "id": "sicp-ex-1.12-pascals-triangle",
+    "recipe": "From row [1], add two shifted, zero-padded copies to generate each successor. Select the requested position.",
+    "limit": "Keep indices and exact integer addition. Repeated equal coefficients occupy distinct positions."
+  },
+  {
+    "id": "sicp-ex-1.21-smallest-divisor",
+    "recipe": "Advance candidates from 2 and stop at the first divisor or when its square exceeds n. In the latter case return n.",
+    "limit": "A square equal to n still needs a divisibility check."
+  },
+  {
+    "id": "sicp-ex-2.18-reverse",
+    "recipe": "Relabel each indexed list item i by length−1−i and materialize in index order.",
+    "limit": "Ordinary set membership discards order and repeated payloads."
+  },
+  {
+    "id": "sicp-ex-2.27-deep-reverse",
+    "recipe": "Fold the tree bottom-up, reflecting child indices at every list node while preserving leaves.",
+    "limit": "Top-level reversal misses nested branches. Recursive traversal or explicit position data is required."
+  },
+  {
+    "id": "sicp-ex-2.28-fringe",
+    "recipe": "Index each leaf by its full child path, sort paths lexicographically and project their payloads.",
+    "limit": "Equal leaves at different paths must appear separately."
+  },
+  {
+    "id": "sicp-ex-2.42-eight-queens",
+    "recipe": "Extend a partial row permutation one column at a time. Discard assignments with equal row−column or row+column values.",
+    "limit": "Verify all conflicting pairs within the same placement. Enumerating all candidates is factorial."
+  },
+  {
+    "id": "sicp-ex-2.67-huffman-decoding",
+    "recipe": "Fold indexed bits over a pair of current tree node and output sequence. Descend by each bit and reset to the root after emitting a leaf.",
+    "limit": "Bit order and repeated emitted symbols are essential."
+  },
+  {
+    "id": "sicp-ex-3.1-accumulators",
+    "recipe": "Allocate a fresh total cell per constructor call. Each invocation updates that cell and returns its new contents.",
+    "limit": "Two invocations on the same argument can differ. Preserve instance identity and call history."
+  },
+  {
+    "id": "sicp-ex-3.2-monitored-procedures",
+    "recipe": "Wrap a function in a closure over a fresh count. Dispatch count and reset messages, incrementing before ordinary calls.",
+    "limit": "Ordering and per-wrapper state distinguish monitoring from a pure value map."
+  },
+  {
+    "id": "sorting-merge-sort",
+    "recipe": "Recursively split indexed input in halves and merge sorted halves by consuming the smaller front occurrence.",
+    "limit": "Preserve duplicate numbers. Sorting by global rank would miss the requested algorithm."
+  },
+  {
+    "id": "ontology-certified-join-rollup",
+    "recipe": "Validate declared keys and references. Join each order through its customer to a region and sum amounts by sorted region name.",
+    "limit": "Certification metadata is an input. A numerically correct sum cannot prove that the source relations were certified."
+  },
+  {
+    "id": "ontology-contradiction-resolution",
+    "recipe": "Subtract superseded claim IDs. Self-join active claims by subject, keeping unequal values and ordered IDs, then recount in an isolated supersession branch.",
+    "limit": "The ordering prevents double counting. Keep distinct claim identities and leave the source intact."
+  },
+  {
+    "id": "ontology-safe-preaggregation",
+    "recipe": "Sum shipments by supplier first. Join the resulting single subtotal per supplier to the supplier table and fold both totals.",
+    "limit": "Distinct monetary amounts are the wrong deduplication key. Suppliers can have equal budgets."
+  },
+  {
+    "id": "openrulebench-dblp",
+    "recipe": "Filter attributes by title, year, author and month, then join the four copies on one document ID and project the specified tuple.",
+    "limit": "Preserve all matching authors. Independently projected attribute sets would mix documents."
+  },
+  {
+    "id": "openrulebench-join1",
+    "recipe": "Compose d1 with d2, append c2, compose c3 with c4, then compose those two results and project the endpoints.",
+    "limit": "Intermediate join variables are local. Early projection must retain the next join key."
+  },
+  {
+    "id": "openrulebench-tc-bound",
+    "recipe": "Seed successors of 1 and repeatedly insert outgoing neighbors of reached nodes.",
+    "limit": "Node 1 belongs only if reached by a positive-length path. Demand limits intermediary rows."
+  },
+  {
+    "id": "openrulebench-tc-free",
+    "recipe": "Seed all directed edges and saturate binary relational composition, suppressing repeated pairs.",
+    "limit": "Cyclic graphs have infinitely many walks but finitely many reachable pairs."
+  },
+  {
+    "id": "smt-comp-auflia-array-write",
+    "recipe": "For the first formula infer i=j, then apply read-over-write and refute v<v. For the second choose distinct indices and set the original value at j to v+1.",
+    "limit": "Need the array axiom, arithmetic entailment, checked refutation and concrete model. Keep the two result polarities separate."
+  },
+  {
+    "id": "smt-comp-kinduction-pipeline",
+    "recipe": "Unroll three initial pipeline steps and prove the next bound under three predecessor hypotheses and the transition equations. Check the certificate and k.",
+    "limit": "The invariant on b alone does not constrain an arbitrary predecessor a in a one-step proof."
+  },
+  {
+    "id": "smt-comp-nra-sos-invariant",
+    "recipe": "Build a nonnegativity certificate for two squares plus a nonnegative constant, contradicting the strict negative constraint. Replay it.",
+    "limit": "The sum-of-squares rule supplies universal force over the arithmetic domain."
+  },
+  {
+    "id": "smt-comp-uf-nelson-oppen",
+    "recipe": "Cancel k, combine the inequalities to derive x=y, and use function congruence to refute unequal outputs. Check both lemmas.",
+    "limit": "Arithmetic and uninterpreted-function reasoning must share equality."
+  },
+  {
+    "id": "sv-comp-count-by-1",
+    "recipe": "Prove 0≤i≤n is preserved and the loop exits exactly at i=n. Check the supplied assertion symbolically on (n,n) for n≥0.",
+    "limit": "All n are reachable exit parameters. A finite set of runs cannot establish an arbitrary assertion."
+  },
+  {
+    "id": "sv-comp-diamond-1",
+    "recipe": "Split on the parity of y. The even branch exits at x=100 and the odd branch at x=99. Check the assertion on both parameterized exits.",
+    "limit": "Keep the parity correlation between x and y. Independent value sets introduce impossible states."
+  },
+  {
+    "id": "sv-comp-simple-1",
+    "recipe": "Solve for the smallest even integer at least 268435455. Evaluate the assertion once at 268435456.",
+    "limit": "Prove the stride and stopping rule. Literal iteration violates the workload constraint."
+  },
+  {
+    "id": "tla-plus-fair-liveness",
+    "recipe": "Search reachable accepting cycles under each fairness choice, then check that projecting the buffered counter maps each edge to increment or stutter. Validate certificates.",
+    "limit": "Continuous and intermittent enabling differ. Fairness conditions and the abstraction map are essential inputs."
+  },
+  {
+    "id": "tla-plus-inductive-transfer",
+    "recipe": "Substitute (a−amt,b+amt) into the invariant. Refute a violating assignment under 0≤amt≤a and the original predicate.",
+    "limit": "All integers are quantified. The same amount must be used at both accounts."
+  },
+  {
+    "id": "tla-plus-monotonic-epoch",
+    "recipe": "For the selected key compare the proposed epoch with the old epoch or zero. Commit on nondecrease and return the previous value on rejection.",
+    "limit": "A single final row cannot reveal a regression. Retain before and after states atomically."
+  },
+  {
+    "id": "tla-plus-two-phase-commit",
+    "recipe": "Construct a proposed manager map. Reject a committed/aborted pair anywhere or a change to an existing terminal state. On failure retain the prior map.",
+    "limit": "Global consistency is a state property. Terminal stability is a transition property."
+  },
+  {
+    "id": "tptp-cnf-pigeonhole",
+    "recipe": "Generate h+1 disjunctions and pairwise exclusion clauses per hole. Refute the finite assignment set and verify the SAT certificate.",
+    "limit": "A counting argument explains infeasibility but does not produce the requested replayable CNF proof."
+  },
+  {
+    "id": "tptp-epr-puz001-agatha",
+    "recipe": "Encode the quantified resident, killer, wealth and hatred premises. Add the denial of the target, instantiate needed cases and check the resulting contradiction.",
+    "limit": "Bind resident distinctness and domain premises to the proof. Names alone do not close a first-order domain."
+  },
+  {
+    "id": "tptp-fnt-epr-model",
+    "recipe": "Use distinct domain elements for u,v and interpret the binary predicate with the sole edge (u,v). Verify irreflexivity and asymmetry over the finite domain.",
+    "limit": "Return the certified model’s projections. An assignment on only the queried atoms is insufficient unless the rest is interpreted."
+  },
+  {
+    "id": "tptp-fof-horn-transitivity",
+    "recipe": "Instantiate transitivity on (a,b,c) and (a,c,d), obtaining the denied edge (a,d). Replay the contradiction.",
+    "limit": "A finite proof needs the specified universal axiom and correct grounding of the relation symbol."
+  },
+  {
+    "id": "tptp-fof-syn387-drinker",
+    "recipe": "Refute the denial on a nonempty domain. It demands for each y both pred(y) and a witness x with false pred(x). Instantiate the universal premise at that witness.",
+    "limit": "The existential conclusion fails on an empty domain. Preserve quantifier order and witness scope."
+  },
+  {
+    "id": "tptp-krs-existential-chase",
+    "recipe": "Use the twin rule to transport Bob’s known mother to Alice, reconcile any existential representative via the child key, and recheck the resulting derivation.",
+    "limit": "An invented mother is a reusable logical identity. Independent fresh choices would lose the equality."
+  },
+  {
+    "id": "tptp-ueq-grp001-abelian",
+    "recipe": "From x·x=e every element is its own inverse. The inverse of a·b is b·a, hence a·b=b·a. Derive each equality from the group axioms and replay.",
+    "limit": "Equality saturation needs the supplied laws, substitutions and congruence. A few finite example groups do not establish the theorem."
+  }
+]

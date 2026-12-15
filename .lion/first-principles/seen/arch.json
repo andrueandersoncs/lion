@@ -1,0 +1,7 @@
+{
+ "hashes": {
+  ".": "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+ },
+ "kind": "ran",
+ "what": "bun run packages/cli/src/bin.ts anchor check --root . --model .lion/model.json --evidence .lion/evidence.json --reflexion"
+}

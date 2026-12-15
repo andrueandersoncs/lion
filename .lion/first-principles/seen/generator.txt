@@ -1,0 +1,15 @@
+$ bun .lion/first-principles/generator.mjs
+{"fn":"classifyArchImpactKind","k":"ordinary","interpreted":"non_breaking","generated":"non_breaking"}
+{"fn":"classifyArchImpactKind","k":"toString","interpreted":"non_breaking","generated":"[function]"}
+{"fn":"isLatticeAggregateKind","k":"ordinary","interpreted":false,"generated":false}
+{"fn":"isLatticeAggregateKind","k":"toString","interpreted":false,"generated":"[function]"}
+{"fn":"isFanoutSensitiveAggregateKind","k":"ordinary","interpreted":false,"generated":false}
+{"fn":"isFanoutSensitiveAggregateKind","k":"toString","interpreted":false,"generated":"[function]"}
+{"fn":"replMimeType","k":"ordinary","interpreted":"application/octet-stream","generated":"application/octet-stream"}
+{"fn":"replMimeType","k":"toString","interpreted":"application/octet-stream","generated":"[function]"}
+{"fn":"typesafeProxyMethod","k":"ordinary","interpreted":"","generated":""}
+{"fn":"typesafeProxyMethod","k":"toString","interpreted":"","generated":"[function]"}
+{"fn":"diffChangeRank","k":"ordinary","interpreted":4,"generated":4}
+{"fn":"diffChangeRank","k":"toString","interpreted":4,"generated":"[function]"}
+{"sites":16,"files":11,"eligible":6,"tested":42,"keys":["ordinary","toString","valueOf","constructor","hasOwnProperty","toLocaleString",""],"mismatches":{"k:toString":6,"k:valueOf":6,"k:constructor":6,"k:hasOwnProperty":6,"k:toLocaleString":6},"names":[["classifyArchImpactKind","specs/contracts/arch-diff-kernel.lion.json","packages/contracts/src/arch-diff-kernel.ts"],["isLatticeAggregateKind","specs/aggregate-kernel.lion.json","packages/core/src/logic/aggregate-kernel.ts"],["isFanoutSensitiveAggregateKind","specs/aggregate-kernel.lion.json","packages/core/src/logic/aggregate-kernel.ts"],["replMimeType","specs/factory/inspector-kernel.lion.json","packages/factory/src/inspector-kernel.ts"],["typesafeProxyMethod","specs/factory/inspector-kernel.lion.json","packages/factory/src/inspector-kernel.ts"],["diffChangeRank","specs/ui/graph-layout-kernel.lion.json","packages/ui/src/graph-layout-kernel.ts"]]}
+[exit status 0]

@@ -1,0 +1,10 @@
+["begin",
+  ["relation","member",["id"]],
+  ["fact",["member","u"]],
+  {
+    "known":["query",["cond",[true,["member","?x"]],["else",["member","?x"]]]],
+    "waiting":["query",["cond",[["cond",[["member","u"],true],["else",true]],["member","?x"]],["else",["member","?x"]]]],
+    "guarded":["query",["or",
+      ["and",["cond",[["member","u"],true],["else",true]],["member","?x"]],
+      ["and",["not",["cond",[["member","u"],true],["else",true]]],["member","?x"]]]]
+  }]

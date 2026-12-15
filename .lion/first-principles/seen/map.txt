@@ -1,0 +1,96 @@
+$ bun .lion/first-principles/map.mjs
+Architecture {"ok":true,"anchors":40,"edges":27,"issues":0}
+@lionlang/arch 8 2343 public keys 2 outgoing 3
+@lionlang/cli 19 5023 public keys 2 outgoing 4
+@lionlang/contracts 8 1916 public keys 2 outgoing 1
+@lionlang/core 221 92941 public keys 11 outgoing 0
+@lionlang/examples 9 813 public keys 0 outgoing 3
+@lionlang/factory 58 18182 public keys 2 outgoing 4
+@lionlang/metrics 153 49315 public keys 1 outgoing 2
+@lionlang/repl 36 12456 public keys 0 outgoing 5
+@lionlang/server 20 7779 public keys 5 outgoing 1
+@lionlang/site-runtime 21 5049 public keys 0 outgoing 2
+@lionlang/store 12 2042 public keys 4 outgoing 1
+@lionlang/typesafe-ai 7 962 public keys 6 outgoing 0
+@lionlang/ui 51 22189 public keys 34 outgoing 1
+Manifest only [["@lionlang/examples -> @lionlang/ui","devDependencies"],["@lionlang/factory -> @lionlang/repl","devDependencies"],["@lionlang/metrics -> @lionlang/cli","dependencies"],["@lionlang/server -> @lionlang/store","devDependencies"],["@lionlang/typesafe-ai -> @lionlang/core","devDependencies"]]
+Reflexion only []
+Receipt files and gap relations 22 21 ["acp-providers.lion.json","audit-repair.lion.json","awareness.lion.json","brief.lion.json","coverage.lion.json","discovery.lion.json","engineering.lion.json","factory-integrity.lion.json","framing.lion.json","inquiry.lion.json","intent-trial.lion.json","judgment.lion.json","knowledge.lion.json","lifecycle.lion.json","lion-trust.lion.json","make-true.lion.json","realize.lion.json","scale.lion.json","session-map.lion.json","synthesis.lion.json","worker-clock.lion.json"]
+Items 2731 {"goal":179,"research":257,"decision":144,"methodology":106,"task":29,"definition":930,"specification":366,"check":180,"cell":540}
+Links 26948 3828 {"references":3654,"traces_to":174}
+Register links resolved, distinct pairs, collisions, unprojected pairs 3828 3807 5 20
+Sample [[{"from":"S15","role":"references","to":"K04","link":"specification:S15 -> specification:K04"},{"from":"S15","role":"traces_to","to":"K04","link":"specification:S15 -> specification:K04"}]]
+Task [
+  {
+    from: "task:DB.2",
+    role: "references",
+    to: "DEC-PROJECT-006",
+  }, {
+    from: "task:DB.2",
+    role: "references",
+    to: "S18",
+  }, {
+    from: "task:DB.2",
+    role: "references",
+    to: "S21",
+  }, {
+    from: "task:DB.2",
+    role: "references",
+    to: "S17",
+  }, {
+    from: "task:DB.2",
+    role: "references",
+    to: "C23",
+  }
+] {
+  i: "DB.2",
+  pos: "Recover the exact prior value and its connections.",
+  neg: "Only a digest of the previous value survives.",
+}
+Cells {
+  Unassessed: 540,
+} steps 12
+Records 106 930 257 118 review {
+  open: 16,
+}
+Bare ids appearing more than once 255 nonunique kind id 0
+Names with multiple entries 0
+DB.2 join examples [
+  {
+    k: "goal",
+    i: "DB.2",
+    l: "task",
+    j: "DB.2",
+  }, {
+    k: "task",
+    i: "DB.2",
+    l: "decision",
+    j: "DEC-PROJECT-006",
+  }, {
+    k: "task",
+    i: "DB.2",
+    l: "check",
+    j: "TEST/DB.2",
+  }, {
+    k: "task",
+    i: "DB.2",
+    l: "specification",
+    j: "S18",
+  }, {
+    k: "task",
+    i: "DB.2",
+    l: "specification",
+    j: "S21",
+  }, {
+    k: "task",
+    i: "DB.2",
+    l: "specification",
+    j: "S17",
+  }, {
+    k: "task",
+    i: "DB.2",
+    l: "specification",
+    j: "C23",
+  }
+]
+[exit status 0]

@@ -1,0 +1,1 @@
+We then define reachability, observability, and minimality as before.

@@ -1,0 +1,11 @@
+["begin",
+  ["relation","seen_at",["observer","state","answer"]],
+  ["relation","smaller",["state","subset"]],
+  ["relation","without_one",["state","edge","next"]],
+  ["relation","needed",["observer","state","edge"]],
+  ["rule",["needed","?o","?w","?e"],
+    ["smaller","?w","?s"],
+    ["without_one","?s","?e","?t"],
+    ["seen_at","?o","?s","?before"],
+    ["seen_at","?o","?t","?after"],
+    ["!=","?before","?after"]]]

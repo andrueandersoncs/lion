@@ -1,0 +1,3 @@
+{"relations":16,"pairs":120,"successClasses":9,"successMisses":10,"singletonMisses":0,"fullClasses":16,"products":256,"nativeErrors":35,"scopeLeaks":0,"constantConsumers":2}
+{"signatures":[[[],[],[],[]],[[],["u"],[],["u"]],[[],[],["u"],["u"]],[[],["u"],["u"],["u","u"]],[[],["v"],[],["v"]],[[],["u","v"],[],["u","v"]],[[],["v"],["u"],["u","v"]],[[],["u","v"],["u"],["u","u","v"]],[[],[],["v"],["v"]],[[],["u"],["v"],["u","v"]],[[],[],["u","v"],["u","v"]],[[],["u"],["u","v"],["u","u","v"]],[[],["v"],["v"],["v","v"]],[[],["u","v"],["v"],["u","v","v"]],[[],["v"],["u","v"],["u","v","v"]],[[],["u","v"],["u","v"],["u","u","v","v"]]],"blindPredicates":[0,3],"first":[1,2]}
+{"failures":{"direct":7,"derived":0,"preview":28,"derivedPreview":0,"product":0}}

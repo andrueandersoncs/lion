@@ -1,0 +1,34 @@
+{
+  "programs": "1878cda2d6d532d894662aa83b90b790e8c93d580474de4987565571ca14d5dc",
+  "protocol": "036605ae34267b590b3706c41da05b5ddcf9fdfe1c6999040c2b17c6e3a3f438",
+  "targets": [
+    [
+      "wrong answers",
+      0
+    ],
+    [
+      "stale proofs accepted",
+      0
+    ],
+    [
+      "stale plans accepted",
+      0
+    ],
+    [
+      "unnecessary row notifications",
+      0
+    ],
+    [
+      "missed last support removals",
+      0
+    ],
+    [
+      "unconditional proofs with a refuting completion",
+      0
+    ],
+    [
+      "fewer independent checks or a prevented error against ordinary Lion",
+      true
+    ]
+  ]
+}

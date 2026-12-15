@@ -1,0 +1,7 @@
+{
+ "study":"MOVE.local",
+ "question":"If only the sort key for failed prefixes uses local positions for anonymous variables, are the hidden history effect and the reconstruction failures removed?",
+ "prior":"The order probe found two distinct trees and a rejected old certificate in byte-equivalent target snapshots. A stable order can still change acceptance of previously generated certificates. This is an intervention in disposable copies only, with no decision about stored formats.",
+ "method":"In the sort for stopped prefixes only, assign each anonymous column a local index in planned body order. Repeat both fact orders and both naming modes with seven independent histories on untouched and edited copies. Compare certificates from both earlier orders against the intervention. Rerun the full cited-fact reconstruction and class checks using fresh sessions with both copies. Only the evaluator under comparison creates native observations. The symbolic circuit is the same in both.",
+ "predictions":{"controlOrders":2,"localOrders":1,"controlReconstructionFails":true,"localRebuildErrors":0,"localIntervalErrors":0,"localClassErrors":0,"localCoreErrors":0,"oldOrderRejected":true,"usualOrderAccepted":true,"newProofErrors":0,"namedChanged":false}
+}

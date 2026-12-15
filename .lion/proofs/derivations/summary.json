@@ -1,0 +1,68 @@
+{
+  "goal": "OBS.1 asks which changes preserve the answers, evidence and actions that matter. Experiment E tests H4, the hypothesis that several observations can be derived from common rule applications. FOLD.next supplies the prior question. The evidence here is tied to the revision and inputs in the accompanying Lion proof.",
+  "observations": [
+    [
+      "The shared evaluation matched Lion in 552 states and 3736 edits. Of 25882 checks of old proofs after an edit, 1058 failed with the conclusion still true.",
+      {
+        "applications": 80,
+        "retained": 78,
+        "rows": 12112,
+        "positive": 6604,
+        "kept": 21078,
+        "lost": 3746,
+        "switched": 1058
+      }
+    ],
+    [
+      "After the facts were restored the old proof was accepted and the old plan was rejected. A rule that gave no rows changed the reason for an absent row.",
+      {
+        "proof": true,
+        "plan": false,
+        "absent": true
+      }
+    ],
+    [
+      "The conditions for 105 proofs matched 11176 live checks. Using the facts alone accepted 557 cases that failed replay. Testing only the last rule accepted 304.",
+      {
+        "conditions": 38,
+        "joint": 5,
+        "errors": 0
+      }
+    ],
+    [
+      "Of 768 checks inside assuming, 131 accepted a proof the changed database rejected and 131 rejected a proof it accepted.",
+      {
+        "origin": true,
+        "changed": 0
+      }
+    ],
+    [
+      "Waiting for the database changed the number of errors from 262 to 0 in 768 checks. The 12288 nested checks had 0 errors.",
+      {
+        "top": 48,
+        "wrongClaim": false,
+        "invalid": false
+      }
+    ]
+  ],
+  "interpretation": [
+    "Given fixed positive scalar rules, input facts and permission to run joins again, zero stored applications are required. The smaller question here forbids rerunning joins on each edit. The capture does join once more after the maximal positive state has settled. It retains source templates, binding order and recursive components, then a rule index and one value per distinct bound variable for each application. The same ordered premise can occur twice.",
+    "Keeping only the applications selected somewhere preserved every observed positive tree. Removing any of those 78 individually lost a row in a witness state. Both removable applications were in the cycle control. All 75 applications in the six application variants were needed. This is inclusion-minimal among subsets of these applications for this decoder. The 3231 and 796 byte counters cover only JSON records with raw values or premise indices. They omit dictionaries and templates, so they cannot establish a storage improvement.",
+    "A proof selected by the live relation verifier has a second condition besides its leaves. The chosen application must beat its rivals at every node. The least level counts only recursion in the same group. Source order and the order of bindings break ties. For the proof using C alone, require C and exclude both joint sets {group, A} and {group, B}. Adding A without group is harmless. A current proof, a portable argument from supplied premises and a plan issued for a revision answer three different questions."
+  ],
+  "argument": [
+    "Fix the ordered ground applications and input vocabulary. Assume positive conjunctive rules, separate input and derived atoms, and a unique application per visible rule, head and ordered list of premises. Compare an already selected positive tree with a new state. A given leaf must still be present. Each competing application can beat a node at a lower level or at the same level with earlier priority. The possible supports for a level bound follow by distributing conjunction over alternatives. Each recursive edge consumes one level. Other components can be solved independently. A minimal derivation need never repeat an atom on a path.",
+    "If a required leaf disappears, or an eligible competitor beats a node, the old tree cannot remain selected. Conversely, with all leaves present a finite positive tree still derives its conclusion. If the selected tree changes, descend to a changed node where all its original child trees remain selected. The original application there is still enabled at its old level. Its replacement must beat it. The minimal extra fact sets computed for that node therefore detect the change. This is a mathematical argument for the restricted model. Native equivalence beyond the measured programs is unverified.",
+    "Absence explanations need rules that never fire. Negation can hide both rows of the two-value control when all facts are present. The method does not extend automatically to those observers. The number of minimal extra sets can be exponential. A bounded check that runs out of resources must stay unknown."
+  ],
+  "measurement": [
+    "The first seven programs have 25882 old-proof checks across 3736 directed edits. A check is one previously true derived atom and one edit. There were also 25882 checks after undo. The 1058 switches include 529 additions and 529 removals. A cited-facts-only test missed the additions. All inputs that switched a reason in these seven could also change truth somewhere else. The extra controls show why that coincidence cannot be assumed.",
+    "The guard follow-up crosses distinct proof trees with every destination state in the same program, including states that differ by several facts. These are snapshot comparisons. The first run chose its inventory from the captured heads. A second run independently queried all declared head relations of all ten programs and reproduced the same log. Only the first seven programs exercised every single-edit live history with restoration.",
+    "An unexpected result preparing a runnable example motivated two more forecasts. The reference for assuming requires the expression to see the changed database. evaluateAssuming constructs the question with writing before assumeIn installs a copy. applyIn can execute ordinary calls with concrete arguments at construction. proof/valid? reads the current database through the service. Deferring only that call with the existing db/describe waiting mechanism removed the observed discrepancies. The isolated wrapper is a causal test. Core behavior remains unchanged."
+  ],
+  "next": [
+    "H4 has support for selected positive proofs. A derivation records why a fact holds. The state in which a question is asked and the policy choosing an explanation are also needed to interpret it.",
+    "H5 and experiment F remain open. Compare existing readers, one local waiting check, and shared tracking of reads of the active database. Look for equal-valued arguments yielding different outputs in plain code, rules, queries, assuming, nested calls and historical views. Require exact agreement with materialized states and independent proof replay. Count removed paths, time and memory before proposing a change. Test accidental delay of pure calls and stale incremental results.",
+    "Experiment G should examine negative and aggregate rules, incomplete inputs and authorization independently. H6 needs a successful derivation in ordinary Lion and a measured simplification before any language proposal. No new semantics have been approved."
+  ]
+}

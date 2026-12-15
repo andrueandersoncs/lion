@@ -1,0 +1,7 @@
+{
+  "study":"NEED.joint",
+  "prior":"The first scalar runs use distinct reachable values. Independent review predicted that two choices about explicit approval and review freshness can have identical sets of eligibility and approval but different possibilities for the pair. The counterexample motivates this follow-up. It does not challenge exact answers to a single scalar observation.",
+  "question":"Does storing possible answers preserve enough information to answer the next question? Can combining conditions before dropping the input identity recover it?",
+  "method":"For two distinct complete states taken as alternatives, compare each pair of observers in each domain. Compare the two actual tuples with the cross product of their marginal values, and with all compatible pairs of branch conditions. Compare old tuples actually produced in that domain, with yes, no and unknown verdicts. Count equal marginal summaries that conflict. Check the fixed Factory collision using actual eligibility, no operations. Exercise the ordinary Lion projection helper on the joint relation. Projection to separate result sets loses correlation, while a common state may preserve it.",
+  "predictions":{"authorityCollision":true,"sameMarginalsDifferentVerdict":true,"marginalsInventOutcomes":true,"falsePositiveReuse":0,"missedRejections":true,"joinedErrors":0,"joinedVerdictErrors":0,"lionCollisionErrors":0}
+}

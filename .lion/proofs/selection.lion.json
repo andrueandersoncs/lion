@@ -1,0 +1,33 @@
+[
+  "begin",
+  ["relation","plan",["name","cost","future","inherits"]],
+  ["relation","kept",["selection","name"]],
+  ["fact",
+    ["plan","individual",2,false,false],
+    ["plan","direct",2,true,false],
+    ["plan","inherit",2,true,true],
+    ["kept","pair","individual"],["kept","pair","inherit"],
+    ["kept","one","direct"]
+  ],
+  ["relation","futureOK",["selection","name"]],
+  ["rule",["futureOK","?s","?p"],["kept","?s","?p"],["plan","?p",2,true,"?_"]],
+  ["relation","noInheritance",["selection","name"]],
+  ["rule",["noInheritance","?s","?p"],["kept","?s","?p"],["plan","?p",2,"?_",false]],
+  ["relation","independent",["selection","left","right"]],
+  ["rule",["independent","?s","?p","?q"],["futureOK","?s","?p"],["noInheritance","?s","?q"]],
+  ["relation","shared",["selection","name"]],
+  ["rule",["shared","?s","?p"],["futureOK","?s","?p"],["noInheritance","?s","?p"]],
+  ["relation","separated",["selection"]],
+  ["rule",["separated","?s"],["independent","?s","?_","?_"],["not",["shared","?s","?_"]]],
+  ["define","cert",["proof/prove",["separated","pair"]]],
+  {
+    "verified":["proof/valid?","cert",["quote",["separated","pair"]]],
+    "vacuous":["object/get","cert","vacuous",false],
+    "wrongClaim":["proof/valid?","cert",["quote",["separated","one"]]],
+    "independent":["query",["independent","pair","?p","?q"]],
+    "shared":["query",["shared","pair","?p"]],
+    "one":["query",["shared","one","?p"]],
+    "restore":["assuming",["fact",["kept","pair","direct"]],["query",["shared","pair","?p"]]],
+    "lose":["assuming",["retract",["kept","pair","individual"]],["query",["independent","pair","?p","?q"]]]
+  }
+]

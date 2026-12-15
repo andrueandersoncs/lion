@@ -1,0 +1,1 @@
+If B preserves weak pullbacks, then every λ-bialgebra has a final bicongruence.

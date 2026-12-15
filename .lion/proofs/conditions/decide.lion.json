@@ -1,0 +1,10 @@
+["lambda",["values","old"],
+  ["begin",
+    ["define","size",["array/length","values"]],
+    {"ready":["=","size",1],
+     "reuse":["array/map","old",["lambda",["previous"],
+       ["cond",
+         [["=","size",0],["quote","unknown"]],
+         [["not",["array/includes?","values","previous"]],["quote","no"]],
+         [["=","size",1],["quote","yes"]],
+         ["else",["quote","unknown"]]]]]}]]

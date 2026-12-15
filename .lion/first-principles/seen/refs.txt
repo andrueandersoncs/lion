@@ -1,0 +1,15 @@
+$ bun .lion/first-principles/refs.mjs
+{"tx":1,"before":1,"materialized":0}
+database  [["A","current"]]
+database ?tx=1 [["A","current"]]
+database ?commit=unknown [["A","current"]]
+database ?branch=unknown [["A","current"]]
+database ?commit=5d2484d3d67c5fb9476d30193e60d8fa0b28bd548a403d6759e2bf896509e11f [["A","current"]]
+database ?commit=5d2484d3d67c5fb9476d30193e60d8fa0b28bd548a403d6759e2bf896509e11f&tx=1 [["A","current"]]
+store  [["A","current"]]
+store ?tx=1 []
+store ?commit=unknown dis/commit database error (missing commit): unknown.
+store ?branch=unknown dis/commit database error (missing commit): unknown.
+store ?commit=5d2484d3d67c5fb9476d30193e60d8fa0b28bd548a403d6759e2bf896509e11f [["A","current"]]
+store ?commit=5d2484d3d67c5fb9476d30193e60d8fa0b28bd548a403d6759e2bf896509e11f&tx=1 []
+[exit status 0]

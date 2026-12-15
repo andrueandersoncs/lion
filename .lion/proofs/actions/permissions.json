@@ -1,0 +1,6 @@
+{
+  "study":"FUTURE.permissions",
+  "question":"What changes when the same read interface allows only revocation, reveals whether an edit changed data, or enforces a hidden guard?",
+  "method":"Use all 64 states and the three observations from G. The all machine assigns each of six fields. The revoke interface removes group, a, b or direct, following the earlier permission study's four revocations, as repeatable requests. The report variant exposes change versus no change through transaction history. The guarded experiment holds other fixed as a synthetic privilege required to request a direct grant and otherwise supports assignments to all five remaining fields. Test permission even for a redundant request. Use ordinary Lion rules, queries and history. This privilege is a controlled variation, not a recorded project policy.",
+  "predictions":{"originalViews":10,"allClasses":32,"revokeClasses":15,"reportClasses":27,"guardClasses":64,"revokeProperSubset":true,"reportSplitsClass":true,"guardSplitsOldEquivalents":true,"deniedAttemptsOccur":true,"revokePreservesPriorWitness":true}
+}

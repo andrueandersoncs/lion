@@ -1,0 +1,6 @@
+{
+ "study":"KEEP.key",
+ "question":"Does every finite observer have a unique smallest subworld that answers every future deletion question, and is that subworld enough to compare observers?",
+ "method":"Define the retained facts of observer O in W as the union of all single-fact sensitivities over all subworlds of W. Prove in Lean that two worlds have equal results under every common retraction exactly when these sets are equal, that the set itself is the unique least equivalent subworld, that further retractions can operate on that representative, that pairing observers gives union, and that one family of answers determines another exactly when its retained facts contain the other's everywhere. Compare that construction against direct profiles and independent least representatives by exhaustive search. Sweep all three-valued tables on three independent bits, including nonmonotone functions, and all ordered pairs of Boolean functions. Also test against the native results. Test models based only on immediate sensitivity, treating every influential bit as permanently relevant and allowing additions.",
+ "predictions":{"tables":6561,"booleanPairs":65536,"leastErrors":0,"signatureErrors":0,"stepErrors":0,"factorErrors":0,"pairErrors":0,"nativeErrors":0,"todayInsufficient":true,"globalOverstates":true,"additionBreaks":true}
+}

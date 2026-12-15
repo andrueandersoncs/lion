@@ -1,0 +1,12 @@
+$ bun .lion/first-principles/projection.mjs
+loaded 33c55de92 e1b02334a130972bff9b7ee12edd99476b18c74d9ca01853eb8000eca750919e 1
+loaded f7b8e773c 2758c8197d2d8d28bd23e3f979d6ae2459fd288a3b1c15fc0c2119226afa6ea3 2
+loaded 100fe007e 9b96e4a612327bbf2e70b887bf501ab2e807857540f599eae2a1fff7af13e8b4 3
+loaded 7e556a251 3ee98053a1377332491b4ebce4db95da8ab1d386dbe61b55405841fed89a5088 4
+loaded 081721ec4 822d8cb4303e1751e0fe12853619711ed50aa9b8913cbd7d93aa9f9edf87cc0b 5
+{"rev":"33c55de92","items":2514,"links":22821,"itemsOk":true,"linksOk":true,"roles":3828,"rolesOk":true,"txLog":0}
+{"rev":"f7b8e773c","items":2731,"links":26947,"itemsOk":true,"linksOk":true,"roles":3828,"rolesOk":true,"txLog":0}
+{"rev":"100fe007e","items":2731,"links":26947,"itemsOk":true,"linksOk":true,"roles":3828,"rolesOk":true,"txLog":0}
+{"rev":"7e556a251","items":2731,"links":26948,"itemsOk":true,"linksOk":true,"roles":3828,"rolesOk":true,"txLog":0}
+{"rev":"081721ec4","items":2731,"links":26948,"itemsOk":true,"linksOk":true,"roles":3828,"rolesOk":true,"txLog":0}
+[exit status 0]

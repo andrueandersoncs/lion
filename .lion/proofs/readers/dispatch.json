@@ -1,0 +1,7 @@
+{
+  "study":"READER.dispatch",
+  "prior":"The first 180 comparisons found 41 discrepancies today, 35 with local waiting and 4 with the shared reader. Apart from the two transaction-count checks, one embedded proof specification produced a LogicError and one trace callback produced a WaitingError. Both errors existed before the intervention.",
+  "question":"Do reads hidden behind callbacks and delayed specification records require new semantics or can proof dispatch wait for their values?",
+  "test":"Keep the first three variants. In a fourth treatment let a delayed record reach specification dispatch and also defer trace verification, which may invoke callbacks. Keep ordinary goals and direct SAT and SMT on their current paths. Compare with the same native observations. Measure the two previously failing calls separately from publication controls. Test a deferred boolean goal and pure proof modes. The published variant combines these two repairs with full cache discard as an upper bound on invalidation.",
+  "predictions":{"embeddedFixed":true,"traceFixed":true,"newDispatchErrors":0,"combinedErrors":0}
+}

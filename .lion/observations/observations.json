@@ -1,0 +1,1688 @@
+[
+  {
+    "id": "bisim",
+    "path": "packages/examples/bisimulation-cofix.json",
+    "entries": [
+      {
+        "title": "Original cycles",
+        "summary": [
+          "Same at every depth",
+          "n0 loops into itself. n1 alternates with n2. No child path can reveal the difference.",
+          "15 equivalent ordered pairs",
+          "4 groups of roots"
+        ],
+        "input": {
+          "labels": {
+            "c1": "Const(1)",
+            "c0": "Const(0)",
+            "n0": "Mul",
+            "n1": "Mul",
+            "n2": "Mul",
+            "d0": "Mul",
+            "d1": "Const(0)"
+          },
+          "slots": {
+            "c1": {},
+            "c0": {},
+            "n0": {
+              "left": "c1",
+              "right": "n0"
+            },
+            "n1": {
+              "left": "c1",
+              "right": "n2"
+            },
+            "n2": {
+              "left": "c1",
+              "right": "n1"
+            },
+            "d0": {
+              "left": "c1",
+              "right": "d1"
+            },
+            "d1": {}
+          },
+          "roots": [
+            "c1",
+            "c0",
+            "n0",
+            "n1",
+            "n2",
+            "d0",
+            "d1"
+          ]
+        },
+        "now": {
+          "pairs": [
+            [
+              "c0",
+              "c0"
+            ],
+            [
+              "c0",
+              "d1"
+            ],
+            [
+              "c1",
+              "c1"
+            ],
+            [
+              "d0",
+              "d0"
+            ],
+            [
+              "d1",
+              "c0"
+            ],
+            [
+              "d1",
+              "d1"
+            ],
+            [
+              "n0",
+              "n0"
+            ],
+            [
+              "n0",
+              "n1"
+            ],
+            [
+              "n0",
+              "n2"
+            ],
+            [
+              "n1",
+              "n0"
+            ],
+            [
+              "n1",
+              "n1"
+            ],
+            [
+              "n1",
+              "n2"
+            ],
+            [
+              "n2",
+              "n0"
+            ],
+            [
+              "n2",
+              "n1"
+            ],
+            [
+              "n2",
+              "n2"
+            ]
+          ]
+        },
+        "draft": {
+          "anyDepth": {
+            "checked": 3,
+            "verdict": "same"
+          },
+          "groups": [
+            [
+              "c1"
+            ],
+            [
+              "c0",
+              "d1"
+            ],
+            [
+              "n0",
+              "n1",
+              "n2"
+            ],
+            [
+              "d0"
+            ]
+          ],
+          "here": {
+            "value": "Mul",
+            "verdict": "same"
+          }
+        }
+      },
+      {
+        "title": "Redirect n2.left",
+        "summary": [
+          "Same here, different below",
+          "Both roots read Mul. Follow right, then left. The first tree reads Const(1), the second Const(0).",
+          "9 equivalent ordered pairs",
+          "6 groups of roots"
+        ],
+        "input": {
+          "labels": {
+            "c1": "Const(1)",
+            "c0": "Const(0)",
+            "n0": "Mul",
+            "n1": "Mul",
+            "n2": "Mul",
+            "d0": "Mul",
+            "d1": "Const(0)"
+          },
+          "slots": {
+            "c1": {},
+            "c0": {},
+            "n0": {
+              "left": "c1",
+              "right": "n0"
+            },
+            "n1": {
+              "left": "c1",
+              "right": "n2"
+            },
+            "n2": {
+              "left": "c0",
+              "right": "n1"
+            },
+            "d0": {
+              "left": "c1",
+              "right": "d1"
+            },
+            "d1": {}
+          },
+          "roots": [
+            "c1",
+            "c0",
+            "n0",
+            "n1",
+            "n2",
+            "d0",
+            "d1"
+          ]
+        },
+        "now": {
+          "pairs": [
+            [
+              "c0",
+              "c0"
+            ],
+            [
+              "c0",
+              "d1"
+            ],
+            [
+              "c1",
+              "c1"
+            ],
+            [
+              "d0",
+              "d0"
+            ],
+            [
+              "d1",
+              "c0"
+            ],
+            [
+              "d1",
+              "d1"
+            ],
+            [
+              "n0",
+              "n0"
+            ],
+            [
+              "n1",
+              "n1"
+            ],
+            [
+              "n2",
+              "n2"
+            ]
+          ]
+        },
+        "draft": {
+          "anyDepth": {
+            "left": "Const(1)",
+            "path": [
+              "right",
+              "left"
+            ],
+            "right": "Const(0)",
+            "verdict": "different"
+          },
+          "groups": [
+            [
+              "c1"
+            ],
+            [
+              "c0",
+              "d1"
+            ],
+            [
+              "n0"
+            ],
+            [
+              "n1"
+            ],
+            [
+              "n2"
+            ],
+            [
+              "d0"
+            ]
+          ],
+          "here": {
+            "value": "Mul",
+            "verdict": "same"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "engineering",
+    "path": "packages/examples/engineering-dev-graph.json",
+    "entries": [
+      {
+        "title": "Add the shortcut",
+        "summary": [
+          "Same impact, new dependency",
+          "Four nodes are still reachable. The direct targets change from Migration alone to Migration and Billing.",
+          "Reachable 4 → 4",
+          "Direct 1 → 2"
+        ],
+        "input": {
+          "before": [
+            {
+              "from": "spec_42",
+              "to": "pr_418",
+              "rel": "specified_by",
+              "tone": "ok"
+            },
+            {
+              "from": "pr_418",
+              "to": "mig_job",
+              "rel": "requires",
+              "tone": "ok"
+            },
+            {
+              "from": "mig_job",
+              "to": "checkout_svc",
+              "rel": "prepares",
+              "tone": "ok"
+            },
+            {
+              "from": "checkout_svc",
+              "to": "billing_svc",
+              "rel": "feeds",
+              "tone": "ok"
+            },
+            {
+              "from": "billing_svc",
+              "to": "rel_24",
+              "rel": "verified_for",
+              "tone": "ok"
+            }
+          ],
+          "extra": [
+            {
+              "from": "pr_418",
+              "to": "billing_svc",
+              "rel": "UNMIGRATED_WRITE (P0 RISK)",
+              "tone": "warn"
+            }
+          ]
+        },
+        "now": {
+          "before": {
+            "blast": [
+              "billing_svc",
+              "checkout_svc",
+              "mig_job",
+              "rel_24"
+            ],
+            "direct": [
+              "mig_job"
+            ]
+          },
+          "after": {
+            "blast": [
+              "billing_svc",
+              "checkout_svc",
+              "mig_job",
+              "rel_24"
+            ],
+            "direct": [
+              "billing_svc",
+              "mig_job"
+            ]
+          }
+        },
+        "draft": {
+          "dependency": {
+            "left": [
+              "mig_job"
+            ],
+            "right": [
+              "billing_svc",
+              "mig_job"
+            ],
+            "verdict": "different"
+          },
+          "impact": {
+            "value": [
+              "billing_svc",
+              "checkout_svc",
+              "mig_job",
+              "rel_24"
+            ],
+            "verdict": "same"
+          },
+          "sufficient": {
+            "difference": {
+              "left": [
+                "mig_job"
+              ],
+              "right": [
+                "billing_svc",
+                "mig_job"
+              ],
+              "verdict": "different"
+            },
+            "indices": [
+              0,
+              1
+            ],
+            "shared": {
+              "value": [
+                "billing_svc",
+                "checkout_svc",
+                "mig_job",
+                "rel_24"
+              ],
+              "verdict": "same"
+            },
+            "verdict": "no"
+          }
+        }
+      },
+      {
+        "title": "Leave unchanged",
+        "summary": [
+          "Both observations agree",
+          "No edge changed. This is the identical-input control. It says nothing about other graph edits.",
+          "Reachable 4 → 4",
+          "Direct 1 → 1"
+        ],
+        "input": {
+          "before": [
+            {
+              "from": "spec_42",
+              "to": "pr_418",
+              "rel": "specified_by",
+              "tone": "ok"
+            },
+            {
+              "from": "pr_418",
+              "to": "mig_job",
+              "rel": "requires",
+              "tone": "ok"
+            },
+            {
+              "from": "mig_job",
+              "to": "checkout_svc",
+              "rel": "prepares",
+              "tone": "ok"
+            },
+            {
+              "from": "checkout_svc",
+              "to": "billing_svc",
+              "rel": "feeds",
+              "tone": "ok"
+            },
+            {
+              "from": "billing_svc",
+              "to": "rel_24",
+              "rel": "verified_for",
+              "tone": "ok"
+            }
+          ],
+          "extra": []
+        },
+        "now": {
+          "before": {
+            "blast": [
+              "billing_svc",
+              "checkout_svc",
+              "mig_job",
+              "rel_24"
+            ],
+            "direct": [
+              "mig_job"
+            ]
+          },
+          "after": {
+            "blast": [
+              "billing_svc",
+              "checkout_svc",
+              "mig_job",
+              "rel_24"
+            ],
+            "direct": [
+              "mig_job"
+            ]
+          }
+        },
+        "draft": {
+          "dependency": {
+            "value": [
+              "mig_job"
+            ],
+            "verdict": "same"
+          },
+          "impact": {
+            "value": [
+              "billing_svc",
+              "checkout_svc",
+              "mig_job",
+              "rel_24"
+            ],
+            "verdict": "same"
+          },
+          "sufficient": {
+            "checked": 1,
+            "verdict": "yes"
+          }
+        }
+      },
+      {
+        "title": "Add a back edge",
+        "summary": [
+          "New impact, same dependency",
+          "Adding a return edge from the release to PR #418 makes the PR reachable from itself. The new reachable set distinguishes these two inputs.",
+          "Reachable 4 → 5",
+          "Direct 1 → 1"
+        ],
+        "input": {
+          "before": [
+            {
+              "from": "spec_42",
+              "to": "pr_418",
+              "rel": "specified_by",
+              "tone": "ok"
+            },
+            {
+              "from": "pr_418",
+              "to": "mig_job",
+              "rel": "requires",
+              "tone": "ok"
+            },
+            {
+              "from": "mig_job",
+              "to": "checkout_svc",
+              "rel": "prepares",
+              "tone": "ok"
+            },
+            {
+              "from": "checkout_svc",
+              "to": "billing_svc",
+              "rel": "feeds",
+              "tone": "ok"
+            },
+            {
+              "from": "billing_svc",
+              "to": "rel_24",
+              "rel": "verified_for",
+              "tone": "ok"
+            }
+          ],
+          "extra": [
+            {
+              "from": "rel_24",
+              "to": "pr_418",
+              "rel": "feedback",
+              "tone": "warn"
+            }
+          ]
+        },
+        "now": {
+          "before": {
+            "blast": [
+              "billing_svc",
+              "checkout_svc",
+              "mig_job",
+              "rel_24"
+            ],
+            "direct": [
+              "mig_job"
+            ]
+          },
+          "after": {
+            "blast": [
+              "billing_svc",
+              "checkout_svc",
+              "mig_job",
+              "pr_418",
+              "rel_24"
+            ],
+            "direct": [
+              "mig_job"
+            ]
+          }
+        },
+        "draft": {
+          "dependency": {
+            "value": [
+              "mig_job"
+            ],
+            "verdict": "same"
+          },
+          "impact": {
+            "left": [
+              "billing_svc",
+              "checkout_svc",
+              "mig_job",
+              "rel_24"
+            ],
+            "right": [
+              "billing_svc",
+              "checkout_svc",
+              "mig_job",
+              "pr_418",
+              "rel_24"
+            ],
+            "verdict": "different"
+          },
+          "sufficient": {
+            "checked": 1,
+            "verdict": "yes"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ontology",
+    "path": "packages/examples/governed-enterprise-ontology.json",
+    "entries": [
+      {
+        "title": "Split 25 into 10 + 15",
+        "summary": [
+          "Same dashboard, extra shipment",
+          "The three supplier rows, $3.6 million budget and 230 units agree. A raw join would count a budget again for every additional shipment.",
+          "Units 230 → 230",
+          "Shipments 5 → 6"
+        ],
+        "input": {
+          "before": {
+            "regions": [
+              {
+                "id": "na",
+                "name": "North America"
+              },
+              {
+                "id": "eu",
+                "name": "Europe"
+              }
+            ],
+            "suppliers": [
+              {
+                "id": "s1",
+                "name": "Acme Robotics",
+                "region_id": "na",
+                "budget": 1200
+              },
+              {
+                "id": "s2",
+                "name": "Northstar Bio",
+                "region_id": "na",
+                "budget": 900
+              },
+              {
+                "id": "s3",
+                "name": "Alpen Optics",
+                "region_id": "eu",
+                "budget": 1500
+              }
+            ],
+            "shipments": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 25
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              }
+            ],
+            "region": "all"
+          },
+          "after": {
+            "regions": [
+              {
+                "id": "na",
+                "name": "North America"
+              },
+              {
+                "id": "eu",
+                "name": "Europe"
+              }
+            ],
+            "suppliers": [
+              {
+                "id": "s1",
+                "name": "Acme Robotics",
+                "region_id": "na",
+                "budget": 1200
+              },
+              {
+                "id": "s2",
+                "name": "Northstar Bio",
+                "region_id": "na",
+                "budget": 900
+              },
+              {
+                "id": "s3",
+                "name": "Alpen Optics",
+                "region_id": "eu",
+                "budget": 1500
+              }
+            ],
+            "shipments": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 10
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              },
+              {
+                "id": "sh6",
+                "supplier_id": "s2",
+                "units": 15
+              }
+            ],
+            "region": "all"
+          }
+        },
+        "now": {
+          "before": {
+            "budget": 3600,
+            "units": 230,
+            "rows": [
+              {
+                "budget": 1200,
+                "region": "North America",
+                "supplier": "Acme Robotics",
+                "units": 75
+              },
+              {
+                "budget": 1500,
+                "region": "Europe",
+                "supplier": "Alpen Optics",
+                "units": 130
+              },
+              {
+                "budget": 900,
+                "region": "North America",
+                "supplier": "Northstar Bio",
+                "units": 25
+              }
+            ],
+            "detail": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 25
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              }
+            ],
+            "naiveBudget": 6300
+          },
+          "after": {
+            "budget": 3600,
+            "units": 230,
+            "rows": [
+              {
+                "budget": 1200,
+                "region": "North America",
+                "supplier": "Acme Robotics",
+                "units": 75
+              },
+              {
+                "budget": 1500,
+                "region": "Europe",
+                "supplier": "Alpen Optics",
+                "units": 130
+              },
+              {
+                "budget": 900,
+                "region": "North America",
+                "supplier": "Northstar Bio",
+                "units": 25
+              }
+            ],
+            "detail": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 10
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              },
+              {
+                "id": "sh6",
+                "supplier_id": "s2",
+                "units": 15
+              }
+            ],
+            "naiveBudget": 7200
+          }
+        },
+        "draft": {
+          "detail": {
+            "left": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 25
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              }
+            ],
+            "right": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 10
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              },
+              {
+                "id": "sh6",
+                "supplier_id": "s2",
+                "units": 15
+              }
+            ],
+            "verdict": "different"
+          },
+          "summary": {
+            "value": {
+              "budget": 3600,
+              "rows": [
+                {
+                  "budget": 1200,
+                  "region": "North America",
+                  "supplier": "Acme Robotics",
+                  "units": 75
+                },
+                {
+                  "budget": 1500,
+                  "region": "Europe",
+                  "supplier": "Alpen Optics",
+                  "units": 130
+                },
+                {
+                  "budget": 900,
+                  "region": "North America",
+                  "supplier": "Northstar Bio",
+                  "units": 25
+                }
+              ],
+              "units": 230
+            },
+            "verdict": "same"
+          }
+        }
+      },
+      {
+        "title": "Add one unit",
+        "summary": [
+          "The dashboard can tell",
+          "Increasing the second part from 15 to 16 raises the unit total to 231. The budget is unchanged.",
+          "Units 230 → 231",
+          "Shipments 5 → 6"
+        ],
+        "input": {
+          "before": {
+            "regions": [
+              {
+                "id": "na",
+                "name": "North America"
+              },
+              {
+                "id": "eu",
+                "name": "Europe"
+              }
+            ],
+            "suppliers": [
+              {
+                "id": "s1",
+                "name": "Acme Robotics",
+                "region_id": "na",
+                "budget": 1200
+              },
+              {
+                "id": "s2",
+                "name": "Northstar Bio",
+                "region_id": "na",
+                "budget": 900
+              },
+              {
+                "id": "s3",
+                "name": "Alpen Optics",
+                "region_id": "eu",
+                "budget": 1500
+              }
+            ],
+            "shipments": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 25
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              }
+            ],
+            "region": "all"
+          },
+          "after": {
+            "regions": [
+              {
+                "id": "na",
+                "name": "North America"
+              },
+              {
+                "id": "eu",
+                "name": "Europe"
+              }
+            ],
+            "suppliers": [
+              {
+                "id": "s1",
+                "name": "Acme Robotics",
+                "region_id": "na",
+                "budget": 1200
+              },
+              {
+                "id": "s2",
+                "name": "Northstar Bio",
+                "region_id": "na",
+                "budget": 900
+              },
+              {
+                "id": "s3",
+                "name": "Alpen Optics",
+                "region_id": "eu",
+                "budget": 1500
+              }
+            ],
+            "shipments": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 10
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              },
+              {
+                "id": "sh6",
+                "supplier_id": "s2",
+                "units": 16
+              }
+            ],
+            "region": "all"
+          }
+        },
+        "now": {
+          "before": {
+            "budget": 3600,
+            "units": 230,
+            "rows": [
+              {
+                "budget": 1200,
+                "region": "North America",
+                "supplier": "Acme Robotics",
+                "units": 75
+              },
+              {
+                "budget": 1500,
+                "region": "Europe",
+                "supplier": "Alpen Optics",
+                "units": 130
+              },
+              {
+                "budget": 900,
+                "region": "North America",
+                "supplier": "Northstar Bio",
+                "units": 25
+              }
+            ],
+            "detail": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 25
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              }
+            ],
+            "naiveBudget": 6300
+          },
+          "after": {
+            "budget": 3600,
+            "units": 231,
+            "rows": [
+              {
+                "budget": 1200,
+                "region": "North America",
+                "supplier": "Acme Robotics",
+                "units": 75
+              },
+              {
+                "budget": 1500,
+                "region": "Europe",
+                "supplier": "Alpen Optics",
+                "units": 130
+              },
+              {
+                "budget": 900,
+                "region": "North America",
+                "supplier": "Northstar Bio",
+                "units": 26
+              }
+            ],
+            "detail": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 10
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              },
+              {
+                "id": "sh6",
+                "supplier_id": "s2",
+                "units": 16
+              }
+            ],
+            "naiveBudget": 7200
+          }
+        },
+        "draft": {
+          "detail": {
+            "left": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 25
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              }
+            ],
+            "right": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 10
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              },
+              {
+                "id": "sh6",
+                "supplier_id": "s2",
+                "units": 16
+              }
+            ],
+            "verdict": "different"
+          },
+          "summary": {
+            "left": {
+              "budget": 3600,
+              "rows": [
+                {
+                  "budget": 1200,
+                  "region": "North America",
+                  "supplier": "Acme Robotics",
+                  "units": 75
+                },
+                {
+                  "budget": 1500,
+                  "region": "Europe",
+                  "supplier": "Alpen Optics",
+                  "units": 130
+                },
+                {
+                  "budget": 900,
+                  "region": "North America",
+                  "supplier": "Northstar Bio",
+                  "units": 25
+                }
+              ],
+              "units": 230
+            },
+            "right": {
+              "budget": 3600,
+              "rows": [
+                {
+                  "budget": 1200,
+                  "region": "North America",
+                  "supplier": "Acme Robotics",
+                  "units": 75
+                },
+                {
+                  "budget": 1500,
+                  "region": "Europe",
+                  "supplier": "Alpen Optics",
+                  "units": 130
+                },
+                {
+                  "budget": 900,
+                  "region": "North America",
+                  "supplier": "Northstar Bio",
+                  "units": 26
+                }
+              ],
+              "units": 231
+            },
+            "verdict": "different"
+          }
+        }
+      },
+      {
+        "title": "View Europe only",
+        "summary": [
+          "Neither view can tell",
+          "The edit concerns a North American supplier. The European filter admits only Alpen Optics and its two shipments.",
+          "Units 130 → 130",
+          "Shipments 2 → 2"
+        ],
+        "input": {
+          "before": {
+            "regions": [
+              {
+                "id": "na",
+                "name": "North America"
+              },
+              {
+                "id": "eu",
+                "name": "Europe"
+              }
+            ],
+            "suppliers": [
+              {
+                "id": "s1",
+                "name": "Acme Robotics",
+                "region_id": "na",
+                "budget": 1200
+              },
+              {
+                "id": "s2",
+                "name": "Northstar Bio",
+                "region_id": "na",
+                "budget": 900
+              },
+              {
+                "id": "s3",
+                "name": "Alpen Optics",
+                "region_id": "eu",
+                "budget": 1500
+              }
+            ],
+            "shipments": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 25
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              }
+            ],
+            "region": "eu"
+          },
+          "after": {
+            "regions": [
+              {
+                "id": "na",
+                "name": "North America"
+              },
+              {
+                "id": "eu",
+                "name": "Europe"
+              }
+            ],
+            "suppliers": [
+              {
+                "id": "s1",
+                "name": "Acme Robotics",
+                "region_id": "na",
+                "budget": 1200
+              },
+              {
+                "id": "s2",
+                "name": "Northstar Bio",
+                "region_id": "na",
+                "budget": 900
+              },
+              {
+                "id": "s3",
+                "name": "Alpen Optics",
+                "region_id": "eu",
+                "budget": 1500
+              }
+            ],
+            "shipments": [
+              {
+                "id": "sh1",
+                "supplier_id": "s1",
+                "units": 40
+              },
+              {
+                "id": "sh2",
+                "supplier_id": "s1",
+                "units": 35
+              },
+              {
+                "id": "sh3",
+                "supplier_id": "s2",
+                "units": 10
+              },
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              },
+              {
+                "id": "sh6",
+                "supplier_id": "s2",
+                "units": 15
+              }
+            ],
+            "region": "eu"
+          }
+        },
+        "now": {
+          "before": {
+            "budget": 1500,
+            "units": 130,
+            "rows": [
+              {
+                "budget": 1500,
+                "region": "Europe",
+                "supplier": "Alpen Optics",
+                "units": 130
+              }
+            ],
+            "detail": [
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              }
+            ],
+            "naiveBudget": 3000
+          },
+          "after": {
+            "budget": 1500,
+            "units": 130,
+            "rows": [
+              {
+                "budget": 1500,
+                "region": "Europe",
+                "supplier": "Alpen Optics",
+                "units": 130
+              }
+            ],
+            "detail": [
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              }
+            ],
+            "naiveBudget": 3000
+          }
+        },
+        "draft": {
+          "detail": {
+            "value": [
+              {
+                "id": "sh4",
+                "supplier_id": "s3",
+                "units": 80
+              },
+              {
+                "id": "sh5",
+                "supplier_id": "s3",
+                "units": 50
+              }
+            ],
+            "verdict": "same"
+          },
+          "summary": {
+            "value": {
+              "budget": 1500,
+              "rows": [
+                {
+                  "budget": 1500,
+                  "region": "Europe",
+                  "supplier": "Alpen Optics",
+                  "units": 130
+                }
+              ],
+              "units": 130
+            },
+            "verdict": "same"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "consensus",
+    "path": "packages/examples/consensus-liveness-refinement.json",
+    "entries": [
+      {
+        "title": "Skip enabled",
+        "summary": [
+          "A hidden skipped entry",
+          "crash_skip jumps from 0 to 2 entries. Complete pairs instead go from 0 to 1, a legal step. Both readings describe the very same machine.",
+          "Entries fail",
+          "Pairs pass · 21 edges"
+        ],
+        "input": {
+          "depth": 3,
+          "fault": true,
+          "init": {
+            "c": 0,
+            "pending": 0
+          },
+          "queued": {
+            "c": 0,
+            "pending": 1
+          }
+        },
+        "now": {
+          "c": {
+            "refines": false,
+            "valid": false,
+            "checkedStates": 3,
+            "checkedTransitions": 2,
+            "counterexample": {
+              "abstractFrom": 0,
+              "abstractTo": 2,
+              "action": "crash_skip",
+              "from": {
+                "c": 0,
+                "pending": 0
+              },
+              "kind": "step",
+              "to": {
+                "c": 2,
+                "pending": 0
+              },
+              "trace": [
+                {
+                  "c": 0,
+                  "pending": 0
+                },
+                {
+                  "c": 2,
+                  "pending": 0
+                }
+              ]
+            }
+          },
+          "pairs": {
+            "refines": true,
+            "valid": true,
+            "checkedStates": 11,
+            "checkedTransitions": 21,
+            "stutters": 10
+          }
+        },
+        "draft": {
+          "future": {
+            "enabledLeft": [
+              "crash_skip",
+              "enqueue"
+            ],
+            "enabledRight": [
+              "crash_skip",
+              "enqueue",
+              "flush"
+            ],
+            "path": [],
+            "verdict": "different"
+          },
+          "now": {
+            "value": 0,
+            "verdict": "same"
+          },
+          "perEntry": {
+            "from": 0,
+            "path": [
+              "crash_skip"
+            ],
+            "to": 2,
+            "verdict": "no"
+          },
+          "perPair": {
+            "states": 11,
+            "stutters": 10,
+            "transitions": 21,
+            "verdict": "yes"
+          }
+        }
+      },
+      {
+        "title": "Normal operation",
+        "summary": [
+          "Both projections pass",
+          "The normal depth-three machine has 10 reachable states and 12 transitions. The empty and queued states still differ because only the second can flush.",
+          "Entries pass",
+          "Pairs pass"
+        ],
+        "input": {
+          "depth": 3,
+          "fault": false,
+          "init": {
+            "c": 0,
+            "pending": 0
+          },
+          "queued": {
+            "c": 0,
+            "pending": 1
+          }
+        },
+        "now": {
+          "c": {
+            "refines": true,
+            "valid": true,
+            "checkedStates": 10,
+            "checkedTransitions": 12,
+            "stutters": 6
+          },
+          "pairs": {
+            "refines": true,
+            "valid": true,
+            "checkedStates": 10,
+            "checkedTransitions": 12,
+            "stutters": 10
+          }
+        },
+        "draft": {
+          "future": {
+            "enabledLeft": [
+              "enqueue"
+            ],
+            "enabledRight": [
+              "enqueue",
+              "flush"
+            ],
+            "path": [],
+            "verdict": "different"
+          },
+          "now": {
+            "value": 0,
+            "verdict": "same"
+          },
+          "perEntry": {
+            "states": 10,
+            "stutters": 6,
+            "transitions": 12,
+            "verdict": "yes"
+          },
+          "perPair": {
+            "states": 10,
+            "stutters": 10,
+            "transitions": 12,
+            "verdict": "yes"
+          }
+        }
+      }
+    ]
+  }
+]

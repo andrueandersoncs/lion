@@ -1,0 +1,19 @@
+{
+  "study": "PERM.next",
+  "revision": "081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+  "question": "Can one ordinary Lion function reject every inadequate choice of inputs, name two conflicting cases, and give no assurance about states outside the declared finite domain?",
+  "scope": "Pure total reads on indexed finite rows with distinct IDs. Feature values and answers are null, booleans, strings, safe integers or arrays of these. Compare ordered arrays. The caller defines the universe and the reads. An adequate key determines an answer on this domain, including by accidental correlation. It does not authorize replay.",
+  "method": "Cross every target with every subset of its fields, including the empty set. Check each verdict against an independent pairwise scan and validate both sides of each witness. Report all inclusion-minimal sufficient subsets, not just one of minimum size. Hold out one row from every adequate case, request a new ID, omit all observations and duplicate an ID. Require unknown. Two conflicting known rows suffice to refute a key even if coverage is partial.",
+  "scopeControl": "Keep an actual state identical in the permission history but omit the intervening write from the proposed key. Check if adding history separates plan validity. Add a second shipment split with unchanged quantities in aggregate. Do not interpret held-out rows as evidence about the whole universe.",
+  "comparison": "Direct checks in today's Lion decide particular cases. A library could add automatic witnesses, minimal input sets and coverage checks. The independent baseline enumerates pairs. Do not change syntax, relax native validators, or infer savings from a shared helper.",
+  "stoppingRule": "Any missed witness, invalid witness, false rejection or unwarranted positive blocks use. If the ordinary Lion check passes, retain as a research and test method only. Runtime replacement needs separate evidence.",
+  "priorKnowledge": "The original permission outcomes and graph shortcut were already known. Graph key forecasts were independently checked during adapter development before this combined run. Report those as replications. The WAL and shipment source counts were checked while preparing inputs. The following forecasts precede the common checker.",
+  "domains": {"permissions":146,"grants":15,"holes":12,"dependencies":32,"shipments":30,"wal":21},
+  "predictions": {
+    "domainCount":6, "keysTested":288, "wrongVerdicts":0, "badWitnesses":0, "coverageErrors":0,
+    "historyRequired":true, "selectedReasonDeterminesCost":false, "namedProofDeterminesCertainty":false,
+    "downstreamDeterminesDirect":false, "supplierTotalsDetermineLinesWithRegion":false,
+    "sufficientWalNext":8, "sufficientWalLegal":10,
+    "minimalShipmentTotalKeys":2,"minimalShipmentDetailKeys":1
+  }
+}

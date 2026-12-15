@@ -1,0 +1,7 @@
+{
+  "study":"READER.selective",
+  "prior":"The lazy variant alone matched the simple log rule. With another rule consuming it, its cached result was still one transaction behind. A refused edit could change the answer from stale to current even though no base data or history changed. The diagnostic full discard restored agreement on the measured workloads.",
+  "question":"Can the evaluator reuse the ordering it already computes for opaque reads to discard only the late groups and their consumers after publication?",
+  "method":"Combine the dispatch intervention with forgetting the existing late group set once new transaction metadata is visible. Clear goal-specific models conservatively if such a group exists. Compare the full suite, including listener reads, cold and warm answers, downstream rules, and rejected edits. Add a separate, ordinary derived table and check its tuple-set identity across unrelated writes. Isolate the lazy failure by adding or removing the consumer and the invariant independently. This does not test external data sources, arbitrary host code, watchers, persisted journals or all computed caches.",
+  "predictions":{"selectiveErrors":0,"selectivePhaseErrors":0,"selectiveRetainsIndependentRows":true,"fullRetainsIndependentRows":false,"lazyNeedsNoConsumer":true,"forcedEarlyRead":true}
+}

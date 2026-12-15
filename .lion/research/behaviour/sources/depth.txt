@@ -1,0 +1,1 @@
+we need to further restrict all subtrees to be of minimal depth

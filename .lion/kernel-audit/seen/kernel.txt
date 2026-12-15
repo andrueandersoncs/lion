@@ -1,0 +1,6 @@
+$ bun .lion/kernel-audit/kernel.mjs
+{"words":121,"runs":2128,"indexedMismatches":0,"bagClasses":35,"divergent":22,"noIndicesFail":true}
+{"stringTests":[{"s":"A","length":1,"chars":["A"]},{"s":"😀","length":2,"chars":["😀"]},{"s":"é","length":2,"chars":["e","́"]}]}
+{"graphs":512,"checked":4608,"undefinedAtoms":1134,"wellFoundedMismatches":0,"witness":{"edges":[["a","b"],["b","a"]],"models":[["a"],["b"]],"answersAtA":[false,false,false],"classicalFails":true}}
+{"triples":343,"pairwiseOnly":6,"policyFailures":0}
+[exit status 0]

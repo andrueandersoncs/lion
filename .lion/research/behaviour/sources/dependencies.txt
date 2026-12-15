@@ -1,0 +1,1 @@
+It is undecidable whether a Boolean NRC query is constant.

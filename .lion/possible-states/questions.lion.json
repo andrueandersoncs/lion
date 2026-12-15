@@ -1,0 +1,34 @@
+["lambda", ["worlds", "edits"],
+  ["begin",
+    ["define", "some", ["lambda", ["xs", "p"],
+      ["array/reduce", "xs", false, ["lambda", ["acc", "x"],
+        ["cond", ["acc", true], ["else", ["p", "x"]]]]]]],
+    ["define", "every", ["lambda", ["xs", "p"],
+      ["not", ["some", "xs", ["lambda", ["x"], ["not", ["p", "x"]]]]]]],
+    ["define", "select", ["lambda", ["xs", "p"],
+      ["array/reduce", "xs", ["quote", []], ["lambda", ["acc", "x"],
+        ["cond", [["p", "x"], ["array/concat", "acc", ["array/make", "x"]]], ["else", "acc"]]]]]],
+    ["define", "member", ["lambda", ["xs", "item"],
+      ["some", "xs", ["lambda", ["x"], ["=", "x", "item"]]]]],
+    ["define", "works", ["lambda", ["w", "edit"],
+      ["every", "w", ["lambda", ["source"], ["member", "edit", "source"]]]]],
+    ["define", "cheap", ["lambda", ["edit"], ["number/lessThan", ["array/length", "edit"], 2]]],
+    ["define", "uniform", ["select", "edits", ["lambda", ["edit"],
+      ["every", "worlds", ["lambda", ["w"], ["works", "w", "edit"]]]]]],
+    ["define", "minimum", ["select", "uniform", ["lambda", ["edit"],
+      ["every", "uniform", ["lambda", ["other"],
+        ["not", ["number/lessThan", ["array/length", "other"], ["array/length", "edit"]]]]]]]],
+    ["define", "empty", ["lambda", ["xs"], ["=", ["array/length", "xs"], 0]]],
+    ["cond",
+      [["empty", "worlds"], {"status": "inconsistent"}],
+      ["else", {
+        "status": "enumerated",
+        "accessCertain": ["every", "worlds", ["lambda", ["w"], ["not", ["empty", "w"]]]],
+        "cheapAfterObservation": ["every", "worlds", ["lambda", ["w"],
+          ["some", "edits", ["lambda", ["edit"], ["and", ["cheap", "edit"], ["works", "w", "edit"]]]]]],
+        "cheapBeforeObservation": ["some", "uniform", "cheap"],
+        "minimumUniformEdits": "minimum"
+      }]
+    ]
+  ]
+]

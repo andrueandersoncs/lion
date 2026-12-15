@@ -1,0 +1,229 @@
+{
+  "bibliography": ["query",["exists",["?finding","?area","?fit","?use"],["prior_work","?id","?finding","?area","?topic","?fit","?use","?title","?url","?where"]]],
+  "withoutSource": ["assuming",["retract",["located","minimization-law","Definition 2.1 and §5"]],["prior_work","minimization","?_","?_","?_","?_","?_","?_","?_","?_"]],
+  "closed": [
+    "query",
+    ["closed_obligation", "?id", "?status", "?detail"]
+  ],
+  "open": [
+    "query",
+    ["open_obligation", "?id"]
+  ],
+  "tested": [
+    "query",
+    ["tested", "?interface", "?splits", "?unstable", "?disagreements", "?lost"]
+  ],
+  "violated": [
+    "query",
+    ["violated", "?assumption", "?witness"]
+  ],
+  "disputed": [
+    "query",
+    ["disputed", "?q", "?v"]
+  ],
+  "secondhand": [
+    "query",
+    ["secondhand", "?q", "?v", "?c"]
+  ],
+  "single": [
+    "query",
+    ["single_origin", "?q", "?v", "?p"]
+  ],
+  "misquoted": [
+    "query",
+    ["misquoted", "?c", "?to", "?q", "?a", "?b"]
+  ],
+  "restated": [
+    "query",
+    ["restated", "?q", "?p", "?a", "?b"]
+  ],
+  "unquoted": [
+    "query",
+    ["unquoted", "?c", "?f", "?v"]
+  ],
+  "ambiguous": [
+    "query",
+    ["ambiguous", "?q", "?k", "?v"]
+  ],
+  "unread": [
+    "query",
+    ["unread", "?s"]
+  ],
+  "unused": [
+    "query",
+    [
+      "and",
+      ["claim", "?c", "?_", "?_", "?_"],
+      [
+        "not",
+        ["answer", "?_", "?_", "?c"]
+      ]
+    ]
+  ],
+  "omitted": [
+    "assuming",
+    [
+      "retract",
+      [
+        "claim",
+        "run-open",
+        "test",
+        "{\"name\":\"open\",\"splits\":511,\"unstable\":24,\"disagreements\":0,\"lostWhenRefined\":0}",
+        {
+          "name": "open",
+          "splits": 511,
+          "unstable": 24,
+          "disagreements": 0,
+          "lostWhenRefined": 0
+        }
+      ]
+    ],
+    ["matches", "tables"]
+  ],
+  "wrongTarget": [
+    "proof/valid?",
+    [
+      "proof/prove",
+      ["contrast", "worker:0", "authority:0"]
+    ],
+    [
+      "quote",
+      ["matches", "tables"]
+    ]
+  ],
+  "witness": [
+    "why",
+    ["contrast", "worker:0", "authority:0"]
+  ],
+  "tables": [
+    "why",
+    ["matches", "tables"]
+  ],
+  "sameObjectControl": [
+    "begin",
+    [
+      "define",
+      "p",
+      [
+        "quote",
+        {
+          "a": 1,
+          "b": 2
+        }
+      ]
+    ],
+    [
+      "define",
+      "q",
+      [
+        "quote",
+        {
+          "a": 1,
+          "b": 2
+        }
+      ]
+    ],
+    {
+      "same": ["=", "p", "q"],
+      "left": ["object/keys", "p"],
+      "right": ["object/keys", "q"],
+      "substitutableHere": [
+        "=",
+        ["object/keys", "p"],
+        ["object/keys", "q"]
+      ]
+    }
+  ],
+  "substitution": [
+    "begin",
+    [
+      "define",
+      "p",
+      [
+        "quote",
+        {
+          "a": 1,
+          "b": 2
+        }
+      ]
+    ],
+    [
+      "define",
+      "q",
+      [
+        "quote",
+        {
+          "b": 2,
+          "a": 1
+        }
+      ]
+    ],
+    {
+      "same": ["=", "p", "q"],
+      "left": ["object/keys", "p"],
+      "right": ["object/keys", "q"],
+      "substitutableHere": [
+        "=",
+        ["object/keys", "p"],
+        ["object/keys", "q"]
+      ]
+    }
+  ],
+  "firstStep": ["different", "right", "worker:1", "authority:1"],
+  "agreement": [
+    "begin",
+    [
+      "define",
+      "certificate",
+      [
+        "proof/prove",
+        ["matches", "tables"]
+      ]
+    ],
+    {
+      "valid": [
+        "proof/valid?",
+        "certificate",
+        [
+          "quote",
+          ["matches", "tables"]
+        ]
+      ],
+      "vacuous": ["object/get", "certificate", "vacuous", false]
+    }
+  ],
+  "contrast": [
+    "begin",
+    [
+      "define",
+      "certificate",
+      [
+        "proof/prove",
+        ["contrast", "worker:0", "authority:0"]
+      ]
+    ],
+    {
+      "valid": [
+        "proof/valid?",
+        "certificate",
+        [
+          "quote",
+          ["contrast", "worker:0", "authority:0"]
+        ]
+      ],
+      "vacuous": ["object/get", "certificate", "vacuous", false]
+    }
+  ],
+  "live": ["begin",["define","old",["proof/prove",["grant","a"]]],{"before":["proof/valid?","old",["quote",["grant","a"]]],"preview":["assuming",["retract",["grant","a"]],{"grant":["grant","a"],"tautology":["cond",[["grant","b"],true],["else",true]],"literal":["cond",[true,["proof/valid?","old",["quote",["grant","a"]]]],["else",false]],"question":["cond",[["cond",[["grant","b"],true],["else",true]],["proof/valid?","old",["quote",["grant","a"]]]],["else",false]]}],"after":["grant","a"]}],
+  "previewDifferences": ["query",["and",["preview_case","?from","?action","?to","?literal","?question"],["!=","?literal","?question"]]],
+  "missingContext": ["assuming",["retract",["context_measure","timing","distinctNative",36]],["checked_contexts","2026-12-14"]],
+  "witness": {"shared":["find","?x",["exists",["?y"],["or",["edge","?x","?y"],["edge","?x","?y"]]]],"separate":["find","?x",["or",["exists",["?y"],["edge","?x","?y"]],["exists",["?y"],["edge","?x","?y"]]]],"sharedQuery":["query",["exists",["?y"],["or",["edge","?x","?y"],["edge","?x","?y"]]]],"separateQuery":["query",["or",["exists",["?y"],["edge","?x","?y"]],["exists",["?y"],["edge","?x","?y"]]]]},
+  "overlap": ["query",["common_witnesses","?n","?total","?changes"]],
+  "missingInput": ["assuming",["retract",["input_measure","distribution","distributionChanges",175]],["checked_inputs","2026-12-15"]],
+  "removedEvidence": ["assuming",["retract",["keep_measure","graph","fullClasses",23]],["checked_removals","2026-12-15"]],
+  "failedQuestions": ["query",["failed_question","?edits","?inputs","?states","?answers","?why"]],
+  "proofProfiles": ["query",["edit_profile","?edits","?program","?answers","?proofs","?enough"]],
+  "missingOrder": ["assuming",["retract",["move_measure","order","anonymousOrders",2]],["checked_influence","2026-12-15"]],
+  "graphCases": ["query",["edge_choice","?_","?_","?_","?_","?_","?_","?id","?reached"]],
+  "graphRows": ["query",["edge_need","?id","?edge","?present","?answer","?why"]]
+}

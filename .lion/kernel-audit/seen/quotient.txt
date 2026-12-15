@@ -1,0 +1,4 @@
+$ bun .lion/kernel-audit/quotient.mjs
+{"snapshots":1,"predictions":1,"routes":["LLLALLLA","LLALLLAL","LALLLALL","ALLLALLL"],"classes":[1,2,3,4,4,4,4,4,4],"three":4}
+{"equal":36,"differ":30,"objectCounterexample":true,"first":[["a","b","c"]],"last":[["c","b","a"]]}
+[exit status 0]

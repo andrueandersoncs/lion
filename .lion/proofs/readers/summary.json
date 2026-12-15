@@ -1,0 +1,368 @@
+{
+  "title": "Experiment F. Which state answers the question?",
+  "revision": "081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+  "goal": "OBS.1 asks which changes preserve the answers, evidence and actions a user cares about. TRACE.next asks whether reads can share a rule. H5 predicts that treating the active database as an input can replace special handling. This is a test of that idea in isolated copies of Lion.",
+  "conclusion": "Require every observer of an edit to agree on one candidate state. Decide whether to keep it by asking about that same state. If the edit fails, every permitted observation of the original state must be preserved. Scheduling a read, maintaining its result and checking a change all need to know which state supplies its inputs.",
+  "example": [
+    "Run bun run packages/cli/src/bin.ts .lion/proofs/readers/example.lion.json. The rule computes an edge from 0 to the length of the transaction log. The invariant forbids the edge from 0 to 2. There is one transaction. Adding an unrelated fact would create the second.",
+    "Current Lion accepts the fact. Counting the log gives 2 and asking the rule still gives 1. A fresh session with the same two writes refuses to register the invariant. Dropping all cached results after the edit makes the rule return 2, exposing a forbidden row. Preparing history before validation rejects the edit and keeps the first state.",
+    "The other counterexample concerns rejection itself. In the shared prototype the first accepted change gave the cached pair (20, 1) while the base gave (20, 2). A failed change to -1 left the base untouched and changed the cached answer to (20, 2). The candidate prototype gave (20, 2) both times."
+  ],
+  "implications": [
+    "A possible state includes every input an allowed question can distinguish. Equal rows alone do not imply equal history, reasons, authority or plan validity. The relevant inputs depend on which questions are allowed.",
+    "A tentative edit can be modeled as a function from one state to a candidate. A query observes a chosen state. A constraint is a question about that candidate. A change report compares two observations. Reusing a result requires evidence that the question cannot distinguish the new input. Publication still needs authority and an atomic choice. These experiments do not derive that authority from observation.",
+    "A rejection is observationally equivalent to no change for the tested database questions. The error itself remains observable. A cache is private only so long as changing it cannot change the answer."
+  ],
+  "decisions": [
+    "Preserving answers and the documented invariant takes priority over token count and elapsed time. Compare the existing implementation, a one-site fix and shared waiting first. Run new controls after a failure and keep the original forecasts. A single new regression blocks a recommendation. The finite comparisons can refute sufficiency, not establish it for all programs.",
+    "The local delay keeps the purity marker on proof/valid?. This corrects the literal preview but misses cached rules and other operations. Shared waiting factors the planner's deferred call into one reader, removes the separate wait in db/describe and excludes marked readers from the arguments-only set. The treatment still has goal, solver, callback and ordinary argument paths. It reduces the number of local scheduling choices for those readers without proving a smaller evaluator.",
+    "Dispatch distinguishes a delayed record from a Boolean goal and waits for trace callbacks. Lazy forgets blind groups during maintenance. A downstream rule or an invariant can still require them early. Published discards the model after every successful fact change. Selective forgets the existing late groups and clears goal models when any such group exists. Both miss the time at which an edit is judged.",
+    "Marker forces the existing fallback for change reports. Computed expires dependent computed rows. Joint does both. These independent repairs explain why fixing a table can leave the graph and change preview wrong. They cost additional bookkeeping and still miss the invariant. None of these variants alters the delta tap.",
+    "Candidate combines shared reading and dispatch with preparing the log entry before maintenance. The experiment truncates that entry on refusal, keeps reports, indexes, counters and listener notification at success, and uses the existing incremental algorithms. This removes the need for the two extra repairs in the measured cases. It adds 223 TypeScript tokens over current Lion and saves 139 relative to joint. It does not justify a production patch.",
+    "The candidate prototype temporarily mutates a private single-writer session. Concurrent readers, nested writes, exceptions during preparation, external effects and other views of provisional data require separate isolation tests. A private candidate or persistent snapshot is a design alternative. No user approval for a change in semantics or implementation follows from these observations."
+  ],
+  "observations": [
+    [
+      "Of 180 checks, the current implementation missed 41, waiting for proof verification alone missed 35 and a shared rule for reading the active database missed 4.",
+      {
+        "names": 25,
+        "original": 262,
+        "local": 0,
+        "shared": 0
+      }
+    ],
+    [
+      "A rejected change left the facts and history alone but changed a derived answer in 4 of six tests.",
+      {
+        "shared": 24,
+        "lazy": 18,
+        "after": 0
+      }
+    ],
+    [
+      "The shared rule added 135 tokens. The last test added 223 tokens over the current implementation.",
+      {
+        "local": 1,
+        "shared": 6,
+        "last": 7,
+        "lost": 60
+      }
+    ],
+    [
+      "Waiting for the proof specification or callback cut the remaining errors from 4 to 2.",
+      {
+        "newErrors": 0,
+        "after": 0
+      }
+    ],
+    [
+      "Removing the groups that may read other data and the groups that depend on them retained an independent result. Removing the whole model lost it.",
+      {
+        "retained": true,
+        "all": false,
+        "errors": 0
+      }
+    ],
+    [
+      "The rule gave the expected rows while the graph and the change report were wrong in all 6 tests.",
+      {
+        "first": 6,
+        "second": 6,
+        "both": 0
+      }
+    ],
+    [
+      "Even after removing the whole model, 3 of four decisions about changes were wrong. Building the new history before checking the change gave 0 wrong decisions.",
+      {
+        "history": 0,
+        "other": 0,
+        "incremental": 6,
+        "checks": 0
+      }
+    ]
+  ],
+  "contradictions": [
+    {
+      "name": "publication",
+      "metric": "lazyWarmCorrect",
+      "predicted": true,
+      "measured": false
+    },
+    {
+      "name": "publication",
+      "metric": "refusalLeaks",
+      "predicted": 0,
+      "measured": 4
+    }
+  ],
+  "interpretation": [
+    "The first failed forecast assumed that postponing work would suffice. It worked without a consumer or invariant. Either could trigger the read before log publication. The second assumed that rejecting an edit preserved every answer. Four changed answers are the two forced scenarios each for shared and lazy. The two matching full-discard controls complete the original six. The log and base data stayed unchanged.",
+    "The first protocol follows the earlier proof counterexample. Publication, dispatch, selective, dependents and candidate are follow-up tests informed by earlier measurements. Their prior fields identify the known examples. The 56 forecasts include repeats and positive controls. They are not 56 independent discoveries."
+  ],
+  "method": [
+    "The 180 focused comparisons cover 62 database calls, 49 proof calls, 54 plan calls, 3 snapshot calls and 12 pure controls. They exercise 15 database operations, 6 proof operations, 3 plan operations and snapshot. The inventory checks callable runtime names in these families against the fixtures, excludes proof/facts and proof/assumptions, and checks direct database service imports in the module directory. Cases differ by operation. This is neither every context for every operation nor a census of indirect readers.",
+    "The 768 constant and 768 indirectly supplied proof checks cross 16 source states, 16 targets and 3 proofs from experiment E. Separately, historyErrors counts disagreements in 18 warm reads and 12 listener observations across four combinations of consumer and invariant. A cold session plus direct facts and log count gives the reference. A comparison may include two relations.",
+    "Graph and delta checks use three edits with and without a downstream consumer. Compare row and node sets to fresh sessions and signed changes to their difference. Count each affected scenario once in the matrix. For invariant decisions, try two writes for each of two forbidden lengths. At each step use the actual prior state for that treatment, arithmetic and a fresh registration. Later histories may differ. Decision errors count admission alone. The wider column includes wrong state and listener observations.",
+    "Each treatment runs in a fresh process twice. Compare the uninstrumented result with the same result under service tracing. earlyServiceReads counts service requests while constructing questions in the three instrumented modules. It excludes the snapshot form and measures neither distinct calls nor errors. Inspect transcript.jsonl for all expected values and discrepant actuals, history read pairs and independent observations.",
+    "Mechanism in packages/core/src at the recorded revision. evaluation/special-forms/function.ts runs calls with known arguments. evaluation/special-forms/logic.ts constructs the question before the assumed view. modules/index.ts marks functions as depending only on arguments. logic/maintain.ts orders blind groups and consumers. logic/database.ts runs upkeep and invariants before recordCommittedFacts appends history. logic/model.ts forget clears rows. logic/calm.ts checks model.last for a valid incremental report. The postcondition is stated in docs-model/pages/reference/logic-guarantees.json."
+  ],
+  "matrix": [
+    {
+      "mode": "current",
+      "focusedErrors": 41,
+      "constantProofErrors": 262,
+      "indirectProofErrors": 0,
+      "historyErrors": 26,
+      "refusalsChangingAnswer": 0,
+      "graphOrDeltaCasesWithErrors": 6,
+      "incrementalReports": 6,
+      "wrongDecisions": 2,
+      "decisionOrStateErrors": 4,
+      "retained": true,
+      "earlyServiceReads": 851,
+      "touched": 0,
+      "deltaLines": 0,
+      "deltaTokens": 0
+    },
+    {
+      "mode": "local",
+      "focusedErrors": 35,
+      "constantProofErrors": 0,
+      "indirectProofErrors": 0,
+      "historyErrors": 26,
+      "refusalsChangingAnswer": 0,
+      "graphOrDeltaCasesWithErrors": 6,
+      "incrementalReports": 6,
+      "wrongDecisions": 2,
+      "decisionOrStateErrors": 4,
+      "retained": true,
+      "earlyServiceReads": 72,
+      "touched": 1,
+      "deltaLines": 5,
+      "deltaTokens": 26
+    },
+    {
+      "mode": "shared",
+      "focusedErrors": 4,
+      "constantProofErrors": 0,
+      "indirectProofErrors": 0,
+      "historyErrors": 24,
+      "refusalsChangingAnswer": 2,
+      "graphOrDeltaCasesWithErrors": 6,
+      "incrementalReports": 6,
+      "wrongDecisions": 3,
+      "decisionOrStateErrors": 4,
+      "retained": true,
+      "earlyServiceReads": 0,
+      "touched": 6,
+      "deltaLines": 3,
+      "deltaTokens": 135
+    },
+    {
+      "mode": "dispatch",
+      "focusedErrors": 2,
+      "constantProofErrors": 0,
+      "indirectProofErrors": 0,
+      "historyErrors": 24,
+      "refusalsChangingAnswer": 2,
+      "graphOrDeltaCasesWithErrors": 6,
+      "incrementalReports": 6,
+      "wrongDecisions": 3,
+      "decisionOrStateErrors": 4,
+      "retained": true,
+      "earlyServiceReads": 0,
+      "touched": 6,
+      "deltaLines": 6,
+      "deltaTokens": 182
+    },
+    {
+      "mode": "lazy",
+      "focusedErrors": 2,
+      "constantProofErrors": 0,
+      "indirectProofErrors": 0,
+      "historyErrors": 18,
+      "refusalsChangingAnswer": 2,
+      "graphOrDeltaCasesWithErrors": 3,
+      "incrementalReports": 0,
+      "wrongDecisions": 3,
+      "decisionOrStateErrors": 3,
+      "retained": true,
+      "earlyServiceReads": 0,
+      "touched": 7,
+      "deltaLines": 3,
+      "deltaTokens": 120
+    },
+    {
+      "mode": "published",
+      "focusedErrors": 0,
+      "constantProofErrors": 0,
+      "indirectProofErrors": 0,
+      "historyErrors": 0,
+      "refusalsChangingAnswer": 0,
+      "graphOrDeltaCasesWithErrors": 0,
+      "incrementalReports": 0,
+      "wrongDecisions": 3,
+      "decisionOrStateErrors": 3,
+      "retained": false,
+      "earlyServiceReads": 0,
+      "touched": 7,
+      "deltaLines": 8,
+      "deltaTokens": 196
+    },
+    {
+      "mode": "selective",
+      "focusedErrors": 0,
+      "constantProofErrors": 0,
+      "indirectProofErrors": 0,
+      "historyErrors": 0,
+      "refusalsChangingAnswer": 0,
+      "graphOrDeltaCasesWithErrors": 6,
+      "incrementalReports": 6,
+      "wrongDecisions": 3,
+      "decisionOrStateErrors": 3,
+      "retained": true,
+      "earlyServiceReads": 0,
+      "touched": 8,
+      "deltaLines": 16,
+      "deltaTokens": 268
+    },
+    {
+      "mode": "marker",
+      "focusedErrors": 0,
+      "constantProofErrors": 0,
+      "indirectProofErrors": 0,
+      "historyErrors": 0,
+      "refusalsChangingAnswer": 0,
+      "graphOrDeltaCasesWithErrors": 6,
+      "incrementalReports": 0,
+      "wrongDecisions": 3,
+      "decisionOrStateErrors": 3,
+      "retained": true,
+      "earlyServiceReads": 0,
+      "touched": 8,
+      "deltaLines": 19,
+      "deltaTokens": 290
+    },
+    {
+      "mode": "computed",
+      "focusedErrors": 0,
+      "constantProofErrors": 0,
+      "indirectProofErrors": 0,
+      "historyErrors": 0,
+      "refusalsChangingAnswer": 0,
+      "graphOrDeltaCasesWithErrors": 6,
+      "incrementalReports": 6,
+      "wrongDecisions": 3,
+      "decisionOrStateErrors": 3,
+      "retained": true,
+      "earlyServiceReads": 0,
+      "touched": 8,
+      "deltaLines": 23,
+      "deltaTokens": 340
+    },
+    {
+      "mode": "joint",
+      "focusedErrors": 0,
+      "constantProofErrors": 0,
+      "indirectProofErrors": 0,
+      "historyErrors": 0,
+      "refusalsChangingAnswer": 0,
+      "graphOrDeltaCasesWithErrors": 0,
+      "incrementalReports": 0,
+      "wrongDecisions": 3,
+      "decisionOrStateErrors": 3,
+      "retained": true,
+      "earlyServiceReads": 0,
+      "touched": 8,
+      "deltaLines": 26,
+      "deltaTokens": 362
+    },
+    {
+      "mode": "candidate",
+      "focusedErrors": 0,
+      "constantProofErrors": 0,
+      "indirectProofErrors": 0,
+      "historyErrors": 0,
+      "refusalsChangingAnswer": 0,
+      "graphOrDeltaCasesWithErrors": 0,
+      "incrementalReports": 6,
+      "wrongDecisions": 0,
+      "decisionOrStateErrors": 0,
+      "retained": true,
+      "earlyServiceReads": 0,
+      "touched": 7,
+      "deltaLines": 11,
+      "deltaTokens": 223
+    }
+  ],
+  "cost": {
+    "bun": "1.4.3",
+    "system": "darwin",
+    "cpu": "arm64",
+    "workload": {
+      "rows": 128,
+      "queries": 300,
+      "previews": 120,
+      "writes": 60
+    },
+    "median": [
+      {
+        "mode": "current",
+        "queryMs": 25.36,
+        "previewMs": 22.609,
+        "writeMs": 10.039,
+        "peakRSSKiB": 103696,
+        "errors": 120,
+        "replaced": 0
+      },
+      {
+        "mode": "local",
+        "queryMs": 25.395,
+        "previewMs": 26.787,
+        "writeMs": 9.153,
+        "peakRSSKiB": 108160,
+        "errors": 0,
+        "replaced": 0
+      },
+      {
+        "mode": "shared",
+        "queryMs": 25.209,
+        "previewMs": 23.455,
+        "writeMs": 8.154,
+        "peakRSSKiB": 111168,
+        "errors": 0,
+        "replaced": 0
+      },
+      {
+        "mode": "published",
+        "queryMs": 25.958,
+        "previewMs": 23.801,
+        "writeMs": 12.167,
+        "peakRSSKiB": 107632,
+        "errors": 0,
+        "replaced": 60
+      },
+      {
+        "mode": "selective",
+        "queryMs": 25.014,
+        "previewMs": 22.54,
+        "writeMs": 8.342,
+        "peakRSSKiB": 111888,
+        "errors": 0,
+        "replaced": 0
+      },
+      {
+        "mode": "candidate",
+        "queryMs": 25.14,
+        "previewMs": 24.03,
+        "writeMs": 8.797,
+        "peakRSSKiB": 110944,
+        "errors": 0,
+        "replaced": 0
+      }
+    ],
+    "units": "Five fresh processes per timed mode in rotating order after warmup. Milliseconds per batch, peak process RSS in KiB. Every write includes reading the independent result. Replaced counts changes of tuple-set identity. These samples give no general ranking. The current preview returned the wrong result in all 120 calls per sample. Timings are recorded, never required to match on replay. Code counts use nontrivia TypeScript syntax tokens and raw source lines in the same eight modules against 32490 tokens and 5409 lines. The research harness is excluded."
+  },
+  "validation": "Run bun .lion/proofs/readers/replay.mjs to check facts, source and summary digests, negative controls, all seven forecast sets in the project database, the example, the deterministic transcript and arithmetic on the stored benchmark samples. Run variants.mjs for typechecking and bench.mjs for new samples. The Lion proof establishes a contrast in the recorded witnesses. It makes no universal claim.",
+  "next": "READER.next. For a fixed language of observers, test whether the same description of required inputs can govern both when to ask a question and when to reuse an answer. Try to falsify it using equal rows with different histories, negative and aggregate rules, incomplete information and authorization. Require exact results against independent states. Treat a new read or unknown dependency conservatively. The minimum input description, isolation of candidates and a smaller language remain open."
+}

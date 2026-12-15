@@ -1,0 +1,31 @@
+["let",
+  ["manifest", ["fn", ["db"],
+    ["sort", ["for",
+      ["h", "$db.shipments"],
+      ["s", "$db.suppliers"],
+      ["where", ["=", "$s.id", "$h.supplier_id"]],
+      ["where", ["or", ["=", "$db.region", "all"],
+                       ["=", "$db.region", "$s.region_id"]]],
+      "$h"], "id"]]],
+
+  ["dashboard", ["fn", ["db"],
+    ["let",
+      ["rows", ["for",
+        ["g", ["group", ["$manifest", "$db"], "supplier_id"]],
+        ["s", "$db.suppliers"],
+        ["where", ["=", "$s.id", "$g.key"]],
+        ["r", "$db.regions"],
+        ["where", ["=", "$r.id", "$s.region_id"]],
+        {"supplier": "$s.name", "region": "$r.name",
+         "budget": "$s.budget", "units": ["sum", "$g.items", "units"]}]],
+      {
+        "rows": ["sort", "$rows", "supplier"],
+        "budget": ["sum", "$rows", "budget"],
+        "units": ["sum", "$rows", "units"]
+      }]]],
+
+  {
+    "summary": ["compare", "$dashboard", "$before", "$after"],
+    "detail": ["compare", "$manifest", "$before", "$after"]
+  }
+]

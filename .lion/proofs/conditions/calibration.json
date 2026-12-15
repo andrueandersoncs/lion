@@ -1,0 +1,6 @@
+{
+  "study":"NEED.calibration",
+  "prior":"In the first complete run there were 5651 definite and 4381 early results but zero recorded early misses. The first two lines of that run are preserved in initial.jsonl. The miss counter required value equality even for a reader that waited and produced no value. The branch control, which checks the actual result independently, contradicted that count. The predicted stable count differing from the incomplete preview also failed. That is a separate substantive result.",
+  "method":"Count a miss whenever a definite result is unavailable or incorrect, and count an unsafe claim separately. Assert accepted minus unsafe plus missed equals the independent reference count for every comparison, domain and query. Test a wait, incorrect output and unwarranted response. Check the initial summary against the corrected results, allowing only two miss counts and their Boolean forecasts to change. For the two-hole base c check that the preview can claim one when all four completions make that false. This is a retest of observed data.",
+  "predictions":{"earlyMisses":1270,"pathsMisses":1270,"initialCounterFails":true,"onlyCountersChanged":true,"balanceErrors":0,"wrongOutputDetected":true,"vacuousResponseDetected":true,"singletonAlwaysWrongForC":true}
+}

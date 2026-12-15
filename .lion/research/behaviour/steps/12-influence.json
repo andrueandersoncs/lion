@@ -1,0 +1,11 @@
+[
+  "begin",
+  ["fact",["obligation","influence","Can changing which edits are allowed make every input matter even when the answer never changes?"]],
+  ["rule",["closed_obligation","influence","bounded","Six optional facts and an impossible last premise give seven patterns of failure under removals and 64 under additions."],
+    ["=","?p",["proof/prove",["checked_influence","2026-12-15"]]],
+    ["proof/valid?","?p",["quote",["checked_influence","2026-12-15"]]],
+    ["failed_question","Remove only",6,64,1,7],
+    ["failed_question","Add only",6,64,1,64],
+    ["edit_profile","Remove only","Three facts",4,5,"No"],
+    ["edit_profile","Add or remove","Three facts",8,8,"Yes"]]
+]

@@ -1,0 +1,35 @@
+[
+  "begin",
+  ["relation","leaf",["case","outcome"]],
+  ["fact",
+    ["leaf","clean",0],
+    ["leaf","mixed",0],["leaf","mixed","blocked"],
+    ["leaf","other",1],["leaf","other","blocked"]
+  ],
+  ["relation","allows",["test","outcome"]],
+  ["fact",["allows","zero",0],["allows","one",1],["allows","any",0],["allows","any",1]],
+  ["relation","possible",["case","test"]],
+  ["rule",["possible","?c","?q"],["leaf","?c","?a"],["allows","?q","?a"]],
+  ["relation","fails",["case","test"]],
+  ["rule",["fails","?c","?q"],["leaf","?c","?a"],["allows","?q","?_"],["not",["allows","?q","?a"]]],
+  ["relation","certain",["case","test"]],
+  ["rule",["certain","?c","?q"],["possible","?c","?q"],["not",["fails","?c","?q"]]],
+  ["relation","diffMay",["left","right"]],
+  ["rule",["diffMay","?l","?r"],["possible","?l","?q"],["leaf","?r","?_"],["not",["possible","?r","?q"]]],
+  ["relation","diffMust",["left","right"]],
+  ["rule",["diffMust","?l","?r"],["certain","?l","?q"],["leaf","?r","?_"],["not",["certain","?r","?q"]]],
+  ["relation","distinguish",["first","middle","last"]],
+  ["rule",["distinguish","?l","?m","?r"],
+    ["diffMust","?l","?m"],["not",["diffMay","?l","?m"]],["not",["diffMay","?m","?l"]],
+    ["diffMay","?m","?r"],["not",["diffMust","?m","?r"]],["not",["diffMust","?r","?m"]]
+  ],
+  ["define","cert",["proof/prove",["distinguish","clean","mixed","other"]]],
+  {
+    "verified":["proof/valid?","cert",["quote",["distinguish","clean","mixed","other"]]],
+    "vacuous":["object/get","cert","vacuous",false],
+    "wrongClaim":["proof/valid?","cert",["quote",["distinguish","clean","other","mixed"]]],
+    "possible":["query",["possible","?c","?q"]],
+    "certain":["query",["certain","?c","?q"]],
+    "withoutBlock":["assuming",["retract",["leaf","mixed","blocked"]],["query",["distinguish","clean","mixed","other"]]]
+  }
+]

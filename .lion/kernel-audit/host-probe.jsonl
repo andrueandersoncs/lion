@@ -1,0 +1,6 @@
+{"uiKinds":49,"uiBindings":50,"cli":["check","inspect","diff","fmt","bundle","worker","holes","schema","ingest","mcp","dis","explain"],"mcp":["lion_eval","lion_check","lion_query","lion_why","lion_inspect"],"typeSafeBindings":["typesafe/abstain","typesafe/choice","typesafe/driftAudit","typesafe/graduate","typesafe/models","typesafe/noul","typesafe/score","typesafe/snapshotFallback","typesafe/symbol","typesafe/system-one","typesafe/wilson"],"gates":21}
+{"warmup":0,"equalSnapshots":true,"equalStatus":true,"equalPrediction":true,"next":["graduated_local","graduated_local"],"teacherCalls":[0,0]}
+{"warmup":1,"equalSnapshots":true,"equalStatus":true,"equalPrediction":true,"next":["graduated_local","graduated_local"],"teacherCalls":[0,0]}
+{"warmup":2,"equalSnapshots":true,"equalStatus":true,"equalPrediction":true,"next":["graduated_local","graduated_local"],"teacherCalls":[0,0]}
+{"warmup":3,"equalSnapshots":true,"equalStatus":true,"equalPrediction":true,"next":["graduated_audit","graduated_local"],"teacherCalls":[1,0]}
+{"cases":30,"mismatch":25,"declaredPairs":49,"traces":173}

@@ -1,0 +1,17 @@
+[
+  "begin",
+  ["relation","seed",["n"]],
+  ["relation","noise",["n"]],
+  ["relation","edge",["src","dst"]],
+  ["fact",["seed",0]],
+  ["rule",["edge","?x",["array/length",["db/tx-log"]]],["seed","?x"]],
+  ["invariant",["edge",0,2],{"assert":"none"}],
+  ["define","initial",["query",["edge",0,"?v"]]],
+  ["fact",["noise",3]],
+  {
+    "initial":"initial",
+    "committed":["query",["noise","?n"]],
+    "derived":["query",["edge",0,"?v"]],
+    "fromHistory":["array/length",["db/tx-log"]]
+  }
+]

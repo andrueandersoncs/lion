@@ -1,0 +1,2399 @@
+{
+  "specs": [
+    {
+      "path": "specs/aggregate-kernel.lion.json",
+      "target": "packages/core/src/logic/aggregate-kernel.ts",
+      "module": "aggregate-kernel",
+      "description": "Verified aggregate capability flags, median index symmetry, and deterministic tie-breaking selection orders for argMin, argMax, and shortest.",
+      "functions": [
+        "isLatticeAggregateKind",
+        "isFanoutSensitiveAggregateKind",
+        "isCountAggregateKind",
+        "isKnownAggregateKind",
+        "medianLowerIndex",
+        "medianUpperIndex",
+        "prefersByKey",
+        "prefersShortest",
+        "clampBinIndex",
+        "lttbOutputLength",
+        "lttbBucketOffset"
+      ],
+      "theorems": [
+        "lttbBucketOffset agrees with its boundary and decision cases",
+        "isLatticeAggregateKind agrees with its boundary and decision cases",
+        "isFanoutSensitiveAggregateKind agrees with its boundary and decision cases",
+        "isCountAggregateKind agrees with its boundary and decision cases",
+        "prefersByKey agrees with its boundary and decision cases",
+        "prefersShortest agrees with its boundary and decision cases",
+        "lttbOutputLength agrees with its boundary and decision cases",
+        "Median lower/upper indices are in bounds, symmetric around (len - 1), and coincide on odd lengths for all k >= 0",
+        "prefersByKey is irreflexive and strictly asymmetric for both ascending and descending modes for all integer orders",
+        "prefersShortest is irreflexive and strictly asymmetric for all integer lengths and value orders",
+        "Lattice aggregates are disjoint from fanout-sensitive and count aggregates and every built-in kind is known",
+        "clampBinIndex always returns an index in [0, bins - 1] and is identity on in-range indices for all bins >= 1",
+        "lttbOutputLength is bounded by both n and threshold and is non-negative for all n >= 0 and threshold >= 1"
+      ]
+    },
+    {
+      "path": "specs/arch/arch-kernel.lion.json",
+      "target": "packages/arch/src/arch-kernel.ts",
+      "module": "cli-arch-kernel",
+      "description": "Formally verified pure kernel for CLI architecture-as-code workflows: Reflexion edge classification and snippet capping. Re-exports the single-source share contract from @lionlang/ui/artifact.",
+      "functions": [
+        "classifyReflexionEdgeStatus",
+        "effectiveSnippetCap"
+      ],
+      "theorems": [
+        "classifyReflexionEdgeStatus detects every unmodeled static edge as divergent and every modeled static edge as convergent",
+        "effectiveSnippetCap is always at least 20 for every integer input"
+      ]
+    },
+    {
+      "path": "specs/autofix-patch.lion.json",
+      "target": "packages/core/src/analysis/autofix-patch.ts",
+      "module": "autofix-patch",
+      "description": "Verified pure immutable RFC 6902 JSON Pointer & JSON Patch engine for Lion autofix.",
+      "functions": [
+        "decodePointer",
+        "valueAtPointer",
+        "updateArrayAt",
+        "updateRecordAt",
+        "setAtPointer",
+        "applyJsonPatches"
+      ],
+      "theorems": [
+        "decodePointer obeys RFC 6902 escaping order (~1 -> /, ~0 -> ~, and ~01 -> ~1 not /)",
+        "applyJsonPatches empty patch list is the identity function for all integers",
+        "replace then valueAtPointer reads back the replaced value for all integers",
+        "array add followed by remove at index 0 restores the original array"
+      ]
+    },
+    {
+      "path": "specs/bitemporal-kernel.lion.json",
+      "target": "packages/core/src/logic/bitemporal-kernel.ts",
+      "module": "bitemporal-kernel",
+      "description": "Verified bitemporal half-open valid-time interval (`valid-at`, `valid-between`, `valid-during`) and transaction supersession kernel.",
+      "functions": [
+        "isValidTimeWindow",
+        "validWindowCoversPoint",
+        "validWindowOverlaps",
+        "validWindowCoversRange",
+        "supersedesEarlierTx"
+      ],
+      "theorems": [
+        "isValidTimeWindow is strict irreflexive and asymmetric over all integers",
+        "validWindowCoversPoint enforces half-open [validFrom, validTo) semantics",
+        "validWindowCoversRange strictly implies validWindowOverlaps and point coverage at rangeStart, and validWindowOverlaps rejects inverted or empty windows",
+        "supersedesEarlierTx is strict total order antisymmetric on integers"
+      ]
+    },
+    {
+      "path": "specs/calendar-kernel.lion.json",
+      "target": "packages/core/src/numbers/calendar-kernel.ts",
+      "module": "calendar-kernel",
+      "description": "Verified proleptic Gregorian calendar arithmetic (Howard Hinnant algorithm) shared by time stdlib and symbolic reasoning.",
+      "functions": [
+        "floorMod",
+        "isLeapYear",
+        "daysInMonth",
+        "validCivilDate",
+        "daysFromCivilBig",
+        "civilFromDaysBig",
+        "toNum",
+        "civilFromDays"
+      ],
+      "theorems": [
+        "isLeapYear obeys the Gregorian 4 / 100 / 400 rule across leap, century, and quadricentennial years",
+        "daysFromCivilBig and civilFromDaysBig form an exact bijection across epoch, leap day, century, and pre-1970 dates",
+        "400-year Gregorian era shifts daysFromCivilBig by exactly 146097 days for all integer years y",
+        "floorMod is 7-periodic for all integers a"
+      ]
+    },
+    {
+      "path": "specs/calm-kernel.lion.json",
+      "target": "packages/core/src/logic/calm-kernel.ts",
+      "module": "calm-kernel",
+      "description": "Verified CALM (Consistency As Logical Monotonicity) join-semilattice, coordination-point, and three-tier Cartesian/Markov/Linear effect classification kernel.",
+      "functions": [
+        "isBuiltinLatticeAggregate",
+        "classifyNonMonotonicForm",
+        "isDatabaseCoordinationFree",
+        "classifyEffectTier",
+        "isCopyNatural",
+        "isDiscardNatural",
+        "joinEffectTiers"
+      ],
+      "theorems": [
+        "All 4 join-semilattice aggregates (min, max, shortest, union) are monotone; non-lattice aggregates (count, sum, average, median, collect) require coordination",
+        "not and assuming are flagged as coordination points while positive forms (and, or, exists) are monotone",
+        "CALM theorem database confluence: coordinationFree holds iff coordinatedCount = 0 and invariantCount = 0 for all non-negative integers",
+        "Three-tier categorical rearrangement laws (GrabDropNotMarkov & UnifiedBroadcast): only cartesian is copy-natural, cartesian and markov are discard-natural, and linear open drops are neither",
+        "joinEffectTiers forms an associative, commutative, idempotent join-semilattice over cartesian < markov < linear"
+      ]
+    },
+    {
+      "path": "specs/certificate-kernel.lion.json",
+      "target": "packages/core/src/logic/certificate-kernel.ts",
+      "module": "certificate-kernel",
+      "description": "Verified Farkas, Chvatal-Gomory tightening, and integer dichotomy soundness kernel.",
+      "functions": [
+        "isFalseConstant",
+        "isValidMultiplier",
+        "combineRelation",
+        "tightenConstant",
+        "splitLowBound",
+        "splitHighBound"
+      ],
+      "theorems": [
+        "tightenConstant agrees with its boundary and decision cases",
+        "splitLowBound agrees with its boundary and decision cases",
+        "splitHighBound agrees with its boundary and decision cases",
+        "isFalseConstant soundness: 0 > 0 is false, 0 >= 0 and 0 = 0 are satisfiable, and negative constants falsify >= and >",
+        "Farkas multiplier soundness: negative multipliers are rejected for >= and > and accepted for =",
+        "combineRelation is commutative, associative, with = as identity and > absorbing",
+        "Chvatal-Gomory soundness for g = 2: 2*x + c >= 0 implies x + tightenConstant('>=', c, 2) >= 0 for all integers x, c",
+        "Chvatal-Gomory strict-inequality soundness for g = 3: 3*x + c > 0 implies x + tightenConstant('>', c, 3) >= 0 for all integers x, c",
+        "Integer dichotomy completeness and disjointness: every integer x satisfies exactly one of low (-x + splitLowBound(b) >= 0) or high (x + splitHighBound(b) >= 0)"
+      ]
+    },
+    {
+      "path": "specs/contract-elision-kernel.lion.json",
+      "target": "packages/core/src/evaluation/contract-elision-kernel.ts",
+      "module": "contract-elision-kernel",
+      "description": "Verified kernel for AST-site-keyed static elision of proven runtime contract checks.",
+      "functions": [
+        "shouldElideSite"
+      ],
+      "theorems": [
+        "an unproven AST site is never elided even when elision is enabled",
+        "shouldElideSite elides iff both siteProven and elisionEnabled are true"
+      ]
+    },
+    {
+      "path": "specs/contracts/arch-diff-kernel.lion.json",
+      "target": "packages/contracts/src/arch-diff-kernel.ts",
+      "module": "cli-arch-diff-kernel",
+      "description": "Formally verified directional schema-compatibility and baseline-graph blast-radius impact classification kernel (BACKWARD = Old <= New, FORWARD = New <= Old, FULL = both, explicit unknown handling).",
+      "functions": [
+        "normalizeCompatStrategy",
+        "classifySchemaCompatDirection",
+        "classifyArchImpactKind",
+        "isBreakingArchImpact"
+      ],
+      "theorems": [
+        "normalizeCompatStrategy agrees with its boundary and decision cases",
+        "classifyArchImpactKind agrees with its boundary and decision cases",
+        "BACKWARD and FORWARD compatibility are strictly asymmetric whenever Old <= New differs from New <= Old",
+        "Unparseable schemas surface explicitly as unknown for BACKWARD, FORWARD, and FULL instead of silently compatible",
+        "isBreakingArchImpact flags all four breaking impact categories and excludes non_breaking"
+      ]
+    },
+    {
+      "path": "specs/contracts/contract-ingest-kernel.lion.json",
+      "target": "packages/contracts/src/contract-ingest-kernel.ts",
+      "module": "cli-contract-ingest-kernel",
+      "description": "Formally verified kernel for EventCatalog-inspired contract specification detection (AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, JSON Schema), SSRF-safe local $ref path guards, and inferred-vs-observed topology tagging.",
+      "functions": [
+        "detectContractSpecKind",
+        "isSafeLocalRefPath",
+        "classifyRefDiagnostic",
+        "classifyContractEdgePresence",
+        "shouldEmitRefFinding",
+        "isPathContainedInRoot"
+      ],
+      "theorems": [
+        "detectContractSpecKind prioritizes asyncapi, openapi, avro, json-schema and falls back to unknown",
+        "isSafeLocalRefPath blocks remote HTTP/HTTPS/file URLs and parent directory traversal while allowing internal pointers and clean local paths",
+        "classifyRefDiagnostic maps blocked external URLs to external_blocked and requires ingest_finding emission",
+        "classifyContractEdgePresence strictly separates inferred broker links from observed edges",
+        "isPathContainedInRoot accepts paths inside root and rejects sibling prefix spoofs and escaped paths"
+      ]
+    },
+    {
+      "path": "specs/distributed-kernel.lion.json",
+      "target": "packages/core/src/logic/distributed-kernel.ts",
+      "module": "distributed-kernel",
+      "description": "Verified Distributed Index Space publish ordering barrier, branch deletion guard, GC root lease expiry/renewal, Merkle audit classification, and sync epoch fencing kernel.",
+      "functions": [
+        "isCommitPublishOrdered",
+        "canDeleteBranch",
+        "isGcRootExpired",
+        "computeRenewalIntervalMs",
+        "classifyAuditOutcome",
+        "isSyncEpochCurrent"
+      ],
+      "theorems": [
+        "isCommitPublishOrdered enforces values-before-pointer and rejects dangling pointers",
+        "canDeleteBranch protects main and empty names while allowing feature branches",
+        "isGcRootExpired holds iff nowMs > expiresAtMs + max(0, graceMs)",
+        "computeRenewalIntervalMs returns 0 for non-positive TTL and satisfies 0 < interval < ttlMs and 2 * interval <= ttlMs for all ttlMs >= 2",
+        "classifyAuditOutcome universally partitions all four severity tiers with exact precedence corrupt > broken-chain > missing > ok",
+        "isSyncEpochCurrent holds iff receivedEpoch > 0 and receivedEpoch >= activeEpoch"
+      ]
+    },
+    {
+      "path": "specs/dpll-t-kernel.lion.json",
+      "target": "packages/core/src/logic/dpll-t-kernel.ts",
+      "module": "dpll-t-kernel",
+      "description": "Verified DPLL(T) proof-kernel checkers: canonical clause keys, constant-false constraint guard, forall-inst axiom membership, theory atom binding, and lemma shape validation.",
+      "functions": [
+        "clauseKey",
+        "isValidDpllTLemmaShape",
+        "checkAxiomMembership",
+        "isFalseConstantConstraint",
+        "checkArrayAtomBinding",
+        "checkAdtAtomBinding",
+        "isDisequalityConstraint",
+        "isLinearDisequalityViolated"
+      ],
+      "theorems": [
+        "clauseKey agrees with its boundary and decision cases",
+        "isValidDpllTLemmaShape agrees with its boundary and decision cases",
+        "isFalseConstantConstraint soundness across all integers c for >, >=, =, and non-empty sums",
+        "clauseKey is permutation-invariant for pair clauses",
+        "checkAxiomMembership accepts declared axioms and rejects forged axioms",
+        "checkArrayAtomBinding and checkAdtAtomBinding accept matching clause atoms and reject forged clauses",
+        "isDisequalityConstraint and isLinearDisequalityViolated classify != and zero residual exactly"
+      ]
+    },
+    {
+      "path": "specs/edit-distance-kernel.lion.json",
+      "target": "packages/core/src/evaluation/edit-distance-kernel.ts",
+      "module": "edit-distance-kernel",
+      "description": "Verified bounded Optimal String Alignment (OSA) edit distance, length/row-min pruning cutoff, and deterministic nearest-name selection kernel.",
+      "functions": [
+        "bareSuggestionMaxEdits",
+        "exceedsEditLimit",
+        "editCellCost",
+        "osaCellCost",
+        "initDistanceRow",
+        "rowMinValue",
+        "editRowStep",
+        "editDistanceLoop",
+        "editDistance",
+        "nearestNameLoop",
+        "nearestNameInSorted",
+        "normalizeSymbolPart",
+        "symbolSuffix",
+        "nearestCrossModuleLoop",
+        "nearestCrossModuleName"
+      ],
+      "theorems": [
+        "bareSuggestionMaxEdits agrees with its boundary and decision cases",
+        "exceedsEditLimit agrees with its boundary and decision cases",
+        "exceedsEditLimit is symmetric and false for equal lengths, and bareSuggestionMaxEdits is bounded in [1, 2] and monotone",
+        "editCellCost and osaCellCost obey match <= mismatch <= match + 1 and transposition never increases cost",
+        "editDistance satisfies identity, symmetry, adjacent transposition, row-min cutoff, and nearestNameInSorted deterministic selection",
+        "nearestCrossModuleName matches normalized cross-module suffixes and rejects unrelated names"
+      ]
+    },
+    {
+      "path": "specs/envelope-kernel.lion.json",
+      "target": "packages/core/src/logic/envelope-kernel.ts",
+      "module": "envelope-kernel",
+      "description": "Verified ProofEnvelope canonical JSON key-sorting and fail-closed verification verdict kernel.",
+      "functions": [
+        "sortCanonicalValue",
+        "selectEnvelopeHashMode",
+        "envelopeIsValid",
+        "envelopeFailureReason"
+      ],
+      "theorems": [
+        "sortCanonicalValue agrees with its boundary and decision cases",
+        "sortCanonicalValue produces identical sorted keys and values regardless of input key insertion order for all integers",
+        "selectEnvelopeHashMode routes v2 to single-pass, v1 to legacy compat, and fails closed on all other versions",
+        "envelopeIsValid and envelopeFailureReason agree across all fail-closed hash/signature/proof combinations"
+      ]
+    },
+    {
+      "path": "specs/euf-kernel.lion.json",
+      "target": "packages/core/src/logic/euf-kernel.ts",
+      "module": "euf-kernel",
+      "description": "Verified canonical term-ID formatting, equality key encoding, and congruence certificate structural predicates.",
+      "functions": [
+        "appTermId",
+        "eqKey",
+        "isStringPair"
+      ],
+      "theorems": [
+        "eqKey agrees with its boundary and decision cases",
+        "appTermId produces canonical fn(args) strings for 0, 1, and 2 arguments",
+        "eqKey is reflexive-deterministic and preserves order distinction between (a, b) and (b, a)",
+        "isStringPair accepts valid 2-string tuples and rejects wrong arity or non-string entries"
+      ]
+    },
+    {
+      "path": "specs/eval-hole-kernel.lion.json",
+      "target": "packages/core/src/evaluation/hole-kernel.ts",
+      "module": "eval-hole-kernel",
+      "description": "Formally verified core typed-hole membrane kernel: canonical func/hole classification, expected-type normalization, operator argument/return type inference, starter-literal defaults, opt-in preview gating, bounded membrane budgets, completion percentage, and fail-closed proof blocking.",
+      "functions": [
+        "classifyExplicitHoleKind",
+        "normalizeScalarExpectedType",
+        "normalizeExpectedType",
+        "inferExpectedTypeForOperator",
+        "inferReturnTypeForOperator",
+        "defaultLiteralForType",
+        "classifyHoleTone",
+        "shouldAllowPreviewRun",
+        "canLowerSubexpression",
+        "computeCompletionPct",
+        "shouldBlockProofWithHoles",
+        "shouldIsolateBlockedLogicForm"
+      ],
+      "theorems": [
+        "canLowerSubexpression agrees with its boundary and decision cases",
+        "classifyExplicitHoleKind preserves Strata pending and conflict prefixes",
+        "normalizeExpectedType and defaultLiteralForType form a deterministic closed mapping",
+        "inferExpectedTypeForOperator and inferReturnTypeForOperator distinguish comparison predicates from arithmetic",
+        "shouldAllowPreviewRun strictly enforces gating and rejects invalid JSON",
+        "classifyHoleTone assigns distinct semantic tones to empty, pending, conflict, propagated, and error membranes",
+        "canLowerSubexpression is always false once isolatedCount reaches or exceeds maxMembranes",
+        "computeCompletionPct is always bounded in [0, 100] and returns 100 when holeCount is 0",
+        "shouldBlockProofWithHoles fails closed iff holeCount is strictly positive",
+        "shouldIsolateBlockedLogicForm enforces open-world CALM monotonicity across proof, invariant, why, rule, query, and find"
+      ]
+    },
+    {
+      "path": "specs/event-sourcing-kernel.lion.json",
+      "target": "packages/core/src/logic/event-sourcing-kernel.ts",
+      "module": "event-sourcing-kernel",
+      "description": "Verified capability-mediated EventSourcing transition determinism gate, coupled recoverKeepLog rollback semantics, versioned event schema guard, and periodic snapshot cadence kernel.",
+      "functions": [
+        "isCartesianTransitionTier",
+        "classifyTransitionOpTier",
+        "isEventSourcingOpPermitted",
+        "shouldRestoreEventStateOnRollback",
+        "isValidSnapshotInterval",
+        "shouldEmitEventSnapshot",
+        "isEventSchemaVersionSupported"
+      ],
+      "theorems": [
+        "isValidSnapshotInterval agrees with its boundary and decision cases",
+        "shouldEmitEventSnapshot agrees with its boundary and decision cases",
+        "Cartesian transition gate rejects every markov and linear op while permitting pure deterministic ops",
+        "Coupled rollback restores event state iff keepLog is false so recoverKeepLog preserves state-log consistency",
+        "Versioned event schema guard admits iff minVersion <= version <= maxVersion for all integers",
+        "EventSourcing state-equals-log inductive invariant holds across writeEvent, aborted transition, recoverKeepLog, checkpoint, and full rollback"
+      ]
+    },
+    {
+      "path": "specs/exact-math.lion.json",
+      "target": "packages/core/src/numbers/exact-math.ts",
+      "module": "exact-math",
+      "description": "Verified exact arbitrary-precision integer & rational arithmetic kernel.",
+      "functions": [
+        "gcd",
+        "ratioNormalized",
+        "negate",
+        "add",
+        "subtract",
+        "multiply",
+        "compare",
+        "isZero",
+        "isWhole",
+        "floorDiv",
+        "floor",
+        "ceiling",
+        "lcm"
+      ],
+      "theorems": [
+        "compare agrees with its boundary and decision cases",
+        "floorDiv agrees with its boundary and decision cases",
+        "isZero agrees with its boundary and decision cases",
+        "lcm agrees with its boundary and decision cases",
+        "ratioNormalized agrees with its boundary and decision cases",
+        "isWhole agrees with its boundary and decision cases",
+        "subtract agrees with its boundary and decision cases",
+        "multiply agrees with its boundary and decision cases",
+        "floor agrees with its boundary and decision cases",
+        "negate is an involution for all integers n and denominators d >= 1",
+        "ZERO is both left and right additive identity on all integers",
+        "add is commutative on all integers",
+        "subtract self-cancellation: isZero(subtract(a, a)) for all integers",
+        "ONE is multiplicative identity and ZERO annihilates for all integers",
+        "compare is reflexive, antisymmetric, and transitive on all integers",
+        "floor and ceiling equal identity on all integers (d = 1)",
+        "gcd(a, 0) = |a| and lcm(a, 0) = 0 for all integers a"
+      ]
+    },
+    {
+      "path": "specs/examples/cloudflare-do-kernel.lion.json",
+      "target": "packages/examples/cloudflare-do-kernel.ts",
+      "module": "examples-cloudflare-do-kernel",
+      "description": "Verified Durable Object HTTP route dispatch, read/write mutability classification, and tenant prefix isolation kernel for @lionlang/examples.",
+      "functions": [
+        "classifyDoRoute",
+        "isMutatingDoAction",
+        "doTenantStoragePrefix"
+      ],
+      "theorems": [
+        "GET requests never dispatch to mutating Durable Object actions",
+        "all six documented Durable Object endpoints dispatch uniquely",
+        "only commit and compact are classified as mutating actions",
+        "doTenantStoragePrefix isolates distinct tenant IDs under tenant/"
+      ]
+    },
+    {
+      "path": "specs/factory/inspector-kernel.lion.json",
+      "target": "packages/factory/src/inspector-kernel.ts",
+      "module": "cli-inspector-kernel",
+      "description": "Verified MIME type, TypeSafe proxy route allowlist, and static asset path helpers for the Factory inspector.",
+      "functions": [
+        "replMimeType",
+        "typesafeProxyMethod",
+        "stripTrailingSep",
+        "isSafeStaticCandidate"
+      ],
+      "theorems": [
+        "replMimeType maps known web extensions and falls back to application/octet-stream",
+        "typesafeProxyMethod permits only v1/models (GET) and v1/systemone (POST) and rejects other paths",
+        "isSafeStaticCandidate accepts root and nested paths while rejecting sibling prefix traversal",
+        "isSafeStaticCandidate normalizes trailing separators on rootDir and candidate without admitting sibling traversal"
+      ]
+    },
+    {
+      "path": "specs/factory/intent-kernel.lion.json",
+      "target": "packages/factory/src/intent-kernel.ts",
+      "module": "factory-intent-kernel",
+      "description": "Formally verified pure kernel for user-intent polarity/scope classification, bounded monotonic confidence scoring (basis points), conflict/supersession decisions, and secret-bearing excerpt redaction.",
+      "functions": [
+        "classifyIntentPolarity",
+        "classifyIntentScope",
+        "intentConfidenceBps",
+        "isSecretBearingText",
+        "shouldSupersedeIntent"
+      ],
+      "theorems": [
+        "classifyIntentPolarity maps all boolean pairs cleanly with prohibition taking precedence",
+        "classifyIntentScope respects strict priority across all 6 scopes",
+        "intentConfidenceBps always remains within [7500, 10000] and is monotonically non-decreasing in corroboration count",
+        "shouldSupersedeIntent requires strictly newer revision, same topic, and conflicting polarity",
+        "isSecretBearingText flags credential markers and allows clean architecture intent text"
+      ]
+    },
+    {
+      "path": "specs/factory/ofs-spec-kernel.lion.json",
+      "target": "packages/factory/src/ofs-spec-kernel.ts",
+      "module": "factory-ofs-spec-kernel",
+      "description": "Formally verified Open Factory Spec v0.1 scalar, override-inheritance, resource-classification, runner-platform, webhook-auth, and scorer-threshold kernel.",
+      "functions": [
+        "isValidStageName",
+        "isValidCommitSha",
+        "isCredentialHeader",
+        "isValidWebhookAuth",
+        "isValidSamplingRate",
+        "isValidScorerThresholds",
+        "isValidRunnerPlatform",
+        "resolveClearableOverride",
+        "classifyResourceKind"
+      ],
+      "theorems": [
+        "isValidSamplingRate holds iff rate is in [0, 100] for all integers",
+        "isValidScorerThresholds requires >= 2 labels, valid [0,1] bounds, and straddling scores around passingScore",
+        "isValidWebhookAuth enforces signatureScheme requirement for signature and exclusion for token/url-token",
+        "isValidRunnerPlatform enforces linux, macos, and windows mutual exclusions across all boolean flags",
+        "resolveClearableOverride inherits when omitted, clears when null, and overrides when non-null",
+        "isValidStageName, isValidCommitSha, isCredentialHeader, and classifyResourceKind handle valid and invalid inputs accurately"
+      ]
+    },
+    {
+      "path": "specs/factory/runtime-kernel.lion.json",
+      "target": "packages/factory/src/runtime-kernel.ts",
+      "module": "factory-runtime-kernel",
+      "description": "Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.",
+      "functions": [
+        "acpWorkerMode",
+        "activeRepair",
+        "validObligation",
+        "repairOutcome",
+        "findingPriority",
+        "verifiedLanding",
+        "acceptRollout",
+        "executionModeForStage",
+        "canDispatchStage",
+        "canMergeOrDismiss",
+        "computeIdempotencyKey",
+        "isAcpSuccessStopReason",
+        "buildAcpSpawnArgs",
+        "firstOptionIdAt",
+        "selectAcpPermissionOption",
+        "resolveNextStage",
+        "isProtectedPath",
+        "hasProtectedPathAt",
+        "classifyChangeRisk",
+        "isCircuitBreakerOpen",
+        "canAutoApproveGate",
+        "canAutoMergeBranch",
+        "canDispatchWithBudget",
+        "isTokenBudgetWarning",
+        "selectAcpPermissionOptionForRole",
+        "parseFailClosedReviewVerdict",
+        "isTreeShaVerificationFresh",
+        "computePassPowK"
+      ],
+      "theorems": [
+        "acpWorkerMode separates both Codex permission scopes from Antigravity auto",
+        "Block duplicate proposals while work runs, awaits review or awaits landing.",
+        "Both proof and certificate must agree with applicability and never rely on vacuity.",
+        "Only comparable later observations on descendants can establish survival or recurrence.",
+        "A recurring regression takes priority over a new high-severity finding, then maintenance.",
+        "Only a distinct, current, independently accepted and unreverted commit earns credit.",
+        "isProtectedPath agrees with its boundary and decision cases",
+        "acceptRollout rejects any missing evidence and accepts the complete witness",
+        "canDispatchStage never permits unapproved required gates, stale head SHAs, or exhausted retry budgets",
+        "canMergeOrDismiss holds iff explicit human approval, passing review, and verified trace all hold",
+        "executionModeForStage and computeIdempotencyKey satisfy exact behavioral contracts",
+        "resolveNextStage and isAcpSuccessStopReason enforce OFS loops, short-circuits, and fail-closed ACP completion",
+        "buildAcpSpawnArgs always enforces --stdio and --sandbox, skips blank directories, and trims --add-dir entries",
+        "selectAcpPermissionOption strictly prefers allow_always over allow_once over fallback and returns null when no valid optionId exists",
+        "isCircuitBreakerOpen opens on any revert, threshold failures, or non-positive threshold",
+        "canAutoApproveGate and canAutoMergeBranch are fail-closed on high-risk tiers, open circuit breakers, failing scorers, and missing verification gates",
+        "classifyChangeRisk is fail-closed on empty diffs, oversized diffs, and protected paths while allowing small safe diffs",
+        "canDispatchWithBudget and isTokenBudgetWarning enforce fail-closed token caps and 75% pacing threshold",
+        "selectAcpPermissionOptionForRole never allows on readOnly roles and delegates on write roles",
+        "parseFailClosedReviewVerdict, isTreeShaVerificationFresh, and computePassPowK are strictly fail-closed"
+      ]
+    },
+    {
+      "path": "specs/graph-kernel.lion.json",
+      "target": "packages/core/src/modules/graph-kernel.ts",
+      "module": "graph-kernel",
+      "description": "Verified binary-heap indexing, cyclic SCC characterization, deterministic route comparison, and PageRank base-mass conservation kernel.",
+      "functions": [
+        "heapParent",
+        "heapLeft",
+        "heapRight",
+        "isCyclicScc",
+        "prefersRoute",
+        "pageRankBaseMass",
+        "roundMicro"
+      ],
+      "theorems": [
+        "prefersRoute agrees with its boundary and decision cases",
+        "roundMicro agrees with its boundary and decision cases",
+        "Binary heap parent/child bijection and strict sift-up descent hold for all non-negative integers i and at >= 1",
+        "isCyclicScc characterizes cyclic SCCs exactly and prefersRoute is irreflexive and strictly asymmetric",
+        "PageRank base mass is non-negative and conserves total teleport + dangling mass (1 - d + d * m) for damping = 0.85"
+      ]
+    },
+    {
+      "path": "specs/invariant-cert-kernel.lion.json",
+      "target": "packages/core/src/logic/invariant-cert-kernel.ts",
+      "module": "invariant-cert-kernel",
+      "description": "Verified BMC, inductive-invariant, and k-induction proof-kernel certificate verifiers.",
+      "functions": [
+        "verifyOptionalField",
+        "verifyActionProofsMap",
+        "verifyInvariantExtras",
+        "verifyBmcStepAt",
+        "verifyBmcStepsLoop",
+        "verifyBmcCertificate",
+        "verifyInductiveInvariantCertificate",
+        "verifyKBaseLoop",
+        "verifyKInductionCertificate"
+      ],
+      "theorems": [
+        "verifyInductiveInvariantCertificate accepts valid initiation + consecution and rejects missing required safety/action proofs",
+        "verifyBmcCertificate rejects negative depth for all integers d < 0 and enforces step count and claim depth",
+        "verifyKInductionCertificate rejects k < 1 for all integers k and verifies base + consecution + claim.k"
+      ]
+    },
+    {
+      "path": "specs/journal-kernel.lion.json",
+      "target": "packages/core/src/logic/journal-kernel.ts",
+      "module": "journal-kernel",
+      "description": "Verified write-ahead journal range-filtering, copy-on-write fork partition, checkpoint capping, and optimistic-concurrency conflict kernel.",
+      "functions": [
+        "entryInRange",
+        "forkedCheckpointCap",
+        "forkedParentReadCap",
+        "forkedOverlayAfter",
+        "shouldReadOverlay",
+        "hasRevisionConflict"
+      ],
+      "theorems": [
+        "entryInRange agrees with its boundary and decision cases",
+        "shouldReadOverlay agrees with its boundary and decision cases",
+        "Forked WAL partition is exact and disjoint across parent and overlay for all revisions after >= 0, base >= 0, upTo >= after, r >= 0",
+        "forkedCheckpointCap never exceeds baseRevision or atOrBeforeRevision and is exact below baseRevision",
+        "Adjacent journal ranges (a, b] and (b, c] partition (a, c] disjointly for all integers a <= b <= c and r",
+        "hasRevisionConflict is false when absent or matching and true whenever expected differs from current"
+      ]
+    },
+    {
+      "path": "specs/lion-compiler.lion.json",
+      "target": "packages/metrics/src/lion-compiler.ts",
+      "module": "lion-compiler",
+      "description": "Self-hosted Pure Lion Core -> TypeScript compiler written in Lion, proved in Lion, and verified via Stage-1 === Stage-2 bootstrap fixed point.",
+      "functions": [
+        "escapeJsDoc",
+        "isLambdaExpr",
+        "isValidIdent",
+        "isRecvTailLoop",
+        "wrapRecv",
+        "isStatementForm",
+        "isBigintLiteralStr",
+        "tableConstName",
+        "parenDelta",
+        "stripOuterParensLoop",
+        "stripOuterParens",
+        "binaryOpOf",
+        "isKnownIdent",
+        "isStringLitExpr",
+        "stringLitVal",
+        "isPureLitVal",
+        "isNumberLitStr",
+        "isSimpleStrLit",
+        "alreadyTypedAs",
+        "paramMatchesType",
+        "asDyn",
+        "groupThousands",
+        "compileNumLit",
+        "compileLit",
+        "compileBigintAbs",
+        "compileUnaryCall",
+        "compileUnaryDataCall",
+        "compileValuePredCall",
+        "compileLogical",
+        "compileNot",
+        "compileIfExpr",
+        "compileCondExpr",
+        "numericDynType",
+        "compileVariadicArith",
+        "asSearchArray",
+        "compileObjectGet",
+        "hasNestedControl",
+        "compileLambdaParam",
+        "buildFnEnv",
+        "emitFnLikeBody",
+        "compileFnLike",
+        "compileLambda",
+        "compileArraySpecial",
+        "arrayMethodName",
+        "compileArrayMethod",
+        "compileStringSpecial",
+        "compileObjectSpecial",
+        "compileMinMax",
+        "compileMathSpecial",
+        "compileBeginExpr",
+        "compileCoreSpecial",
+        "compileMapCall",
+        "compileMapViewCall",
+        "compileSetArrayMutCall",
+        "compileEffectCall",
+        "escapeTemplateChunk",
+        "compileTemplate",
+        "formatSpreadKv",
+        "compileObjectSpread",
+        "formatMemberRecv",
+        "compileInteropCall",
+        "compileExtraInteropCall",
+        "compileV4InteropCall",
+        "compileHostCall",
+        "compileCall",
+        "castBinOperand",
+        "coerceDirectArg",
+        "emitDirectArgsLoop",
+        "emitDirectCall",
+        "compileFallbackCall",
+        "compileExpr",
+        "isAtomicReturnOfType",
+        "headReturnType",
+        "inferCallbackReturn",
+        "inferCondType",
+        "inferCallType",
+        "inferExprType",
+        "returnTypeMatches",
+        "coerceReturnExpr",
+        "emitSingleAssign",
+        "emitTailStep",
+        "emitStatementReturn",
+        "isMergeableCondRhs",
+        "collectMergedTests",
+        "flushNegRun",
+        "joinMergedCond",
+        "emitCondLoop",
+        "emitCondStatements",
+        "isExplicitStmtForm",
+        "isBindingForm",
+        "isFnStmtBody",
+        "emitDestrBindingStep",
+        "emitBindingStep",
+        "foldStmtForms",
+        "emitStmtSequence",
+        "unwrapBlockForms",
+        "emitStmtBlock",
+        "emitReturnStmt",
+        "emitIfStmt",
+        "forOfLocals",
+        "forOfBindTs",
+        "emitForOfStmt",
+        "emitForRangeStmt",
+        "emitTryStmt",
+        "emitForUpdate",
+        "emitForInit",
+        "emitForLoopEnv",
+        "emitForStmt",
+        "emitSwitchClause",
+        "emitSwitchStmt",
+        "emitControlStmt",
+        "emitAssignStmt",
+        "emitStmt",
+        "emitLastBlockLine",
+        "emitBlockBody",
+        "emitStmtOrBlockBody",
+        "addCallCounts",
+        "countSelfCalls",
+        "collectMutatedTailParams",
+        "parseStringMatchClause",
+        "matchStringTableCond",
+        "emitTableFunction",
+        "emitTailRecursiveFunction",
+        "paramLocalName",
+        "emitParam",
+        "emitFunctionHeader",
+        "isFlatBoolCondLoop",
+        "isFlatBoolCond",
+        "emitCondFunction",
+        "emitFuncDecl",
+        "emitFunction",
+        "keyOfEntry",
+        "importLocalName",
+        "importKeyBefore",
+        "emitImportOrExportLine",
+        "emitImportLine",
+        "emitReExportLine",
+        "emitConstant",
+        "emitClassField",
+        "emitMethodSig",
+        "attachMethodReturn",
+        "emitMethodBody",
+        "emitClassMethod",
+        "emitClass",
+        "barrelEntryKey",
+        "emitBarrelRegistry",
+        "emitBarrel",
+        "emitModuleRaw"
+      ],
+      "theorems": [
+        "emitModuleRaw preserves distinct module origins and descriptions exactly",
+        "stripOuterParens removes matching outer parens and preserves split expressions like (a) + (b)",
+        "isValidIdent accepts valid identifiers and rejects empty strings or leading digits",
+        "tableConstName converts camelCase function names to UPPER_SNAKE_TABLE",
+        "compileExpr emits exact bigint literals, nullAsUndefined, not-equality folding, and binary arithmetic soundly",
+        "compileExpr lowers v3 containers, Effect combinators, interop, templates, and statements soundly",
+        "compileExpr and emitClass lower v4 bitwise ops, bigint literals, satisfies, optional calls, and classes soundly",
+        "addCallCounts preserves non-negativity and commutes across all non-negative integer tail/nonTail call counts",
+        "addCallCounts has zero identity { tail: 0, nonTail: 0 } for all integer call counts",
+        "emitBarrel synthesizes deterministic sorted static ESM imports, re-exports, and array/record registries",
+        "escapeJsDoc neutralizes comment-closing globs and isLambdaExpr recognizes closures",
+        "isFnStmtBody classifies block, statement, and binding forms uniformly and rejects pure expressions"
+      ]
+    },
+    {
+      "path": "specs/lion-meta-eval.lion.json",
+      "target": "packages/core/src/evaluation/meta-eval.ts",
+      "module": "lion-meta-eval",
+      "description": "Verified metacircular Pure Lion Core evaluator written in Lion, proved in Lion, and extracted to TypeScript.",
+      "functions": [
+        "evalArithOp",
+        "evalCmpOp",
+        "evalDataOp",
+        "builtinGroup",
+        "evalBuiltin",
+        "bindParams",
+        "evalBeginForms",
+        "evalCondClauses",
+        "evalShortCircuit",
+        "evalRecord",
+        "applyMeta",
+        "evalForm",
+        "metaEval"
+      ],
+      "theorems": [
+        "Integer literals self-evaluate: metaEval(x, {}) = x for all integers x",
+        "Lexical define & shadowing: inner define overrides outer binding for all integers a, b",
+        "Arithmetic soundness: metaEval(['number/add', a, b], {}) = a + b and subtract = a - b for all integers",
+        "Closure beta-reduction soundness: ((lambda (x) (+ x k)) a) = a + k for all integers a, k",
+        "Curried lexical closure capture: (((lambda (x) (lambda (y) (+ x y))) a) b) = a + b for all integers a, b",
+        "quote suppresses evaluation and cond selects the first true branch"
+      ]
+    },
+    {
+      "path": "specs/ltl-kernel.lion.json",
+      "target": "packages/core/src/logic/ltl-kernel.ts",
+      "module": "ltl-kernel",
+      "description": "Verified LTL De Morgan / temporal duality laws and product-graph certificate bounds checker.",
+      "functions": [
+        "dualOp",
+        "dualTemporalOp",
+        "isValidProductEdgeIndices"
+      ],
+      "theorems": [
+        "isValidProductEdgeIndices agrees with its boundary and decision cases",
+        "De Morgan duality is an involution: dualOp(dualOp(op, true), true) = op and dualOp(op, false) = op",
+        "LTL temporal duality (U <-> R) is an involution and flips operator under negation",
+        "isValidProductEdgeIndices enforces 0 <= from, to < stateCount and 0 <= actIdx < actionCount for all integers"
+      ]
+    },
+    {
+      "path": "specs/magic-kernel.lion.json",
+      "target": "packages/core/src/logic/magic-kernel.ts",
+      "module": "magic-kernel",
+      "description": "Verified magic-sets adornment encoding and mangled-relation name bijection kernel.",
+      "functions": [
+        "adornmentKey",
+        "adornedName",
+        "magicName",
+        "factsName",
+        "factsOf",
+        "originalName"
+      ],
+      "theorems": [
+        "adornedName agrees with its boundary and decision cases",
+        "magicName agrees with its boundary and decision cases",
+        "originalName is an exact left-inverse of adornedName and magicName and preserves plain names",
+        "factsOf is an exact left-inverse of factsName and rejects non-fact names",
+        "adornmentKey encodes bound/free flags as b/f preserving length"
+      ]
+    },
+    {
+      "path": "specs/metrics/bundled-asset-path-kernel.lion.json",
+      "target": "packages/metrics/src/bundled-asset-path-kernel.ts",
+      "module": "metrics-bundled-asset-path-kernel",
+      "description": "Verified decision kernel identifying relative new URL(..., import.meta.url) asset paths that break when tsdown bundles src/ into dist/ unless explicitly copied or pointing to ../dist/.",
+      "functions": [
+        "isRelativeAssetUrl",
+        "stripLeadingDotSlash",
+        "relativeUrlFirstSegment",
+        "isBundledAssetUrlSafe"
+      ],
+      "theorems": [
+        "relative sibling assets without tsdown copy are rejected while ../dist/, copied targets, and absolute URLs are accepted",
+        "unlisted relative sibling URLs are never marked safe across common asset files"
+      ]
+    },
+    {
+      "path": "specs/metrics/cli-args-kernel.lion.json",
+      "target": "packages/metrics/src/cli-args-kernel.ts",
+      "module": "metrics-cli-args-kernel",
+      "description": "Verified decision kernel classifying CLI tokens (--, --opt=value, --opt, --flag, positional) and checking flag membership.",
+      "functions": [
+        "classifyLongOptionToken",
+        "extractOptionName",
+        "extractInlineOptionValue",
+        "isKnownFlagName"
+      ],
+      "theorems": [
+        "classifyLongOptionToken distinguishes --, positionals, --opt=value, --opt, and boolean flags",
+        "extractOptionName and extractInlineOptionValue split on first '=' while preserving embedded '=' characters",
+        "isKnownFlagName accepts listed flags and rejects unknown flags"
+      ]
+    },
+    {
+      "path": "specs/metrics/cli-surface-kernel.lion.json",
+      "target": "packages/metrics/src/cli-surface-kernel.ts",
+      "module": "cli-surface-kernel",
+      "description": "Formally verified pure kernel for measuring and ratcheting Lion's CLI flag, environment-variable knob, and configuration-file surface area.",
+      "functions": [
+        "isStandardRuntimeEnv",
+        "clampNonNegative",
+        "computeSurfaceTotal",
+        "isSurfaceWithinCeiling"
+      ],
+      "theorems": [
+        "computeSurfaceTotal is always non-negative and exact on non-negative inputs",
+        "isSurfaceWithinCeiling is fail-closed on non-positive ceilings and over-budget totals",
+        "isStandardRuntimeEnv distinguishes OS runtime vars from Lion config knobs"
+      ]
+    },
+    {
+      "path": "specs/metrics/component-boundaries-kernel.lion.json",
+      "target": "packages/metrics/src/component-boundaries-kernel.ts",
+      "module": "metrics-component-boundaries-kernel",
+      "description": "Formally verified pure kernel for component-level file_exposed surface enforcement, shrink-only set-inclusion component cycle baselining, gravity-well fan-in thresholds (>= 3), and Clauset-Newman-Moore split-cluster modularity criteria (Q >= 0.30).",
+      "functions": [
+        "isGravityWell",
+        "isSurfaceViolation",
+        "isUnbaselinedCycleMember",
+        "isStaleCycleBaselineMember",
+        "qualifiesForSplitCluster",
+        "isSetInclusionSubset",
+        "cnmModularityDelta"
+      ],
+      "theorems": [
+        "isGravityWell agrees with its boundary and decision cases",
+        "isSetInclusionSubset agrees with its boundary and decision cases",
+        "qualifiesForSplitCluster agrees with its boundary and decision cases",
+        "cnmModularityDelta agrees with its boundary and decision cases",
+        "isGravityWell never flags any exposed facade regardless of external caller fan-in",
+        "isGravityWell never flags a file with external fan-in below threshold",
+        "isSurfaceViolation enforces closed exposes surfaces strictly on cross-component reach-ins",
+        "isUnbaselinedCycleMember fails closed on any unbaselined cyclic component and permits non-cyclic or baselined components",
+        "isStaleCycleBaselineMember flags stale baseline entries iff inBaseline and not inCycle and is mutually exclusive with isUnbaselinedCycleMember",
+        "qualifiesForSplitCluster rejects any component below file count 12, modularity Q 0.30, or 2 clusters",
+        "isSetInclusionSubset rejects every key-swap widening with addedOutside >= 1 even when cardinality shrinks"
+      ]
+    },
+    {
+      "path": "specs/metrics/extract-bootstrap-kernel.lion.json",
+      "target": "packages/metrics/src/extract-bootstrap-kernel.ts",
+      "module": "metrics-extract-bootstrap-kernel",
+      "description": "Verified decision kernel governing Stage-1 compiler self-refresh during extract --bootstrap, 3-stage fixed-point pass criteria, and content-addressed per-spec verification cache with Salsa-style early-cutoff backdating.",
+      "functions": [
+        "needsBootstrapCompilerRefresh",
+        "bootstrapPassed",
+        "isBootstrapTargetPath",
+        "canAttemptStage0Recovery",
+        "shouldBypassExtractVerifyCache",
+        "classifyExtractVerifyCacheLookup",
+        "canSkipVerificationViaEarlyCutoff",
+        "resolveBackdatedChangedRevision"
+      ],
+      "theorems": [
+        "canAttemptStage0Recovery agrees with its boundary and decision cases",
+        "canSkipVerificationViaEarlyCutoff agrees with its boundary and decision cases",
+        "read-only --check mode never refreshes on-disk lion-compiler.ts",
+        "write mode refreshes lion-compiler.ts iff on-disk content differs from verified Stage-0 output",
+        "bootstrapPassed requires selfFixedPoint, allSpecsMatchStage0, and positive specCount",
+        "isBootstrapTargetPath includes @lionlang/core and @lionlang/metrics targets and excludes outer packages",
+        "canAttemptStage0Recovery is false whenever checkOnly or alreadyRecovered holds",
+        "shouldBypassExtractVerifyCache bypasses iff noCache, isBootstrap, or envNoCache holds",
+        "classifyExtractVerifyCacheLookup never returns hit or early_cutoff_candidate on bypass, invalid entry, or AST/deps/verifier mismatch",
+        "early-cutoff verification skip preserves soundness across all lookup and emission states",
+        "resolveBackdatedChangedRevision preserves positive prior revision on unchanged output and advances otherwise while staying bounded"
+      ]
+    },
+    {
+      "path": "specs/metrics/git-spawn-env-kernel.lion.json",
+      "target": "packages/metrics/src/git-spawn-env-kernel.ts",
+      "module": "metrics-git-spawn-env-kernel",
+      "description": "Verified decision kernel determining when a git child-process spawn must pass an explicit sanitized env option to prevent hook GIT_DIR / core.bare=true corruption.",
+      "functions": [
+        "requiresExplicitGitEnv",
+        "gitSpawnEnvSafe"
+      ],
+      "theorems": [
+        "dynamic cwd or repo-init git spawns without env are always unsafe",
+        "passing a sanitized explicit env option always satisfies the git-spawn safety invariant",
+        "spreading raw process.env on dynamic cwd or repo-init git spawns is always unsafe",
+        "fixed repo-root read-only git spawns remain safe without overriding hook env"
+      ]
+    },
+    {
+      "path": "specs/metrics/grammar-mcp-exhaustiveness-kernel.lion.json",
+      "target": "packages/metrics/src/grammar-mcp-exhaustiveness-kernel.ts",
+      "module": "metrics-grammar-mcp-exhaustiveness-kernel",
+      "description": "Verified decision kernel checking JSON Schema $defs reference resolution, grammar single-source option/form coverage, and MCP handler argument schema exhaustiveness.",
+      "functions": [
+        "isDanglingDefsRef",
+        "isUndeclaredHandlerArg",
+        "isSchemaSurfaceMissing"
+      ],
+      "theorems": [
+        "isDanglingDefsRef catches unresolved #/$defs/ references and ignores resolved or non-defs refs",
+        "isUndeclaredHandlerArg holds if and only if readByHandler is true and declaredInSchema is false",
+        "isSchemaSurfaceMissing holds if and only if requiredBySource is true and presentInSchema is false"
+      ]
+    },
+    {
+      "path": "specs/metrics/paired-bench-kernel.lion.json",
+      "target": "packages/metrics/src/paired-bench-kernel.ts",
+      "module": "metrics-paired-bench-kernel",
+      "description": "Formally verified pure decision kernel for paired alternating median benchmark regression confirmation (30-100 runs), AB/BA alternation schedule, cross-version BWC fixture compatibility, declarative API lifecycle transition rules, and cooperative maxMs budget validation.",
+      "functions": [
+        "clampConfirmationRuns",
+        "computeConfirmationRunCount",
+        "shouldTriggerConfirmation",
+        "alternatingSideForSlot",
+        "isConfirmedRegression",
+        "classifyPairedVerdict",
+        "isValidMaxMsBudget",
+        "isApiLifecycleState",
+        "isApiLifecycleTransitionValid",
+        "isBwcFixtureCompatible"
+      ],
+      "theorems": [
+        "isBwcFixtureCompatible agrees with its boundary and decision cases",
+        "isConfirmedRegression agrees with its boundary and decision cases",
+        "isValidMaxMsBudget agrees with its boundary and decision cases",
+        "shouldTriggerConfirmation agrees with its boundary and decision cases",
+        "computeConfirmationRunCount agrees with its boundary and decision cases",
+        "classifyPairedVerdict agrees with its boundary and decision cases",
+        "isApiLifecycleState agrees with its boundary and decision cases",
+        "clampConfirmationRuns always stays within [30, 100] over all integers",
+        "isConfirmedRegression rejects any confirmation run count below 30",
+        "shouldTriggerConfirmation never fires when initialRatio is below thresholdRatio",
+        "alternatingSideForSlot alternates strictly AB on even pairs and BA on odd pairs",
+        "isApiLifecycleTransitionValid allows monotone promotion and deprecation while forbidding resurrection or demotion",
+        "isBwcFixtureCompatible rejects future minor versions and decode or semantic mismatches",
+        "isValidMaxMsBudget rejects non-positive wall-clock budgets"
+      ]
+    },
+    {
+      "path": "specs/metrics/profiler-autofix-kernel.lion.json",
+      "target": "packages/metrics/src/profiler-autofix-kernel.ts",
+      "module": "metrics-profiler-autofix-kernel",
+      "description": "Formally verified pure-Lion kernel governing opt-in --profile/--stats zero-overhead gating, slow-query threshold clamping and classification, and fail-closed dry-run + lion-check RFC 6902 suggestFixes application decisions.",
+      "functions": [
+        "shouldCollectEvaluationProfile"
+      ],
+      "theorems": [
+        "shouldCollectEvaluationProfile gates --profile strictly on profileFlag"
+      ]
+    },
+    {
+      "path": "specs/metrics/proof-envelope-attestation-kernel.lion.json",
+      "target": "packages/metrics/src/proof-envelope-attestation-kernel.ts",
+      "module": "metrics-proof-envelope-attestation-kernel",
+      "description": "Formally verified pure-Lion kernel governing ephemeral/env Ed25519 ProofEnvelope key management, fail-closed envelope + lion check-certificate attestation gating, zero private-key persistence, and typed lion ingest collector verdicts.",
+      "functions": [
+        "selectAttestationSigningMode",
+        "shouldPersistKeyMaterial",
+        "decideAttestationGate"
+      ],
+      "theorems": [
+        "selectAttestationSigningMode prefers env-jwk then ephemeral-ed25519 and only yields unsigned when both are false",
+        "shouldPersistKeyMaterial strictly forbids writing private key material",
+        "decideAttestationGate never accepts invalid envelopes, invalid certificates, or missing required signatures",
+        "decideAttestationGate accepts whenever envelope and certificate verify and signing requirement holds"
+      ]
+    },
+    {
+      "path": "specs/metrics/quality-metrics-kernel.lion.json",
+      "target": "packages/metrics/src/quality-metrics-kernel.ts",
+      "module": "metrics-quality-metrics-kernel",
+      "description": "Verified exact-rational redundancy, consistency, cohesion, locality, modularity, coverage-gap and partition-residual kernel for @lionlang/metrics.",
+      "functions": [
+        "redundancyRatio",
+        "consistencyRatio",
+        "componentCohesion",
+        "localityScore",
+        "clampedModularity",
+        "coverageCompletenessGap",
+        "partitionResidual"
+      ],
+      "theorems": [
+        "clampedModularity agrees with its boundary and decision cases",
+        "coverageCompletenessGap agrees with its boundary and decision cases",
+        "partitionResidual agrees with its boundary and decision cases",
+        "redundancyRatio is total and bounded in [0, 1] for all integers",
+        "consistencyRatio is total and bounded in [0, 1] for all integers",
+        "componentCohesion is total and bounded in [0, 1] for all integers",
+        "clampedModularity is always bounded in [0, 1]",
+        "redundancyRatio is strictly increasing in redundant count",
+        "adding a duplicate clone strictly increases redundancyRatio whenever r < t",
+        "consistencyRatio is strictly increasing in conforming count",
+        "componentCohesion strictly decreases when a cohesive module splits into more components",
+        "localityScore strictly decreases when a concept scatters across more files"
+      ]
+    },
+    {
+      "path": "specs/metrics/release-kernel.lion.json",
+      "target": "packages/metrics/src/release-kernel.ts",
+      "module": "metrics-release-kernel",
+      "description": "Verified decision kernel for npm release manifest validation (unresolved workspace:/catalog: specifiers and stale internal @lionlang/* versions), semver bumping, and registry propagation status.",
+      "functions": [
+        "isUnresolvedProtocolSpec",
+        "isRegistryPropagated",
+        "shouldSkipPublishedVersion",
+        "classifyDepSpecDrift",
+        "bumpSemver",
+        "findPackedManifestDrift",
+        "formatReleaseTagName",
+        "classifyReleaseTagAction"
+      ],
+      "theorems": [
+        "findPackedManifestDrift agrees with its boundary and decision cases",
+        "isUnresolvedProtocolSpec flags workspace: and catalog: specifiers and accepts semver ranges",
+        "classifyDepSpecDrift detects unresolved protocol specifiers and stale internal workspace versions",
+        "bumpSemver computes exact major, minor, and patch increments",
+        "isRegistryPropagated holds iff live latest matches non-empty target version",
+        "shouldSkipPublishedVersion holds iff non-empty target version is already in live published versions",
+        "classifyReleaseTagAction enforces npm-gated tagging, release-commit binding, idempotency, and drift detection"
+      ]
+    },
+    {
+      "path": "specs/metrics/spec-dsl-hints.lion.json",
+      "target": "packages/metrics/src/spec-dsl-hints.ts",
+      "module": "metrics-spec-dsl-hints",
+      "description": "Verified Lion spec DSL dialect hints, failure diagnostics, and starter verified-kernel spec scaffolding for `bun run extract`.",
+      "functions": [
+        "specTheoremFailureHint",
+        "isValidKernelSpecSlug",
+        "kernelSpecPathFor",
+        "kernelTargetPathFor"
+      ],
+      "theorems": [
+        "specTheoremFailureHint detects if-form, greaterThanOrEqual, lessThanOrEqual, and theorem-shape errors",
+        "isValidKernelSpecSlug rejects empty segments, path traversal, and embedded slashes",
+        "kernelSpecPathFor and kernelTargetPathFor construct matching spec and target paths"
+      ]
+    },
+    {
+      "path": "specs/metrics/spec-unresolved-constant-kernel.lion.json",
+      "target": "packages/metrics/src/spec-unresolved-constant-kernel.ts",
+      "module": "metrics-spec-unresolved-constant-kernel",
+      "description": "Formally verified pure predicates for detecting unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-block forward-referenced local identifiers in Lion module specs before they silently compile into JS string literals.",
+      "functions": [
+        "isAsciiUpperCode",
+        "isAsciiDigitCode",
+        "isScreamingConstCharCode",
+        "isScreamingConstantName",
+        "extractDottedBaseName",
+        "shouldFlagUnresolvedConstant",
+        "classifyUnresolvedIdentifier",
+        "shouldFlagUnresolvedIdentifier"
+      ],
+      "theorems": [
+        "isAsciiDigitCode agrees with its boundary and decision cases",
+        "isAsciiUpperCode agrees with its boundary and decision cases",
+        "isScreamingConstCharCode agrees with its boundary and decision cases",
+        "extractDottedBaseName agrees with its boundary and decision cases",
+        "shouldFlagUnresolvedConstant never flags symbols in scope or known builtins",
+        "shouldFlagUnresolvedConstant always flags unresolved non-builtin screaming constants",
+        "isAsciiUpperCode and isAsciiDigitCode are strictly disjoint and imply isScreamingConstCharCode",
+        "isScreamingConstantName rejects short strings or strings lacking underscore",
+        "classifyUnresolvedIdentifier never flags symbols in scope or known builtins",
+        "shouldFlagUnresolvedIdentifier flags iff unbound non-builtin and at least one identifier class holds",
+        "classifyUnresolvedIdentifier gives forward_local strict priority over constant, camel, and pascal when unbound",
+        "shouldFlagUnresolvedIdentifier strictly generalizes shouldFlagUnresolvedConstant"
+      ]
+    },
+    {
+      "path": "specs/metrics/spec-unused-symbols-kernel.lion.json",
+      "target": "packages/metrics/src/spec-unused-symbols-kernel.ts",
+      "module": "metrics-spec-unused-symbols-kernel",
+      "description": "Formally verified pure decision kernel governing Lion spec import alias resolution, export local binding extraction, private type/interface header parsing, compiler-implicit helper recognition, and unused import / non-exported constant / non-exported helper function / non-exported class / private: type and interface classification.",
+      "functions": [
+        "stripLeadingTypePrefix",
+        "importLocalBindingName",
+        "exportLocalBindingName",
+        "isSideEffectBindingName",
+        "shouldFlagUnusedImport",
+        "shouldFlagUnusedConstant",
+        "shouldFlagUnusedFunction",
+        "isPrivateTypeDecl",
+        "stripPrivateTypePrefix",
+        "typeDeclIdentEnd",
+        "typeDeclLocalName",
+        "typeDeclHeaderTail",
+        "shouldFlagUnusedClass",
+        "shouldFlagUnusedPrivateType",
+        "isImplicitEffectOp",
+        "isImplicitOwnGetOp",
+        "nextFixpointLiveCount",
+        "extractDottedRootPrefix",
+        "genericValuePrefix",
+        "genericTypeArgSuffix"
+      ],
+      "theorems": [
+        "nextFixpointLiveCount agrees with its boundary and decision cases",
+        "importLocalBindingName resolves plain, aliased, and inline type-prefixed specifiers",
+        "exportLocalBindingName resolves local left-hand bindings for plain, aliased, and type-prefixed exports",
+        "shouldFlagUnusedConstant never flags exported or referenced constants",
+        "shouldFlagUnusedConstant flags unreferenced non-exported constants and exempts _-prefixed side-effect bindings",
+        "shouldFlagUnusedFunction never flags exported or referenced functions",
+        "shouldFlagUnusedFunction flags unreferenced non-exported functions including _-prefixed helpers and ignores empty names",
+        "shouldFlagUnusedImport flags non-empty unreferenced imports and never flags referenced or empty bindings",
+        "compiler-implicit Effect and ownGet recognizers match exact compiler emission conditions",
+        "liveness reachability fixpoint preserves monotonic bounds and exact flagged complement",
+        "joint constant and helper-function liveness fixpoint preserves per-kind and total symbol partitions",
+        "isPrivateTypeDecl, typeDeclLocalName, and typeDeclHeaderTail resolve plain, generic, constrained, and extends headers",
+        "shouldFlagUnusedClass never flags exported or referenced classes",
+        "shouldFlagUnusedClass flags unreferenced non-exported classes including _-prefixed names and ignores empty names",
+        "shouldFlagUnusedPrivateType never flags public or referenced interface/type declarations",
+        "shouldFlagUnusedPrivateType flags unreferenced private: plain, generic, and _-prefixed keys and ignores empty private: keys",
+        "unified 4-kind private liveness fixpoint preserves monotonic bounds and per-kind symbol partitions",
+        "genericValuePrefix and genericTypeArgSuffix strictly partition value prefixes from generic type arguments at `<` without masking"
+      ]
+    },
+    {
+      "path": "specs/metrics/tooling-spine-kernel.lion.json",
+      "target": "packages/metrics/src/tooling-spine-kernel.ts",
+      "module": "metrics-tooling-spine-kernel",
+      "description": "Formally verified decision kernel governing dist-freshness staleness classification, stat-validated RepoScanContext cache hits, and 3-way semantic merge conflict dispatch.",
+      "functions": [
+        "isDistPackageStale",
+        "isCacheHitFresh"
+      ],
+      "theorems": [
+        "isDistPackageStale always flags missing dist or entry and honors content hash before mtime",
+        "isCacheHitFresh is reflexive and invalidates on any mtime or size change"
+      ]
+    },
+    {
+      "path": "specs/metrics/tsdown-asset-exports-kernel.lion.json",
+      "target": "packages/metrics/src/tsdown-asset-exports-kernel.ts",
+      "module": "metrics-tsdown-asset-exports-kernel",
+      "description": "Verified decision kernel identifying non-TS asset subpath exports that tsdown exports auto-generation would strip unless preserved via customExports.",
+      "functions": [
+        "isNonTsAssetSubpath",
+        "tsdownExportsPreservesAsset"
+      ],
+      "theorems": [
+        "./package.json is never flagged as a custom asset subpath while .css and data .json are",
+        "tsdown auto-exports without customExports always fails preservation check",
+        "disabling tsdown auto-exports or configuring customExports always preserves the asset"
+      ]
+    },
+    {
+      "path": "specs/metrics/unused-kernel-exports-kernel.lion.json",
+      "target": "packages/metrics/src/unused-kernel-exports-kernel.ts",
+      "module": "metrics-unused-kernel-exports-kernel",
+      "description": "Verified decision kernel classifying production TypeScript source paths, pass-through barrel paths, and monotonic unused verified-kernel export violations.",
+      "functions": [
+        "isProductionTsPath",
+        "isBarrelReexportPath",
+        "isExportUnreachableViolation"
+      ],
+      "theorems": [
+        "isExportUnreachableViolation fires exclusively when an export is neither reachable nor grandfathered",
+        "isProductionTsPath accepts production modules and rejects tests, specs, and declarations",
+        "isBarrelReexportPath matches barrel.ts and index.ts entrypoints only"
+      ]
+    },
+    {
+      "path": "specs/metrics/vocabulary-kernel.lion.json",
+      "target": "packages/metrics/src/vocabulary-kernel.ts",
+      "module": "metrics-vocabulary-kernel",
+      "description": "Formally verified pure kernel for project-scoped settled vocabulary lexicons: <=2000-token budgeting, 3-tier recency-decayed degradation, project-over-tool default silencing, and cited-decision gating for lifting rejected names.",
+      "functions": [
+        "estimateLexiconTokens",
+        "clampLexiconBudget",
+        "fitsLexiconBudget",
+        "canLiftLexiconRejection",
+        "shouldSilenceToolDefault",
+        "lexiconRenderTierRank",
+        "nextDegradedLexiconTier",
+        "compareLexiconPriority"
+      ],
+      "theorems": [
+        "clampLexiconBudget agrees with its boundary and decision cases",
+        "compareLexiconPriority agrees with its boundary and decision cases",
+        "fitsLexiconBudget agrees with its boundary and decision cases",
+        "clampLexiconBudget always returns an integer in [0, 2000]",
+        "estimateLexiconTokens is non-negative and monotone with 4 chars per token",
+        "fitsLexiconBudget never admits tokens above maxTokens or negative budgets",
+        "canLiftLexiconRejection denies any uncited override and allows only cited decisions",
+        "shouldSilenceToolDefault lets project overrides and project-owned lexicons silence tool defaults",
+        "nextDegradedLexiconTier strictly lowers rank for non-dropped tiers and preserves dropped",
+        "compareLexiconPriority always puts protected ahead of unprotected and newer ahead of older"
+      ]
+    },
+    {
+      "path": "specs/mock-kernel.lion.json",
+      "target": "packages/core/src/modules/lib/mock-kernel.ts",
+      "module": "mock-kernel",
+      "description": "Verified kernel for test-only contract mock gating, monotonic VirtualClock advancement, and single-step shared-interface write limits.",
+      "functions": [
+        "mockAllowed",
+        "virtualClockAdvance"
+      ],
+      "theorems": [
+        "mockAllowed agrees with its boundary and decision cases",
+        "virtualClockAdvance agrees with its boundary and decision cases",
+        "mockAllowed is always false outside testMode",
+        "virtualClockAdvance never moves time backwards"
+      ]
+    },
+    {
+      "path": "specs/ontology-kernel.lion.json",
+      "target": "packages/core/src/logic/ontology-kernel.ts",
+      "module": "ontology-kernel",
+      "description": "Verified ontology profiling, foreign-key confidence, relation search scoring, answerability coverage, and filter-operator flip kernel.",
+      "functions": [
+        "distinctRatio",
+        "isColumnUnique",
+        "isSmallDenseValue",
+        "shouldSkipSelfRef",
+        "containmentRatio",
+        "fkConfidence",
+        "scoreRelationParts",
+        "answerabilityCoverage",
+        "flipFilterOp"
+      ],
+      "theorems": [
+        "answerabilityCoverage agrees with its boundary and decision cases",
+        "containmentRatio agrees with its boundary and decision cases",
+        "distinctRatio agrees with its boundary and decision cases",
+        "fkConfidence agrees with its boundary and decision cases",
+        "flipFilterOp agrees with its boundary and decision cases",
+        "isColumnUnique agrees with its boundary and decision cases",
+        "isSmallDenseValue agrees with its boundary and decision cases",
+        "shouldSkipSelfRef agrees with its boundary and decision cases",
+        "fkConfidence stays within [0, containment] <= 1 and named targets always score >= unnamed targets for all containment in [0, 1]",
+        "scoreRelationParts is non-negative, returns 0 on zero matches even when certified, and adds exactly +2 when certified on positive matches",
+        "isColumnUnique holds for all single-column keys and for all non-key columns iff nonNull >= 2 and distinctCount === nonNull",
+        "flipFilterOp is an involution across all five comparison operators"
+      ]
+    },
+    {
+      "path": "specs/optimistic-kernel.lion.json",
+      "target": "packages/core/src/logic/optimistic-kernel.ts",
+      "module": "optimistic-kernel",
+      "description": "Verified optimistic transaction overlay queue-bounding, watermark supersession, and status transition kernel.",
+      "functions": [
+        "canEnqueueOptimistic",
+        "isPendingSuperseded",
+        "nextOverlayStatus"
+      ],
+      "theorems": [
+        "canEnqueueOptimistic never admits when pendingCount >= maxPending or maxPending <= 0",
+        "isPendingSuperseded holds iff confirmedAtTx > 0 and baseTx >= confirmedAtTx",
+        "nextOverlayStatus exhaustively partitions all 8 boolean lifecycle combinations with exact precedence"
+      ]
+    },
+    {
+      "path": "specs/pdr-kernel.lion.json",
+      "target": "packages/core/src/logic/pdr-kernel.ts",
+      "module": "pdr-kernel",
+      "description": "Verified IC3/PDR Farkas-certificate guard, B-side partitioning predicate, and monotone Farkas weight accumulation kernel.",
+      "functions": [
+        "isFarkasCert",
+        "isBSideSum",
+        "farkasWeightStep"
+      ],
+      "theorems": [
+        "farkasWeightStep agrees with its boundary and decision cases",
+        "isFarkasCert accepts non-empty Farkas certificates and rejects malformed or empty ones",
+        "isBSideSum accepts only non-empty sums over bPrefix-prefixed declared fields",
+        "farkasWeightStep preserves identity at zero weight or multiplier and is monotone for all non-negative integers"
+      ]
+    },
+    {
+      "path": "specs/planner-kernel.lion.json",
+      "target": "packages/core/src/logic/planner-kernel.ts",
+      "module": "planner-kernel",
+      "description": "Verified cost-based DP join planner cardinality estimation, 4x drift replanning trigger, DP cutoff, and predicate selectivity clamping kernel.",
+      "functions": [
+        "estimateProbeOutput",
+        "shouldReplanForDrift",
+        "shouldUseDpJoinOrder",
+        "clampSampleSelectivityPct"
+      ],
+      "theorems": [
+        "estimateProbeOutput is zero on empty inputs, bounded by min(outer, inner) on key joins, and penalizes Cartesian products",
+        "shouldReplanForDrift is symmetric, reflexive-false on non-negative counts, quiet below 16, and fires at 4x drift",
+        "shouldUseDpJoinOrder holds iff 2 <= atomCount <= min(maxDpAtoms, 12)",
+        "clampSampleSelectivityPct always maps integers into [1, 100]"
+      ]
+    },
+    {
+      "path": "specs/polynomial-ops.lion.json",
+      "target": "packages/core/src/logic/polynomial-ops.ts",
+      "module": "polynomial-ops",
+      "description": "Verified comparison operator reversal and sign-negation evaluation for polynomial & SMT solvers.",
+      "functions": [
+        "flipOp",
+        "evaluateCmp"
+      ],
+      "theorems": [
+        "evaluateCmp agrees with its boundary and decision cases",
+        "flipOp is an involution: flipOp(flipOp(op)) = op for all operators",
+        "flipOp preserves equality",
+        "Sign-negation equivalence: evaluateCmp(op, x) <=> evaluateCmp(flipOp(op), -x) for all op and all integers x"
+      ]
+    },
+    {
+      "path": "specs/prolly-kernel.lion.json",
+      "target": "packages/core/src/logic/prolly-kernel.ts",
+      "module": "prolly-kernel",
+      "description": "Verified content-defined Prolly-tree chunk-bound clamping, boundary decision, and key-comparison kernel.",
+      "functions": [
+        "clampChunkBounds",
+        "shouldSplitChunk",
+        "compareKeys",
+        "clampWarmBudget",
+        "shouldWarmDepth",
+        "isChildFullyInRange"
+      ],
+      "theorems": [
+        "clampChunkBounds agrees with its boundary and decision cases",
+        "clampChunkBounds always enforces target >= 2 and 1 <= minChunk < target for all integers",
+        "shouldSplitChunk never splits below minChunk and always splits at or above 4 * target for all integers",
+        "compareKeys is reflexive and antisymmetric on string keys",
+        "clampWarmBudget stays in [0, cacheMaxBlocks], caps at 80% for cache >= 5, and honors smaller budgets",
+        "shouldWarmDepth excludes leaves in interior mode, includes leaves iff includeLeaves is true, respects maxLevels, and stays within [0, treeHeight)",
+        "isChildFullyInRange exhaustively satisfies all 16 boolean combinations of active lower and upper bounds"
+      ]
+    },
+    {
+      "path": "specs/proof-kernel.lion.json",
+      "target": "packages/core/src/logic/proof-kernel.ts",
+      "module": "proof-kernel",
+      "description": "Verified structural proof-kernel checkers for trivial, lemma, cases, induction, rule-header, and absent proof records.",
+      "functions": [
+        "isValidInductionBasis",
+        "isRuleHeader",
+        "verifyTrivialProof",
+        "verifyCasesProof",
+        "verifyLemmaProof",
+        "verifyInductionCase",
+        "verifyInductionProof",
+        "verifyFiniteExhaustionProof",
+        "isAbsentProofRecord",
+        "unwrapInnerProof",
+        "isExistentialUnknown"
+      ],
+      "theorems": [
+        "verifyInductionCase agrees with its boundary and decision cases",
+        "isValidInductionBasis agrees with its boundary and decision cases",
+        "verifyCasesProof agrees with its boundary and decision cases",
+        "unwrapInnerProof agrees with its boundary and decision cases",
+        "isExistentialUnknown accepts well-formed some unknowns and rejects concrete values or malformed arrays",
+        "isAbsentProofRecord rejects forged { check: true }, bare { absent }, empty { absent, because: [] }, and { vacuous: true }",
+        "verifyFiniteExhaustionProof accepts all positive checkedCases >= 1 and rejects checkedCases <= 0, vacuous: true, or invalid sub-certificates",
+        "verifyTrivialProof accepts exact { kind: trivial, value: true } and rejects false or extra-key objects",
+        "verifyLemmaProof requires non-empty claim and valid subproofs",
+        "verifyInductionProof accepts all 4 valid bases with valid cases and rejects proved:false",
+        "isRuleHeader accepts matching or existential heads and rejects mismatched heads",
+        "unwrapInnerProof unwraps proved envelopes, preserves bare records, and rejects primitives"
+      ]
+    },
+    {
+      "path": "specs/pull-kernel.lion.json",
+      "target": "packages/core/src/logic/pull-kernel.ts",
+      "module": "pull-kernel",
+      "description": "Verified declarative pull-projection cycle-guard, recursion-depth, and result-limit kernel.",
+      "functions": [
+        "shouldRecursePull",
+        "clampPullLimit",
+        "isReverseRefName"
+      ],
+      "theorems": [
+        "clampPullLimit agrees with its boundary and decision cases",
+        "shouldRecursePull agrees with its boundary and decision cases",
+        "isReverseRefName agrees with its boundary and decision cases",
+        "shouldRecursePull always halts on previously visited entities to guarantee cycle safety",
+        "shouldRecursePull never exceeds a non-negative maxDepth bound",
+        "clampPullLimit always returns a count within [0, count] for non-negative count"
+      ]
+    },
+    {
+      "path": "specs/quantity-kernel.lion.json",
+      "target": "packages/core/src/modules/quantity-kernel.ts",
+      "module": "quantity-kernel",
+      "description": "Verified dimensional-analysis unit-exponent group algebra: canonical normalization, unit multiplication/division, integer powers, and canonical unit equality.",
+      "functions": [
+        "combineUnitExponent",
+        "scaleUnitExponent",
+        "normalizeUnit",
+        "multiplyUnits",
+        "powerUnit",
+        "sameUnit"
+      ],
+      "theorems": [
+        "multiplyUnits agrees with its boundary and decision cases",
+        "powerUnit agrees with its boundary and decision cases",
+        "Unit exponent multiplication and division cancel identically for all integers ea, eb",
+        "Unit exponent addition is commutative with 0 identity and scaling satisfies 0-annihilation and 1-identity",
+        "normalizeUnit strips zero exponents and sorts keys, multiplyUnits cancels m/s * s = m, and powerUnit(u, 0) is dimensionless"
+      ]
+    },
+    {
+      "path": "specs/query-options-kernel.lion.json",
+      "target": "packages/core/src/logic/query-options-kernel.ts",
+      "module": "query-options-kernel",
+      "description": "Verified option-count, assertion-mode, and relation-key validation kernel.",
+      "functions": [
+        "isNonNegativeInt",
+        "isValidAssert",
+        "repeatedInLoop",
+        "repeatedIn",
+        "validateKeyColumns",
+        "useTopKSelection"
+      ],
+      "theorems": [
+        "isNonNegativeInt agrees with its boundary and decision cases",
+        "validateKeyColumns agrees with its boundary and decision cases",
+        "useTopKSelection agrees with its boundary and decision cases",
+        "isNonNegativeInt accepts all integers n >= 0 and rejects all integers n < 0",
+        "isValidAssert accepts null, some, none and rejects other values",
+        "validateKeyColumns rejects empty, unknown, and duplicate keys and accepts valid unique subsets",
+        "useTopKSelection holds only when 0 < end < total"
+      ]
+    },
+    {
+      "path": "specs/range-index-kernel.lion.json",
+      "target": "packages/core/src/logic/range-index-kernel.ts",
+      "module": "range-index-kernel",
+      "description": "Verified ordered range-index comparison classification, canonical comparison-op normalization/flipping, interval boundary matching, and window clamping kernel.",
+      "functions": [
+        "flipComparisonOp",
+        "normalizeComparisonOp",
+        "isLowerBoundOp",
+        "isUpperBoundOp",
+        "isInclusiveRangeOp",
+        "clampRangeStart",
+        "clampRangeEnd",
+        "invertMonotoneOp",
+        "isRangeContradictoryCmp",
+        "shouldUseKeyedRange"
+      ],
+      "theorems": [
+        "clampRangeEnd agrees with its boundary and decision cases",
+        "clampRangeStart agrees with its boundary and decision cases",
+        "isInclusiveRangeOp agrees with its boundary and decision cases",
+        "normalizeComparisonOp agrees with its boundary and decision cases",
+        "shouldUseKeyedRange agrees with its boundary and decision cases",
+        "invertMonotoneOp flips iff decreasing, rejects zero-factor and right-hand division, and linear preimage inversion is an exact equivalence",
+        "isRangeContradictoryCmp detects empty intervals and shouldUseKeyedRange never selects ranges larger than the equality bucket",
+        "clampRangeStart and clampRangeEnd always keep start and end within [0, length] for non-negative length",
+        "flipComparisonOp is an involution on ordered comparisons, swaps lower/upper direction, preserves inclusivity, and normalizeComparisonOp covers all NUMERIC_ORDER_OPS"
+      ]
+    },
+    {
+      "path": "specs/reference-kernel.lion.json",
+      "target": "packages/core/src/logic/reference-kernel.ts",
+      "module": "reference-kernel",
+      "description": "Verified cross-database URI scheme/segment validation and bounded snapshot dependency selector ceiling kernel.",
+      "functions": [
+        "isValidDbRefScheme",
+        "hasRequiredRefSegments",
+        "exceedsDependencyLimit"
+      ],
+      "theorems": [
+        "isValidDbRefScheme accepts lion and rejects other schemes",
+        "hasRequiredRefSegments holds iff all three lengths are strictly positive",
+        "exceedsDependencyLimit enforces groupCount in [0, 16] and totalTerms in [0, 256]"
+      ]
+    },
+    {
+      "path": "specs/regex-safety-kernel.lion.json",
+      "target": "packages/core/src/modules/lib/regex-safety-kernel.ts",
+      "module": "regex-safety-kernel",
+      "description": "Verified regex safety kernel checking nested-quantifier ReDoS risk and explicit input-length budgets.",
+      "functions": [
+        "isValidMaxLength",
+        "checkMaxInputLength",
+        "hasNestedQuantifierDepth"
+      ],
+      "theorems": [
+        "isValidMaxLength holds iff maxLength >= 0 for all integers",
+        "checkMaxInputLength holds iff inputLength <= maxLength for all non-negative integers",
+        "hasNestedQuantifierDepth is true iff innerQuantifiers >= 1 when outerUnbounded is true, and always false when outerUnbounded is false"
+      ]
+    },
+    {
+      "path": "specs/repl/editor-fixtures-kernel.lion.json",
+      "target": "packages/repl/src/editor/fixtures-kernel.ts",
+      "module": "repl-editor-fixtures-kernel",
+      "description": "Verified pure fixture depth and leaf-partitioning kernel for @lionlang/repl.",
+      "functions": [
+        "deepFixtureLayers",
+        "deepFixtureLeafCount"
+      ],
+      "theorems": [
+        "deepFixtureLayers stays in [1, 100] for all totalNodes >= 2",
+        "deepFixtureLeafCount returns exact balanced leaf counts for 100, 1000, and 5000 nodes"
+      ]
+    },
+    {
+      "path": "specs/repl/moldable-views-kernel.lion.json",
+      "target": "packages/repl/src/editor/moldable-views-kernel.ts",
+      "module": "repl-moldable-views-kernel",
+      "description": "Verified inversion-of-control contextual inspector predicate matching, priority ranking, and verdict tone classification kernel for @lionlang/repl.",
+      "functions": [
+        "matchesMoldableRule",
+        "computeViewMatchScore",
+        "selectPrimaryMoldableKind",
+        "classifyVerdictTone"
+      ],
+      "theorems": [
+        "matchesMoldableRule requires row count, required keys, optional any-of keys, and numeric columns when demanded",
+        "computeViewMatchScore is always non-negative for non-negative inputs and respects priority dominance",
+        "selectPrimaryMoldableKind enforces strict specificity ordering down to raw fallback",
+        "classifyVerdictTone maps research and operational verdicts consistently"
+      ]
+    },
+    {
+      "path": "specs/repl/parse-kernel.lion.json",
+      "target": "packages/repl/src/editor/parse-kernel.ts",
+      "module": "repl-parse-kernel",
+      "description": "Verified JSON pointer node-ID formatting, diagnostic range bounds, and search-match tier ranking for @lionlang/repl.",
+      "functions": [
+        "formatNodeIdFromPointer",
+        "diagnosticRangeEnd",
+        "searchMatchScore"
+      ],
+      "theorems": [
+        "formatNodeIdFromPointer maps empty root pointer to $ and preserves non-empty pointers",
+        "diagnosticRangeEnd is always strictly greater than offset for any error length",
+        "searchMatchScore strictly orders exact > prefix > substring > none"
+      ]
+    },
+    {
+      "path": "specs/resource-kernel.lion.json",
+      "target": "packages/core/src/logic/resource-kernel.ts",
+      "module": "resource-kernel",
+      "description": "Verified cooperative Datalog cancellation stride, structural slot accounting, and bounded resource-budget clamping kernel.",
+      "functions": [
+        "checkedSlotBudget",
+        "effectiveSlotLimit",
+        "tupleSlotCost",
+        "shouldPollBudget"
+      ],
+      "theorems": [
+        "checkedSlotBudget rejects negative inputs and budgets where used + added > maxSlots",
+        "effectiveSlotLimit stays in [0, hardMax] and never exceeds requested when positive",
+        "tupleSlotCost is non-negative and grows monotonically with rowCount for positive arity",
+        "shouldPollBudget triggers on positive multiples of stride and always when stride <= 1"
+      ]
+    },
+    {
+      "path": "specs/sandbox-kernel.lion.json",
+      "target": "packages/core/src/evaluation/sandbox-kernel.ts",
+      "module": "sandbox-kernel",
+      "description": "Verified execution-sandbox permission and resource-limit decision kernel.",
+      "functions": [
+        "actionOverrideField",
+        "isPermissionAllowed",
+        "isLimitExceeded"
+      ],
+      "theorems": [
+        "readOnly denies every action by default, explicit overrides take precedence, writableRelations restricts write-fact, and unknown actions fail closed",
+        "isLimitExceeded is strictly monotonic: actual > limit iff exceeded for all integers"
+      ]
+    },
+    {
+      "path": "specs/sat-kernel.lion.json",
+      "target": "packages/core/src/logic/sat-kernel.ts",
+      "module": "sat-kernel",
+      "description": "Verified SAT literal algebra, CNF/RUP certificate shape validation, and unit-propagation clause classification kernel.",
+      "functions": [
+        "litVar",
+        "litSign",
+        "isNonZeroInt",
+        "isCnfClause",
+        "isCnfMatrix",
+        "isValidHints",
+        "isValidRupShape",
+        "classifyClauseStatus"
+      ],
+      "theorems": [
+        "litVar agrees with its boundary and decision cases",
+        "isNonZeroInt agrees with its boundary and decision cases",
+        "isCnfClause agrees with its boundary and decision cases",
+        "isCnfMatrix agrees with its boundary and decision cases",
+        "isValidHints agrees with its boundary and decision cases",
+        "litSign agrees with its boundary and decision cases",
+        "DIMACS literal algebra: litVar(-x) = litVar(x) and litSign(-x) = -litSign(x) for all nonzero integers x",
+        "classifyClauseStatus soundness for all non-negative unassigned counts",
+        "isValidRupShape requires kind='rup', valid nonzero clauses, and final empty clause []"
+      ]
+    },
+    {
+      "path": "specs/server/client-kernel.lion.json",
+      "target": "packages/server/src/client-kernel.ts",
+      "module": "cli-client-kernel",
+      "description": "Formally verified pure OCC retry, HTTP status classification, and attempt-budget kernel for @lionlang/cli LionClient.",
+      "functions": [
+        "clampMaxOccRetries",
+        "isOccConflictError",
+        "shouldRetryOccConflict",
+        "totalOccAttemptsBudget"
+      ],
+      "theorems": [
+        "clampMaxOccRetries agrees with its boundary and decision cases",
+        "totalOccAttemptsBudget agrees with its boundary and decision cases",
+        "isOccConflictError agrees with its boundary and decision cases",
+        "shouldRetryOccConflict agrees with its boundary and decision cases",
+        "clampMaxOccRetries is always non-negative and idempotent",
+        "shouldRetryOccConflict never retries when attempt exceeds clamped maxRetries",
+        "shouldRetryOccConflict never retries non-409 non-ConflictError responses",
+        "totalOccAttemptsBudget is always at least 1"
+      ]
+    },
+    {
+      "path": "specs/server/projections-kernel.lion.json",
+      "target": "packages/server/src/projections-kernel.ts",
+      "module": "cli-projections-kernel",
+      "description": "Formally verified kernel for watermark-gated durable reactive projections: bounded retry/DLQ/batch caps, monotone bounded exponential backoff, chunk-safe WAL cursor predicates, dual generation-fencing and stop-preservation async delivery guards, materialized snapshot freshness, and lag calculation.",
+      "functions": [
+        "clampProjectionMaxEntities",
+        "clampProjectionMaxAttempts",
+        "clampProjectionQueueCap",
+        "computeProjectionBackoffMs",
+        "isWalEntryInWatermarkWindow",
+        "shouldInspectWalChunk",
+        "canAdvanceChunkKey",
+        "isDeliveryGenerationCurrent",
+        "resolveExhaustedFailureStatus",
+        "effectiveSnapshotWatermark",
+        "computeProjectionLag"
+      ],
+      "theorems": [
+        "canAdvanceChunkKey agrees with its boundary and decision cases",
+        "clampProjectionMaxAttempts agrees with its boundary and decision cases",
+        "clampProjectionMaxEntities agrees with its boundary and decision cases",
+        "clampProjectionQueueCap agrees with its boundary and decision cases",
+        "computeProjectionBackoffMs agrees with its boundary and decision cases",
+        "computeProjectionLag agrees with its boundary and decision cases",
+        "isDeliveryGenerationCurrent agrees with its boundary and decision cases",
+        "isWalEntryInWatermarkWindow agrees with its boundary and decision cases",
+        "resolveExhaustedFailureStatus agrees with its boundary and decision cases",
+        "shouldInspectWalChunk agrees with its boundary and decision cases",
+        "clampProjectionMaxEntities stays within [1, 1000] and is idempotent",
+        "clampProjectionMaxAttempts stays within [1, 20] and is idempotent",
+        "clampProjectionQueueCap stays within [1, 10000] and is idempotent",
+        "computeProjectionBackoffMs always stays within [init, max] whenever 1 <= init <= max",
+        "computeProjectionBackoffMs is step-monotonic (attempt a <= attempt a + 1)",
+        "isWalEntryInWatermarkWindow rejects entries at or below lastSeq and entries above watermark",
+        "canAdvanceChunkKey never advances past a chunk containing entries above watermark",
+        "isDeliveryGenerationCurrent rejects every pre-replay stale delivery generation",
+        "resolveExhaustedFailureStatus preserves stopped status and fences stale generations and DLQ-enabled runs",
+        "effectiveSnapshotWatermark is always at least both batchWatermark and latestWatermark",
+        "computeProjectionLag is always non-negative and zero when caught up"
+      ]
+    },
+    {
+      "path": "specs/site-runtime/evaluate-kernel.lion.json",
+      "target": "packages/site-runtime/src/evaluate-kernel.ts",
+      "module": "site-runtime-evaluate-kernel",
+      "description": "Verified output truncation, inline pretty-print width decision, and log-line budget kernel for @lionlang/site-runtime.",
+      "functions": [
+        "shouldRenderInline",
+        "shouldTruncateOutput",
+        "overflowCharCount",
+        "canAppendLogLine"
+      ],
+      "theorems": [
+        "canAppendLogLine agrees with its boundary and decision cases",
+        "shouldRenderInline agrees with its boundary and decision cases",
+        "overflowCharCount is always non-negative and positive iff shouldTruncateOutput holds",
+        "shouldRenderInline is monotonic with respect to compactLength",
+        "canAppendLogLine stops once currentCount reaches maxLogLines"
+      ]
+    },
+    {
+      "path": "specs/site-runtime/example-speed-kernel.lion.json",
+      "target": "packages/site-runtime/src/example-speed-kernel.ts",
+      "module": "site-runtime-example-speed-kernel",
+      "description": "Verified pure example speed budget and staggered retry timing kernel for @lionlang/site-runtime.",
+      "functions": [
+        "effectiveExampleMs",
+        "slowExampleRetryDelayMs"
+      ],
+      "theorems": [
+        "effectiveExampleMs agrees with its boundary and decision cases",
+        "effectiveExampleMs never exceeds wallMs and preserves hung wallMs above HARD_WALL_EXAMPLE_MS",
+        "slowExampleRetryDelayMs is always at least 150ms and strictly increasing for non-negative attempts"
+      ]
+    },
+    {
+      "path": "specs/site-runtime/static-bm25-kernel.lion.json",
+      "target": "packages/site-runtime/src/static-bm25-kernel.ts",
+      "module": "site-runtime-static-bm25-kernel",
+      "description": "Verified kernel for static docs and changelog pre-compiled BM25 postings limits, bounded OSA fuzzy edit thresholds, and zero-core bundle savings.",
+      "functions": [
+        "clampStaticBm25Limit",
+        "maxFuzzyEditsForTokenLength",
+        "shouldAcceptFuzzyEdit",
+        "staticBm25BundleSavingsKb"
+      ],
+      "theorems": [
+        "clampStaticBm25Limit agrees with its boundary and decision cases",
+        "maxFuzzyEditsForTokenLength agrees with its boundary and decision cases",
+        "shouldAcceptFuzzyEdit agrees with its boundary and decision cases",
+        "staticBm25BundleSavingsKb agrees with its boundary and decision cases",
+        "clampStaticBm25Limit always stays within [1, 100]",
+        "shouldAcceptFuzzyEdit always rejects edits > 2 and requires tokenLen >= 4 for edits >= 1",
+        "staticBm25BundleSavingsKb saves at least 715 KB when coreBundleKb >= 775 and postingsKb <= 60"
+      ]
+    },
+    {
+      "path": "specs/smt-arena-kernel.lion.json",
+      "target": "packages/core/src/logic/smt-arena-kernel.ts",
+      "module": "smt-arena-kernel",
+      "description": "Verified kernel for hash-consed SMT term arena deduplication bounds and deterministic rlimit solver budgets.",
+      "functions": [
+        "isValidRlimit",
+        "nextRlimitUsed",
+        "rlimitExceeded",
+        "arenaNextSize"
+      ],
+      "theorems": [
+        "nextRlimitUsed agrees with its boundary and decision cases",
+        "isValidRlimit agrees with its boundary and decision cases",
+        "rlimitExceeded holds iff used > limit for all integers",
+        "nextRlimitUsed is monotonic for all non-negative step costs",
+        "arenaNextSize never shrinks and grows by at most 1, staying invariant on duplicate intern"
+      ]
+    },
+    {
+      "path": "specs/smt-theory-kernel.lion.json",
+      "target": "packages/core/src/logic/smt-theory-kernel.ts",
+      "module": "smt-theory-kernel",
+      "description": "Verified SMT theory axiom proof-kernel checkers: ADT (disjointness/injectivity/acyclicity), McCarthy Array Read-over-Write, Array Extensionality, and bounded Forall Instantiation.",
+      "functions": [
+        "occursStrictlyInside",
+        "isCtorArray",
+        "checkAdtDisjoint",
+        "checkAdtInjective",
+        "checkAdtAcyclic",
+        "checkAdtAxiomCertificate",
+        "hasValidArrayOps",
+        "hasArrayAxiomFields",
+        "checkArrayAxiomPayload",
+        "checkArrayAxiomCertificate",
+        "checkArrayExtCertificate",
+        "substituteBoundVarsDyn",
+        "substituteBoundVars",
+        "isValidForallSubst",
+        "checkForallInstCertificate"
+      ],
+      "theorems": [
+        "substituteBoundVars agrees with its boundary and decision cases",
+        "occursStrictlyInside agrees with its boundary and decision cases",
+        "McCarthy Read-over-Write row-same and row-other soundness and tamper rejection",
+        "ADT disjointness, injectivity, and acyclicity soundness and false-claim rejection",
+        "Array extensionality rejects empty witness or invalid readOp and accepts valid witnesses",
+        "Forall instantiation verifies exact substitution and rejects tampered instances for all integers v"
+      ]
+    },
+    {
+      "path": "specs/sos-kernel.lion.json",
+      "target": "packages/core/src/logic/sos-kernel.ts",
+      "module": "sos-kernel",
+      "description": "Verified Sum-of-Squares (SOS) polynomial non-negativity proof-kernel checker.",
+      "functions": [
+        "isDecimalIntStr",
+        "decimalIntSign",
+        "parseRatTupleSign",
+        "isEvenSquareMonomial",
+        "sosNormOp",
+        "sosConstantProvesUnsat",
+        "isPositiveSquareMonomial",
+        "checkSosCertificate"
+      ],
+      "theorems": [
+        "isEvenSquareMonomial accepts even-multiplicity squares and rejects odd-power or degree-1 monomials",
+        "sosNormOp maps all 6 comparison operators soundly",
+        "sosConstantProvesUnsat soundness for all integer signs s",
+        "checkSosCertificate accepts valid positive SOS certificates and rejects zero-constant <=, negative coeffs, odd degrees, or zero denominators"
+      ]
+    },
+    {
+      "path": "specs/store/storage-kernel.lion.json",
+      "target": "packages/store/src/storage-kernel.ts",
+      "module": "cli-storage-kernel",
+      "description": "Formally verified pure byte-range clamping kernel for storage adapters.",
+      "functions": [
+        "clampByteRangeStart",
+        "clampByteRangeEnd"
+      ],
+      "theorems": [
+        "clampByteRangeEnd agrees with its boundary and decision cases",
+        "clampByteRangeStart agrees with its boundary and decision cases",
+        "clampByteRangeStart always stays within [0, size] for every non-negative size",
+        "clampByteRangeEnd always stays within [lo, size] whenever 0 <= lo <= size"
+      ]
+    },
+    {
+      "path": "specs/temporal-kernel.lion.json",
+      "target": "packages/core/src/logic/temporal-kernel.ts",
+      "module": "temporal-kernel",
+      "description": "Verified TLA+ symbolic liveness and refinement accounting proof-kernel checkers.",
+      "functions": [
+        "hasValidRankArity",
+        "verifyLivenessSubproofs",
+        "checkSymbolicLivenessCertificate",
+        "refinementCountsValid"
+      ],
+      "theorems": [
+        "refinementCountsValid agrees with its boundary and decision cases",
+        "checkSymbolicLivenessCertificate accepts all valid rankArity >= 1 certificates and rejects rankArity < 1 or proved:false",
+        "checkSymbolicLivenessCertificate rejects any failing subproof (nonNeg, nonIncrease, decrease, or enabled)",
+        "refinementCountsValid enforces non-vacuous checkedStates >= initialChecked >= 1 and abstract + stuttering = transitions for all integers"
+      ]
+    },
+    {
+      "path": "specs/temporal-view-kernel.lion.json",
+      "target": "packages/core/src/logic/temporal-view-kernel.ts",
+      "module": "temporal-view-kernel",
+      "description": "Verified temporal database view (as-of, since, tx-range) visibility and assertion/retraction weight kernel.",
+      "functions": [
+        "visibleAsOf",
+        "visibleSince",
+        "txInRange",
+        "applyDatomAdded"
+      ],
+      "theorems": [
+        "applyDatomAdded agrees with its boundary and decision cases",
+        "visibleAsOf and visibleSince strictly partition all integer transaction ids",
+        "txInRange holds iff startTx <= tx <= endTx for finite bounds"
+      ]
+    },
+    {
+      "path": "specs/trace-kernel.lion.json",
+      "target": "packages/core/src/logic/trace-kernel.ts",
+      "module": "trace-kernel",
+      "description": "Verified trusted proof-kernel checker for proof/trace runtime conformance certificates.",
+      "functions": [
+        "traceStepBalanceValid",
+        "checkTraceCertificate"
+      ],
+      "theorems": [
+        "traceStepBalanceValid holds for all non-negative abstract and stuttering step counts when length = a + s + 1",
+        "traceStepBalanceValid rejects any trace where abstract + stuttering != length - 1 or length < 1",
+        "checkTraceCertificate accepts valid traces and rejects unproved, empty, or unbalanced certificates"
+      ]
+    },
+    {
+      "path": "specs/typesafe-ai/binding-kernel.lion.json",
+      "target": "packages/typesafe-ai/src/binding-kernel.ts",
+      "module": "typesafe-ai-binding-kernel",
+      "description": "Verified namespace qualification and exported member classification kernel for @lionlang/typesafe-ai.",
+      "functions": [
+        "qualifyTypesafeBinding",
+        "isKnownTypesafeMember",
+        "isNetworkTypesafeMember"
+      ],
+      "theorems": [
+        "isKnownTypesafeMember agrees with its boundary and decision cases",
+        "isNetworkTypesafeMember agrees with its boundary and decision cases",
+        "qualifyTypesafeBinding formats namespace/member deterministically",
+        "every network TypeSafe member is also a known TypeSafe member",
+        "pure prompt builders (noul, choice, score) are never classified as network calls"
+      ]
+    },
+    {
+      "path": "specs/typesafe-ai/shadow-kernel.lion.json",
+      "target": "packages/typesafe-ai/src/shadow-kernel.ts",
+      "module": "typesafe-ai-shadow-kernel",
+      "description": "Verified Understudy shadow-graduation gating, calibrated abstention, continuous drift-audit demotion, and audit-rate clamping kernel for @lionlang/typesafe-ai.",
+      "functions": [
+        "clampAuditRatePermille",
+        "meetsGraduationGate",
+        "shouldDemoteOnDrift",
+        "shouldAbstainConfidence"
+      ],
+      "theorems": [
+        "meetsGraduationGate agrees with its boundary and decision cases",
+        "shouldAbstainConfidence agrees with its boundary and decision cases",
+        "shouldDemoteOnDrift agrees with its boundary and decision cases",
+        "clampAuditRatePermille always stays within [100, 1000]",
+        "meetsGraduationGate rejects any candidate below minSamples or below thresholdPermille",
+        "shouldDemoteOnDrift never ignores excess disagreements once audit window is reached",
+        "shouldAbstainConfidence always abstains whenever confidence is strictly below floor"
+      ]
+    },
+    {
+      "path": "specs/ui-vdom-kernel.lion.json",
+      "target": "packages/ui/src/vdom-kernel.ts",
+      "module": "ui-vdom-kernel",
+      "description": "Verified Virtual DOM reconciliation, input focus-preservation, URL safety, and HTML void-tag decision kernel for @lionlang/ui.",
+      "functions": [
+        "canReuseDomNode",
+        "reconcileOp",
+        "shouldSyncInputValue",
+        "isSafeHrefProtocol",
+        "shouldPatchChildren",
+        "isVoidHtmlTag",
+        "normalizeCodeSpanContent"
+      ],
+      "theorems": [
+        "canReuseDomNode agrees with its boundary and decision cases",
+        "reconcileOp always reuses an existing DOM node when (tag, ns, key) match",
+        "reconcileOp replaces when tag, namespace, or key differs and mounts when absent",
+        "shouldSyncInputValue never clobbers a focused text input and always syncs range sliders when value changes",
+        "isSafeHrefProtocol accepts safe URLs and relative paths and rejects javascript:, data:, vbscript:, and protocol-relative // schemes",
+        "shouldPatchChildren preserves reused opaque island children and patches normal or newly mounted nodes",
+        "isVoidHtmlTag classifies HTML5 void elements vs container elements",
+        "normalizeCodeSpanContent strips one symmetric space pad on non-blank code spans and preserves all-space or unpadded spans"
+      ]
+    },
+    {
+      "path": "specs/ui/arch-zoom-kernel.lion.json",
+      "target": "packages/ui/src/arch-zoom-kernel.ts",
+      "module": "ui-arch-zoom-kernel",
+      "description": "Formally verified pure kernel for 3-level progressive architecture detail zoom (overview < services < full) and non-overlapping domain/system/owner swimlane geometry.",
+      "functions": [
+        "normalizeArchZoomLevel",
+        "archZoomRank",
+        "isZoomDetailIncluded",
+        "computeSwimlaneOriginX"
+      ],
+      "theorems": [
+        "archZoomRank is strictly monotonic across overview (0) < services (1) < full (2)",
+        "normalizeArchZoomLevel maps overview, services, full faithfully and defaults unknown values to full",
+        "isZoomDetailIncluded enforces nested visibility overview <= services <= full across entity tiers 0, 1, 2",
+        "computeSwimlaneOriginX guarantees adjacent swimlanes never overlap whenever laneWidth > 0 and laneGap >= 0"
+      ]
+    },
+    {
+      "path": "specs/ui/browser-shortcuts-kernel.lion.json",
+      "target": "packages/ui/src/browser-shortcuts-kernel.ts",
+      "module": "ui-browser-shortcuts-kernel",
+      "description": "Verified keyboard shortcut modifier matching and editable-target input-guard kernel for @lionlang/ui.",
+      "functions": [
+        "isEditableTagName",
+        "expectedMetaModifier",
+        "expectedCtrlModifier",
+        "shouldBypassInputGuard",
+        "matchesShortcutModifiers"
+      ],
+      "theorems": [
+        "expectedMetaModifier agrees with its boundary and decision cases",
+        "matchesShortcutModifiers agrees with its boundary and decision cases",
+        "mod maps strictly to meta on macOS and ctrl on non-macOS",
+        "unmodified plain keys are blocked inside editable controls unless allowInInput or escape",
+        "isEditableTagName accepts INPUT, TEXTAREA, SELECT and rejects DIV, BUTTON, SPAN",
+        "matchesShortcutModifiers rejects editable target when bypassInputGuard is false"
+      ]
+    },
+    {
+      "path": "specs/ui/duckbox-kernel.lion.json",
+      "target": "packages/ui/src/duckbox-kernel.ts",
+      "module": "ui-duckbox-kernel",
+      "description": "Formally verified pure kernel for DuckDB-inspired DuckBox TTY table rendering, non-TTY pipe JSON safety, middle-elision conservation, large-number footer gating, query-stats timing-heat folding, and monotonic progress bars.",
+      "functions": [
+        "resolveOutputFormat",
+        "resolveColorEnabled",
+        "computeElisionHead",
+        "computeElisionTail",
+        "computeElisionHidden",
+        "computeElisionPlan",
+        "shouldRenderLargeNumberFooter",
+        "classifyLargeNumberScale",
+        "classifyTimingHeat",
+        "shouldFoldProfilerNode",
+        "clampProgressPct",
+        "advanceMonotonicProgress"
+      ],
+      "theorems": [
+        "computeElisionPlan agrees with its boundary and decision cases",
+        "resolveOutputFormat enforces unconditional json on non-TTY pipes unless explicit format given",
+        "resolveColorEnabled forbids ANSI escape output on non-TTY pipes and when NO_COLOR is set",
+        "computeElisionPlan conserves head + tail + hidden === total across elided and unelided tables",
+        "shouldRenderLargeNumberFooter fires strictly for footer mode with single row and large number",
+        "classifyLargeNumberScale partitions magnitude thresholds deterministically",
+        "classifyTimingHeat and shouldFoldProfilerNode protect root and hot nodes while folding cold nodes",
+        "advanceMonotonicProgress clamps to [0, 100] and never regresses"
+      ]
+    },
+    {
+      "path": "specs/ui/dynamic-document-kernel.lion.json",
+      "target": "packages/ui/src/dynamic-document-kernel.ts",
+      "module": "ui-dynamic-document-kernel",
+      "description": "Formally verified gradual-enrichment dynamic document kernel for @lionlang/ui and @lionlang/repl: span overlap detection, ambiguity gating (mux-c-text-parsing-ambiguity), suggestion review state transitions, formula metrics, and bounded enrichment progress.",
+      "functions": [
+        "spansOverlap",
+        "classifySuggestionAmbiguity",
+        "canCommitSuggestion",
+        "nextSuggestionStatus",
+        "classifySuggestionTone",
+        "computeFormulaMetric",
+        "enrichmentProgressPct"
+      ],
+      "theorems": [
+        "spansOverlap is symmetric, irreflexive on empty spans, and exact on overlapping intervals",
+        "classifySuggestionAmbiguity flags any positive overlap, duplicate key, or warning count",
+        "canCommitSuggestion blocks unreviewed, rejected, and unedited ambiguous suggestions",
+        "nextSuggestionStatus prevents blind acceptance of ambiguous suggestions while allowing explicit edit resolution",
+        "classifySuggestionTone aligns ok tone strictly with committable suggestions and warn with unresolved ambiguity",
+        "computeFormulaMetric safely guards zero counts and zero denominators across all ops",
+        "enrichmentProgressPct is always clamped to [0, 100] and excludes rejected false positives from the active denominator"
+      ]
+    },
+    {
+      "path": "specs/ui/graph-layout-kernel.lion.json",
+      "target": "packages/ui/src/graph-layout-kernel.ts",
+      "module": "ui-graph-layout-kernel",
+      "description": "Formally verified pure kernel for zero-movement Before/After graph diff scrubbing, external-node bundling threshold, nested group header clearance, bounding-box disjointness, viewport containment, and SVG strokeDashoffset edge draw-in.",
+      "functions": [
+        "clampDiffProgress",
+        "shouldBundleExternalCount",
+        "diffNodeOpacity",
+        "diffEdgeStrokeDashoffset",
+        "diffChangeRank",
+        "computeNestedGroupHeaderPad",
+        "boxesDisjoint",
+        "boxInsideViewport"
+      ],
+      "theorems": [
+        "boxInsideViewport agrees with its boundary and decision cases",
+        "boxesDisjoint agrees with its boundary and decision cases",
+        "diffEdgeStrokeDashoffset agrees with its boundary and decision cases",
+        "diffChangeRank agrees with its boundary and decision cases",
+        "clampDiffProgress always returns a value inside [0, 1]",
+        "shouldBundleExternalCount is true whenever threshold >= 2 and count >= threshold",
+        "shouldBundleExternalCount is false whenever count < threshold",
+        "diffNodeOpacity matches Before/After endpoints for add, del, and same",
+        "diffNodeOpacity for unchanged ('same') nodes is strictly 1 across all progress values",
+        "diffEdgeStrokeDashoffset is zero at After (progress = 1) and for unchanged edges",
+        "computeNestedGroupHeaderPad guarantees every parent header band strictly clears its child group top edge for arbitrary nesting depth",
+        "boxesDisjoint is symmetric for all bounding boxes",
+        "boxesDisjoint is guaranteed whenever box A lies strictly above box B",
+        "boxInsideViewport rejects any box extending past negative or viewport edges"
+      ]
+    },
+    {
+      "path": "specs/ui/oracle-physics-kernel.lion.json",
+      "target": "packages/ui/src/oracle-physics-kernel.ts",
+      "module": "ui-oracle-physics-kernel",
+      "description": "Verified 2D browser-physics geometry predicates (axis-aligned overlap, viewport overflow, container overflow, touch-target violation) for @lionlang/ui/oracle.",
+      "functions": [
+        "boxesOverlap",
+        "boxOverflowsViewportX",
+        "elementOverflowsContainerX",
+        "isUndersizedInteractive"
+      ],
+      "theorems": [
+        "boxesOverlap is symmetric",
+        "adjacent non-intersecting boxes never overlap",
+        "box contained inside [0, viewportWidth] never overflows with non-negative tolerance",
+        "disabled or hidden elements are never flagged as undersized interactive targets",
+        "positive-area identical boxes overlap, past-edge boxes overflow viewport/container, and small visible interactive targets are flagged"
+      ]
+    },
+    {
+      "path": "specs/ui/pagination-kernel.lion.json",
+      "target": "packages/ui/src/pagination-kernel.ts",
+      "module": "ui-pagination-kernel",
+      "description": "Formally verified pure pagination math and compact ellipsis slot-windowing kernel for @lionlang/ui.",
+      "functions": [
+        "clampPageSize",
+        "computeTotalPages",
+        "clampPage",
+        "computePageRangeStart",
+        "computePageRangeEnd",
+        "shouldShowPaginationControls",
+        "computePaginationMaxSlots",
+        "computePaginationWindowMode",
+        "appendPageRange",
+        "buildPaginationSlots"
+      ],
+      "theorems": [
+        "computePaginationMaxSlots agrees with its boundary and decision cases",
+        "clampPageSize always returns a value within [5, 100] for every integer input",
+        "clampPage always returns a page within [1, max(1, totalPages)] for every integer input",
+        "computeTotalPages returns 1 for non-positive inputs and exact ceiling >= 1 across representative totals and canonical page sizes",
+        "computePageRangeStart and computePageRangeEnd return valid non-empty inclusive bounds within [1, total] for any non-empty page",
+        "computePaginationWindowMode never inserts ellipses when totalPages <= 7 with siblingCount 1 and always partitions larger ranges",
+        "buildPaginationSlots emits exact fixed slot counts and always includes page 1, current page, and last page",
+        "shouldShowPaginationControls hides redundant controls on small single-page tables and shows them whenever multiple pages exist"
+      ]
+    },
+    {
+      "path": "specs/ui/share-contract-kernel.lion.json",
+      "target": "packages/ui/src/share-contract-kernel.ts",
+      "module": "ui-share-contract-kernel",
+      "description": "Single-source verified cross-runtime contract for zero-server #deflate-raw share fragments (format version, 16 KiB URL budget, and strict enum allowlist shared by @lionlang/cli, @lionlang/ui, and the compiled static viewer).",
+      "functions": [
+        "exceedsShareUrlBudget",
+        "isShareableFormatVersion",
+        "isValidShareWord"
+      ],
+      "theorems": [
+        "isShareableFormatVersion agrees with its boundary and decision cases",
+        "exceedsShareUrlBudget strictly enforces the 16384-byte URL fragment ceiling",
+        "exceedsShareUrlBudget accepts all byte lengths at or below 16384",
+        "isShareableFormatVersion accepts only SHARE_LINK_FORMAT (1)",
+        "isValidShareWord accepts canonical words and rejects XSS payloads or unknown fields"
+      ]
+    },
+    {
+      "path": "specs/ui/types.lion.json",
+      "target": "packages/ui/src/types.ts",
+      "module": "ui-types",
+      "description": "Verified pure JSON-serializable UI node types, guards, and child normalization kernel for @lionlang/ui.",
+      "functions": [
+        "isUiKind",
+        "isUiNode",
+        "isRecord",
+        "isPropsRecord",
+        "normalizeChildItem",
+        "normalizeChildren"
+      ],
+      "theorems": [
+        "isRecord agrees with its boundary and decision cases",
+        "isUiKind accepts core UI kinds and rejects unknown tag names",
+        "isUiNode and isPropsRecord partition UI nodes from plain props records cleanly",
+        "normalizeChildren flattens nested arrays and filters out null and false"
+      ]
+    },
+    {
+      "path": "specs/ui/verify-color-kernel.lion.json",
+      "target": "packages/ui/src/verify-color-kernel.ts",
+      "module": "ui-verify-color-kernel",
+      "description": "Verified WCAG 2.1 contrast thresholds, touch-target floor, and responsive grid-fit invariants for @lionlang/ui/verify.",
+      "functions": [
+        "wcagContrastThreshold",
+        "meetsWcagContrast",
+        "meetsTouchTargetFloor",
+        "responsiveMinWidthRequired",
+        "responsiveGridFits"
+      ],
+      "theorems": [
+        "meetsTouchTargetFloor agrees with its boundary and decision cases",
+        "meetsWcagContrast agrees with its boundary and decision cases",
+        "responsiveGridFits agrees with its boundary and decision cases",
+        "responsiveMinWidthRequired agrees with its boundary and decision cases",
+        "wcagContrastThreshold is strictly monotonic from AA to AAA for both normal and large text",
+        "AAA contrast always implies AA contrast for any ratio",
+        "meetsTouchTargetFloor rejects any control narrower or shorter than minTarget",
+        "responsiveGridFits holds whenever viewportMin equals exact required width"
+      ]
+    },
+    {
+      "path": "specs/ui/verify-kernel.lion.json",
+      "target": "packages/ui/src/verify-kernel.ts",
+      "module": "ui-verify-kernel",
+      "description": "Formally verified pure decision kernel for @lionlang/ui/verify: fail-closed hard-pass gating, interaction-flow bundle soundness, rubric threshold monotonicity, and multi-column grid row width bounds.",
+      "functions": [
+        "computeHardPass",
+        "isFlowBundleAllProved",
+        "isRubricScorePassing",
+        "gridRowRequiredWidth"
+      ],
+      "theorems": [
+        "computeHardPass agrees with its boundary and decision cases",
+        "gridRowRequiredWidth agrees with its boundary and decision cases",
+        "isFlowBundleAllProved agrees with its boundary and decision cases",
+        "isRubricScorePassing agrees with its boundary and decision cases",
+        "computeHardPass is fail-closed whenever any violation exists or layout or flow fails",
+        "isFlowBundleAllProved rejects any failed invariant, failed BMC, or failed liveness obligation",
+        "isRubricScorePassing is monotonic in score for any fixed threshold",
+        "gridRowRequiredWidth equals cellRequiredPx for a single-column grid regardless of gap",
+        "gridRowRequiredWidth is strictly positive whenever cols >= 1, cellRequiredPx > 0, and gap >= 0"
+      ]
+    },
+    {
+      "path": "specs/ui/viewport-kernel.lion.json",
+      "target": "packages/ui/src/viewport-kernel.ts",
+      "module": "ui-viewport-kernel",
+      "description": "Single-source formally verified pure 2D pan/zoom camera, coordinate transform, fit-to-bounds, and bounding-box geometry kernel shared by @lionlang/ui and @lionlang/repl.",
+      "functions": [
+        "clampNumber",
+        "clampZoom",
+        "computeFitScale",
+        "worldToScreenCoord",
+        "screenToWorldCoord",
+        "zoomPanAroundAnchor",
+        "computeCenteredPan"
+      ],
+      "theorems": [
+        "computeFitScale agrees with its boundary and decision cases",
+        "computeCenteredPan agrees with its boundary and decision cases",
+        "clampNumber always stays within [minVal, maxVal] whenever minVal <= maxVal",
+        "clampZoom always stays within [minZoom, maxZoom] whenever minZoom <= maxZoom",
+        "screenToWorldCoord is the exact inverse of worldToScreenCoord at positive scale",
+        "zoomPanAroundAnchor preserves pan when zoom is unchanged",
+        "clampNumber and clampZoom preserve in-range values and zoomPanAroundAnchor shifts pan around non-zero anchors on scale change"
+      ]
+    },
+    {
+      "path": "specs/verify-kernel.lion.json",
+      "target": "packages/core/src/logic/verify-kernel.ts",
+      "module": "verify-kernel",
+      "description": "Verified kernel for graduated 5-state verification verdicts (failed=0, incomplete=1, assumed=2, fuzzed=3, proven=4) and --require proven policy gating.",
+      "functions": [
+        "classifyVerdictCode",
+        "meetsRequireProven",
+        "selectReleaseCertHashMode",
+        "classifyCoinductiveVerdictCode"
+      ],
+      "theorems": [
+        "classifyVerdictCode agrees with its boundary and decision cases",
+        "meetsRequireProven agrees with its boundary and decision cases",
+        "selectReleaseCertHashMode routes v2 to sha256, v1 to legacy-v1, and fails closed on all other versions",
+        "a failure always yields verdict code 0 and never satisfies --require proven",
+        "a fuzzed verdict (code 3) or incomplete verdict (code 1) never satisfies --require proven",
+        "bounded eq_upto passing without coinduction proof yields fuzzed (code 3) and never satisfies --require proven",
+        "coinductive refutation always yields failed (code 0) and without coinduction proof or assumption never yields proven (code 4)"
+      ]
+    },
+    {
+      "path": "specs/weights-kernel.lion.json",
+      "target": "packages/core/src/logic/weights-kernel.ts",
+      "module": "weights-kernel",
+      "description": "Verified stage/level arithmetic, half-open answer-interval intersection, and internal-relation classification kernel for incremental Datalog maintenance.",
+      "functions": [
+        "stageOf",
+        "endOf",
+        "nextStageStart",
+        "intersectFrom",
+        "intersectUntil",
+        "intervalHoldsAt",
+        "candidateLevel",
+        "isHiddenRelation"
+      ],
+      "theorems": [
+        "intervalHoldsAt agrees with its boundary and decision cases",
+        "Stage boundaries partition non-negative levels cleanly and nextStageStart strictly advances every level into stage + 1",
+        "Half-open answer interval intersection holds at level t iff both input intervals hold at t for all integers",
+        "candidateLevel strictly increases non-negative from levels and isHiddenRelation separates internal from user relations"
+      ]
+    },
+    {
+      "path": "specs/wire-kernel.lion.json",
+      "target": "packages/core/src/evaluation/wire-kernel.ts",
+      "module": "wire-kernel",
+      "description": "Verified JSON wire-codec tag classification, escaping bijection, and arbitrary-precision rational-pair validation kernel.",
+      "functions": [
+        "classifyWireKeys",
+        "isWireTaggedKeys",
+        "wrapWireRecord",
+        "unwrapWireRecord",
+        "validateDagReference",
+        "validateDagBudget",
+        "isValidIntegerText",
+        "isZeroIntText",
+        "validateRationalPair"
+      ],
+      "theorems": [
+        "isWireTaggedKeys agrees with its boundary and decision cases",
+        "wrapWireRecord agrees with its boundary and decision cases",
+        "wrapWireRecord + classifyWireKeys bijection: tagged user objects wrap to escaped while plain objects stay plain",
+        "isValidIntegerText accepts valid decimal integers and rejects empty, sign-only, decimal, and non-digit strings",
+        "validateRationalPair enforces digit budget for all maxDigits >= 2 and rejects zero denominators or malformed pairs",
+        "wire record wrap/unwrap round-trip bijection holds across plain and all reserved $lion/* tags including $lion/dag",
+        "validateDagReference enforces strict forward-only acyclicity (0 <= ref < currentIndex) for all integers",
+        "validateDagBudget blocks every node or depth overflow while accepting all in-budget counts"
+      ]
+    }
+  ],
+  "gates": [
+    "bun x turbo build --filter=@lionlang/arch... --filter=@lionlang/ui...",
+    "bun run check",
+    "bun run extract --check",
+    "bun run extract --bootstrap",
+    "bun run policy",
+    "bun run knowledge --check",
+    "bun run decisions:discover --check",
+    "bun run --cwd packages/site-runtime docs -- --check --repo-only",
+    "bun run typecheck",
+    "bun run build",
+    "bun run --cwd packages/site-runtime stamp --check",
+    "bun run --cwd packages/site-runtime docs --check",
+    "bun run packages/metrics/integrity.ts",
+    "bun run packages/metrics/quality.ts",
+    "bun run packages/metrics/oracle.ts",
+    "bun run packages/metrics/pairs.ts",
+    "bun run packages/metrics/capability.ts",
+    "bun run packages/metrics/variants.ts",
+    "bun run release verify",
+    "bun run test",
+    "bun run --cwd packages/repl test:e2e"
+  ],
+  "lints": [
+    "bare_var_in_fact",
+    "join_fanout",
+    "list_written_as_call",
+    "multi_goal_question",
+    "mixed_aggregate_relation",
+    "proxy_length_rule",
+    "prose_claim",
+    "unclosed_resource",
+    "shared_toctou_race",
+    "strict_boolean_guard",
+    "markov_copy_risk",
+    "linear_drop_in_rule",
+    "escaped_capability",
+    "delay_capture_escape",
+    "impure_transition_capture"
+  ]
+}

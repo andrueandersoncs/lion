@@ -60,7 +60,10 @@ describe("Project instructions", () => {
           "?order",
           "?statement",
         ]);
-        expect(rows.length).toBeGreaterThanOrEqual(16);
+        expect(rows.map((row) => row.id)).toEqual(
+          expect.arrayContaining(["AG.17", "AG.18"])
+        );
+        expect(rows.length).toBeGreaterThanOrEqual(18);
         for (const r of rows) {
           expect(md.split(`${r.id} ${r.statement}`)).toHaveLength(2);
           expect(
@@ -160,6 +163,8 @@ describe("Project instructions", () => {
           review ? "high" : "low",
           review ? "DB.0" : "fixture"
         );
+        expect(result).toContain("AG.17 ");
+        expect(result).toContain("AG.18 ");
         expect(result.includes("AG.11 ")).toBe(review);
         expect(result.includes("C23 ")).toBe(review);
         expect(result.includes("AG.1 ")).toBe(!review);

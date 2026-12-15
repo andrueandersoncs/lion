@@ -1,0 +1,7 @@
+{
+ "study":"INPUT.views",
+ "prior":"Merely mentioning the grant in a tautology did not keep the result current. It missed 38 of 64 flips. The incremental engine can revisit the old rows as well as the new ones. An old row passed to an operation still reading the active service could disagree with its service.",
+ "question":"Does an explicit dependency work if the operation uses the supplied value as its only world input?",
+ "method":"Keep the body, certificate, marker and arguments identical. Feed the rule's current value of the grant to a host function with a certificate and claim. Compare taking the answer from the ambient verifier with verification in a fresh database reconstructed solely from that bit. Observe discrepancies in a third, instrumented run and compare outputs with the untapped variants. Use two ways to supply the bit. Repeat the control where equal rows have a different derivation. Isolate historical views during the single change. This tests a contract, not a proposed new built-in.",
+ "predictions":{"cases":128,"suppliedErrors":0,"ambientFails":true,"inputDisagreement":true,"instrumentationChanges":0,"equalRowsInsufficient":true}
+}

@@ -1,0 +1,8 @@
+$ bun .lion/first-principles/grammar.mjs
+{"mode":"query","add_read_yes_bad":[false,true,false,true]}
+{"mode":"full","add_read_yes_bad":[true,true,true,true]}
+{"p":["find","?x",["r","?x"]],"result":[]}
+{"p":["assuming",["fact",["r","a"]],["find","?x",["r","?x"]]],"result":["a"]}
+{"p":["find","?x",["r","?x"]],"result":[]}
+MalformedFormError: ["assuming",true,["find","?x",["r","?x"]]] is not a well-formed assuming form: assuming takes one or more fact, retract, and rule forms, then an expression, as in ["assuming", ["fa
+[exit status 0]

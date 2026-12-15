@@ -1,0 +1,6 @@
+{
+  "study":"NEED.holes",
+  "prior":"KEY already compared one named incomplete read with possible completions. A native preview may omit unresolved rows. The new question is whether the completion condition can give a useful result even with two holes. The finite domain is an external assumption.",
+  "method":"Cross all eight subsets of a,b,c with two independent inserts each chosen from a or b. Compare the live preview and proofs of singleton membership with the four completed runs and combined conditions. Separately allow c for either insertion while keeping all previously known inputs unchanged. Count unstable, stable but different, and domain-sensitive answers. A partial result is never credit for completion.",
+  "predictions":{"nativePartials":8,"completedPartials":0,"unknownSingletons":true,"stableSingletons":true,"stableCountUnlikePreview":true,"namedProofWithUnstableClaim":true,"domainChangeInvalidates":true,"reportedAsComplete":0}
+}

@@ -1,0 +1,13 @@
+{"name":"self-application","result":9}
+{"name":"force twice and eval","result":[0,1,1,1,2]}
+{"name":"schema match","result":3}
+{"name":"distinct bindings before projection","result":{"rows":[{"id":"x","v":5},{"id":"y","v":5}],"values":[5,5],"selected":[{"id":"x","v":5}]}}
+{"name":"existential identity","result":{"invented":[["some","?m",["mother","a","?m"]]],"named":["some","?m",["mother","a","?m"]]}}
+{"name":"transition and rollback","result":{"observed":[4],"preview":[5],"retracted":[],"source":["begin",["relation","epoch",["k","n"],{"key":["k"]}],["fact",["epoch","node",4]],["invariant",["and",["was",["epoch","?k","?old"]],["epoch","?k","?new"],["number/lessThan","?new","?old"]],{"assert":"none"}]]}}
+{"name":"recursive negation","result":{"edges":[["move","a","a"]],"pos":[],"neg":[],"either":[],"proof":{"proved":false,"reason":{"undecided":["win","a"]}},"why":{"absent":["win","a"],"because":[{"rule":["rule",["win","?x"],["move","?x","?y"],["not",["win","?y"]]],"because":[{"fact":["move","a","a"],"given":true}],"but":{"undecided":["win","a"]}}]}}}
+{"name":"recursive negation","result":{"edges":[["move","a","b"],["move","b","a"]],"pos":[],"neg":[],"either":[],"proof":{"proved":false,"reason":{"undecided":["win","a"]}},"why":{"absent":["win","a"],"because":[{"rule":["rule",["win","?x"],["move","?x","?y"],["not",["win","?y"]]],"because":[{"fact":["move","a","b"],"given":true}],"but":{"undecided":["win","b"]}}]}}}
+{"name":"recursive negation","result":{"edges":[["move","a","b"]],"pos":[{}],"neg":[],"either":[{}],"proof":{"proved":false,"counterexample":{},"reason":{"fact":["win","a"],"rule":["rule",["win","?x"],["move","?x","?y"],["not",["win","?y"]]],"because":[{"fact":["move","a","b"],"given":true},{"absent":["win","b"],"because":[{"rule":["rule",["win","?x"],["move","?x","?y"],["not",["win","?y"]]],"because":[],"but":{"absent":["move","b","?y"],"because":[]}}]}]},"assumptions":[["move","b","?y"]]},"why":{"fact":["win","a"],"rule":["rule",["win","?x"],["move","?x","?y"],["not",["win","?y"]]],"because":[{"fact":["move","a","b"],"given":true},{"absent":["win","b"],"because":[{"rule":["rule",["win","?x"],["move","?x","?y"],["not",["win","?y"]]],"because":[],"but":{"absent":["move","b","?y"],"because":[]}}]}]}}}
+{"name":"guarded universal","result":{"lo":1,"proved":true,"valid":true}}
+{"name":"guarded universal","result":{"lo":4,"proved":false,"valid":false,"vacuous":true}}
+{"name":"partial cardinality","result":{"complete":false,"named":true,"inline":"incomplete","completed":[{"value":"a","proved":false},{"value":"b","proved":true}]}}
+{"name":"input-head inventory","result":{"forms":31,"missing":[],"groups":[["schema",15],["aggregate",21],["proof",8],["graph",12]]}}

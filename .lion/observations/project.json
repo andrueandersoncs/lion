@@ -1,0 +1,339 @@
+[
+  {
+    "k": "goal",
+    "id": "U.1c",
+    "t": "U.1c",
+    "c": "methodology",
+    "s": "Improve the ability of the Lion software engineering system to design simple solutions to the selected problems.",
+    "d": "methodology"
+  },
+  {
+    "k": "research",
+    "id": "U.1c",
+    "t": "src_lion_engineering_methodology",
+    "c": "claim",
+    "s": "Designing elegant solutions.",
+    "d": {
+      "kind": "objective",
+      "parent": "U.1"
+    }
+  },
+  {
+    "k": "methodology",
+    "id": "U.1c",
+    "t": "Improve the ability of the Lion software engineering system to design simple solutions to the selected problems.",
+    "c": "objective",
+    "s": "Improve the ability of the Lion software engineering system to design simple solutions to the selected problems.",
+    "d": {
+      "parent": "U.1",
+      "source": "src_lion_engineering_methodology"
+    }
+  },
+  {
+    "k": "goal",
+    "id": "U.1d",
+    "t": "U.1d",
+    "c": "methodology",
+    "s": "Improve the ability of the Lion software engineering system to establish the correctness and usefulness of proposed solutions.",
+    "d": "methodology"
+  },
+  {
+    "k": "research",
+    "id": "U.1d",
+    "t": "src_lion_engineering_methodology",
+    "c": "claim",
+    "s": "Establishing their correctness and usefulness.",
+    "d": {
+      "kind": "objective",
+      "parent": "U.1"
+    }
+  },
+  {
+    "k": "methodology",
+    "id": "U.1d",
+    "t": "Improve the ability of the Lion software engineering system to establish the correctness and usefulness of proposed solutions.",
+    "c": "objective",
+    "s": "Improve the ability of the Lion software engineering system to establish the correctness and usefulness of proposed solutions.",
+    "d": {
+      "parent": "U.1",
+      "source": "src_lion_engineering_methodology"
+    }
+  },
+  {
+    "k": "goal",
+    "id": "U.3",
+    "t": "U.3",
+    "c": "methodology",
+    "s": "Evaluate each engineering technique, prompt, skill, policy, abstraction, verification mechanism and automation against the human objective it serves.",
+    "d": "methodology"
+  },
+  {
+    "k": "research",
+    "id": "U.3",
+    "t": "src_lion_engineering_methodology",
+    "c": "claim",
+    "s": "Every technique, prompt, skill, policy, abstraction, verification mechanism, and automation should be:",
+    "d": {
+      "kind": "objective",
+      "parent": "U",
+      "title": "Universal evaluation"
+    }
+  },
+  {
+    "k": "methodology",
+    "id": "U.3",
+    "t": "Universal evaluation",
+    "c": "objective",
+    "s": "Evaluate each engineering technique, prompt, skill, policy, abstraction, verification mechanism and automation against the human objective it serves.",
+    "d": {
+      "parent": "U",
+      "source": "src_lion_engineering_methodology"
+    }
+  },
+  {
+    "k": "research",
+    "id": "4.5",
+    "t": "src_lion_engineering_methodology",
+    "c": "claim",
+    "s": "Employ them where they simplify the problem.",
+    "d": {
+      "kind": "principle",
+      "parent": "4",
+      "title": "Domain-specific languages, F-algebras, and structural recursion"
+    }
+  },
+  {
+    "k": "methodology",
+    "id": "4.5",
+    "t": "Domain-specific languages, F-algebras, and structural recursion",
+    "c": "principle",
+    "s": "Use domain-specific languages, F-algebras and structural recursion when they simplify the problem being solved.",
+    "d": {
+      "parent": "4",
+      "source": "src_lion_engineering_methodology"
+    }
+  },
+  {
+    "k": "research",
+    "id": "4.8",
+    "t": "src_lion_engineering_methodology",
+    "c": "claim",
+    "s": "Eliminate duplicated semantics, incidental complexity, unnecessary abstractions, and special cases.",
+    "d": {
+      "kind": "principle",
+      "parent": "4",
+      "title": "Eliminate incidental complexity"
+    }
+  },
+  {
+    "k": "methodology",
+    "id": "4.8",
+    "t": "Eliminate incidental complexity",
+    "c": "principle",
+    "s": "Eliminate duplicated semantics, incidental complexity, unnecessary abstractions, and special cases.",
+    "d": {
+      "parent": "4",
+      "source": "src_lion_engineering_methodology"
+    }
+  },
+  {
+    "k": "research",
+    "id": "4.10",
+    "t": "src_lion_engineering_methodology",
+    "c": "claim",
+    "s": "Preserve equivalent behavior across every applicable execution context and feature combination.",
+    "d": {
+      "kind": "principle",
+      "parent": "4",
+      "title": "Behavioral equivalence"
+    }
+  },
+  {
+    "k": "methodology",
+    "id": "4.10",
+    "t": "Behavioral equivalence",
+    "c": "principle",
+    "s": "Preserve equivalent behavior across every applicable execution context and feature combination.",
+    "d": {
+      "parent": "4",
+      "source": "src_lion_engineering_methodology"
+    }
+  },
+  {
+    "k": "research",
+    "id": "5.4",
+    "t": "src_lion_engineering_methodology",
+    "c": "claim",
+    "s": "Use property-based, differential, metamorphic, and independent oracle testing.",
+    "d": {
+      "kind": "principle",
+      "parent": "5",
+      "title": "Independent testing methodologies"
+    }
+  },
+  {
+    "k": "methodology",
+    "id": "5.4",
+    "t": "Independent testing methodologies",
+    "c": "principle",
+    "s": "Use property-based, differential, metamorphic, and independent oracle testing.",
+    "d": {
+      "parent": "5",
+      "source": "src_lion_engineering_methodology"
+    }
+  },
+  {
+    "k": "goal",
+    "id": "DEC-DATALOG-HOLES-001",
+    "t": "DEC-DATALOG-HOLES-001",
+    "c": "decision",
+    "s": "Make typed holes first-class in Lion Datalog: infer expected types from canonical `schema`/`relation` declarations and logic-variable equalities, propagate static `define` hole bindings without `runtime_error`, compute order-independent transitive `blockedRelations`, keep monotonic positive joins live while failing closed on non-monotonic (`not`, `aggregate/*`) and certification (`invariant`, `why`, `proof/*`) forms, and keep counterfactual `assuming` holes strictly local.",
+    "d": "decision"
+  },
+  {
+    "k": "decision",
+    "id": "DEC-DATALOG-HOLES-001",
+    "t": "Enforce CALM open-world soundness, canonical schema type inference, static hole-binding propagation, order-independent blocked-relation closure, and scoped assuming for Datalog-native typed holes",
+    "c": "post-release-hardening",
+    "s": "Adopt CALM open-world soundness via verified `shouldIsolateBlockedLogicForm` in `specs/eval-hole-kernel.lion.json`, canonical Lion schema/var-equality expected-type inference, static `holeBindings` propagation, order-independent `preScanLogicProgram` transitive closure separating `blockedRelations` from `nonMonotonicBlockedRelations`, back-filled `finalizeBlockedLinks` dependencies, and strictly cloned `assuming` scope isolation across `incomplete-logic-analysis.ts`, `incomplete-logic.ts`, and `incomplete.ts`.",
+    "d": {
+      "status": "active",
+      "title": "Enforce CALM open-world soundness, canonical schema type inference, static hole-binding propagation, order-independent blocked-relation closure, and scoped assuming for Datalog-native typed holes",
+      "anchors": [
+        {
+          "file": "specs/eval-hole-kernel.lion.json",
+          "snippet": "\"shouldIsolateBlockedLogicForm\""
+        },
+        {
+          "file": "packages/core/src/evaluation/incomplete-logic-analysis.ts",
+          "snippet": "export const preScanLogicProgram = ("
+        },
+        {
+          "file": "packages/core/src/evaluation/incomplete-logic.ts",
+          "snippet": "export const lowerLogicFormWithSemantics = ("
+        },
+        {
+          "file": "packages/core/src/evaluation/incomplete.ts",
+          "snippet": "const lowerAssumingForm = ("
+        }
+      ],
+      "implicit_choice": "How `runIncomplete()` lowers Datalog `schema`, `relation`, `fact`, `rule`, `query`, `find`, `why`, `invariant`, `assuming`, and `proof/*` forms when holes appear in facts, rules, or `define` bindings.",
+      "goal": "Make typed holes first-class in Lion Datalog: infer expected types from canonical `schema`/`relation` declarations and logic-variable equalities, propagate static `define` hole bindings without `runtime_error`, compute order-independent transitive `blockedRelations`, keep monotonic positive joins live while failing closed on non-monotonic (`not`, `aggregate/*`) and certification (`invariant`, `why`, `proof/*`) forms, and keep counterfactual `assuming` holes strictly local.",
+      "mechanical_verification": {
+        "method": "Kernel theorem verification via `bun run extract --check` (9 theorems in `specs/eval-hole-kernel.lion.json`), property-based tests in `packages/core/src/evaluation/tests/incomplete.test.ts` and `packages/repl/src/editor/tests/typed-hole-preview.test.ts`, diff-scoped mutation testing on `incomplete-logic-analysis.ts` and `incomplete-logic.ts`, and `bun run policy`.",
+        "positive_checks": [
+          "Verify `specs/eval-hole-kernel.lion.json` extracts cleanly with 9 kernel-checked theorems including `shouldIsolateBlockedLogicForm`",
+          "Verify canonical Lion schema predicates (`value/number?`, `value/integer?`, `value/string?`, `value/boolean?`, `schema/optional`, `schema/anyOf`, `schema/allOf`, `schema/arrayOf`, named schema refs), logic-var `=` equalities, and operators infer exact `expectedType` on untyped `func/hole`s",
+          "Verify positive monotonic `find`/`query`/disjunctive `rule` derivations over directly or transitively blocked relations stay live in both `fact`-before-`rule` and `rule`-before-`fact` order, and `fillHoleAtPointer` restores bit-identical parity with strict `run()`"
+        ],
+        "negative_checks": [
+          "Verify `not`, `aggregate/*`, `invariant`, `why`, and `proof/*` touching directly or transitively blocked relations fail closed into `propagated` membranes or `verdict: \"incomplete\"` with upstream explicit hole IDs in `dependsOn`/`blockedByHoles` (0 wrong partial negations or aggregates)",
+          "Verify `define` hole bindings inside `fact`/`find`/`query`/`rule` lower to `propagated` (0 `runtime_error`), while `[\"quote\", ...]` and `?var` logic variables are never falsely hijacked",
+          "Verify holes inside `assuming` isolate inner non-monotonic queries without adding blocked relations to outer `report.blockedRelations` or blocking outer `not`/`proof/prove`"
+        ]
+      },
+      "expected_results": {
+        "positive_indicators": [
+          "9/9 kernel theorems verified in `specs/eval-hole-kernel.lion.json`, 15/15 property tests passing in `incomplete.test.ts`, and 6/6 in `typed-hole-preview.test.ts`",
+          "0 policy violations (both new files `<= 600` lines, cyclomatic complexity `<= 14`, and `incomplete.ts` baseline shrunk from `1380` to `1270` lines)",
+          "100% fill-to-complete parity between `runIncomplete(filled)` and strict `run(filled)` across schema, rule, negation, aggregate, and `proof/prove`"
+        ],
+        "negative_indicators": [
+          "0 `runtime_error` holes emitted for statically hole-bound `define`s inside Datalog forms or dropped `assuming` changes",
+          "0 unsound partial answers from `not`, `aggregate/*`, `invariant`, `why`, or `proof/*` over directly or transitively blocked relations",
+          "0 leakage of `assuming`-scoped holes into outer `blockedRelations`, outer queries, or outer proofs"
+        ]
+      },
+      "options": [
+        {
+          "id": "calm-monotone-live-nonmono-fail-closed",
+          "summary": "Extract verified `shouldIsolateBlockedLogicForm` in `specs/eval-hole-kernel.lion.json`, add pure static analysis (`incomplete-logic-analysis.ts`) for canonical schemas, order-independent `preScanLogicProgram`, and transitive `blockedRelations` vs `nonMonotonicBlockedRelations`, and add lowering (`incomplete-logic.ts`) keeping monotonic positive joins live, isolating `not`/`aggregate/*`/`invariant`/`why`/`proof/*` fail-closed with back-filled `dependsOn`, and scoping `assuming` via cloned state.",
+          "tradeoffs": [
+            "Programs with non-top-level `fact` forms hidden inside arbitrary `lambda` bodies cannot be pre-scanned before an earlier top-level `rule` in the same `begin`, so forward-order blocking applies only to top-level/nested-`begin`/`assuming` forms.",
+            "`collectProofBlockedRelations` conservatively checks string relation-name matches inside `proof/*` arguments, so a `proof/*` form that embeds a blocked relation's exact name as an unrelated string literal may also fail closed.",
+            "Static analysis adds two internal modules (`incomplete-logic-analysis.ts` and `incomplete-logic.ts`, ~1068 lines combined) to `@lionlang/core/evaluation` while shrinking `incomplete.ts` by 110 lines."
+          ]
+        },
+        {
+          "id": "isolate-all-queries-on-blocked-relations",
+          "summary": "Fail closed on every `rule`, `query`, `find`, `why`, `invariant`, and `proof/*` form whenever any referenced relation is in `blockedRelations`, even for purely positive monotonic joins.",
+          "tradeoffs": [
+            "Destroys live partial Datalog feedback (breaking `Holes: Incomplete Datalog` where complete service latency rows feed Moldable Metric Bars while one fact has a hole).",
+            "Reduces progressive formalization in Datalog to all-or-nothing evaluation whenever a single fact atom is incomplete."
+          ]
+        },
+        {
+          "id": "leave-datalog-unchecked-only-drop-hole-atoms",
+          "summary": "Keep only the previous shallow behavior: drop hole-bearing `fact` atoms and isolate `rule`/`query`/`find` only when a `func/hole` appears syntactically inside that specific form, without transitive closure, CALM non-monotonic isolation, or schema type inference.",
+          "tradeoffs": [
+            "Produces unsound false-positive answers for `not` and misleading partial numbers for `aggregate/sum`/`aggregate/count` over blocked relations, and can falsely prove `proof/prove` over transitively blocked derived relations.",
+            "Causes `define` hole bindings referenced inside `fact`/`find`/`query` to crash into `runtime_error` membranes instead of clean `propagated` dependencies, and leaves untyped Datalog holes with `expectedType: \"unknown\"`."
+          ]
+        }
+      ],
+      "chosen_option": "calm-monotone-live-nonmono-fail-closed",
+      "chosen": "Adopt CALM open-world soundness via verified `shouldIsolateBlockedLogicForm` in `specs/eval-hole-kernel.lion.json`, canonical Lion schema/var-equality expected-type inference, static `holeBindings` propagation, order-independent `preScanLogicProgram` transitive closure separating `blockedRelations` from `nonMonotonicBlockedRelations`, back-filled `finalizeBlockedLinks` dependencies, and strictly cloned `assuming` scope isolation across `incomplete-logic-analysis.ts`, `incomplete-logic.ts`, and `incomplete.ts`.",
+      "research_context": "The CALM theorem (`clm_calm_monotone_open_world`, `rf_calm_monotone_datalog_holes`) proves that monotonic computations produce sound, coordination-free lower bounds on partial inputs while non-monotonic operations (`not`, `aggregate/*`) require complete input sets. Combining CALM with Hazel's typed-hole membrane discipline (`rf_hazel_live_holes_membranes`) yields a single uniform semantic rule: positive joins stay live around incomplete facts/rules, while non-monotonic operators and certification forms (`invariant`, `why`, `proof/*`) fail closed with exact upstream hole links.",
+      "research_refs": [
+        {
+          "database": "factory/project.json",
+          "id": "rf_calm_monotone_datalog_holes",
+          "relation": "finding"
+        },
+        {
+          "database": "factory/project.json",
+          "id": "clm_calm_monotone_open_world",
+          "relation": "claim"
+        },
+        {
+          "database": "factory/project.json",
+          "id": "rf_hazel_live_holes_membranes",
+          "relation": "finding"
+        }
+      ],
+      "mitigations": [
+        {
+          "tradeoff": "Programs with non-top-level `fact` forms hidden inside arbitrary `lambda` bodies cannot be pre-scanned before an earlier top-level `rule` in the same `begin`, so forward-order blocking applies only to top-level/nested-`begin`/`assuming` forms.",
+          "techniques": [
+            "Record `ruleDependents` during both `preScanLogicProgram` and `lowerLogicFormWithSemantics` and back-fill `dependsOn`/`blockedByHoles` via `finalizeBlockedLinks`, ensuring all in-order and top-level/nested-`begin`/`assuming` Datalog programs propagate blocked links identically."
+          ]
+        },
+        {
+          "tradeoff": "`collectProofBlockedRelations` conservatively checks string relation-name matches inside `proof/*` arguments, so a `proof/*` form that embeds a blocked relation's exact name as an unrelated string literal may also fail closed.",
+          "techniques": [
+            "Bias strictly toward soundness (never falsely proving a blocked relation across goal atoms, `{ mode: \"calm\", relation: ... }`, and named proof specs), and verify via property tests that clean relations with distinct names prove live (`proved: true`) alongside blocked relations."
+          ]
+        },
+        {
+          "tradeoff": "Static analysis adds two internal modules (`incomplete-logic-analysis.ts` and `incomplete-logic.ts`, ~1068 lines combined) to `@lionlang/core/evaluation` while shrinking `incomplete.ts` by 110 lines.",
+          "techniques": [
+            "Keep both new modules strictly internal (0 new public exports), below the 600-line file budget (`523` and `545` lines) and <= 14 cyclomatic complexity ceiling, and tighten `incomplete.ts` in `policy/file-size-baseline.json` from `1380` to `1270` lines."
+          ]
+        }
+      ],
+      "origin": "human_prompt",
+      "provenance": "Implemented under user request 'do (1.) and then do (3.)' — (3.) Deepen Datalog-native typed holes in `@lionlang/core`.",
+      "reversibility": "trivial",
+      "search_boundary": {
+        "file": "specs/eval-hole-kernel.lion.json",
+        "reason": "The distinction is whether incomplete data can invalidate a result. Reopen for a new nonmonotone operation or previously untracked binding dependency."
+      }
+    }
+  },
+  {
+    "k": "goal",
+    "id": "DB.2",
+    "t": "DB.2",
+    "c": "task",
+    "s": "Query earlier revisions of records, decisions and associations after changes.",
+    "d": "task"
+  },
+  {
+    "k": "task",
+    "id": "DB.2",
+    "t": "Preserve history",
+    "c": "planned",
+    "s": "Query earlier revisions of records, decisions and associations after changes.",
+    "d": "Project database"
+  }
+]

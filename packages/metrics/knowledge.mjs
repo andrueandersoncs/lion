@@ -47,9 +47,17 @@ const routes = new Map(
   ])
 );
 const entries = new Map(messages.map((row) => [row[0], row]));
-const context = rules
-  .map(([id, source, body]) => `${id} (${source}) ${body}`)
-  .join("\n");
+const researchInstructions = ["AG.18", "AG.17"].map((rule) => {
+  const spec = facts.find(
+    ([kind, id]) => kind === "specification" && id[1] === rule
+  );
+  ok(spec, `Missing ${rule} research procedure`);
+  return `${rule} ${spec[5][1]}`;
+});
+const context = [
+  ...rules.map(([id, source, body]) => `${id} (${source}) ${body}`),
+  ...researchInstructions,
+].join("\n");
 const [command, key] = process.argv.slice(2);
 const local = () =>
   join(
@@ -176,6 +184,9 @@ async function delivery() {
     gitDiff: "",
   });
   const lines = prompt.split("\n");
+  for (const instruction of researchInstructions) {
+    equal(lines.filter((l) => l === `- ${instruction}`).length, 1);
+  }
   for (const [id, , body] of rules) {
     equal(lines.filter((l) => l === `- ${id} ${body}`).length, 1, id);
   }

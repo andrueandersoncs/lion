@@ -1,0 +1,13 @@
+["lambda",["paths","alternatives"],
+  ["begin",
+    ["define","possible",["lambda",["path"],
+      ["array/some?","alternatives",["lambda",["state"],
+        ["array/every?",["object/get","path","when"],["lambda",["test"],
+          ["begin",
+            ["define","seen",["object/get","state",["array/at","test",0],null]],
+            ["or",["=","seen",null],["=","seen",["array/at","test",1]]]]]]]]]],
+    ["define","values",["array/map",["array/filter","paths","possible"],
+      ["lambda",["path"],["object/get","path","value"]]]],
+    ["array/map",["object/values",["array/group-by","values",
+      ["lambda",["item"],["object/json-stringify","item"]]]],
+      ["lambda",["group"],["array/at","group",0]]]]]

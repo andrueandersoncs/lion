@@ -1,0 +1,6 @@
+{
+  "study":"READER.cost",
+  "question":"How much code and runtime work does the shared policy change, and what would be lost by dropping caches after every write?",
+  "method":"Count changed source lines and nontrivia TypeScript tokens over the same modules, without counting the research harness as core. Compare the current implementation, local delay, shared delay and conservative invalidation, plus full cache discard. Use separate Bun processes in rotated order with a warmup and five samples per variant. Measure wall time in milliseconds and peak process RSS. Include ordinary queries, an assumption whose proof must change, and single-row writes with an unrelated materialized relation. Do not interpret a wrong answer as a speed advantage. These are descriptive local measurements. Do not compare RSS with retained heap.",
+  "predictions":{"sharedSmallerByTokens":false,"discardMoreWork":true,"localHasFewerTouchedFiles":true}
+}

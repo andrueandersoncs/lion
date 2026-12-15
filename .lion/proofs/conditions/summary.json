@@ -1,0 +1,579 @@
+{
+  "title": "Experiment G. When is the answer known, and what can we forget?",
+  "revision": "081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+  "goal": "OBS.1 asks which changes preserve answers, evidence and actions. READER.next asked whether the same dependencies can determine when a question is ready and when a result can be reused. The other linked session concerned site deployment. This study changes no runtime, language rule, approval or live task.",
+  "conclusion": [
+    "For the same question, readiness and reuse follow from the set of possible answers. To combine questions, keep enough information to tell which answers hold together. To replace a state, also specify which future actions are allowed. Each stronger requirement can distinguish states the previous one merged.",
+    "The central distinction is between reusing the result of a question and replacing the state from which it was answered. A blocker suffices to answer no even while every grant is unknown. Those grants may matter again when the blocker is removed."
+  ],
+  "model": [
+    "Fix the question, supplied inputs, allowed completions and observations. Keep all results compatible with the known input. A singleton means ready. An old value is reusable if that singleton contains it. If a nonempty result set excludes it, reuse is already ruled out. If some agree and some differ, the comparison is unresolved. Missing coverage and inconsistent evidence are separate failures and grant no credit.",
+    "A branch is a conjunction of required field values and its observed result. With independent Boolean fields a branch is reachable exactly when no required value conflicts with the partial input. A family of alternatives is a disjunction of such inputs. With a complete, deterministic cover, retaining compatible branches gives exactly the possible results. A complete state consistent with both assignments witnesses each retained branch. Every completion follows one of the branches.",
+    "For two questions, intersect their conditions before projecting away state. For two answers to remain interchangeable after edits, preserve all observations after each common allowed sequence. Readiness and correctness of an answer alone confer no authority to act."
+  ],
+  "example": [
+    "Run bun run packages/cli/src/bin.ts .lion/proofs/conditions/example.lion.json. The two alternatives contain grant A or grant B. Both start with the group disabled and access blocked. The three observations are permission, number of active sources before the blocker and the selected positive source, with null on denial.",
+    "At first both return (false, 0, null). Enable the group and both give (false, 1, null). Remove the blocker and they give (true, 1, A) and (true, 1, B). Raw rows were always distinguishable. The extra claim that no single assignment can separate their three answers is checked against all overwrites in edits.mjs.",
+    "The second witness starts with member c and two missing inserts. If each can be a or b, the possible counts are 2 and 3. This rejects the preview count 1 without knowing the new count. A proof of singleton membership using the named preview succeeds. The inline proof reports incomplete. Widening both domains to include c makes count 1 possible again."
+  ],
+  "observations": [
+    [
+      "In 8775 questions with complete or partial inputs, 5651 had a single possible answer. Waiting for every input used by one run missed 1270 of them.",
+      {
+        "states": 264,
+        "full": 744,
+        "transfers": 770040,
+        "reuse": 379899,
+        "missed": 203963,
+        "unsafe": 167577
+      }
+    ],
+    [
+      "The count was fixed in 2 of 8 cases. In both it matched the preview. A proof using the preview could still give the wrong answer about a set of size one.",
+      {
+        "fixed": 5,
+        "complete": 0,
+        "changed": true
+      }
+    ],
+    [
+      "With 8 inputs one question needed 256 minimal conditions and another needed 9.",
+      {
+        "all": true,
+        "omitted": true,
+        "changed": true
+      }
+    ],
+    [
+      "The Lion function matched the possible answers in all 8775 tests. An old answer could be rejected before the new one was known in 13868 comparisons.",
+      {
+        "paths": 111,
+        "conditions": 108,
+        "missed": 0,
+        "errors": 0
+      }
+    ],
+    [
+      "The initial check reported no missed answers even though it gave only 4381 of 5651 definite answers. The corrected check found 1270 misses.",
+      {
+        "errors": 0,
+        "repeated": true
+      }
+    ],
+    [
+      "Combining separate sets of answers gave extra pairs in 4831 of 23104 comparisons. Keeping both answers in the same state gave 0 errors.",
+      {
+        "checks": 119984,
+        "missed": 6038,
+        "wrong": 0
+      }
+    ],
+    [
+      "Of 11164 pairs of states, 4241 agreed on all current answers and gave different answers after a later change or sequence of changes.",
+      {
+        "checks": 19487412,
+        "live": 768,
+        "errors": 0
+      }
+    ]
+  ],
+  "contradictions": [
+    {
+      "name": "holes",
+      "metric": "stableCountUnlikePreview",
+      "predicted": true,
+      "actual": false
+    }
+  ],
+  "checks": [
+    "There are 264 complete inputs, 744 scalar values checked against independent readers, 15 observers and 8775 partial-input questions across four application families and a branch control. Each field was unknown, false or true. The 770040 reuse comparisons cross each partial question with every prior complete state of that family. They include unchanged and fully unknown controls. The reference runs Lion or Factory on complete inputs and filters the completed states directly.",
+    "Of 5651 definite answers, one execution using the hand-written read order found 4381. The complete set of paths requiring every tested field to be known did no better. Both minimal sufficient conditions and compatible paths found all 5651. Matching just the original execution trace safely accepted 175936 of 379899 valid transfers. Dropping negative reads would have accepted 167577 unsafe transfers.",
+    "The first trial incorrectly counted no misses for two methods that waited. It demanded output equality even when no answer was supplied. The first two original lines remain in initial.jsonl. Reconciliation now requires accepted minus wrong plus missed to equal the independent total for each method and question. Only those two counts and their Boolean implications changed. The refuted prediction about a fixed count differing from the preview remains. Only the singleton verdict exhibited that particular discrepancy.",
+    "Each of 23104 comparisons takes two distinct full inputs of a family as alternatives and a pair of observers. Separate sets produced extra answer pairs in 4831 comparisons. Among 119984 comparisons to previously observed pairs, this missed 6038 definitive rejections. It caused zero incorrect positive reuse verdicts under the all-completions rule. A possibility check may still accept an impossible pair. Combining conditions first matched every tuple and verdict.",
+    "The Factory control holds review quality, verification, scores, task status and other prerequisites fixed except for the named fields. The two witnesses vary explicit approval and freshness of review. Both give the same marginal possibilities for merge eligibility and explicit approval. Only one permits the pair (true, true). The source is evaluateTaskMergeAuthorization on synthetic records, including combinations that may never occur in a real run. No approval was inferred or action executed."
+  ],
+  "decisions": [
+    "Priority goes to avoiding unsound answers, then recovering all definite ones, then minimizing tests and representation size. Requiring all fields is safe but misses 4907 definite answers. Requiring all globally influential fields misses 3151. Retaining a single actual read set makes a useful cheap sufficient check. It cannot stand in for every valid explanation.",
+    "One representation combines same-answer paths by dropping their only conflicting field and retaining the other requirements. Repeat until no new minimal conditions remain. Compare the result to all sufficient partial assignments minimal under removal of a known field. This found the exact minimal conditions in these cases. A second approach simply retains compatible paths. It avoids synthesizing conditions and can rule out an old value before the new value is unique. Both require a certified domain and cover.",
+    "The handwritten readers model the observation and a chosen evaluation order. They are not instrumentation of Lion's evaluator. The JS probes counted 13201 field reads for direct execution, 71025 field tests for a full scan of minimal conditions and 124311 for compatible paths. These exclude setup, enumeration, native validation and result processing. No speed or memory advantage follows. Eight-bit parity has 256 minimal conditions, while disjunction needs 9.",
+    "An independent compilation from measured native output vectors alone shared equal subtrees and removed redundant tests in the declared field order. It matched direct enumeration of the entire answer vector at all 3429 partial inputs. This removes the hand-built interpretation for a surveyed finite domain. Its input table still requires every full state. No compact compiler for arbitrary programs is established.",
+    "Tests of the ordinary Lion helpers possible.lion.json and decide.lion.json require a complete validated cover, Boolean fields, a fixed input schema, declared alternatives and scalar or array results of the kinds exercised. The helpers alone do not validate those premises. Omission, substitution and contradiction controls run outside the helpers. Unknown dependencies, changed input domains and changes in the question require new evidence. There is no approval to replace a native check."
+  ],
+  "future": [
+    "Each edit sets one input field to a constant on both sides. Repeated edits to one field reduce to the last assignment. Thus every finite sequence has the same final input as a partial overwrite. The shortest distinguishing length equals the fewest fields overwritten. A sequence can be stopped at the first distinguishable observation.",
+    "Split the current answer classes whenever some common single-field assignment reaches different preceding classes. After k rounds the classes distinguish exactly the pairs separated by at most k assignments, by induction on the first assignment. This was checked against 19487412 independent pair and overwrite comparisons. Of 11164 pairs, 4241 agreed now but separated later and 32 survived every assignment. All 768 single-field assignments in the permissions family were also applied and restored in live sessions.",
+    "For independent inputs with unrestricted constant assignments, retaining all globally influential fields is necessary and sufficient for arbitrary future edits. Sufficiency follows because inputs that cannot affect the result can be changed one at a time, and common assignments preserve agreement on the others. For necessity, choose a differing influential field. By definition there are two settings that differ only there and give different results. Overwrite every other field to match that witness. The same edits on both states now expose the difference.",
+    "The result is relative to the observed vector and permitted edits. One irrelevant field survives compression in the permission case. Every input in the other four families can eventually matter. A state in the history study is an input script. Editing it means evaluating another script from scratch. This grants no right to change committed history or approvals. The number of classes is a lower bound on distinguishable states for this interface, not a memory estimate."
+  ],
+  "detail": {
+    "queries": 15,
+    "readiness": [
+      [
+        "whole",
+        744,
+        0,
+        4907
+      ],
+      [
+        "static",
+        2500,
+        0,
+        3151
+      ],
+      [
+        "early",
+        4381,
+        0,
+        1270
+      ],
+      [
+        "paths",
+        4381,
+        0,
+        1270
+      ],
+      [
+        "combined",
+        5651,
+        0,
+        0
+      ]
+    ],
+    "reuse": [
+      [
+        "whole",
+        744,
+        0,
+        379155
+      ],
+      [
+        "static",
+        98152,
+        0,
+        281747
+      ],
+      [
+        "old",
+        175936,
+        0,
+        203963
+      ],
+      [
+        "positive",
+        437184,
+        167577,
+        110292
+      ],
+      [
+        "combined",
+        379899,
+        0,
+        0
+      ],
+      [
+        "compatible",
+        379899,
+        0,
+        0
+      ]
+    ],
+    "counts": {
+      "termLiterals": 285,
+      "pathLiterals": 398,
+      "early": 13201,
+      "combined": 71025,
+      "compatible": 124311
+    },
+    "incomplete": {
+      "known": [
+        false,
+        false,
+        true,
+        null,
+        null
+      ],
+      "preview": [
+        "c"
+      ],
+      "count": 1,
+      "hasA": false,
+      "complete": false,
+      "inline": false,
+      "named": true,
+      "inlineVerdict": "incomplete",
+      "holes": [
+        "first",
+        "second"
+      ],
+      "propagated": 1,
+      "key": "001??",
+      "narrow": {
+        "count": [
+          2,
+          3
+        ],
+        "single": [
+          false
+        ],
+        "hasA": [
+          false,
+          true
+        ]
+      },
+      "wide": {
+        "count": [
+          1,
+          2,
+          3
+        ],
+        "single": [
+          false,
+          true
+        ],
+        "hasA": [
+          false,
+          true
+        ]
+      }
+    },
+    "collision": {
+      "fields": [
+        "tiered",
+        "low",
+        "human",
+        "fresh",
+        "verified",
+        "trace",
+        "open"
+      ],
+      "q": [
+        "eligible",
+        "explicit"
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "alternatives": [
+        {
+          "ids": [
+            "1101110",
+            "1110110"
+          ],
+          "pairs": [
+            [
+              true,
+              false
+            ],
+            [
+              false,
+              true
+            ]
+          ],
+          "columns": [
+            [
+              false,
+              true
+            ],
+            [
+              false,
+              true
+            ]
+          ],
+          "expected": "no",
+          "lion": {
+            "values": [
+              [
+                false,
+                true
+              ],
+              [
+                true,
+                false
+              ]
+            ],
+            "decision": {
+              "ready": false,
+              "reuse": [
+                "no"
+              ]
+            }
+          },
+          "ok": true
+        },
+        {
+          "ids": [
+            "1100110",
+            "1111110"
+          ],
+          "pairs": [
+            [
+              false,
+              false
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "columns": [
+            [
+              false,
+              true
+            ],
+            [
+              false,
+              true
+            ]
+          ],
+          "expected": "unknown",
+          "lion": {
+            "values": [
+              [
+                false,
+                false
+              ],
+              [
+                true,
+                true
+              ]
+            ],
+            "decision": {
+              "ready": false,
+              "reuse": [
+                "unknown"
+              ]
+            }
+          },
+          "ok": true
+        }
+      ]
+    },
+    "history": [
+      {
+        "id": "00000",
+        "input": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "answers": {
+          "present": false,
+          "two": false,
+          "marker": false,
+          "log": 0,
+          "refused": false,
+          "first": false
+        }
+      },
+      {
+        "id": "11000",
+        "input": [
+          true,
+          true,
+          false,
+          false,
+          false
+        ],
+        "answers": {
+          "present": false,
+          "two": false,
+          "marker": false,
+          "log": 2,
+          "refused": false,
+          "first": true
+        }
+      }
+    ],
+    "refusal": [
+      {
+        "id": "00010",
+        "input": [
+          false,
+          false,
+          false,
+          true,
+          false
+        ],
+        "answers": {
+          "present": true,
+          "two": false,
+          "marker": false,
+          "log": 1,
+          "refused": false,
+          "first": true
+        }
+      },
+      {
+        "id": "00011",
+        "input": [
+          false,
+          false,
+          false,
+          true,
+          true
+        ],
+        "answers": {
+          "present": true,
+          "two": false,
+          "marker": false,
+          "log": 1,
+          "refused": true,
+          "first": true
+        }
+      }
+    ],
+    "future": [
+      {
+        "name": "rules",
+        "fields": [
+          "group",
+          "a",
+          "b",
+          "direct",
+          "blocked",
+          "other"
+        ],
+        "states": 64,
+        "classes": [
+          10,
+          29,
+          32
+        ],
+        "depths": {
+          "0": 1664,
+          "1": 308,
+          "2": 12,
+          "-1": 32
+        },
+        "nodes": 14
+      },
+      {
+        "name": "holes",
+        "fields": [
+          "a",
+          "b",
+          "c",
+          "first",
+          "second"
+        ],
+        "states": 32,
+        "classes": [
+          5,
+          22,
+          32
+        ],
+        "depths": {
+          "0": 336,
+          "1": 150,
+          "2": 10
+        },
+        "nodes": 17
+      },
+      {
+        "name": "history",
+        "fields": [
+          "add",
+          "remove",
+          "noise",
+          "retry",
+          "challenge"
+        ],
+        "states": 32,
+        "classes": [
+          18,
+          32
+        ],
+        "depths": {
+          "0": 476,
+          "1": 20
+        },
+        "nodes": 18
+      },
+      {
+        "name": "authority",
+        "fields": [
+          "tiered",
+          "low",
+          "human",
+          "fresh",
+          "verified",
+          "trace",
+          "open"
+        ],
+        "states": 128,
+        "classes": [
+          4,
+          16,
+          46,
+          86,
+          115,
+          126,
+          128
+        ],
+        "depths": {
+          "0": 4399,
+          "1": 1216,
+          "2": 1572,
+          "3": 773,
+          "4": 147,
+          "5": 18,
+          "6": 3
+        },
+        "nodes": 12
+      },
+      {
+        "name": "branch",
+        "fields": [
+          "select",
+          "left",
+          "right"
+        ],
+        "states": 8,
+        "classes": [
+          2,
+          8
+        ],
+        "depths": {
+          "0": 16,
+          "1": 12
+        },
+        "nodes": 3
+      }
+    ],
+    "permission": {
+      "depth": 2,
+      "from": [
+        "001010",
+        "010010"
+      ],
+      "same": {
+        "allowed": false,
+        "reason": null,
+        "count": 0
+      },
+      "edit": "1???0?",
+      "after": [
+        "101000",
+        "110000"
+      ],
+      "answers": [
+        {
+          "allowed": true,
+          "reason": "b",
+          "count": 1
+        },
+        {
+          "allowed": true,
+          "reason": "a",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "columns": "The readiness and reuse tables contain method, accepted, unsafe and missed. Paths requires a completely known branch. Combined uses the minimal sufficient conditions. Positive ignores negative reads. Counts for the future classes begin at zero edits and continue to the first stable partition. Depth -1 identifies pairs never distinguished.",
+  "verify": "From the root run bun .lion/proofs/conditions/replay.mjs. It checks the database entries, exact initial discrepancy, program, proof, input digests and all three rerun transcripts. The proof establishes the recorded two-step witness. The general argument and exhaustive checks are separate. The forecasts include replications and follow-ups motivated by earlier results.",
+  "next": "NEED.next. Which future actions matter? Compare the same questions under unrestricted assignments and operations allowed by actual rules, authority and invariant checks. Test whether states with identical present answers and identical actions can later separate. Give a shortest legal witness or a checked stable partition. Rejected actions, authorization and their visible effects must stay observable."
+}

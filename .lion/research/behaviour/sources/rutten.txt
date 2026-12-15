@@ -1,0 +1,1 @@
+any bisimulation equivalence on a system is the kernel of a homomorphism

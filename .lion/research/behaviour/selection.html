@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which plans can Lion forget?</title>
+<style>
+  :root {
+    --ink: #24241e;
+    --muted: #625f54;
+    --line: #d9d6ca;
+    --green: #195e49;
+    --red: #972f1e;
+    --mono: ui-monospace, "SF Mono", Consolas, monospace;
+    font: 100%/1.45 system-ui, sans-serif;
+    color: var(--ink);
+    background: #f5f3ed;
+    accent-color: var(--green);
+  }
+  * { box-sizing: border-box }
+  body { max-width: 68rem; margin: auto; padding: clamp(1rem, 4vw, 3rem) }
+  header { border-top: 2px solid; padding-top: .7rem }
+  small, thead { font: bold .77rem/1.4 var(--mono); letter-spacing: .07em; text-transform: uppercase }
+  small { color: var(--green) }
+  h1, h2, p { margin: 0 }
+  h1 { font: 500 clamp(2rem, 5vw, 3.6rem)/1.07 Georgia, serif; letter-spacing: -.04em; margin: .55rem 0 }
+  main { display: grid; grid-template-columns: 4fr 6fr; gap: 2.4rem; margin-block: 1.5rem }
+  .key { display: flex; flex-wrap: wrap; gap: .45rem 2rem; margin-top: .85rem }
+  .key b { display: inline-block; font: bold 1rem var(--mono); color: var(--green); margin-right: .35rem }
+  fieldset { margin: 0 0 1.3rem; padding: 0; border: none; min-width: 0 }
+  legend { padding: 0; margin-bottom: .55rem; font-weight: 680 }
+  label { display: flex; align-items: center; gap: .7rem; padding: .6rem .7rem; cursor: pointer;
+    background: #fff; border: 1px solid var(--line); border-radius: .45rem }
+  label + label { margin-top: .35rem }
+  label:has(:checked) { background: #e6efe8; border-color: #6e9584 }
+  label:hover { border-color: var(--green) }
+  label:focus-within { outline: 3px solid #2757b0; outline-offset: 2px }
+  input { width: 1.1rem; height: 1.1rem; margin: 0; flex: none; cursor: pointer }
+  label span { flex: 1 }
+  label em, footer { display: block; font: normal .89rem/1.4 system-ui, sans-serif; color: var(--muted) }
+  label code { font: bold .88rem var(--mono); white-space: pre }
+  #verdict { color: white; background: var(--green); border-radius: .55rem; padding: 1rem 1.2rem }
+  #verdict[data-safe=false] { background: var(--red) }
+  h2 { font-size: 1.3rem; margin-bottom: .25rem }
+  table { margin-top: .75rem; width: 100%; border-collapse: collapse; text-align: left;
+    table-layout: fixed; font-size: .92rem }
+  th, td { padding: .53rem .45rem; border-bottom: 1px solid var(--line) }
+  thead { color: var(--muted); letter-spacing: .03em }
+  th:first-child { width: 23% }
+  tbody th { font: bold 1rem Georgia, serif }
+  [data-status=lost] { background: #fce2da; color: var(--red); font-weight: 680 }
+  [data-status=impossible] { color: var(--muted) }
+  footer { padding-top: .8rem; border-top: 1px solid var(--line) }
+  @media (max-width: 54rem) {
+    main { display: block }
+    .key { display: grid }
+    label { padding-block: .48rem }
+  }
+  @media (max-width: 27rem) {
+    th, td { padding: .55rem .22rem; overflow-wrap: anywhere }
+    th:first-child { width: 27% }
+    label { gap: .5rem; padding-inline: .5rem }
+    #verdict { padding: .8rem }
+  }
+</style>
+<header>
+  <small>Lion &nbsp; / &nbsp; SELECT.1</small>
+  <h1>Which plans can Lion forget?</h1>
+  <p>All three plans let Bo deploy for a cost of 2. Keep some plans now, then see which requests they can still meet.</p>
+  <div class="key">
+    <span><b>F</b> Future contractors may deploy.</span>
+    <span><b>N</b> The contractor role does not inherit release.</span>
+  </div>
+</header>
+<main>
+  <form>
+    <fieldset id="plans">
+      <legend>Which plans will you keep?</legend>
+      <label><input type="checkbox" id="individual" data-profile="01" checked>
+        <span><strong>Individual</strong><em>Give Bo the release role</em></span><code></code></label>
+      <label><input type="checkbox" id="direct" data-profile="11">
+        <span><strong>Direct</strong><em>Grant deploy to contractors</em></span><code></code></label>
+      <label><input type="checkbox" id="inherit" data-profile="10" checked>
+        <span><strong>Inherit</strong><em>Let contractors inherit release</em></span><code></code></label>
+    </fieldset>
+    <fieldset>
+      <legend>What can a later request require?</legend>
+      <label><input type="radio" name="contract" value="base">No further conditions</label>
+      <label><input type="radio" name="contract" value="positive">F, N or both</label>
+      <label><input type="radio" name="contract" value="single">One of F, ¬F, N or ¬N</label>
+      <label><input type="radio" name="contract" value="signed" checked>Either sign, alone or together</label>
+    </fieldset>
+    <p>¬ reverses a condition. ∧ requires one plan to meet both conditions.</p>
+  </form>
+  <section aria-label="Results">
+    <div id="verdict" role="status" aria-atomic="true">
+      <h2></h2>
+      <p></p>
+    </div>
+    <table aria-label="Plans that meet each allowed request">
+      <thead><tr><th scope="col">Request</th><th scope="col">Original matches</th><th scope="col">Kept matches</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+<footer>The base request lets Bo deploy with no further conditions. A request marked impossible had no matching plan to begin with.
+  This example uses hypothetical plans. No permissions change.</footer>
+<script>
+  const plans = [...document.querySelectorAll("#plans input")];
+  const form = document.querySelector("form");
+  const verdict = document.querySelector("#verdict");
+  const rows = document.querySelector("tbody");
+  const requests = {
+    base: ["**"],
+    positive: ["**", "1*", "*1", "11"],
+    single: ["**", "1*", "*1", "0*", "*0"],
+    signed: ["**", "1*", "*1", "11", "0*", "*0", "01", "10", "00"]
+  };
+  const names = matches => matches.map(plan => plan.labels[0].querySelector("strong").textContent).join(", ");
+  const ids = matches => matches.map(plan => plan.id).join(" ");
+  function formula(code) {
+    const terms = [...code].map((sign, i) => sign === "*" ? "" : (sign === "0" ? "¬" : "") + "FN"[i]);
+    return terms.filter(Boolean).join(" ∧ ") || "Base";
+  }
+  for (const plan of plans) {
+    plan.labels[0].querySelector("code").textContent = formula(plan.dataset.profile);
+  }
+  function render() {
+    rows.replaceChildren();
+    const lost = [];
+    for (const request of requests[form.elements.contract.value]) {
+      const original = plans.filter(plan =>
+        [...request].every((bit, i) => bit === "*" || bit === plan.dataset.profile[i]));
+      const kept = original.filter(plan => plan.checked);
+      const status = !original.length ? "impossible" : kept.length ? "kept" : "lost";
+      if (status === "lost") lost.push(request);
+      const row = rows.insertRow();
+      Object.assign(row.dataset, {request, status, original: ids(original), kept: ids(kept)});
+      const header = document.createElement("th");
+      header.scope = "row";
+      header.textContent = formula(request);
+      row.append(header);
+      row.insertCell().textContent = names(original) || "None";
+      row.insertCell().textContent = names(kept) || (status === "lost" ? "Lost" : "Impossible");
+    }
+    const separate = plans[0].checked && !plans[1].checked && plans[2].checked;
+    const safe = lost.length === 0;
+    Object.assign(verdict.dataset, {safe, lost: lost.length});
+    verdict.querySelector("h2").textContent = safe ? "Every feasible request still works"
+      : lost.length === 1 ? "One request lost · " + formula(lost[0]) : lost.length + " requests lost";
+    let reason = safe ? "Each feasible request still has a plan at cost 2."
+      : lost.length === 1 ? "No remaining plan meets this request."
+      : "The highlighted requests have lost every matching plan.";
+    if (separate && form.elements.contract.value !== "base") {
+      reason = "Inherit meets F. Individual meets N. " + (safe
+        ? "Each request can use a different plan. Try requiring both together."
+        : "Only Direct meets F ∧ N in one plan.");
+    }
+    verdict.querySelector("p").textContent = reason;
+  }
+  form.addEventListener("change", render);
+  render();
+</script>
+</html>

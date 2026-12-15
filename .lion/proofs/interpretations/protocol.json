@@ -1,0 +1,17 @@
+{
+  "study": "DERIVE.next",
+  "revision": "081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+  "question": "Can the same rule evaluation give concrete answers, dependencies, symbolic answers, minimal positive supports and correct updates without a separate translator per application?",
+  "scope": "Fixed, finite, plain positive conjunctive Datalog over scalar terms. Independent optional base atoms. Fixed facts cost no inputs. No invented values, keys, negation, aggregates, or order-sensitive answers. Changes are edits inside the declared fact universe. Rebuild on rule change. Ground by querying every rule body over the maximal positive database. Retain each complete binding and record which grounded body gives which head. Start from base facts and use the least fixed point, including on cycles.",
+  "alternatives": "Baseline is ordinary Lion and live fact edits. Compare a shared evaluation under different operations with the specialized graph model, the planner's existing Boolean lineage where supported, and brute force in validation. Use Lion's existing decision diagrams. Compare structural dependency union with actual influence. Test whether incremental answers can instead be derived from the symbolic result.",
+  "cases": "Use four optional grants before and after requiring group for C. Use seven optional dependency edges before and after replacing recursion with a second direct hop. Compare a third application with seven optional inputs and two unseen rule sets, frozen independently. Include an eight-state redundant rule and unseeded cycle control. The original graph and grant behaviors were already studied.",
+  "blindInputSHA256": "42a01e18b7c56fc44cd5e0e43e0a12c8653351e2f4f22e825654a711ac2d290e",
+  "tests": "Compare each tuple in every tiny world against fresh Lion. Check minimal supports against minimal true subsets. Check exact influence by flipping one bit. For each essential input produce two worlds differing on that input alone with different answers. Exercise every directed one-bit change and restore, including losing the last seed of a cycle. Verify incomplete and outside-fragment cases fail closed. Record any repair after freezing.",
+  "predictions": {
+    "programs":7,"worlds":552,"directedEdits":3736,"changedDomains":3,"permissionChanges":4,
+    "concreteErrors":0,"symbolicErrors":0,"missingStructuralDependencies":0,"redundantDependenciesExist":true,
+    "supportErrors":0,"influenceErrors":0,"badPairs":0,"incrementalErrors":0,"plannerMismatches":0,
+    "cycleLosesLastSeed":true,"unsupportedUnknown":true,"blindTransferWithoutChanges":true
+  },
+  "decision": "Any disagreement blocks consolidation. A transfer without edits supports factoring out a common treatment of grounded positive rules. It does not establish a general evaluator, efficiency or replacement of the production planner, watcher or proof checker. Check source shape, native transfer, counts and counterexamples before considering any production changes."
+}

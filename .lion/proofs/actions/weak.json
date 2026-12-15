@@ -1,0 +1,6 @@
+{
+  "study":"FUTURE.weak",
+  "question":"Can we compare only requests that both sides allow, or compare answers while hiding the response?",
+  "method":"For each pair search for a distinction using only requests that succeed on both sides. Separately make every response identical but follow the original transition. Count disagreements with the full interface and look for a transitivity violation. Add a three-state control plus a terminal result where one side can continue and the middle state cannot. Check malformed tables, omitted actions, inconsistent targets, duplicate labels and a response substitution. A structurally valid substitution must be caught by native comparison or changed observations.",
+  "predictions":{"commonMisses":true,"nonTransitiveInFixtures":true,"nonTransitiveControl":true,"hiddenResponseMisses":true,"hiddenCanIntroduceDistinctions":false,"omittedRejected":true,"badTargetRejected":true,"duplicateRejected":true,"substitutionDetected":true}
+}

@@ -1,0 +1,11 @@
+{
+  "study": "PERM.transfer",
+  "reason": "Follow-up after inspecting 288 results. All three minimal field pairs for immediate dependencies rely on a graph with only two possible edges out of pr_418. All unchanged permission controls were evaluated in the same database that issued the plan.",
+  "challenge": "Keep the targets and checker fixed. Allow the edge from pr_418 to checkout_svc to vary independently, doubling 32 graphs to 64. For a separate two-row control, verify one optimal plan in its issuing database and in another instance populated with the same facts and rules. Hold costly edits, proof, rows and intervening changes fixed.",
+  "success": "The original 32 readings with a 64-state manifest must return unknown for each previously sufficient key. Recheck each key after adding all states. Count repeated inputs explicitly. A sufficient key that never repeats has no reuse example. A read of instance identity can diagnose the new case but provides no permission to apply a plan.",
+  "predictions": {
+    "oldPairsRefuted":3, "expandedGraphMinimalSize":3, "incompleteManifestUnknowns":3,
+    "otherDatabaseAccepts":false, "sameFactsAndSelectedProof":true, "noWriteDeterminesTransfer":false,
+    "minimalKeysWithoutReuseExist":true
+  }
+}

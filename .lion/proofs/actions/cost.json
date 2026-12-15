@@ -1,0 +1,6 @@
+{
+  "study":"FUTURE.cost",
+  "question":"Does a reduction in states pay for discovering it?",
+  "method":"Compare the same sequences in a fresh native session, the complete transition table, and the quotient. Report construction separately from replay on fixed initial states. Rotate sample order, use a warmup, compare the full outputs or checksums and verify every edge independently. Report raw rows, entries and serialized representation size including a map back to the source states. Time the existing Lion Datalog rules and independent partition computation. Do not claim a speed improvement in production. Time depends on the local runner.",
+  "predictions":{"allOutputsMatch":true,"quotientSometimesSmaller":true,"mappingCanCostMore":true,"quotientAlwaysFasterThanTable":false,"tableFasterThanLive":true}
+}

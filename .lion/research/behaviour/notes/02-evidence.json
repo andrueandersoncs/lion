@@ -1,0 +1,159 @@
+{
+  "sources": [
+    {
+      "id": "jacobs",
+      "url": "https://www.cs.ru.nl/B.Jacobs/CLG/JacobsCoalgebraIntro.pdf#page=32",
+      "title": "Introduction to Coalgebra",
+      "publisher": "Bart Jacobs",
+      "kind": "secondary",
+      "published": null
+    },
+    {
+      "id": "rutten",
+      "url": "https://ir.cwi.nl/pub/4802/4802D.pdf",
+      "title": "Universal coalgebra",
+      "publisher": "J. J. M. M. Rutten",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "turi",
+      "url": "https://homepages.inf.ed.ac.uk/gdp/publications/Math_Op_Sem.pdf",
+      "title": "Towards a Mathematical Operational Semantics",
+      "publisher": "Daniele Turi and Gordon Plotkin",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "test",
+      "url": "factor.mjs",
+      "title": "Local test and full search on the same action tables",
+      "publisher": "Lion experiment H and this replay",
+      "kind": "primary",
+      "published": 20261214
+    }
+  ],
+  "claims": [
+    {
+      "id": "jacobs-law",
+      "source": "jacobs",
+      "quote": "The final coalgebra of this functor is given by the set of behaviour functions B^{A*}",
+      "says": {
+        "topic": "Deterministic behaviour",
+        "statement": "The final machine records one output per finite request sequence."
+      },
+      "where": "Proposition 2.3.5"
+    },
+    {
+      "id": "rutten-law",
+      "source": "rutten",
+      "quote": "any bisimulation equivalence on a system is the kernel of a homomorphism",
+      "says": {
+        "topic": "Identifying states",
+        "statement": "A bisimulation equivalence lets us define a machine on the equivalence classes."
+      },
+      "where": "Proposition 5.8"
+    },
+    {
+      "id": "turi-law",
+      "source": "turi",
+      "quote": "If B preserves weak pullbacks, then every λ-bialgebra has a final bicongruence.",
+      "says": {
+        "topic": "Program contexts",
+        "statement": "The theorem requires compatibility between syntax and behaviour and a condition on the behaviour functor."
+      },
+      "where": "Corollary 7.5"
+    },
+    {
+      "id": "run-total",
+      "source": "test",
+      "quote": "{\"splits\":654,\"unstable\":72,\"disagreements\":0,\"lostWhenRefined\":0}",
+      "says": {
+        "name": "total",
+        "splits": 654,
+        "unstable": 72,
+        "disagreements": 0,
+        "lostWhenRefined": 0
+      },
+      "where": "Whole test"
+    },
+    {
+      "id": "run-open",
+      "source": "test",
+      "quote": "{\"name\":\"open\",\"splits\":511,\"unstable\":24,\"disagreements\":0,\"lostWhenRefined\":0}",
+      "says": {
+        "name": "open",
+        "splits": 511,
+        "unstable": 24,
+        "disagreements": 0,
+        "lostWhenRefined": 0
+      },
+      "where": "open"
+    },
+    {
+      "id": "run-deployment",
+      "source": "test",
+      "quote": "{\"name\":\"deployment\",\"splits\":3,\"unstable\":0,\"disagreements\":0,\"lostWhenRefined\":0}",
+      "says": {
+        "name": "deployment",
+        "splits": 3,
+        "unstable": 0,
+        "disagreements": 0,
+        "lostWhenRefined": 0
+      },
+      "where": "deployment"
+    },
+    {
+      "id": "run-deployment-control",
+      "source": "test",
+      "quote": "{\"name\":\"deployment-control\",\"splits\":31,\"unstable\":0,\"disagreements\":0,\"lostWhenRefined\":0}",
+      "says": {
+        "name": "deployment-control",
+        "splits": 31,
+        "unstable": 0,
+        "disagreements": 0,
+        "lostWhenRefined": 0
+      },
+      "where": "deployment-control"
+    },
+    {
+      "id": "run-authority-all",
+      "source": "test",
+      "quote": "{\"name\":\"authority-all\",\"splits\":31,\"unstable\":0,\"disagreements\":0,\"lostWhenRefined\":0}",
+      "says": {
+        "name": "authority-all",
+        "splits": 31,
+        "unstable": 0,
+        "disagreements": 0,
+        "lostWhenRefined": 0
+      },
+      "where": "authority-all"
+    },
+    {
+      "id": "run-authority-limited",
+      "source": "test",
+      "quote": "{\"name\":\"authority-limited\",\"splits\":15,\"unstable\":0,\"disagreements\":0,\"lostWhenRefined\":0}",
+      "says": {
+        "name": "authority-limited",
+        "splits": 15,
+        "unstable": 0,
+        "disagreements": 0,
+        "lostWhenRefined": 0
+      },
+      "where": "authority-limited"
+    },
+    {
+      "id": "run-authority-handoff",
+      "source": "test",
+      "quote": "{\"name\":\"authority-handoff\",\"splits\":63,\"unstable\":48,\"disagreements\":0,\"lostWhenRefined\":0}",
+      "says": {
+        "name": "authority-handoff",
+        "splits": 63,
+        "unstable": 48,
+        "disagreements": 0,
+        "lostWhenRefined": 0
+      },
+      "where": "authority-handoff"
+    }
+  ]
+}

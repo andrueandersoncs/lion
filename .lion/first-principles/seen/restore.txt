@@ -1,0 +1,7 @@
+$ bun .lion/first-principles/restore.mjs
+{"rev":"33c55de92b8f14a19d6c04ce64918c6e8feb57e6","items":2514,"links":22821,"baseFacts":6680,"itemsOk":true,"linksOk":true,"baseOk":true,"originalLog":5,"restoredLog":0}
+{"rev":"f7b8e773c670165339b72623b4da53abd7b5186d","items":2731,"links":26947,"baseFacts":7116,"itemsOk":true,"linksOk":true,"baseOk":true,"originalLog":8,"restoredLog":0,"sameProjectViews":false,"sameBaseFacts":false}
+{"rev":"100fe007ec86f72cdef94d5b820ea5b9d1922fc8","items":2731,"links":26947,"baseFacts":7444,"itemsOk":true,"linksOk":true,"baseOk":true,"originalLog":9,"restoredLog":0,"sameProjectViews":true,"sameBaseFacts":false}
+{"rev":"7e556a251f40fdc10fe46d3d0999ed384e68df57","items":2731,"links":26948,"baseFacts":7461,"itemsOk":true,"linksOk":true,"baseOk":true,"originalLog":9,"restoredLog":0,"sameProjectViews":false,"sameBaseFacts":false}
+{"rev":"081721ec48e9253b2f1f0053904eb6c1df39e9e1","items":2731,"links":26948,"baseFacts":7692,"itemsOk":true,"linksOk":true,"baseOk":true,"originalLog":9,"restoredLog":0,"sameProjectViews":true,"sameBaseFacts":false}
+[exit status 0]

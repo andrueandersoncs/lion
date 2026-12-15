@@ -16,6 +16,7 @@ import {
   validateDecisionRecords,
   verifyResearchRefInIndex,
 } from "../decision-schema.ts";
+import { researchProblems } from "./research-basis.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 
 const isPopulatedResearchRef = (
@@ -427,7 +428,10 @@ export const collectDecisionProtocolAtoms = (
     ];
   }
   const allRecords = project.decisions;
-  for (const problem of definitionProblems(project.facts)) {
+  for (const problem of [
+    ...definitionProblems(project.facts),
+    ...researchProblems(project.facts),
+  ]) {
     atoms.push([
       "decision_schema_problem",
       ["quote", PROJECT_DATABASE],

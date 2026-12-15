@@ -1,0 +1,7 @@
+{
+ "hashes": {
+  ".": "c576846cb9a5281c9e710b416ddc034aa47cfeee"
+ },
+ "kind": "ran",
+ "what": "bun .lion/first-principles/archive.mjs"
+}

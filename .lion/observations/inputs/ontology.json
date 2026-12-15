@@ -1,0 +1,127 @@
+{
+  "before": {
+    "regions": [
+      {
+        "id": "na",
+        "name": "North America"
+      },
+      {
+        "id": "eu",
+        "name": "Europe"
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "s1",
+        "name": "Acme Robotics",
+        "region_id": "na",
+        "budget": 1200
+      },
+      {
+        "id": "s2",
+        "name": "Northstar Bio",
+        "region_id": "na",
+        "budget": 900
+      },
+      {
+        "id": "s3",
+        "name": "Alpen Optics",
+        "region_id": "eu",
+        "budget": 1500
+      }
+    ],
+    "shipments": [
+      {
+        "id": "sh1",
+        "supplier_id": "s1",
+        "units": 40
+      },
+      {
+        "id": "sh2",
+        "supplier_id": "s1",
+        "units": 35
+      },
+      {
+        "id": "sh3",
+        "supplier_id": "s2",
+        "units": 25
+      },
+      {
+        "id": "sh4",
+        "supplier_id": "s3",
+        "units": 80
+      },
+      {
+        "id": "sh5",
+        "supplier_id": "s3",
+        "units": 50
+      }
+    ],
+    "region": "all"
+  },
+  "after": {
+    "regions": [
+      {
+        "id": "na",
+        "name": "North America"
+      },
+      {
+        "id": "eu",
+        "name": "Europe"
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "s1",
+        "name": "Acme Robotics",
+        "region_id": "na",
+        "budget": 1200
+      },
+      {
+        "id": "s2",
+        "name": "Northstar Bio",
+        "region_id": "na",
+        "budget": 900
+      },
+      {
+        "id": "s3",
+        "name": "Alpen Optics",
+        "region_id": "eu",
+        "budget": 1500
+      }
+    ],
+    "shipments": [
+      {
+        "id": "sh1",
+        "supplier_id": "s1",
+        "units": 40
+      },
+      {
+        "id": "sh2",
+        "supplier_id": "s1",
+        "units": 35
+      },
+      {
+        "id": "sh3",
+        "supplier_id": "s2",
+        "units": 10
+      },
+      {
+        "id": "sh4",
+        "supplier_id": "s3",
+        "units": 80
+      },
+      {
+        "id": "sh5",
+        "supplier_id": "s3",
+        "units": 50
+      },
+      {
+        "id": "sh6",
+        "supplier_id": "s2",
+        "units": 15
+      }
+    ],
+    "region": "all"
+  }
+}

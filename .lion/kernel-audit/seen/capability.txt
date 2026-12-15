@@ -1,0 +1,43 @@
+$ bun run packages/metrics/capability.ts
+Capability: public tasks, graded by their reference programs
+  computation    27 of  27 passed
+  logic          22 of  22 passed
+  proofs         16 of  16 passed
+  all            65 of  65 passed
+
+Capability: ontology tasks, graded by its solutions
+  computation     0 of   0 passed
+  logic           3 of   3 passed
+  proofs          0 of   0 passed
+  all             3 of   3 passed
+
+Capability: openrulebench tasks, graded by its solutions
+  computation     0 of   0 passed
+  logic           4 of   4 passed
+  proofs          0 of   0 passed
+  all             4 of   4 passed
+
+Capability: smt-comp tasks, graded by its solutions
+  computation     0 of   0 passed
+  logic           0 of   0 passed
+  proofs          4 of   4 passed
+  all             4 of   4 passed
+
+Capability: sv-comp tasks, graded by its solutions
+  computation     0 of   0 passed
+  logic           0 of   0 passed
+  proofs          3 of   3 passed
+  all             3 of   3 passed
+
+Capability: tla-plus tasks, graded by its solutions
+  computation     0 of   0 passed
+  logic           2 of   2 passed
+  proofs          2 of   2 passed
+  all             4 of   4 passed
+
+Capability: tptp tasks, graded by its solutions
+  computation     0 of   0 passed
+  logic           0 of   0 passed
+  proofs          7 of   7 passed
+  all             7 of   7 passed
+[exit status 0]

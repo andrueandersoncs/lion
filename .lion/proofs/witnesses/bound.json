@@ -1,0 +1,6 @@
+{
+ "study":"KEEP.bound",
+ "question":"Can we compute the retained facts without testing every subset when a result has a small stable reason?",
+ "method":"If for every world a result stays fixed on every subworld containing at most d specified facts, test all worlds of size at most 2d. A change can be witnessed by the union of the two reasons, one from each side of a deletion. Prove the statement for arbitrary observers with that stability property. Use a native Lion choice with two disjoint conjunctions and the same answer for the first arm and the fallback. Vary d from one to four. Test the bound against the stronger d claim. Use a second observer with distinct branch names. Independently compute the least size at which each fact matters. A missing or false stability argument rules out using the bound.",
+ "predictions":{"widths":4,"nativeWorlds":340,"nativeErrors":0,"boundErrors":0,"sharpWidths":4,"smallerBoundFails":true,"distinctLabelErrors":0}
+}

@@ -1,0 +1,42 @@
+{
+  "before": [
+    {
+      "from": "spec_42",
+      "to": "pr_418",
+      "rel": "specified_by",
+      "tone": "ok"
+    },
+    {
+      "from": "pr_418",
+      "to": "mig_job",
+      "rel": "requires",
+      "tone": "ok"
+    },
+    {
+      "from": "mig_job",
+      "to": "checkout_svc",
+      "rel": "prepares",
+      "tone": "ok"
+    },
+    {
+      "from": "checkout_svc",
+      "to": "billing_svc",
+      "rel": "feeds",
+      "tone": "ok"
+    },
+    {
+      "from": "billing_svc",
+      "to": "rel_24",
+      "rel": "verified_for",
+      "tone": "ok"
+    }
+  ],
+  "extra": [
+    {
+      "from": "pr_418",
+      "to": "billing_svc",
+      "rel": "UNMIGRATED_WRITE (P0 RISK)",
+      "tone": "warn"
+    }
+  ]
+}

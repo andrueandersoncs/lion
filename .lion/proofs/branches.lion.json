@@ -1,0 +1,10 @@
+[
+  "begin",
+  ["relation","run",["revision","log","sha256"]],
+  ["relation","agrees",["policy","finished","sharing","identity"]],
+  ["relation","separates",["first","second","third","fourth"]],
+  ["fact",["run","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/branches/transcript.jsonl","62a9ae331ba65d43918a1e1e62e7e5abafe20b4e6eab8d79eef2fe124e63be5d"],["agrees","literal",false,false,false],["agrees","bag",true,false,false],["agrees","graph",true,true,false],["agrees","leaves",true,true,true]],
+  ["rule",["separates","?w","?x","?y","?z"],["run","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/branches/transcript.jsonl","62a9ae331ba65d43918a1e1e62e7e5abafe20b4e6eab8d79eef2fe124e63be5d"],["agrees","?w",false,false,false],["agrees","?x",true,false,false],["agrees","?y",true,true,false],["agrees","?z",true,true,true]],
+  ["define","cert",["proof/prove",["separates","literal","bag","graph","leaves"]]],
+  {"verified":["proof/valid?","cert",["quote",["separates","literal","bag","graph","leaves"]]],"vacuous":["object/get","cert","vacuous",false],"otherClaim":["proof/valid?","cert",["quote",["separates","literal","graph","bag","leaves"]]],"missing":["assuming",["retract",["agrees","bag",true,false,false]],["separates","literal","bag","graph","leaves"]],"tie":["assuming",["retract",["agrees","graph",true,true,false]],["fact",["agrees","graph",true,false,false]],["separates","literal","bag","graph","leaves"]],"stale":["assuming",["retract",["run","081721ec48e9253b2f1f0053904eb6c1df39e9e1",".lion/proofs/branches/transcript.jsonl","62a9ae331ba65d43918a1e1e62e7e5abafe20b4e6eab8d79eef2fe124e63be5d"]],["fact",["run","stale",".lion/proofs/branches/transcript.jsonl","62a9ae331ba65d43918a1e1e62e7e5abafe20b4e6eab8d79eef2fe124e63be5d"]],["separates","literal","bag","graph","leaves"]]}
+]

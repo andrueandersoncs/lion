@@ -1,0 +1,15 @@
+{"guard":{"openClasses":32,"guardedClasses":64,"silentGuardClasses":64,"immediateDifferenceCanDisappear":true,"laterDifferencePersists":true,"responseOnlyClasses":64,"silentProbeClasses":32,"droppedRequestHidesPrivilege":true,"pairedErrors":0},"closure":{"allStablePass":true,"identityPassDespiteMisses":true,"coarseRejected":true,"emptyCanPass":true,"partialCanPass":true,"coverageCatchesOmission":true}}
+{"starts":["000100","000101"],"direct":["+direct"],"delayed":["-direct","+direct"],"traces":[[{"view":{"allowed":true,"reason":"direct","count":1}},{"view":{"allowed":false,"reason":null,"count":0},"out":"ok"},{"view":{"allowed":false,"reason":null,"count":0},"out":"refused"}],[{"view":{"allowed":true,"reason":"direct","count":1}},{"view":{"allowed":false,"reason":null,"count":0},"out":"ok"},{"view":{"allowed":true,"reason":"direct","count":1},"out":"ok"}]]}
+{"name":"open","sizes":[10,29,32],"depths":{"0":1664,"1":308,"2":12,"equivalent":32}}
+{"name":"guard","sizes":[10,57,64],"depths":{"0":1664,"1":345,"2":7}}
+{"name":"silent-guard","sizes":[10,43,64],"depths":{"0":1664,"1":325,"2":27}}
+{"name":"probe","sizes":[10,56,64],"depths":{"0":1664,"1":344,"2":8}}
+{"name":"silent-probe","sizes":[10,28,32],"depths":{"0":1664,"1":304,"2":16,"equivalent":32}}
+{"name":"dropped","sizes":[10,28,32],"depths":{"0":1664,"1":304,"2":16,"equivalent":32}}
+{"name":"redundant","sizes":[10,43,64],"depths":{"0":1664,"1":328,"2":24}}
+{"name":"silent-redundant","sizes":[10,29,32],"depths":{"0":1664,"1":308,"2":12,"equivalent":32}}
+{"name":"deployment","stable":true,"identity":true,"excess":1,"coarse":false,"empty":true,"partial":true,"omitted":6,"emptyCovered":false,"partialCovered":false}
+{"name":"deployment-control","stable":true,"identity":true,"excess":1,"coarse":false,"empty":true,"partial":true,"omitted":6,"emptyCovered":false,"partialCovered":false}
+{"name":"authority-all","stable":true,"identity":true,"excess":0,"coarse":false,"empty":true,"partial":true,"omitted":12,"emptyCovered":false,"partialCovered":false}
+{"name":"authority-limited","stable":true,"identity":true,"excess":0,"coarse":false,"empty":true,"partial":true,"omitted":12,"emptyCovered":false,"partialCovered":false}
+{"name":"authority-handoff","stable":true,"identity":true,"excess":3,"coarse":false,"empty":true,"partial":true,"omitted":60,"emptyCovered":false,"partialCovered":false}

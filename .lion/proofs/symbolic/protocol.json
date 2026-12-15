@@ -1,0 +1,21 @@
+{
+  "study": "KEY.next",
+  "revision": "081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+  "question": "Which input sets determine an answer for all legal graphs under the recorded rules, even when the graph itself is not in the observations?",
+  "domain": "Use the engineering example's direct dependencies and positive transitive impacts on acyclic optional edges. All switch settings are allowed. The fixed incoming spec edge cannot change either answer. Sorted distinct destinations are visible. No parallel edges. Five original fields. Sizes 5 and 6 replicate known cases. Size 7 adds a possible direct release edge. Size 40 appends 33 optional direct leaf edges. Source rules, field definitions, edge family and output semantics are trusted assumptions, not inferred from samples.",
+  "alternatives": [
+    "Structural dependency analysis propagates available Boolean expressions. A complete read of every required subexpression suffices. Absence of a derivation means unknown.",
+    "For a proposed key ask Lion SAT for two independent legal graphs with the same key and different target. Check the whole model and rerun each witness as ordinary Lion. Accept absence only with a verified refutation for exactly the requested clauses.",
+    "Start with no inputs. A conflicting pair requires at least one distinguishing field. Refine the inclusion-minimal choices in Lion. Preserve all alternatives, including unequal sizes. Stop on an empty difference or after every survivor has a verified refutation. On a limit return unknown.",
+    "Check all 32 keys for each of two answers at sizes 5, 6 and 7 by direct symbolic checks and independent exhaustive evaluation, after synthesis. The 40-switch case gets no exhaustive credit."
+  ],
+  "challenge": "If no key determines direct neighbors at seven switches, offer the raw outgoing edge tests identified by structural dependency analysis, excluding fields already present. Look for a repair requiring the fewest new observations. Compare all enriched keys with exhaustive results.",
+  "priorKnowledge": "Prior tests on 5 and 6 checked the two targets and the original fields. The seven-switch forecast follows a hand-derived collision. No new solver results or enumeration at 7 or 40 were used for these forecasts.",
+  "predictions": {
+    "baseChecks":192, "smallWorlds":224, "sourceMismatches":0, "structuralFalsePositives":0, "structuralMissesExist":true, "symbolicMismatches":0, "refinementMismatches":0, "badWitnesses":0,
+    "sevenDirectKeys":0, "sevenReleaseOnlyDownstream":true, "newFieldsNeeded":1, "alternativeSingleFieldRepairs":2,
+    "largeComplete":true, "largeSourceReadsUnder64":true, "limitIsUnknown":true, "unrelatedProofRejected":true, "fewerQueriesThanSweep":true
+  },
+  "measures": "Report checks of a candidate separately from evaluations of actual source worlds. Count distinct source evaluations during synthesis and calls to the solver. Count the validation sweep separately. The targets concern these graphs and this backend only. The solver can explore many assignments and the family of minimal keys can grow exponentially.",
+  "stop": "Reject an inference on any mismatch. A witness must be legal, match all proposed reads and disagree on the original target. A sufficient key needs an exact certificate. Results for this fragment can justify a testing method. Keep production behavior unchanged."
+}

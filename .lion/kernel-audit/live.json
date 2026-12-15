@@ -1,0 +1,1469 @@
+{
+  "cliCommands": [
+    "check",
+    "inspect",
+    "diff",
+    "fmt",
+    "bundle",
+    "worker",
+    "holes",
+    "schema",
+    "ingest",
+    "mcp",
+    "dis",
+    "explain"
+  ],
+  "compiledModuleCount": 0,
+  "coreExtractedFiles": 47,
+  "coreHostBoundaryFiles": [
+    "packages/core/src/analysis/analyze.ts",
+    "packages/core/src/analysis/autofix.ts",
+    "packages/core/src/analysis/bundle.ts",
+    "packages/core/src/analysis/checks.ts",
+    "packages/core/src/analysis/index.ts",
+    "packages/core/src/analysis/lint.ts",
+    "packages/core/src/dsl.ts",
+    "packages/core/src/effect.ts",
+    "packages/core/src/errors/evaluation.ts",
+    "packages/core/src/errors/index.ts",
+    "packages/core/src/evaluation/asking.ts",
+    "packages/core/src/evaluation/ast-walk.ts",
+    "packages/core/src/evaluation/base-forms/array.ts",
+    "packages/core/src/evaluation/base-forms/primitive.ts",
+    "packages/core/src/evaluation/base-forms/record.ts",
+    "packages/core/src/evaluation/compiled.ts",
+    "packages/core/src/evaluation/environment.ts",
+    "packages/core/src/evaluation/evaluate.ts",
+    "packages/core/src/evaluation/hoisting.ts",
+    "packages/core/src/evaluation/incomplete-logic-analysis.ts",
+    "packages/core/src/evaluation/incomplete-logic.ts",
+    "packages/core/src/evaluation/incomplete.ts",
+    "packages/core/src/evaluation/index.ts",
+    "packages/core/src/evaluation/profile.ts",
+    "packages/core/src/evaluation/reading.ts",
+    "packages/core/src/evaluation/sandbox.ts",
+    "packages/core/src/evaluation/special-forms/begin.ts",
+    "packages/core/src/evaluation/special-forms/cond.ts",
+    "packages/core/src/evaluation/special-forms/define.ts",
+    "packages/core/src/evaluation/special-forms/delay.ts",
+    "packages/core/src/evaluation/special-forms/eval.ts",
+    "packages/core/src/evaluation/special-forms/function.ts",
+    "packages/core/src/evaluation/special-forms/lambda.ts",
+    "packages/core/src/evaluation/special-forms/logic.ts",
+    "packages/core/src/evaluation/special-forms/match.ts",
+    "packages/core/src/evaluation/special-forms/quote.ts",
+    "packages/core/src/evaluation/special-forms/set.ts",
+    "packages/core/src/evaluation/wire.ts",
+    "packages/core/src/index.ts",
+    "packages/core/src/logic/aggregates.ts",
+    "packages/core/src/logic/algorithms.ts",
+    "packages/core/src/logic/asof-join.ts",
+    "packages/core/src/logic/bitemporal.ts",
+    "packages/core/src/logic/bmc.ts",
+    "packages/core/src/logic/btree-index.ts",
+    "packages/core/src/logic/calm-analysis.ts",
+    "packages/core/src/logic/calm.ts",
+    "packages/core/src/logic/certificate.ts",
+    "packages/core/src/logic/compile.ts",
+    "packages/core/src/logic/database-tx.ts",
+    "packages/core/src/logic/database.ts",
+    "packages/core/src/logic/datomic.ts",
+    "packages/core/src/logic/dependency-tracking.ts",
+    "packages/core/src/logic/distributed-ops.ts",
+    "packages/core/src/logic/distributed-rows.ts",
+    "packages/core/src/logic/distributed-types.ts",
+    "packages/core/src/logic/distributed.ts",
+    "packages/core/src/logic/envelope.ts",
+    "packages/core/src/logic/euf.ts",
+    "packages/core/src/logic/event-sourcing.ts",
+    "packages/core/src/logic/explain-plan.ts",
+    "packages/core/src/logic/explain.ts",
+    "packages/core/src/logic/fast-aggregates.ts",
+    "packages/core/src/logic/fast-operators.ts",
+    "packages/core/src/logic/fast-semijoin.ts",
+    "packages/core/src/logic/fast-single-query.ts",
+    "packages/core/src/logic/fit.ts",
+    "packages/core/src/logic/gc-roots.ts",
+    "packages/core/src/logic/iejoin.ts",
+    "packages/core/src/logic/inclusion.ts",
+    "packages/core/src/logic/index.ts",
+    "packages/core/src/logic/induction.ts",
+    "packages/core/src/logic/invariant-rejection.ts",
+    "packages/core/src/logic/journal.ts",
+    "packages/core/src/logic/json-schema.ts",
+    "packages/core/src/logic/listing.ts",
+    "packages/core/src/logic/ltl.ts",
+    "packages/core/src/logic/magic.ts",
+    "packages/core/src/logic/maintain.ts",
+    "packages/core/src/logic/model.ts",
+    "packages/core/src/logic/norms.ts",
+    "packages/core/src/logic/object-store.ts",
+    "packages/core/src/logic/obligation-ir.ts",
+    "packages/core/src/logic/ontology.ts",
+    "packages/core/src/logic/optimistic.ts",
+    "packages/core/src/logic/pdr.ts",
+    "packages/core/src/logic/planner.ts",
+    "packages/core/src/logic/planning-view.ts",
+    "packages/core/src/logic/polynomial.ts",
+    "packages/core/src/logic/prolly-cache.ts",
+    "packages/core/src/logic/prolly-ops.ts",
+    "packages/core/src/logic/prolly-store.ts",
+    "packages/core/src/logic/prolly-warm.ts",
+    "packages/core/src/logic/prolly.ts",
+    "packages/core/src/logic/proof-replay.ts",
+    "packages/core/src/logic/proof.ts",
+    "packages/core/src/logic/pull.ts",
+    "packages/core/src/logic/query-options.ts",
+    "packages/core/src/logic/range-index.ts",
+    "packages/core/src/logic/reasons.ts",
+    "packages/core/src/logic/reconcile.ts",
+    "packages/core/src/logic/reference.ts",
+    "packages/core/src/logic/resource.ts",
+    "packages/core/src/logic/sat.ts",
+    "packages/core/src/logic/secondary-index.ts",
+    "packages/core/src/logic/self-join-aggregate.ts",
+    "packages/core/src/logic/smt-theories.ts",
+    "packages/core/src/logic/smt.ts",
+    "packages/core/src/logic/snapshot-write.ts",
+    "packages/core/src/logic/snapshot.ts",
+    "packages/core/src/logic/solver.ts",
+    "packages/core/src/logic/strata.ts",
+    "packages/core/src/logic/symbolic-obligations.ts",
+    "packages/core/src/logic/symbolic-temporal.ts",
+    "packages/core/src/logic/symbolic.ts",
+    "packages/core/src/logic/symbols.ts",
+    "packages/core/src/logic/sync-walker.ts",
+    "packages/core/src/logic/temporal.ts",
+    "packages/core/src/logic/terms.ts",
+    "packages/core/src/logic/trace.ts",
+    "packages/core/src/logic/transition-spec.ts",
+    "packages/core/src/logic/verify.ts",
+    "packages/core/src/logic/watch.ts",
+    "packages/core/src/logic/wcoj-join.ts",
+    "packages/core/src/logic/weights.ts",
+    "packages/core/src/logic/window-segment-tree.ts",
+    "packages/core/src/modules/aggregate.ts",
+    "packages/core/src/modules/array.ts",
+    "packages/core/src/modules/boolean.ts",
+    "packages/core/src/modules/console.ts",
+    "packages/core/src/modules/db.ts",
+    "packages/core/src/modules/func.ts",
+    "packages/core/src/modules/graph.ts",
+    "packages/core/src/modules/index.ts",
+    "packages/core/src/modules/lib/continuations.ts",
+    "packages/core/src/modules/lib/encoding.ts",
+    "packages/core/src/modules/lib/expected.ts",
+    "packages/core/src/modules/lib/guard.ts",
+    "packages/core/src/modules/lib/mock.ts",
+    "packages/core/src/modules/lib/numerals.ts",
+    "packages/core/src/modules/lib/shared.ts",
+    "packages/core/src/modules/number.ts",
+    "packages/core/src/modules/object.ts",
+    "packages/core/src/modules/planning/check-cuts.ts",
+    "packages/core/src/modules/planning/consequences.ts",
+    "packages/core/src/modules/planning/coverage.ts",
+    "packages/core/src/modules/planning/families.ts",
+    "packages/core/src/modules/planning/lineage.ts",
+    "packages/core/src/modules/planning/make-true.ts",
+    "packages/core/src/modules/planning/native.ts",
+    "packages/core/src/modules/planning/optimize.ts",
+    "packages/core/src/modules/planning/realize.ts",
+    "packages/core/src/modules/planning/runtime.ts",
+    "packages/core/src/modules/planning/world.ts",
+    "packages/core/src/modules/proof.ts",
+    "packages/core/src/modules/quantity.ts",
+    "packages/core/src/modules/schema.ts",
+    "packages/core/src/modules/string.ts",
+    "packages/core/src/modules/time.ts",
+    "packages/core/src/modules/value.ts",
+    "packages/core/src/numbers/exact.ts",
+    "packages/core/src/numbers/index.ts",
+    "packages/core/src/schemas/evaluation.ts",
+    "packages/core/src/schemas/index.ts",
+    "packages/core/src/schemas/json-primitive.ts",
+    "packages/core/src/schemas/lion-expression.ts",
+    "packages/core/src/schemas/number.ts",
+    "packages/core/src/services/asker.ts",
+    "packages/core/src/services/checking.ts",
+    "packages/core/src/services/database.ts",
+    "packages/core/src/services/evaluation.ts",
+    "packages/core/src/types/evaluation.ts"
+  ],
+  "coreTotalFiles": 219,
+  "functionalFormCount": 9,
+  "logicFormCount": 22,
+  "packageSpecs": {
+    "@lionlang/arch": 1,
+    "@lionlang/contracts": 2,
+    "@lionlang/core": 47,
+    "packages/examples": 1,
+    "@lionlang/factory": 4,
+    "@lionlang/metrics": 20,
+    "@lionlang/repl": 3,
+    "@lionlang/server": 2,
+    "@lionlang/site-runtime": 3,
+    "@lionlang/store": 1,
+    "@lionlang/typesafe-ai": 2,
+    "@lionlang/ui": 13
+  },
+  "policyInvariants": [
+    "agent-hygiene",
+    "bundled-asset-paths",
+    "cli-docs-parity",
+    "component-boundaries",
+    "decision-protocol",
+    "dom-boundary-hygiene",
+    "evidence-coverage",
+    "factory-limits",
+    "grammar-mcp-exhaustiveness",
+    "living-arch-and-hook-hygiene",
+    "lockfile-workspace-version-sync",
+    "non-vacuous-proofs",
+    "spec-proof-trust",
+    "test-determinism-guards",
+    "tsdown-asset-exports",
+    "unified-smt-proof-spine",
+    "unisolated-process-global-test",
+    "unsanitized-git-spawn",
+    "unscaled-test-timeout",
+    "unused-kernel-exports"
+  ],
+  "showcaseExamples": [
+    {
+      "desc": "Explore a decision, inspect the rule, and change a fact to see who qualifies.",
+      "name": "approval-tasks.json"
+    },
+    {
+      "desc": "Unbounded DPLL(T) proof across every possible order ($100-$5k) exposing stackable promo-margin loopholes or certifying zero revenue leakage.",
+      "name": "pricing-margin-guardrail.json"
+    },
+    {
+      "desc": "Detects hidden Single Points of Failure with graph/dominators, traces transitive IAM privilege escalation with why(), and certifies fixes with CDCL SAT.",
+      "name": "cloud-iam-spof-auditor.json"
+    },
+    {
+      "desc": "Proves double-entry money conservation across unbounded transactions with exact rationals, QF_AUFLIA array frame isolation, and BMC exploit synthesis.",
+      "name": "treasury-ledger-conservation.json"
+    },
+    {
+      "desc": "Executable GDPR, HIPAA, and EU AI Act rules in stratified Datalog with live fine exposure, why() audit trails, and SAT Catch-22 deadlock detection.",
+      "name": "regulatory-compliance-prover.json"
+    },
+    {
+      "desc": "Proves consensus quorum progress under Weak Fairness (proof/liveness) and stuttering-invariant buffered WAL refinement (proof/refines), or synthesizes live lasso & skip counterexamples.",
+      "name": "consensus-liveness-refinement.json"
+    },
+    {
+      "desc": "Solves mixed-integer cloud cluster sizing with proof/optimize and emits a Farkas / Chvátal-Gomory duality proof certifying no cheaper SLA-compliant fleet exists.",
+      "name": "cloud-cost-sla-optimizer.json"
+    },
+    {
+      "desc": "Live interactive UI/UX proof studio combining Datalog accessibility/craft rules, unbounded viewport SMT layout proofs, TLA+ modal safety, and skill-consistency checking.",
+      "name": "verified-ui-ux-studio.json"
+    },
+    {
+      "desc": "Ingest claims, dependency edges, and financial ranges into one Datalog database with live contradiction alerts, graph/dominators SPOF detection, and proof/bounds margin checks.",
+      "name": "research-stream.json"
+    },
+    {
+      "desc": "Replace hardcoded validation and unsafe eval() with serializable Lion lambdas and exact arithmetic: drag Nights to 1 with promo WEEKEND to trigger a live cross-field rule.",
+      "name": "booking-rules.json"
+    },
+    {
+      "desc": "Model RBAC role inheritance and compliance limits in Datalog: unsuspend Bo to watch why() provenance flip to Allowed, or drag spend past $500 to synthesize a counterexample.",
+      "name": "deploy-policy.json"
+    },
+    {
+      "desc": "Built-in graph/dominators and graph/influence run as ordinary Datalog goals: toggle the auth-backup failover route to eliminate auth as a single point of failure.",
+      "name": "service-graph.json"
+    },
+    {
+      "desc": "Operational agent knowledge graph: schema as code, assuming counterfactual branch diffs, SMT forall + arrays, PDR strengthening, and interactive Lion UI.",
+      "name": "graph-as-code-agent-memory.json"
+    },
+    {
+      "desc": "Unify people, initiatives, ADRs, and cited commitments in one graph with live Datalog contradiction detection and evidence provenance.",
+      "name": "company-brain.json"
+    },
+    {
+      "desc": "Specs, PRs, migrations, services, and release gates with transitive blast-radius queries and counterfactual release simulation.",
+      "name": "engineering-dev-graph.json"
+    },
+    {
+      "desc": "Flight hardware subsystems, power/mass buses, interactive payload mass stress-test slider, and live SMT margin certification.",
+      "name": "hardware-program.json"
+    },
+    {
+      "desc": "Hypotheses, empirical probes, and verbatim citations with automatic dispute derivation and human-in-the-loop review sign-off.",
+      "name": "research-graph.json"
+    },
+    {
+      "desc": "Beads-style dependency-aware agent work queue where Datalog derives ready vs blocked tasks and unlocks downstream work live.",
+      "name": "agent-work-queue.json"
+    },
+    {
+      "desc": "Interactive formal verification studio in Lion: live QF_AUFLIA array proofs, k-induction invariants, and bounded model checking counterexamples.",
+      "name": "verified-escrow-protocol.json"
+    },
+    {
+      "desc": "Foreign-key governed enterprise supply-chain ontology with fanout-safe pre-aggregation, interactive region filtering, and schema lineage graph.",
+      "name": "governed-enterprise-ontology.json"
+    },
+    {
+      "desc": "Interactive, zero-loss capability sweep of the Lion monorepo across all 9 workspace packages + Python SDK, verified-kernel specs, special forms, stdlib functions, proof certificates, CLI subcommands, UI primitives, modular policy invariants, and showcase apps running live in @lionlang/ui.",
+      "name": "capability-atlas.json"
+    }
+  ],
+  "specialForms": [
+    "begin",
+    "define",
+    "eval",
+    "quote",
+    "lambda",
+    "cond",
+    "match",
+    "relation",
+    "schema",
+    "rule",
+    "fact",
+    "retract",
+    "query",
+    "find",
+    "assuming",
+    "exists",
+    "forall",
+    "some",
+    "why",
+    "was",
+    "not",
+    "and",
+    "or",
+    "implies",
+    "=",
+    "!=",
+    "in",
+    "snapshot",
+    "invariant",
+    "set!",
+    "delay"
+  ],
+  "stdlibFunctions": [
+    {
+      "name": "aggregate/argMax",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/argMin",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/binnedHistogram",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/collect",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/count",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/countUnique",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/covar",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/covarSample",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/histogram",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/lttb",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/max",
+      "namespace": "aggregate",
+      "tag": "lattice"
+    },
+    {
+      "name": "aggregate/mean",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/median",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/min",
+      "namespace": "aggregate",
+      "tag": "lattice"
+    },
+    {
+      "name": "aggregate/quantile",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/shortest",
+      "namespace": "aggregate",
+      "tag": "lattice"
+    },
+    {
+      "name": "aggregate/sum",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/union",
+      "namespace": "aggregate",
+      "tag": "lattice"
+    },
+    {
+      "name": "aggregate/unique",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/variance",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "aggregate/varianceSample",
+      "namespace": "aggregate",
+      "tag": ""
+    },
+    {
+      "name": "array/at",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/concat",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/every?",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/filter",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/find",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/flat-map",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/group-by",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/head",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/includes?",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/indexOf",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/length",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/make",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/map",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/range",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/reduce",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/reductions",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/reverse",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/slice",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/some?",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/sort",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/tail",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "array/zip",
+      "namespace": "array",
+      "tag": ""
+    },
+    {
+      "name": "boolean/and",
+      "namespace": "boolean",
+      "tag": ""
+    },
+    {
+      "name": "boolean/equals?",
+      "namespace": "boolean",
+      "tag": ""
+    },
+    {
+      "name": "boolean/nand",
+      "namespace": "boolean",
+      "tag": ""
+    },
+    {
+      "name": "boolean/nor",
+      "namespace": "boolean",
+      "tag": ""
+    },
+    {
+      "name": "boolean/not",
+      "namespace": "boolean",
+      "tag": ""
+    },
+    {
+      "name": "boolean/or",
+      "namespace": "boolean",
+      "tag": ""
+    },
+    {
+      "name": "boolean/xor",
+      "namespace": "boolean",
+      "tag": ""
+    },
+    {
+      "name": "console/log",
+      "namespace": "console",
+      "tag": "unsafe"
+    },
+    {
+      "name": "console/log-json",
+      "namespace": "console",
+      "tag": "unsafe"
+    },
+    {
+      "name": "db/as-of",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/describe",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/excisions",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/filter",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/history",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/history-view",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/pull",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/pull-many",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/since",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/tx-data",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/tx-log",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/tx-range",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/valid-at",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/valid-between",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "db/valid-during",
+      "namespace": "db",
+      "tag": ""
+    },
+    {
+      "name": "func/apply",
+      "namespace": "func",
+      "tag": ""
+    },
+    {
+      "name": "func/bind",
+      "namespace": "func",
+      "tag": "unsafe"
+    },
+    {
+      "name": "func/callback",
+      "namespace": "func",
+      "tag": "unsafe"
+    },
+    {
+      "name": "func/catch",
+      "namespace": "func",
+      "tag": ""
+    },
+    {
+      "name": "func/hole",
+      "namespace": "func",
+      "tag": ""
+    },
+    {
+      "name": "func/mock",
+      "namespace": "func",
+      "tag": ""
+    },
+    {
+      "name": "func/partial",
+      "namespace": "func",
+      "tag": ""
+    },
+    {
+      "name": "func/raise",
+      "namespace": "func",
+      "tag": ""
+    },
+    {
+      "name": "func/reset",
+      "namespace": "func",
+      "tag": ""
+    },
+    {
+      "name": "func/shift",
+      "namespace": "func",
+      "tag": ""
+    },
+    {
+      "name": "graph/betweenness",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "graph/components",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "graph/cycles",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "graph/dominators",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "graph/influence",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "graph/lca",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "graph/pageRank",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "graph/shortestPath",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "graph/simplePaths",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "graph/stronglyConnected",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "graph/topologicalOrder",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "graph/transitiveReduction",
+      "namespace": "graph",
+      "tag": ""
+    },
+    {
+      "name": "number/absolute",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/add",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/ceiling",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/divide",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/equals?",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/floor",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/fromString",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/greaterThan",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/greaterThanOrEqualTo",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/lessThan",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/lessThanOrEqualTo",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/max",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/min",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/multiply",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/power",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/remainder",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/round",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/subtract",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "number/toString",
+      "namespace": "number",
+      "tag": ""
+    },
+    {
+      "name": "object/call-method",
+      "namespace": "object",
+      "tag": "unsafe"
+    },
+    {
+      "name": "object/call-method-path",
+      "namespace": "object",
+      "tag": "unsafe"
+    },
+    {
+      "name": "object/entries",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "object/fromEntries",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "object/get",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "object/get-method",
+      "namespace": "object",
+      "tag": "unsafe"
+    },
+    {
+      "name": "object/get-method-path",
+      "namespace": "object",
+      "tag": "unsafe"
+    },
+    {
+      "name": "object/get-path",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "object/has?",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "object/json-parse",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "object/json-stringify",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "object/keys",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "object/merge",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "object/new",
+      "namespace": "object",
+      "tag": "unsafe"
+    },
+    {
+      "name": "object/remove",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "object/set",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "object/values",
+      "namespace": "object",
+      "tag": ""
+    },
+    {
+      "name": "plan/make-true",
+      "namespace": "plan",
+      "tag": ""
+    },
+    {
+      "name": "plan/replay",
+      "namespace": "plan",
+      "tag": ""
+    },
+    {
+      "name": "plan/verify?",
+      "namespace": "plan",
+      "tag": ""
+    },
+    {
+      "name": "proof/assumptions",
+      "namespace": "proof",
+      "tag": ""
+    },
+    {
+      "name": "proof/bounds",
+      "namespace": "proof",
+      "tag": ""
+    },
+    {
+      "name": "proof/facts",
+      "namespace": "proof",
+      "tag": ""
+    },
+    {
+      "name": "proof/liveness",
+      "namespace": "proof",
+      "tag": ""
+    },
+    {
+      "name": "proof/optimize",
+      "namespace": "proof",
+      "tag": ""
+    },
+    {
+      "name": "proof/prove",
+      "namespace": "proof",
+      "tag": ""
+    },
+    {
+      "name": "proof/sensitivity",
+      "namespace": "proof",
+      "tag": ""
+    },
+    {
+      "name": "proof/valid?",
+      "namespace": "proof",
+      "tag": ""
+    },
+    {
+      "name": "quantity/add",
+      "namespace": "quantity",
+      "tag": ""
+    },
+    {
+      "name": "quantity/divide",
+      "namespace": "quantity",
+      "tag": ""
+    },
+    {
+      "name": "quantity/in",
+      "namespace": "quantity",
+      "tag": ""
+    },
+    {
+      "name": "quantity/multiply",
+      "namespace": "quantity",
+      "tag": ""
+    },
+    {
+      "name": "quantity/power",
+      "namespace": "quantity",
+      "tag": ""
+    },
+    {
+      "name": "quantity/subtract",
+      "namespace": "quantity",
+      "tag": ""
+    },
+    {
+      "name": "schema/allOf",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/anyOf",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/arrayOf",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/assert",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/dependent",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/elim",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/fits?",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/fn",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/includes?",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/inductive",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/open",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/optional",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/problems",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/recordOf",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "schema/scalarset",
+      "namespace": "schema",
+      "tag": ""
+    },
+    {
+      "name": "string/base64-decode",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/base64-encode",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/chars",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/concat",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/endsWith",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/equals?",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/greaterThan",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/greaterThanOrEqualTo",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/includes",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/indexOf",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/join",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/length",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/lessThan",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/lessThanOrEqualTo",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/match",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/matchAll",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/matches?",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/normalize",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/numbers",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/padEnd",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/padStart",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/replaceAll",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/sha256",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/slice",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/split",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/startsWith",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/toLowerCase",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/toUpperCase",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "string/trim",
+      "namespace": "string",
+      "tag": ""
+    },
+    {
+      "name": "time/add",
+      "namespace": "time",
+      "tag": ""
+    },
+    {
+      "name": "time/diff",
+      "namespace": "time",
+      "tag": ""
+    },
+    {
+      "name": "time/format",
+      "namespace": "time",
+      "tag": ""
+    },
+    {
+      "name": "time/fromParts",
+      "namespace": "time",
+      "tag": ""
+    },
+    {
+      "name": "time/parse",
+      "namespace": "time",
+      "tag": ""
+    },
+    {
+      "name": "time/parts",
+      "namespace": "time",
+      "tag": ""
+    },
+    {
+      "name": "time/virtual-clock",
+      "namespace": "time",
+      "tag": ""
+    },
+    {
+      "name": "value/any?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/array?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/boolean?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/compare",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/equals?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/force",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/function?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/identity",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/integer?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/null?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/number?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/object?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/promise?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/string?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/symbol?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/undefined?",
+      "namespace": "value",
+      "tag": ""
+    },
+    {
+      "name": "value/unknown?",
+      "namespace": "value",
+      "tag": ""
+    }
+  ],
+  "stdlibNamespaceCount": 16,
+  "totalSpecs": 99,
+  "totalTheorems": 623,
+  "uiKinds": [
+    "stack",
+    "row",
+    "grid",
+    "split",
+    "section",
+    "card",
+    "hero",
+    "nav",
+    "form",
+    "dialog",
+    "popover",
+    "menu",
+    "tooltip",
+    "palette",
+    "toast",
+    "island",
+    "tabs",
+    "accordion",
+    "divider",
+    "heading",
+    "text",
+    "prose",
+    "badge",
+    "metric",
+    "kv",
+    "list",
+    "link",
+    "alert",
+    "table",
+    "pagination",
+    "progress",
+    "code",
+    "playground",
+    "chart",
+    "graph",
+    "timeline",
+    "diff",
+    "source",
+    "media",
+    "input",
+    "textarea",
+    "number",
+    "slider",
+    "select",
+    "toggle",
+    "checkbox",
+    "button",
+    "why",
+    "proof"
+  ],
+  "uiSkills": [
+    "anthropic-frontend-design",
+    "editorial-craft",
+    "emil-design-eng",
+    "impeccable",
+    "nielsen-heuristics",
+    "responsive-layout",
+    "ui-ux-pro-max",
+    "unified-craft",
+    "wcag-aa",
+    "wcag-aaa"
+  ],
+  "verifiedKernelCount": 99
+}

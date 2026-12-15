@@ -1,0 +1,8 @@
+[
+  "begin",
+  ["fact",["obligation","removal","Which edges must remain to preserve every answer after any sequence of removals?"]],
+  ["rule",["closed_obligation","removal","bounded","On the recursive release graph, preserving the explanation of failure can require edges that never help reach the release."],
+    ["=","?p",["proof/prove",["checked_removals","2026-12-15"]]],
+    ["proof/valid?","?p",["quote",["checked_removals","2026-12-15"]]],
+    ["edge_need",63,"Migration → PR","Yes","No","Yes"]]
+]

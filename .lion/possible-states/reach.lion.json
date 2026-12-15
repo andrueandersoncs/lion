@@ -1,0 +1,14 @@
+["lambda", ["nodes", "edges", "start"],
+  ["begin",
+    ["define", "member", ["lambda", ["xs", "y"],
+      ["array/reduce", "xs", false, ["lambda", ["yes", "x"], ["or", "yes", ["=", "x", "y"]]]]]],
+    ["define", "insert", ["lambda", ["xs", "y"],
+      ["cond", [["member", "xs", "y"], "xs"], ["else", ["array/concat", "xs", ["array/make", "y"]]]]]],
+    ["define", "advance", ["lambda", ["known"],
+      ["array/reduce", "edges", "known", ["lambda", ["next", "edge"],
+        ["cond",
+          [["member", "known", ["array/at", "edge", 0]], ["insert", "next", ["array/at", "edge", 1]]],
+          ["else", "next"]]]]]],
+    ["array/reduce", "nodes", ["array/make", "start"], ["lambda", ["known", "unused"], ["advance", "known"]]]
+  ]
+]

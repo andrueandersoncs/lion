@@ -1,0 +1,7 @@
+{
+  "study":"DERIVE.overlap",
+  "prior": "The first known-program run of the planner lineage path declined every one of 45 graph atoms. The source rejects anonymous compiled variables. Ordinary native evaluation and the common fold already agreed on the graph programs. This follow-up probes the cause.",
+  "question": "Will independently naming each anonymous occurrence allow the existing planner to derive the same symbolic answers for both graph programs? A repeated name in the two-hop body must not accidentally require identical edge metadata.",
+  "predictions": {"namedGraphAtoms":45,"namedGraphComparisons":5760,"namedGraphErrors":0,"mergingAnonymousChangesAnswers":true,"negationCanHideTrueTuple":true},
+  "boundary":"Test a negative premise separately. A full database can lose a row that exists in a smaller database. Reject negation in the shared prototype. A name rewrite for body variables here requires agreement on all observable result rows, not on rendered proofs."
+}

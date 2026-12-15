@@ -1,0 +1,7 @@
+{
+ "study":"INPUT.distribution",
+ "question":"Does moving an existential quantifier across a disjunction preserve the number of results exactly when the two arms have no common witness?",
+ "prior":"Visible match keys merge across alternatives. The compiler gives each existential its own fresh names. The full mapping is used by answerKey. This suggests the difference between a union with shared keys and a disjoint union with a separate key per branch. The earlier sorted order prediction was wrong. The documented order is by value.",
+ "method":"For every pair of binary relations over two values, compare one outer existential to an existential per arm. Use query, find and a rule per form. Check alpha renaming, repeated arms, explicit sharing of y, and the equations for shared counts, separate counts and support against the supplied facts. Compare sorted values without reordering find. Prove the abstract finite witness law and test a mutation.",
+ "predictions":{"worlds":256,"distributionChanges":175,"queryChanges":0,"ruleChanges":0,"sharedCountErrors":0,"separateCountErrors":0,"overlapLawErrors":0,"renameChanges":0,"visibleChanges":0,"idempotenceFailures":240,"repeatVisibleErrors":0}
+}

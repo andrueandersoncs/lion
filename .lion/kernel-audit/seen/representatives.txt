@@ -1,0 +1,3 @@
+$ bun .lion/kernel-audit/representatives.mjs
+{"trials":720,"otherCardinality":0,"firstMisses":0,"canonicalMisses":600,"seen":{"abc":120,"acb":120,"bac":120,"bca":120,"cab":120,"cba":120}}
+[exit status 0]

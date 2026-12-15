@@ -1,0 +1,348 @@
+{
+  "sources": [
+    {
+      "id": "minimization",
+      "url": "https://www.cs.mcgill.ca/~prakash/Pubs/BrzMin.pdf#page=9",
+      "title": "Algebra-Coalgebra Duality in Brzozowski’s Minimization Algorithm",
+      "publisher": "Bonchi, Bonsangue, Hansen, Panangaden, Rutten and Silva",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "dependence",
+      "url": "https://cyber.bibl.u-szeged.hu/index.php/actcybern/article/download/3555/3539#page=4",
+      "title": "Difference Functions of Dependence Spaces",
+      "publisher": "Jouni Järvinen",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "essential",
+      "url": "https://www.math.uwaterloo.ca/~rdwillar/documents/Publications/essential.pdf#page=2",
+      "title": "Essential arities of term operations in finite algebras",
+      "publisher": "Ross Willard",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "determinacy",
+      "url": "https://lsv.ens-paris-saclay.fr/Publis/PAPERS/PDF/NSV-tods10.pdf#page=6",
+      "title": "Views and Queries: Determinacy and Rewriting",
+      "publisher": "Nash, Segoufin and Vianu",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "maintenance",
+      "url": "https://courses.cs.duke.edu/cps296.1/spring02/papers/QGMW-PDIS1996.pdf",
+      "title": "Making Views Self-Maintainable for Data Warehousing",
+      "publisher": "Quass, Gupta, Mumick and Widom",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "causes",
+      "url": "https://www.vldb.org/pvldb/vol4/p34-meliou.pdf#page=3",
+      "title": "The Complexity of Causality and Responsibility for Query Answers and non-Answers",
+      "publisher": "Meliou, Gatterbauer, Moore and Suciu",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "diagnoses",
+      "url": "https://cdn.aaai.org/ocs/12915/12915-57721-1-PB.pdf#page=3",
+      "title": "Causes for Query Answers from Databases, Datalog Abduction and View-Updates: The Presence of Integrity Constraints",
+      "publisher": "Salimi and Bertossi",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "semirings",
+      "url": "https://www.cs.ucdavis.edu/~green/papers/pods07.pdf",
+      "title": "Provenance Semirings",
+      "publisher": "Green, Karvounarakis and Tannen",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "provenance",
+      "url": "https://openproceedings.org/2014/conf/icdt/DeutchMRT14.pdf",
+      "title": "Circuits for Datalog Provenance",
+      "publisher": "Deutch, Milo, Roy and Tannen",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "diagrams",
+      "url": "https://people.eecs.berkeley.edu/~russell/classes/cs289/f04/readings/Bryant%3A1986.pdf",
+      "title": "Graph-Based Algorithms for Boolean Function Manipulation",
+      "publisher": "Randal E. Bryant",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "dependencies",
+      "url": "https://arxiv.org/pdf/0708.2173#page=14",
+      "title": "Provenance as Dependency Analysis",
+      "publisher": "Cheney, Ahmed and Acar",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "depth",
+      "url": "https://proceedings.kr.org/2022/10/kr2022-0010-bourgaux-et-al.pdf#page=6",
+      "title": "Revisiting Semiring Provenance for Datalog",
+      "publisher": "Bourgaux, Bourhis, Peterfreund and Thomazo",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "souffle",
+      "url": "https://psubotic.github.io/papers/toplas20.pdf#page=16",
+      "title": "Debugging Large-Scale Datalog: A Scalable Provenance Evaluation Strategy",
+      "publisher": "Zhao, Subotić and Scholz",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "pug",
+      "url": "https://www.cs.uic.edu/~bglavic/dbgroup/assets/pdfpubls/LL18.pdf#page=17",
+      "title": "PUG: A Framework and Practical Implementation for Why & Why-Not Provenance",
+      "publisher": "Lee, Ludäscher and Glavic",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "compression",
+      "url": "https://proceedings.mlr.press/v132/hanneke21a/hanneke21a.pdf",
+      "title": "Stable Sample Compression Schemes: New Applications and an Optimal SVM Margin Bound",
+      "publisher": "Hanneke and Kontorovich",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "names",
+      "url": "https://www.cl.cam.ac.uk/~amp12/papers/genun/genun-popl.pdf",
+      "title": "Generative Unbinding of Names",
+      "publisher": "Pitts and Shinwell",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "checker",
+      "url": "https://drops.dagstuhl.de/storage/00lipics/lipics-vol352-itp2025/LIPIcs.ITP.2025.36/LIPIcs.ITP.2025.36.pdf#page=6",
+      "title": "Verifying Datalog Reasoning with Lean",
+      "publisher": "Tantow, Gerlach, Mennicke and Krötzsch",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "traces",
+      "url": "https://www.cs.toronto.edu/~azadeh/resources/papers/cav23.pdf#page=6",
+      "title": "Commutativity For Concurrent Program Termination Proofs",
+      "publisher": "Lette and Farzan",
+      "kind": "primary",
+      "published": null
+    },
+    {
+      "id": "nets",
+      "url": "https://cgi.cse.unsw.edu.au/~rvg/pub/kernel.pdf#page=7",
+      "title": "MALL proof nets identify proofs modulo rule commutation",
+      "publisher": "van Glabbeek and Hughes",
+      "kind": "primary",
+      "published": null
+    }
+  ],
+  "claims": [
+    {
+      "id": "minimization-law",
+      "source": "minimization",
+      "quote": "We then define reachability, observability, and minimality as before.",
+      "says": {
+        "topic": "Minimum memory",
+        "statement": "Moore automata permit arbitrary outputs. Minimality combines reachability with separation by future outputs."
+      },
+      "where": "Definition 2.1 and §5"
+    },
+    {
+      "id": "dependence-law",
+      "source": "dependence",
+      "quote": "has a greatest element",
+      "says": {
+        "topic": "Least representatives",
+        "statement": "For a finite union congruence the union of a class is its greatest element. The associated closure recovers the classes."
+      },
+      "where": "§3, PDF p. 4, recalling reference 8"
+    },
+    {
+      "id": "essential-law",
+      "source": "essential",
+      "quote": "the essential arity of f is the number of its essential variables",
+      "says": {
+        "topic": "Essential inputs",
+        "statement": "A variable is essential if two inputs that agree everywhere else can yield different outputs."
+      },
+      "where": "§1, p. 240"
+    },
+    {
+      "id": "determinacy-law",
+      "source": "determinacy",
+      "quote": "provides enough information to uniquely determine the answer",
+      "says": {
+        "topic": "Determining an answer",
+        "statement": "When equal view results force equal query answers the view determines the query. Expressing a rewriting in a particular language is a separate problem."
+      },
+      "where": "Abstract and §2, p. 6"
+    },
+    {
+      "id": "maintenance-law",
+      "source": "maintenance",
+      "quote": "exploiting knowledge of permitted updates is an important feature of our approach",
+      "says": {
+        "topic": "Permitted changes",
+        "statement": "Allowed changes affect the auxiliary views needed for self-maintenance. The minimality theorem restricts the view and the ways of shrinking auxiliary data."
+      },
+      "where": "§1 and Theorem 3.1"
+    },
+    {
+      "id": "causes-law",
+      "source": "causes",
+      "quote": "under which it becomes a counterfactual cause",
+      "says": {
+        "topic": "Causes of answers",
+        "statement": "An actual cause becomes decisive after a contingency of tuple removals. Missing candidate tuples play the dual role for a non-answer."
+      },
+      "where": "§2, Definition 2.1 and Why-No dual"
+    },
+    {
+      "id": "diagnoses-law",
+      "source": "diagnoses",
+      "quote": "at least one diagnosis of AP",
+      "says": {
+        "topic": "Minimal supports",
+        "statement": "For the true Boolean Datalog query in the proposition, an actual cause belongs to some inclusion-minimal abductive diagnosis."
+      },
+      "where": "§4, definition of relevance and Proposition 1(b)"
+    },
+    {
+      "id": "semirings-law",
+      "source": "semirings",
+      "quote": "a tuple’s annotation is a number representing its multiplicity",
+      "says": {
+        "topic": "Sets and counts",
+        "statement": "Positive relational algebra can evaluate annotations with different semirings. Boolean membership and numbers of copies have different addition laws."
+      },
+      "where": "§§2–4, Theorem 4.3 and §6"
+    },
+    {
+      "id": "provenance-law",
+      "source": "provenance",
+      "quote": "Provenance circuits by semi-naive evaluation",
+      "says": {
+        "topic": "Circuits for rules",
+        "statement": "Positive Boolean provenance circuits can be built during semi-naive Datalog evaluation."
+      },
+      "where": "§4, Algorithm 2"
+    },
+    {
+      "id": "diagrams-law",
+      "source": "diagrams",
+      "quote": "the size of the graph representing the function is highly sensitive to this ordering",
+      "says": {
+        "topic": "Decision diagrams",
+        "statement": "The canonical reduced graph for a fixed variable order may grow dramatically when the order changes."
+      },
+      "where": "Introduction and §§2–4"
+    },
+    {
+      "id": "dependencies-law",
+      "source": "dependencies",
+      "quote": "It is undecidable whether a Boolean NRC query is constant.",
+      "says": {
+        "topic": "Limits of exact analysis",
+        "statement": "Constancy is undecidable for arbitrary Boolean queries of the nested relational calculus considered here."
+      },
+      "where": "§3, Proposition 3.3"
+    },
+    {
+      "id": "depth-law",
+      "source": "depth",
+      "quote": "we need to further restrict all subtrees to be of minimal depth",
+      "says": {
+        "topic": "Proof depth",
+        "statement": "Their seminaive provenance aggregates hereditary minimum-depth derivations. Each subtree must also have minimum depth."
+      },
+      "where": "Propositions 8 and 10"
+    },
+    {
+      "id": "souffle-law",
+      "source": "souffle",
+      "quote": "any of these configurations is a valid result for the problem",
+      "says": {
+        "topic": "Choice among proofs",
+        "statement": "Multiple instantiations can be valid for the minimum-height reconstruction problem with the annotated rule."
+      },
+      "where": "§3.3, p. 7:16"
+    },
+    {
+      "id": "pug-law",
+      "source": "pug",
+      "quote": "variable bindings of successful and failed derivations",
+      "says": {
+        "topic": "Explaining failure",
+        "statement": "Firing rules capture bindings for successful and failed rule derivations to construct a provenance graph."
+      },
+      "where": "Extended version, p. 17, step 3 and firing rules"
+    },
+    {
+      "id": "compression-law",
+      "source": "compression",
+      "quote": "removing points from the training set which were not selected for the compression set does not alter the resulting classifier",
+      "says": {
+        "topic": "Stability after removal",
+        "statement": "Deleting any portion of the sample outside the compression set leaves the reconstructed classifier unchanged."
+      },
+      "where": "Abstract and Definitions 7–8"
+    },
+    {
+      "id": "names-law",
+      "source": "names",
+      "quote": "one takes the state of dynamically created names into account",
+      "says": {
+        "topic": "Fresh names and contexts",
+        "statement": "The language permits state-dependent observations of names subject to equivariance. Its theorem about contexts depends on its operational semantics."
+      },
+      "where": "Abstract, condition (5) and Theorem 10 (CIU)"
+    },
+    {
+      "id": "checker-law",
+      "source": "checker",
+      "quote": "in the order of atoms in the original rule",
+      "says": {
+        "topic": "Checking supplied evidence",
+        "statement": "A positive Datalog derivation can be checked against the rules and facts. The implementation assumes ordered premises. It also checks candidate models."
+      },
+      "where": "§§3.2, 4 and 5"
+    },
+    {
+      "id": "traces-law",
+      "source": "traces",
+      "quote": "swaps of adjacent independent program statements",
+      "says": {
+        "topic": "Independent steps",
+        "statement": "A fixed symmetric irreflexive relation specifies which adjacent steps can be exchanged. The resulting equivalence is generated by those exchanges."
+      },
+      "where": "§2.3, finite traces"
+    },
+    {
+      "id": "nets-law",
+      "source": "nets",
+      "quote": "into each other by a series of rule commutations",
+      "says": {
+        "topic": "Equality of proofs",
+        "statement": "For the cut-free unit-free linear logic fragment in the theorem, equal proof nets correspond exactly to derivations related by rule commutations."
+      },
+      "where": "§4, Theorem 1"
+    }
+  ]
+}

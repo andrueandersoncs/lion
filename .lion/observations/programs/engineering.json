@@ -1,0 +1,23 @@
+["let",
+  ["next", ["fn", ["edges", "node"],
+    ["distinct",
+      ["for", ["e", "$edges"],
+        ["where", ["=", "$e.from", "$node"]],
+        "$e.to"]]]],
+
+  ["direct", ["fn", ["edges"],
+    ["$next", "$edges", "pr_418"]]],
+
+  ["blast", ["fn", ["edges"],
+    ["reach", "pr_418",
+      ["fn", ["n"], ["$next", "$edges", "$n"]]]]],
+
+  ["after", ["concat", "$before", "$extra"]],
+
+  {
+    "impact": ["compare", "$blast", "$before", "$after"],
+    "dependency": ["compare", "$direct", "$before", "$after"],
+    "sufficient": ["determines", "$blast", "$direct",
+      ["list", "$before", "$after"]]
+  }
+]

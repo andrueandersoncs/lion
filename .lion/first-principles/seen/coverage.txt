@@ -1,0 +1,26 @@
+$ bun .lion/first-principles/coverage.mjs
+HEAD 081721ec48e9253b2f1f0053904eb6c1df39e9e1
+packages 13 indexed files 1986
+Non-test under src 561 {"arch":6,"cli":17,"contracts":6,"core":219,"factory":56,"metrics":127,"repl":32,"server":18,"site-runtime":16,"store":10,"typesafe-ai":5,"ui":49}
+Manifest 99 header matches 98 manifest outside src selection [ "packages/examples/cloudflare-do-kernel.ts" ]
+by package {"arch":1,"contracts":2,"core":47,"examples":1,"factory":4,"metrics":20,"repl":3,"server":2,"site-runtime":3,"store":1,"typesafe-ai":2,"ui":13}
+Manifest target w/o marker 1 unlisted 0
+Separate client roots {"python":6}
+First introductions from Git by path, ignores earlier renames
+packages/core/src/logic/weights.ts 2026-11-19 42c6a5c9a feat(core): one engine of rows with weights, held for a time
+packages/core/src/logic/proof.ts 2026-11-23 bae962258 feat(core): CIC-inspired recursive inclusion, induction, rule induction, and proof kernel
+packages/core/src/logic/watch.ts 2026-11-20 e7c238e2d feat(core): watch tells host code when a query's answers change
+packages/core/src/logic/prolly.ts 2026-11-26 0f173932f feat(core): add Prolly snapshots, ObjectStoreJournalStore, SWMR replicas, and CALM lattice sync
+packages/core/src/logic/datomic.ts 2026-12-01 efba3a03b feat(core,metrics,docs,history): implement Datomic & DataScript architecture mechanisms
+packages/core/src/logic/reference.ts 2026-12-11 44cf0581b feat(core,store,server,docs): adopt Datahike Distributed Index Space, verified kernels, DP planner, bitemporal views, and formal decision record
+packages/core/src/logic/distributed-ops.ts 2026-12-11 44cf0581b feat(core,store,server,docs): adopt Datahike Distributed Index Space, verified kernels, DP planner, bitemporal views, and formal decision record
+packages/core/src/evaluation/incomplete.ts 2026-12-07 43e2817aa feat: core typed holes, slim site Updates view, agent-first defaults, closed-loop Mission Control autonomy, and recursive intensional comprehensiveness proofs
+packages/core/src/evaluation/incomplete-logic-analysis.ts 2026-12-12 72a2c7b67 feat(core): deepen Datalog-native typed holes with CALM open-world soundness
+packages/core/src/modules/planning/world.ts 2026-12-12 4724601ec feat(core): synthesize and verify ordered changes in the active Lion view
+packages/ui/src/why-answers.ts 2026-12-09 7a3ea2b5b feat(ui): why is the UI — every answer opens its derivation
+packages/factory/src/project.ts 2026-12-14 33c55de92 feat(factory): preserve project database and workflow from 035a
+packages/contracts/src/contracts-diff.ts 2026-12-10 28d226c48 refactor: extract store, server, arch, contracts packages and trim cli to 10 commands
+packages/server/src/mcp-core.ts 2026-12-11 f9c463b20 feat: browser local-first DIS, DP Plan Explorer, shared MCP spine, native explain find, and DIS blog post
+packages/metrics/src/grid.ts 2026-11-12 500bac2a8 feat(metrics): add tools that measure complexity, speed, and tests
+specs/lion-compiler.lion.json 2026-11-30 879b3d821 fix(core,metrics): harden proof kernel, self-host Lion->TS compiler, and extract 13 verified specs
+[exit status 0]
