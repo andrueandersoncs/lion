@@ -1,0 +1,34 @@
+{
+  "match": {
+    "bind": "const [schemaExpr, fnExpr] of clauses",
+    "test": "  const schemaCases = yield* expressionAt(schemaExpr, where);\n  const fits = yield* fitsMatchSchema(sym, schemaCases, where);",
+    "predicate": "fits",
+    "project": "    out.push(\n      ...(yield* applyMatchHandler(fnExpr, sym, here, reachable, where))\n    );",
+    "collection": false,
+    "stop": false
+  },
+  "cond": {
+    "bind": "const clause of clauses",
+    "test": "  const [test, result] = clause as [unknown, unknown];\n  const otherwise =\n    test === \"else\" && !isName(\"else\", where.scope, where.environment);\n  const holds = otherwise\n    ? TRUE\n    : yield* holdsWhere(test, {\n        ...where,\n        guard: and(where.guard, before),\n      });",
+    "predicate": "holds",
+    "project": "    out.push(\n      ...under(\n        here,\n        yield* expressionAt(result, { ...where, guard: reachable })\n      )\n    );",
+    "collection": false,
+    "stop": true
+  },
+  "find": {
+    "bind": "const item of items",
+    "test": "  const holds = yield* Effect.flatMap(\n    applyCallable(f, [item], withGuard(ctx, notYet), depth),\n    formulaOf\n  );",
+    "predicate": "holds",
+    "project": "    out.push({ sym: item, when: hit });",
+    "collection": true,
+    "stop": false
+  },
+  "indexOf": {
+    "bind": "let at = 0; at < items.length; at += 1",
+    "test": "  const eq = equalSymSync(items[at] as Sym, target as Sym, ctx);",
+    "predicate": "eq",
+    "project": "    out.push({ sym: fromValue(at), when: hit });",
+    "collection": true,
+    "stop": false
+  }
+}

@@ -1,0 +1,5 @@
+return andThen(head(environment, depth), depth, (fn, now) =>
+      andThen(runAll(rest, environment, now), now, (args, at) =>
+        callWith(fn, args, environment, at)
+      )
+    );

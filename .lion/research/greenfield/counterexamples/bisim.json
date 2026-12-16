@@ -1,0 +1,13 @@
+["let",
+  ["value",["fn",["s"],["get","$labels","$s"]]],
+  ["moves",["fn",["s"],["let",["row",["get","$slots","$s"]],
+    ["$map",["keys","$row"],["fn",["k"],{"label":"$k","target":["get","$row","$k"]}]]]]],
+  ["rounds",["$square","$roots"]],
+  ["test",["fn",["x","y"],["$behavior","$value","$moves","$rounds","$x","$y"]]],
+  ["classes",["fold","$roots",{"seen":["list"],"groups":["list"]},["fn",["a","x"],
+    ["if",["$member","$a.seen","$x"],"$a",
+      ["let",["group",["$where","$roots",["fn",["y"],
+        ["=",["get",["$test","$x","$y"],"verdict"],"same"]]]],
+        {"seen":["concat","$a.seen","$group"],"groups":["$push","$a.groups","$group"]}]]]]],
+  {"here":["$compare","$value","n0","n1"],"anyDepth":["$test","n0","n1"],"groups":"$classes.groups"}
+]

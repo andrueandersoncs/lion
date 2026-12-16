@@ -1,0 +1,55 @@
+/** Consume replies in order. The prefix is immutable at every suspension.
+ * A terminal result can itself be undefined or pending. */
+export class Done {
+  constructor(readonly result: unknown) {}
+}
+
+export const scan = <S>(
+  nodes: readonly Compiled[],
+  environment: Environment,
+  depth: number,
+  initial: S,
+  take: (value: unknown, at: number, depth: number, state: S,
+    resume: (at: number, depth: number, state: S) => unknown) => S | Done,
+  finish: (state: S, depth: number) => unknown
+) => {
+  const run = (first: number, now: number, state: S, reply?: [unknown]): unknown => {
+    for (let i = first; i < nodes.length; i += 1) {
+      let value: unknown;
+      if (reply) {
+        value = reply[0];
+        reply = undefined;
+      } else {
+        value = (nodes[i] as Compiled)(environment, now);
+        if (value instanceof Pending) {
+          return andThen(value, now, (made, next) => run(i, next, state, [made]));
+        }
+      }
+      const step = take(value, i, now, state, run);
+      if (step instanceof Done) {
+        return step.result;
+      }
+      state = step;
+    }
+    return finish(state, now);
+  };
+  return run(0, depth, initial);
+};
+
+type Values = { readonly value: unknown; readonly before: Values } | undefined;
+
+export const runAll = (
+  nodes: readonly Compiled[],
+  environment: Environment,
+  depth: number
+): unknown[] | Pending =>
+  scan<Values>(nodes, environment, depth, undefined,
+    (value, _at, _depth, before) => ({ value, before }),
+    (tail) => {
+      const values: unknown[] = [];
+      for (let item = tail; item; item = item.before) {
+        values.push(item.value);
+      }
+      return values.reverse();
+    }
+  ) as unknown[] | Pending;

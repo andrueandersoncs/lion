@@ -1,0 +1,14 @@
+["let",
+  ["lookup",["fn",["rows","history"],
+    ["let",["hits",["$where","$rows",["fn",["row"],["=","$row.history","$history"]]]],
+      ["get",["get","$hits",["if",["=",["$count","$hits"],1],0,-1]],"value"]]]],
+  ["stages",["$map","$steps",["fn",["rows"],["fn",["h"],["$lookup","$rows","$h"]]]]],
+  ["answer",["fn",["h"],["$lookup","$finish","$h"]]],
+  ["table",["fn",["cmd","w"],["if",["=","$cmd","clear"],
+    ["list",{"reply":["if","$visible","$w",0],"world":0}],["list"]]]],
+  ["plan",["$interpret","$table","$stages","$answer"]],
+  ["$map",["list",0,1],["fn",["start"],
+    ["let",["leaves",["$plan",["list"],"$start"]],
+      {"leaves":"$leaves",
+       "test":["$observe","$leaves",["fn",["w","a"],["$and",["=","$w",0],["=","$a","$start"]]]]}]]]
+]

@@ -1,0 +1,1303 @@
+{
+  "bun": "1.4.3",
+  "host": "Apple M4 Max",
+  "rows": {
+    "engineering": {
+      "work": 4155,
+      "lion": {
+        "microseconds": [
+          3053,
+          6054,
+          2233,
+          1855,
+          1624
+        ],
+        "median": 2233
+      },
+      "observation": {
+        "microseconds": [
+          360,
+          279,
+          248,
+          229,
+          235
+        ],
+        "median": 248
+      },
+      "candidate": {
+        "microseconds": [
+          941,
+          806,
+          726,
+          892,
+          626
+        ],
+        "median": 806
+      }
+    },
+    "ontology": {
+      "work": 7229,
+      "lion": {
+        "microseconds": [
+          4363,
+          3313,
+          2853,
+          2776,
+          2658
+        ],
+        "median": 2853
+      },
+      "observation": {
+        "microseconds": [
+          166,
+          137,
+          2083,
+          260,
+          211
+        ],
+        "median": 211
+      },
+      "candidate": {
+        "microseconds": [
+          780,
+          699,
+          724,
+          668,
+          1448
+        ],
+        "median": 724
+      }
+    },
+    "bisim": {
+      "work": 51857,
+      "lion": {
+        "microseconds": [
+          3016,
+          2715,
+          2140,
+          1895,
+          1736
+        ],
+        "median": 2140
+      },
+      "observation": {
+        "microseconds": [
+          92,
+          73,
+          1770,
+          143,
+          118
+        ],
+        "median": 118
+      },
+      "candidate": {
+        "microseconds": [
+          4833,
+          4813,
+          4880,
+          4772,
+          5065
+        ],
+        "median": 4833
+      }
+    },
+    "consensus": {
+      "work": 13544,
+      "lion": {
+        "microseconds": [
+          1579,
+          1531,
+          1336,
+          1230,
+          1087
+        ],
+        "median": 1336
+      },
+      "observation": {
+        "microseconds": [
+          239,
+          210,
+          250,
+          244,
+          1859
+        ],
+        "median": 244
+      },
+      "candidate": {
+        "microseconds": [
+          1137,
+          1134,
+          2022,
+          1184,
+          1058
+        ],
+        "median": 1137
+      }
+    },
+    "grant": {
+      "work": 1065,
+      "lion": {
+        "microseconds": [
+          426,
+          347,
+          328,
+          336,
+          322
+        ],
+        "median": 336
+      },
+      "observation": {
+        "microseconds": [
+          26,
+          28,
+          29,
+          23,
+          20
+        ],
+        "median": 26
+      },
+      "candidate": {
+        "microseconds": [
+          171,
+          140,
+          138,
+          146,
+          145
+        ],
+        "median": 145
+      }
+    },
+    "museum": {
+      "work": 7286,
+      "lion": {
+        "microseconds": [
+          1161,
+          1011,
+          946,
+          882,
+          857
+        ],
+        "median": 946
+      },
+      "observation": {
+        "microseconds": [
+          355,
+          365,
+          354,
+          328,
+          346
+        ],
+        "median": 354
+      },
+      "candidate": {
+        "microseconds": [
+          487,
+          1545,
+          489,
+          450,
+          464
+        ],
+        "median": 487
+      }
+    }
+  },
+  "consensus": [
+    {
+      "depth": 1,
+      "states": 3,
+      "work": 2821
+    },
+    {
+      "depth": 2,
+      "states": 6,
+      "work": 5393
+    },
+    {
+      "depth": 4,
+      "states": 15,
+      "work": 14241
+    },
+    {
+      "depth": 8,
+      "states": 45,
+      "work": 59869
+    },
+    {
+      "depth": 16,
+      "states": 153,
+      "work": 398149
+    }
+  ],
+  "trust": {
+    "language.mjs": {
+      "bytes": 6275,
+      "lines": 220
+    },
+    "certificates.mjs": {
+      "bytes": 2835,
+      "lines": 104
+    },
+    "../../observations/language.mjs": {
+      "bytes": 7801,
+      "lines": 184
+    }
+  },
+  "sizes": {
+    "rows": {
+      "bisim": {
+        "lion": {
+          "nodes": 253,
+          "bytes": 1587,
+          "definitions": 16,
+          "surface": 9,
+          "rules": 10,
+          "exceptions": 3,
+          "host": 8,
+          "checks": 2
+        },
+        "observation": {
+          "nodes": 46,
+          "bytes": 265,
+          "definitions": 3,
+          "surface": 6,
+          "rules": 11,
+          "exceptions": 3,
+          "host": 4,
+          "checks": 2
+        },
+        "candidate": {
+          "nodes": 134,
+          "bytes": 717,
+          "definitions": 7,
+          "surface": 11,
+          "rules": 14,
+          "exceptions": 4,
+          "host": 8,
+          "checks": 2
+        },
+        "withLibrary": {
+          "nodes": 757,
+          "bytes": 3775,
+          "definitions": 38
+        },
+        "deltaLion": {
+          "nodes": -119,
+          "bytes": -870,
+          "definitions": -9,
+          "surface": 2,
+          "rules": 4,
+          "exceptions": 1,
+          "host": 0,
+          "checks": 0
+        },
+        "deltaObservation": {
+          "nodes": 88,
+          "bytes": 452,
+          "definitions": 4,
+          "surface": 5,
+          "rules": 3,
+          "exceptions": 1,
+          "host": 4,
+          "checks": 0
+        },
+        "library": {
+          "nodes": 623,
+          "bytes": 3058,
+          "definitions": 31
+        },
+        "expanded": {
+          "nodes": 161,
+          "bytes": 796
+        },
+        "helpers": [
+          "not",
+          "and",
+          "push",
+          "bind",
+          "map",
+          "where",
+          "all",
+          "any",
+          "member",
+          "count",
+          "sort",
+          "id",
+          "compare",
+          "square",
+          "walk",
+          "behavior"
+        ],
+        "inventory": {
+          "surface": [
+            "+",
+            "<",
+            "=",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "keys",
+            "let",
+            "list"
+          ],
+          "rules": [
+            "+",
+            "<",
+            "=",
+            "application",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "keys",
+            "list",
+            "literal",
+            "lookup",
+            "record"
+          ],
+          "exceptions": [
+            "dot path",
+            "record field or array index",
+            "string or integer order",
+            "variable arity"
+          ],
+          "host": [
+            "+",
+            "<",
+            "=",
+            "concat",
+            "fold",
+            "get",
+            "keys",
+            "list"
+          ]
+        },
+        "lionIncludingLibraryDelta": {
+          "nodes": 504,
+          "bytes": 2188,
+          "definitions": 22
+        },
+        "observationIncludingLibraryDelta": {
+          "nodes": 711,
+          "bytes": 3510,
+          "definitions": 35
+        }
+      },
+      "engineering": {
+        "lion": {
+          "nodes": 154,
+          "bytes": 979,
+          "definitions": 6,
+          "surface": 6,
+          "rules": 8,
+          "exceptions": 3,
+          "host": 5,
+          "checks": 3
+        },
+        "observation": {
+          "nodes": 78,
+          "bytes": 477,
+          "definitions": 4,
+          "surface": 11,
+          "rules": 15,
+          "exceptions": 5,
+          "host": 8,
+          "checks": 3
+        },
+        "candidate": {
+          "nodes": 146,
+          "bytes": 887,
+          "definitions": 8,
+          "surface": 9,
+          "rules": 12,
+          "exceptions": 4,
+          "host": 6,
+          "checks": 3
+        },
+        "withLibrary": {
+          "nodes": 563,
+          "bytes": 2858,
+          "definitions": 29
+        },
+        "deltaLion": {
+          "nodes": -8,
+          "bytes": -92,
+          "definitions": 2,
+          "surface": 3,
+          "rules": 4,
+          "exceptions": 1,
+          "host": 1,
+          "checks": 0
+        },
+        "deltaObservation": {
+          "nodes": 68,
+          "bytes": 410,
+          "definitions": 4,
+          "surface": -2,
+          "rules": -3,
+          "exceptions": -1,
+          "host": -2,
+          "checks": 0
+        },
+        "library": {
+          "nodes": 417,
+          "bytes": 1971,
+          "definitions": 21
+        },
+        "expanded": {
+          "nodes": 184,
+          "bytes": 1003
+        },
+        "helpers": [
+          "not",
+          "and",
+          "push",
+          "bind",
+          "map",
+          "where",
+          "all",
+          "any",
+          "member",
+          "distinct",
+          "sort",
+          "id",
+          "compare",
+          "walk"
+        ],
+        "inventory": {
+          "surface": [
+            "<",
+            "=",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "let",
+            "list"
+          ],
+          "rules": [
+            "<",
+            "=",
+            "application",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "list",
+            "literal",
+            "lookup",
+            "record"
+          ],
+          "exceptions": [
+            "dot path",
+            "record field or array index",
+            "string or integer order",
+            "variable arity"
+          ],
+          "host": [
+            "<",
+            "=",
+            "concat",
+            "fold",
+            "get",
+            "list"
+          ]
+        },
+        "lionIncludingLibraryDelta": {
+          "nodes": 409,
+          "bytes": 1879,
+          "definitions": 23
+        },
+        "observationIncludingLibraryDelta": {
+          "nodes": 485,
+          "bytes": 2381,
+          "definitions": 25
+        }
+      },
+      "ontology": {
+        "lion": {
+          "nodes": 238,
+          "bytes": 1700,
+          "definitions": 10,
+          "surface": 16,
+          "rules": 20,
+          "exceptions": 6,
+          "host": 10,
+          "checks": 4
+        },
+        "observation": {
+          "nodes": 117,
+          "bytes": 748,
+          "definitions": 3,
+          "surface": 10,
+          "rules": 14,
+          "exceptions": 2,
+          "host": 6,
+          "checks": 4
+        },
+        "candidate": {
+          "nodes": 170,
+          "bytes": 992,
+          "definitions": 7,
+          "surface": 10,
+          "rules": 13,
+          "exceptions": 4,
+          "host": 7,
+          "checks": 4
+        },
+        "withLibrary": {
+          "nodes": 367,
+          "bytes": 1831,
+          "definitions": 18
+        },
+        "deltaLion": {
+          "nodes": -68,
+          "bytes": -708,
+          "definitions": -3,
+          "surface": -6,
+          "rules": -7,
+          "exceptions": -2,
+          "host": -3,
+          "checks": 0
+        },
+        "deltaObservation": {
+          "nodes": 53,
+          "bytes": 244,
+          "definitions": 4,
+          "surface": 0,
+          "rules": -1,
+          "exceptions": 2,
+          "host": 1,
+          "checks": 0
+        },
+        "library": {
+          "nodes": 197,
+          "bytes": 839,
+          "definitions": 11
+        },
+        "expanded": {
+          "nodes": 239,
+          "bytes": 1211
+        },
+        "helpers": [
+          "not",
+          "or",
+          "push",
+          "bind",
+          "where",
+          "sum",
+          "sort",
+          "compare"
+        ],
+        "inventory": {
+          "surface": [
+            "+",
+            "<",
+            "=",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "let",
+            "list"
+          ],
+          "rules": [
+            "+",
+            "<",
+            "=",
+            "application",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "list",
+            "literal",
+            "lookup",
+            "record"
+          ],
+          "exceptions": [
+            "dot path",
+            "record field or array index",
+            "string or integer order",
+            "variable arity"
+          ],
+          "host": [
+            "+",
+            "<",
+            "=",
+            "concat",
+            "fold",
+            "get",
+            "list"
+          ]
+        },
+        "lionIncludingLibraryDelta": {
+          "nodes": 129,
+          "bytes": 131,
+          "definitions": 8
+        },
+        "observationIncludingLibraryDelta": {
+          "nodes": 250,
+          "bytes": 1083,
+          "definitions": 15
+        }
+      },
+      "consensus": {
+        "lion": {
+          "nodes": 245,
+          "bytes": 1512,
+          "definitions": 7,
+          "surface": 21,
+          "rules": 25,
+          "exceptions": 4,
+          "host": 15,
+          "checks": 7
+        },
+        "observation": {
+          "nodes": 139,
+          "bytes": 739,
+          "definitions": 6,
+          "surface": 15,
+          "rules": 20,
+          "exceptions": 5,
+          "host": 10,
+          "checks": 6
+        },
+        "candidate": {
+          "nodes": 322,
+          "bytes": 1760,
+          "definitions": 10,
+          "surface": 11,
+          "rules": 14,
+          "exceptions": 4,
+          "host": 8,
+          "checks": 7
+        },
+        "withLibrary": {
+          "nodes": 939,
+          "bytes": 4791,
+          "definitions": 41
+        },
+        "deltaLion": {
+          "nodes": 77,
+          "bytes": 248,
+          "definitions": 3,
+          "surface": -10,
+          "rules": -11,
+          "exceptions": 0,
+          "host": -7,
+          "checks": 0
+        },
+        "deltaObservation": {
+          "nodes": 183,
+          "bytes": 1021,
+          "definitions": 4,
+          "surface": -4,
+          "rules": -6,
+          "exceptions": -1,
+          "host": -2,
+          "checks": 1
+        },
+        "library": {
+          "nodes": 617,
+          "bytes": 3031,
+          "definitions": 31
+        },
+        "expanded": {
+          "nodes": 439,
+          "bytes": 2136
+        },
+        "helpers": [
+          "not",
+          "and",
+          "or",
+          "push",
+          "bind",
+          "map",
+          "where",
+          "all",
+          "any",
+          "count",
+          "sort",
+          "id",
+          "compare",
+          "square",
+          "walk",
+          "behavior"
+        ],
+        "inventory": {
+          "surface": [
+            "+",
+            "<",
+            "=",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "let",
+            "list",
+            "range"
+          ],
+          "rules": [
+            "+",
+            "<",
+            "=",
+            "application",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "list",
+            "literal",
+            "lookup",
+            "range",
+            "record"
+          ],
+          "exceptions": [
+            "dot path",
+            "record field or array index",
+            "string or integer order",
+            "variable arity"
+          ],
+          "host": [
+            "+",
+            "<",
+            "=",
+            "concat",
+            "fold",
+            "get",
+            "list",
+            "range"
+          ]
+        },
+        "lionIncludingLibraryDelta": {
+          "nodes": 694,
+          "bytes": 3279,
+          "definitions": 34
+        },
+        "observationIncludingLibraryDelta": {
+          "nodes": 800,
+          "bytes": 4052,
+          "definitions": 35
+        }
+      },
+      "museum": {
+        "lion": {
+          "nodes": 180,
+          "bytes": 1056,
+          "definitions": 5,
+          "surface": 19,
+          "rules": 23,
+          "exceptions": 1,
+          "host": 12,
+          "checks": 2
+        },
+        "observation": {
+          "nodes": 130,
+          "bytes": 625,
+          "definitions": 3,
+          "surface": 10,
+          "rules": 14,
+          "exceptions": 3,
+          "host": 6,
+          "checks": 2
+        },
+        "candidate": {
+          "nodes": 104,
+          "bytes": 540,
+          "definitions": 3,
+          "surface": 9,
+          "rules": 12,
+          "exceptions": 3,
+          "host": 6,
+          "checks": 2
+        },
+        "withLibrary": {
+          "nodes": 246,
+          "bytes": 1113,
+          "definitions": 11
+        },
+        "deltaLion": {
+          "nodes": -76,
+          "bytes": -516,
+          "definitions": -2,
+          "surface": -10,
+          "rules": -11,
+          "exceptions": 2,
+          "host": -6,
+          "checks": 0
+        },
+        "deltaObservation": {
+          "nodes": -26,
+          "bytes": -85,
+          "definitions": 0,
+          "surface": -1,
+          "rules": -2,
+          "exceptions": 0,
+          "host": 0,
+          "checks": 0
+        },
+        "library": {
+          "nodes": 142,
+          "bytes": 573,
+          "definitions": 8
+        },
+        "expanded": {
+          "nodes": 124,
+          "bytes": 601
+        },
+        "helpers": [
+          "not",
+          "and",
+          "push",
+          "bind",
+          "map",
+          "all",
+          "any",
+          "member"
+        ],
+        "inventory": {
+          "surface": [
+            "=",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "let",
+            "list",
+            "range"
+          ],
+          "rules": [
+            "=",
+            "application",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "list",
+            "literal",
+            "lookup",
+            "range",
+            "record"
+          ],
+          "exceptions": [
+            "dot path",
+            "record field or array index",
+            "variable arity"
+          ],
+          "host": [
+            "=",
+            "concat",
+            "fold",
+            "get",
+            "list",
+            "range"
+          ]
+        },
+        "lionIncludingLibraryDelta": {
+          "nodes": 66,
+          "bytes": 57,
+          "definitions": 6
+        },
+        "observationIncludingLibraryDelta": {
+          "nodes": 116,
+          "bytes": 488,
+          "definitions": 8
+        }
+      },
+      "grant": {
+        "lion": {
+          "nodes": 213,
+          "bytes": 1232,
+          "definitions": 4,
+          "surface": 16,
+          "rules": 20,
+          "exceptions": 1,
+          "host": 9,
+          "checks": 6
+        },
+        "observation": {
+          "nodes": 148,
+          "bytes": 762,
+          "definitions": 2,
+          "surface": 9,
+          "rules": 12,
+          "exceptions": 3,
+          "host": 5,
+          "checks": 6
+        },
+        "candidate": {
+          "nodes": 254,
+          "bytes": 1282,
+          "definitions": 7,
+          "surface": 8,
+          "rules": 11,
+          "exceptions": 3,
+          "host": 5,
+          "checks": 7
+        },
+        "withLibrary": {
+          "nodes": 564,
+          "bytes": 2750,
+          "definitions": 22
+        },
+        "deltaLion": {
+          "nodes": 41,
+          "bytes": 50,
+          "definitions": 3,
+          "surface": -8,
+          "rules": -9,
+          "exceptions": 2,
+          "host": -4,
+          "checks": 1
+        },
+        "deltaObservation": {
+          "nodes": 106,
+          "bytes": 520,
+          "definitions": 5,
+          "surface": -1,
+          "rules": -1,
+          "exceptions": 0,
+          "host": 0,
+          "checks": 1
+        },
+        "library": {
+          "nodes": 310,
+          "bytes": 1468,
+          "definitions": 15
+        },
+        "expanded": {
+          "nodes": 298,
+          "bytes": 1419
+        },
+        "helpers": [
+          "not",
+          "and",
+          "push",
+          "reverse",
+          "bind",
+          "map",
+          "where",
+          "all",
+          "any",
+          "returned",
+          "interpret",
+          "observe"
+        ],
+        "inventory": {
+          "surface": [
+            "=",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "let",
+            "list"
+          ],
+          "rules": [
+            "=",
+            "application",
+            "concat",
+            "fn",
+            "fold",
+            "get",
+            "if",
+            "list",
+            "literal",
+            "lookup",
+            "record"
+          ],
+          "exceptions": [
+            "dot path",
+            "record field or array index",
+            "variable arity"
+          ],
+          "host": [
+            "=",
+            "concat",
+            "fold",
+            "get",
+            "list"
+          ]
+        },
+        "lionIncludingLibraryDelta": {
+          "nodes": 351,
+          "bytes": 1518,
+          "definitions": 18
+        },
+        "observationIncludingLibraryDelta": {
+          "nodes": 416,
+          "bytes": 1988,
+          "definitions": 20
+        }
+      }
+    },
+    "obligations": {
+      "bisim": [
+        "all ordered pairs",
+        "root verdict"
+      ],
+      "engineering": [
+        "direct before/after",
+        "positive closure before/after",
+        "two-state determination"
+      ],
+      "ontology": [
+        "ordered supplier rows",
+        "units",
+        "budget",
+        "ordered shipment records"
+      ],
+      "consensus": [
+        "initial value",
+        "every projected transition",
+        "visited states",
+        "edges",
+        "stutters",
+        "violating action and endpoints"
+      ],
+      "museum": [
+        "feasibility",
+        "ordered status for every pair"
+      ],
+      "grant": [
+        "each world",
+        "shared grant",
+        "hypothetical survivors",
+        "all branches",
+        "may",
+        "must"
+      ]
+    },
+    "richer": {
+      "grant": "basis, claim and branch replay",
+      "consensus": "reachable graph witness check"
+    },
+    "total": {
+      "lion": {
+        "nodes": 1283,
+        "bytes": 8066,
+        "definitions": 48,
+        "surface": 36,
+        "rules": 42,
+        "exceptions": 7,
+        "host": 29,
+        "checks": 24
+      },
+      "observation": {
+        "nodes": 658,
+        "bytes": 3616,
+        "definitions": 21,
+        "surface": 27,
+        "rules": 32,
+        "exceptions": 10,
+        "host": 20,
+        "checks": 23
+      },
+      "candidate": {
+        "nodes": 1130,
+        "bytes": 6178,
+        "definitions": 42,
+        "surface": 12,
+        "rules": 15,
+        "exceptions": 4,
+        "host": 9,
+        "checks": 25
+      },
+      "withLibrary": {
+        "nodes": 1976,
+        "bytes": 10353,
+        "definitions": 83
+      },
+      "deltaLion": {
+        "nodes": -153,
+        "bytes": -1888,
+        "definitions": -6,
+        "surface": -24,
+        "rules": -27,
+        "exceptions": -3,
+        "host": -20,
+        "checks": 1
+      },
+      "deltaObservation": {
+        "nodes": 472,
+        "bytes": 2562,
+        "definitions": 21,
+        "surface": -15,
+        "rules": -17,
+        "exceptions": -6,
+        "host": -11,
+        "checks": 2
+      },
+      "lionIncludingLibraryDelta": {
+        "nodes": 693,
+        "bytes": 2287,
+        "definitions": 35
+      },
+      "observationIncludingLibraryDelta": {
+        "nodes": 1318,
+        "bytes": 6737,
+        "definitions": 62
+      }
+    },
+    "expanded": {
+      "nodes": 1445,
+      "bytes": 7166
+    },
+    "library": {
+      "used": {
+        "nodes": 846,
+        "bytes": 4175,
+        "definitions": 41
+      },
+      "shared": {
+        "nodes": 635,
+        "bytes": 3103,
+        "definitions": 32
+      },
+      "single": {
+        "nodes": 211,
+        "bytes": 1072,
+        "definitions": 9
+      },
+      "unused": {
+        "nodes": 0,
+        "bytes": 0,
+        "definitions": 0
+      },
+      "uses": {
+        "not": [
+          "bisim",
+          "engineering",
+          "ontology",
+          "consensus",
+          "museum",
+          "grant"
+        ],
+        "and": [
+          "bisim",
+          "engineering",
+          "consensus",
+          "museum",
+          "grant"
+        ],
+        "or": [
+          "ontology",
+          "consensus"
+        ],
+        "push": [
+          "bisim",
+          "engineering",
+          "ontology",
+          "consensus",
+          "museum",
+          "grant"
+        ],
+        "reverse": [
+          "grant"
+        ],
+        "bind": [
+          "bisim",
+          "engineering",
+          "ontology",
+          "consensus",
+          "museum",
+          "grant"
+        ],
+        "map": [
+          "bisim",
+          "engineering",
+          "consensus",
+          "museum",
+          "grant"
+        ],
+        "where": [
+          "bisim",
+          "engineering",
+          "ontology",
+          "consensus",
+          "grant"
+        ],
+        "all": [
+          "bisim",
+          "engineering",
+          "consensus",
+          "museum",
+          "grant"
+        ],
+        "any": [
+          "bisim",
+          "engineering",
+          "consensus",
+          "museum",
+          "grant"
+        ],
+        "member": [
+          "bisim",
+          "engineering",
+          "museum"
+        ],
+        "distinct": [
+          "engineering"
+        ],
+        "count": [
+          "bisim",
+          "consensus"
+        ],
+        "sum": [
+          "ontology"
+        ],
+        "sort": [
+          "bisim",
+          "engineering",
+          "ontology",
+          "consensus"
+        ],
+        "returned": [
+          "grant"
+        ],
+        "interpret": [
+          "grant"
+        ],
+        "observe": [
+          "grant"
+        ],
+        "id": [
+          "bisim",
+          "engineering",
+          "consensus"
+        ],
+        "compare": [
+          "bisim",
+          "engineering",
+          "ontology",
+          "consensus"
+        ],
+        "square": [
+          "bisim",
+          "consensus"
+        ],
+        "walk": [
+          "bisim",
+          "engineering",
+          "consensus"
+        ],
+        "behavior": [
+          "bisim",
+          "consensus"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,585 @@
+{
+  "obligations": {
+    "bisim": [
+      "all ordered pairs",
+      "root verdict"
+    ],
+    "engineering": [
+      "direct before/after",
+      "positive closure before/after",
+      "two-state determination"
+    ],
+    "ontology": [
+      "ordered supplier rows",
+      "units",
+      "budget",
+      "ordered shipment records"
+    ],
+    "consensus": [
+      "initial value",
+      "every projected transition",
+      "visited states",
+      "edges",
+      "stutters",
+      "violating action and endpoints"
+    ]
+  },
+  "lion": {
+    "total": {
+      "nodes": 890,
+      "bytes": 5778,
+      "definitions": 39,
+      "surface": 29,
+      "rules": 34,
+      "exceptions": 7,
+      "host": 22,
+      "checks": 16,
+      "adapter": {
+        "bytes": 10921,
+        "declarations": 52
+      }
+    },
+    "shared": {
+      "bytes": 643,
+      "declarations": 1
+    },
+    "rows": {
+      "bisim": {
+        "nodes": 253,
+        "bytes": 1587,
+        "definitions": 16,
+        "surface": 9,
+        "rules": 10,
+        "exceptions": 3,
+        "host": 8,
+        "inventory": {
+          "surface": [
+            "=",
+            "aggregate/count",
+            "begin",
+            "fact",
+            "not",
+            "number/lessThanOrEqualTo",
+            "query",
+            "relation",
+            "rule"
+          ],
+          "rules": [
+            "=",
+            "aggregate/count",
+            "begin",
+            "fact",
+            "literal",
+            "not",
+            "number/lessThanOrEqualTo",
+            "query",
+            "relation",
+            "rule"
+          ],
+          "exceptions": [
+            "aggregate in rule head",
+            "shared logic variables",
+            "tuple head names relation"
+          ],
+          "host": [
+            "=",
+            "aggregate/count",
+            "binding enumeration",
+            "closure",
+            "fact insertion",
+            "negation",
+            "number/lessThanOrEqualTo",
+            "schema"
+          ]
+        },
+        "adapter": {
+          "bytes": 2833,
+          "declarations": 11
+        },
+        "checks": 2,
+        "certificate": false
+      },
+      "engineering": {
+        "nodes": 154,
+        "bytes": 979,
+        "definitions": 6,
+        "surface": 6,
+        "rules": 8,
+        "exceptions": 3,
+        "host": 5,
+        "inventory": {
+          "surface": [
+            "assuming",
+            "begin",
+            "fact",
+            "find",
+            "relation",
+            "rule"
+          ],
+          "rules": [
+            "assuming",
+            "begin",
+            "fact",
+            "find",
+            "literal",
+            "record",
+            "relation",
+            "rule"
+          ],
+          "exceptions": [
+            "projection with goal bindings",
+            "shared logic variables",
+            "tuple head names relation"
+          ],
+          "host": [
+            "binding enumeration",
+            "closure",
+            "fact insertion",
+            "isolated branch",
+            "schema"
+          ]
+        },
+        "adapter": {
+          "bytes": 1520,
+          "declarations": 12
+        },
+        "checks": 3,
+        "certificate": false
+      },
+      "ontology": {
+        "nodes": 238,
+        "bytes": 1700,
+        "definitions": 10,
+        "surface": 16,
+        "rules": 20,
+        "exceptions": 6,
+        "host": 10,
+        "inventory": {
+          "surface": [
+            "=",
+            "aggregate/sum",
+            "and",
+            "array/head",
+            "array/reduce",
+            "begin",
+            "cond",
+            "define",
+            "fact",
+            "find",
+            "lambda",
+            "number/add",
+            "object/get",
+            "query",
+            "relation",
+            "rule"
+          ],
+          "rules": [
+            "=",
+            "aggregate/sum",
+            "and (goal)",
+            "application",
+            "array/head",
+            "array/reduce",
+            "begin",
+            "cond",
+            "define",
+            "fact",
+            "find",
+            "lambda",
+            "literal",
+            "lookup",
+            "number/add",
+            "object/get",
+            "query",
+            "record",
+            "relation",
+            "rule"
+          ],
+          "exceptions": [
+            "aggregate in rule head",
+            "and in a goal",
+            "else sentinel",
+            "projection with goal bindings",
+            "shared logic variables",
+            "tuple head names relation"
+          ],
+          "host": [
+            "=",
+            "aggregate/sum",
+            "array/head",
+            "array/reduce",
+            "binding enumeration",
+            "closure",
+            "fact insertion",
+            "number/add",
+            "object/get",
+            "schema"
+          ]
+        },
+        "adapter": {
+          "bytes": 3159,
+          "declarations": 17
+        },
+        "checks": 4,
+        "certificate": false
+      },
+      "consensus": {
+        "nodes": 245,
+        "bytes": 1512,
+        "definitions": 7,
+        "surface": 21,
+        "rules": 25,
+        "exceptions": 4,
+        "host": 15,
+        "inventory": {
+          "surface": [
+            "=",
+            "and",
+            "array/head",
+            "array/make",
+            "begin",
+            "cond",
+            "define",
+            "fact",
+            "find",
+            "lambda",
+            "number/add",
+            "number/divide",
+            "number/floor",
+            "number/greaterThan",
+            "number/lessThan",
+            "number/subtract",
+            "object/get",
+            "proof/prove",
+            "proof/valid?",
+            "quote",
+            "relation"
+          ],
+          "rules": [
+            "=",
+            "and",
+            "application",
+            "array/head",
+            "array/make",
+            "begin",
+            "cond",
+            "define",
+            "fact",
+            "find",
+            "lambda",
+            "literal",
+            "lookup",
+            "number/add",
+            "number/divide",
+            "number/floor",
+            "number/greaterThan",
+            "number/lessThan",
+            "number/subtract",
+            "object/get",
+            "proof/prove",
+            "proof/valid?",
+            "quote",
+            "record",
+            "relation"
+          ],
+          "exceptions": [
+            "dispatch by specification shape",
+            "else sentinel",
+            "projection with goal bindings",
+            "tuple head names relation"
+          ],
+          "host": [
+            "=",
+            "array/head",
+            "array/make",
+            "binding enumeration",
+            "fact insertion",
+            "number/add",
+            "number/divide",
+            "number/floor",
+            "number/greaterThan",
+            "number/lessThan",
+            "number/subtract",
+            "object/get",
+            "proof/prove",
+            "proof/valid?",
+            "schema"
+          ]
+        },
+        "adapter": {
+          "bytes": 2766,
+          "declarations": 11
+        },
+        "checks": 7,
+        "certificate": true
+      }
+    }
+  },
+  "observation": {
+    "total": {
+      "nodes": 380,
+      "bytes": 2229,
+      "definitions": 16,
+      "surface": 25,
+      "rules": 30,
+      "exceptions": 10,
+      "host": 19,
+      "checks": 15,
+      "adapter": {
+        "bytes": 681,
+        "declarations": 1
+      }
+    },
+    "shared": {
+      "bytes": 681,
+      "declarations": 1
+    },
+    "rows": {
+      "bisim": {
+        "nodes": 46,
+        "bytes": 265,
+        "definitions": 3,
+        "surface": 6,
+        "rules": 11,
+        "exceptions": 3,
+        "host": 4,
+        "inventory": {
+          "surface": [
+            "classes",
+            "compare",
+            "fn",
+            "follow",
+            "get",
+            "let"
+          ],
+          "rules": [
+            "application",
+            "behavioral comparison",
+            "classes",
+            "compare",
+            "fn",
+            "follow",
+            "get",
+            "let",
+            "literal",
+            "lookup",
+            "record"
+          ],
+          "exceptions": [
+            "compare dispatch by observer",
+            "opaque machine excluded from data equality",
+            "open on pair limit"
+          ],
+          "host": [
+            "classes",
+            "compare",
+            "follow",
+            "get"
+          ]
+        },
+        "adapter": {
+          "bytes": 0,
+          "declarations": 0
+        },
+        "checks": 2,
+        "certificate": false
+      },
+      "engineering": {
+        "nodes": 78,
+        "bytes": 477,
+        "definitions": 4,
+        "surface": 11,
+        "rules": 15,
+        "exceptions": 5,
+        "host": 8,
+        "inventory": {
+          "surface": [
+            "=",
+            "compare",
+            "concat",
+            "determines",
+            "distinct",
+            "fn",
+            "for",
+            "get",
+            "let",
+            "list",
+            "reach"
+          ],
+          "rules": [
+            "=",
+            "application",
+            "compare",
+            "concat",
+            "determines",
+            "distinct",
+            "fn",
+            "for",
+            "get",
+            "let",
+            "list",
+            "literal",
+            "lookup",
+            "reach",
+            "record"
+          ],
+          "exceptions": [
+            "counterexample takes priority over open",
+            "diagnostic on state limit",
+            "dot path",
+            "variable arity",
+            "where clause"
+          ],
+          "host": [
+            "=",
+            "compare",
+            "concat",
+            "determines",
+            "distinct",
+            "get",
+            "list",
+            "reach"
+          ]
+        },
+        "adapter": {
+          "bytes": 0,
+          "declarations": 0
+        },
+        "checks": 3,
+        "certificate": false
+      },
+      "ontology": {
+        "nodes": 117,
+        "bytes": 748,
+        "definitions": 3,
+        "surface": 10,
+        "rules": 14,
+        "exceptions": 2,
+        "host": 6,
+        "inventory": {
+          "surface": [
+            "=",
+            "compare",
+            "fn",
+            "for",
+            "get",
+            "group",
+            "let",
+            "or",
+            "sort",
+            "sum"
+          ],
+          "rules": [
+            "=",
+            "application",
+            "compare",
+            "fn",
+            "for",
+            "get",
+            "group",
+            "let",
+            "literal",
+            "lookup",
+            "or",
+            "record",
+            "sort",
+            "sum"
+          ],
+          "exceptions": [
+            "dot path",
+            "where clause"
+          ],
+          "host": [
+            "=",
+            "compare",
+            "get",
+            "group",
+            "sort",
+            "sum"
+          ]
+        },
+        "adapter": {
+          "bytes": 0,
+          "declarations": 0
+        },
+        "checks": 4,
+        "certificate": false
+      },
+      "consensus": {
+        "nodes": 139,
+        "bytes": 739,
+        "definitions": 6,
+        "surface": 15,
+        "rules": 20,
+        "exceptions": 5,
+        "host": 10,
+        "inventory": {
+          "surface": [
+            "+",
+            "-",
+            "/",
+            "<",
+            "=",
+            "actions",
+            "and",
+            "compare",
+            "floor",
+            "fn",
+            "follow",
+            "get",
+            "let",
+            "or",
+            "refines"
+          ],
+          "rules": [
+            "+",
+            "-",
+            "/",
+            "<",
+            "=",
+            "actions",
+            "and",
+            "application",
+            "behavioral comparison",
+            "compare",
+            "floor",
+            "fn",
+            "follow",
+            "get",
+            "let",
+            "literal",
+            "lookup",
+            "or",
+            "record",
+            "refines"
+          ],
+          "exceptions": [
+            "compare dispatch by observer",
+            "distinct labels with guarded evaluation",
+            "dot path",
+            "opaque machine excluded from data equality",
+            "open on state limit"
+          ],
+          "host": [
+            "+",
+            "-",
+            "/",
+            "<",
+            "=",
+            "compare",
+            "floor",
+            "follow",
+            "get",
+            "refines"
+          ]
+        },
+        "adapter": {
+          "bytes": 0,
+          "declarations": 0
+        },
+        "checks": 6,
+        "certificate": false
+      }
+    }
+  }
+}

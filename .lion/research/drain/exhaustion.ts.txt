@@ -1,0 +1,20 @@
+const walkSolvedExhaustion = (
+  model: Model, asked: Solved, vars: Vars, state: ExhaustionState
+): Work<void, unknown> =>
+  searchListed<void, unknown, unknown, void>(model, asked, vars, {
+    protect: (job) => job,
+    skip: () => {
+      if (state.incomplete || state.checkedCases > MAX_EXHAUSTION_BRANCHES) {
+        state.incomplete = true;
+        return [undefined];
+      }
+      return undefined;
+    },
+    start: (size) => {
+      if (size === 0) state.emptyDomain = true;
+    },
+    accept: () => undefined,
+    leaf: (step, vars) => Effect.gen(function* () {
+__EXHAUST__
+    }),
+  });

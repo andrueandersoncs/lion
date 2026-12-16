@@ -1,0 +1,16 @@
+["let",
+  ["common", ["for", ["s", ["list", "A", "B"]],
+    ["where", ["and", ["<", 0, ["count", "$worlds"]],
+      ["=", ["for", ["w", "$worlds"], ["where", ["=", "$s", "$w.source"]], true],
+        ["for", ["w", "$worlds"], true]]]], "$s"]],
+  ["leaves", ["for", ["w", "$worlds"],
+    ["r", ["if", ["=", "$w.reports", ["list"]], ["list", null], "$w.reports"]],
+    ["if", ["and", "$w.allow", ["=", "$r", "$w.source"]],
+      {"blocked":false, "world":null, "answer":"$r"}, {"blocked":true}]]],
+  {"each":["<",0,["count","$worlds"]], "common":"$common",
+   "after":["for",["w","$worlds"],["if",["=","$w.source","A"],null,"$w.source"]],
+   "leaves":"$leaves",
+   "may":["<",0,["count",["for",["l","$leaves"],["where",["=","$l.blocked",false]],true]]],
+   "must":["and",["<",0,["count","$worlds"]],
+     ["=",["list"],["for",["l","$leaves"],["where","$l.blocked"],true]]]}
+]

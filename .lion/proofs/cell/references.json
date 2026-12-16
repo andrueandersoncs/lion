@@ -1,0 +1,86 @@
+[
+  {
+    "id": "parity_wadler",
+    "title": "Monads for Functional Programming",
+    "checked": "direct",
+    "note": "Section 2 builds an evaluator and extends it with exceptions. This is the source for GF.DEMAND. It had shared an identifier with Moggi."
+  },
+  {
+    "id": "parity_drain_predicate",
+    "title": "Turning inductive into equational specifications",
+    "checked": "direct",
+    "note": "The conclusions on page 15 explain why the order of premises matters after mode inference."
+  },
+  {
+    "id": "parity_drain_extract",
+    "title": "Producing Certified Functional Code from Inductive Specifications",
+    "checked": "direct",
+    "note": "The discussion of overlapping clauses on pages 11–12 explains how ordering can discard results."
+  },
+  {
+    "id": "parity_drain_execute",
+    "title": "Compiling Symbolic Execution with Staging and Algebraic Effects",
+    "checked": "direct",
+    "note": "Definitions 3.1 and 3.2 are followed by a sketch assuming a complete search and a sound and complete decision procedure."
+  },
+  {
+    "id": "parity_drain_rest",
+    "title": "Backtracking, Interleaving, and Terminating Monad Transformers",
+    "checked": "direct",
+    "note": "Section 4, definition 4.1 splits off the first result and keeps a residual computation."
+  },
+  {
+    "id": "parity_drain_fold",
+    "title": "Calculating Functional Programs",
+    "checked": "direct",
+    "note": "The exact kernel condition for a fold is exercise 2.9.9. Exercise 10 addresses unfolds."
+  },
+  {
+    "id": "parity_term_abstract",
+    "title": "Exact and Approximate Methods for Proving Unrealizability of Syntax-Guided Synthesis Problems",
+    "checked": "direct",
+    "note": "Theorem 4.5 separates a sufficient test for impossibility from exact recognition."
+  },
+  {
+    "id": "parity_term_semantic",
+    "title": "Semantics-Guided Synthesis",
+    "checked": "direct",
+    "note": "Theorem 4.4 specifies when an abstract result can exclude every term."
+  },
+  {
+    "id": "parity_term_compose",
+    "title": "One Down, 699 to Go, or synthesising compositional desugarings",
+    "checked": "direct",
+    "note": "Definitions 3.7–3.11 and remark 4 distinguish correctness from agreement on tests and leave effects open."
+  },
+  {
+    "id": "parity_term_state",
+    "title": "Proposition algebra and short-circuit logic",
+    "checked": "direct",
+    "note": "Axioms SPA3 and SPA6 use the state after evaluating the condition."
+  },
+  {
+    "id": "parity_term_library",
+    "title": "Leroy, Library Learning for Imperative Programming Languages",
+    "checked": "direct",
+    "note": "The library cost changes the direction of the measured size difference on page 7."
+  },
+  {
+    "id": "parity_cell_state",
+    "title": "Short-Circuit Logic",
+    "checked": "direct",
+    "note": "Version 4, section 4.1, equation 50 and the following discussion require remembering a test for the given expansion."
+  },
+  {
+    "id": "parity_cell_local",
+    "title": "Operational reasoning for functions with local state",
+    "checked": "direct",
+    "note": "The examples on pages 34–36 distinguish hidden and visible storage through function boundaries."
+  },
+  {
+    "id": "parity_cell_data",
+    "title": "Generalized Data Structure Synthesis",
+    "checked": "direct",
+    "note": "Figure 1 and sections 2.3 and 2.4 explain how representations create additional update obligations."
+  }
+]

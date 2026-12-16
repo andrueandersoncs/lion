@@ -1,0 +1,199 @@
+[
+  {
+    "id": "parity_clones",
+    "title": "Incremental Clone Detection and Elimination for Erlang Programs",
+    "checked": "direct",
+    "note": "Li and Thompson, §§3 and 5. Anti-unification respects syntax and excludes exported local bindings. Elimination is user-directed. Kent’s catalogue adds ‘Code’ before ‘Clone’. Preserving the order and effects of Lion operands still needs proof."
+  },
+  {
+    "id": "parity_scopes",
+    "title": "Binding as Sets of Scopes",
+    "checked": "alternate",
+    "note": "Flatt’s POPL 2016 paper resolves an identifier by the most specific applicable set of scopes and recognizes incomparable candidates. This supports preserving binding identity. I checked attribution against Flatt’s publication list.",
+    "alternative": "https://www-old.cs.utah.edu/plt/popl16/popl16-paper50.pdf#page=3"
+  },
+  {
+    "id": "parity_repair",
+    "title": "XML tree structure compression using RePair",
+    "checked": "direct",
+    "note": "Lohrey, Maneth and Mennicke, introduction and publisher’s excerpts on maximal rank. TreeRePair replaces a parent, child position and child label with a parameterized nonterminal. Rank can affect grammar size. The XML results concern structural compression. I checked selected excerpts only."
+  },
+  {
+    "id": "parity_control",
+    "title": "Representing Control: A Study of the CPS Transformation",
+    "checked": "direct",
+    "note": "Danvy and Filinski, §§4.1–4.2. The translation builds residual conditionals and discusses duplication and sharing of contexts for call-by-value terms with pure primitives. The conditional executes a selected arm. Constructing both pieces of syntax does not execute both arms."
+  },
+  {
+    "id": "parity_transform",
+    "title": "Writing Hygienic Macros in Scheme with Syntax-Case",
+    "checked": "direct",
+    "note": "Dybvig, §2, describes avoiding capture and retaining definition-site references in Scheme. The JavaScript hazards of a dangling else, precedence or an extra function boundary require separate checks."
+  },
+  {
+    "id": "parity_genealogy",
+    "title": "An Empirical Study of Code Clone Genealogies",
+    "checked": "direct",
+    "note": "Kim, Sazawal, Notkin and Murphy, abstract and discussion on p. 9. Clones can diverge or disappear, and even consistently changing clones can be difficult to factor. Evidence from two Java projects gives no estimate of coordinated changes in Lion."
+  },
+  {
+    "id": "parity_concepts",
+    "title": "Towards a Theory of Conceptual Design for Software",
+    "checked": "direct",
+    "note": "Jackson’s design essay, §8, describes an operational principle as a scenario showing how a concept serves a purpose. It gives no numerical criterion for independent semantic choices."
+  },
+  {
+    "id": "parity_fold",
+    "title": "A tutorial on the universality and expressiveness of fold",
+    "checked": "direct",
+    "note": "Hutton, §§2–3. Finite lists have a unique fold satisfying the empty and cons equations. Conjunction and disjunction appear as examples. The Boolean unit and idempotence result and the effect schedule need separate arguments."
+  },
+  {
+    "id": "parity_selective",
+    "title": "Selective Applicative Functors",
+    "checked": "alternate",
+    "note": "The ICFP page gives the abstract. Mokhov, Lukyanov, Marlow and Dimino’s manuscript, §§2–3, describes static declarations and optional dynamic skipping. A particular order or compulsory short circuit requires extra conditions.",
+    "alternative": "https://raw.githubusercontent.com/snowleopard/selective/main/paper/2-selective.tex"
+  },
+  {
+    "id": "parity_strategy",
+    "title": "Selection Functions, Bar Recursion, and Backward Induction",
+    "checked": "direct",
+    "note": "Escardó and Oliva, Definition 3.0.4. An attainable quantifier has a selector realizing its value, so the move set is nonempty. First occurrence is an additional tie rule. The linked revision is from 2009 and Cambridge published the article in 2010."
+  },
+  {
+    "id": "parity_guards",
+    "title": "Lower Your Guards: A Compositional Pattern-Match Coverage Checker",
+    "checked": "direct",
+    "note": "Graf, Peyton Jones and Scott, §3.2 and Figure 5. Refinements pass uncovered inputs to later matches. The paper tracks divergence separately. Lion’s partition by first true predicate assumes total predicates. Reused from the first audit."
+  },
+  {
+    "id": "parity_final",
+    "title": "Finally tagless, partially evaluated: Tagless staged interpreters for simpler typed languages",
+    "checked": "alternate",
+    "note": "Carette, Kiselyov and Shan, author manuscript, §3 and Figures 5–6. Their typed embedding supports evaluation, compilation and partial evaluation. Preserving JavaScript stack inspection or callback order needs separate checks. Reused from the first audit.",
+    "alternative": "https://homes.luddy.indiana.edu/ccshan/tagless/jfp.pdf#page=14"
+  },
+  {
+    "id": "parity_lms",
+    "title": "The Essence of Multi-Stage Evaluation in LMS",
+    "checked": "direct",
+    "note": "Rompf, §1, uses Scala representation types to stage functions and perform other computation while constructing them. Decisions about precisely which Lion callbacks stay dynamic require further justification."
+  },
+  {
+    "id": "parity_pipeline",
+    "title": "Efficiently Compiling Efficient Query Plans for Modern Hardware",
+    "checked": "direct",
+    "note": "Neumann, pp. 541–542. The produce and consume interface generates code for operator pipelines. The paper supplies the compilation pattern. Lion’s batching, downstream abort and final flush contract are independent."
+  },
+  {
+    "id": "parity_push",
+    "title": "Push versus pull-based loop fusion in query engines",
+    "checked": "direct",
+    "note": "Shaikhha, Dashti and Koch, pp. 17–18 and Appendix D. Loop fusion treats stopping and skipping separately and early termination can matter. The paper does not establish the flush behavior of Lion’s three callbacks."
+  },
+  {
+    "id": "parity_transfer",
+    "title": "Implicit Parameters: Dynamic Scoping with Static Types",
+    "checked": "direct",
+    "note": "Lewis, Shields, Meijer and Launchbury, pp. 108–109. A named implicit width propagates through callers, can be rebound and needs distinct names for simultaneous values. A unique lexical candidate by annotation is a different policy."
+  },
+  {
+    "id": "parity_coherence",
+    "title": "COCHIS: Stable and coherent implicits",
+    "checked": "direct",
+    "note": "Schrijvers, Oliveira, Wadler and Marntirosian, §3.5. Their resolution calculus enforces determinism and stability despite local scopes and overlap. Its specific restrictions matter. Lexical singleton lookup is Lion’s proposed simplification."
+  },
+  {
+    "id": "parity_slicing",
+    "title": "Imperative Functional Programs That Explain Their Work",
+    "checked": "direct",
+    "note": "Ricciotti, Stolarek, Perera and Cheney, §2 and Theorem 4.6. The least slice is relative to a fixed computation trace. For finite lattices, preservation of binary meets and top is enough. A partial order alone gives no such guarantee across alternative proofs."
+  },
+  {
+    "id": "parity_gameproof",
+    "title": "First-Order Provenance Games",
+    "checked": "direct",
+    "note": "Köhler, Ludäscher and Zinn, Theorem 2 and the preceding acyclicity argument. The finite active-domain game for nonrecursive Datalog with negation explains both successful and failed derivations. Cyclic rules and ordered witness selection need additional semantics."
+  },
+  {
+    "id": "parity_signed",
+    "title": "Provenance Analysis and Semiring Semantics for First-Order Logic",
+    "checked": "direct",
+    "note": "Grädel and Tannen, Definition 6, Theorem 2 and §5.2. Dual tokens and model-compatible valuations retain compatible alternatives and support specialization to models over the fixed universe. These first-order results leave alternating recursion and order of evidence open."
+  },
+  {
+    "id": "parity_wellfounded",
+    "title": "The alternating fixpoint of logic programs with negation",
+    "checked": "metadata",
+    "note": "I could verify only Van Gelder’s 1993 publisher abstract. It describes Horn consequences for fixed negative conclusions, alternating estimates and agreement with the well-founded partial model. I did not check the full proof or a theorem number. The self-loop examples are consequences to test in Lion."
+  },
+  {
+    "id": "parity_whyneg",
+    "title": "Why(-Not)-Provenance for Datalog with Negation",
+    "checked": "alternate",
+    "note": "Bogaerts, Calautti, Pieris, Pollaci and Van den Eede, Definition 6. Eventually positive infinite branches evaluate false and eventually negative ones true. Mixed branches have unknown well-founded value. The stable rule selects the first opposite-sign literal. Proof order is extra.",
+    "alternative": "https://lirias.kuleuven.be/retrieve/ce6fab9f-4d44-47bf-ad71-b1d3e2f19285"
+  },
+  {
+    "id": "parity_unfounded",
+    "title": "The Well-Founded Semantics for General Logic Programs",
+    "checked": "direct",
+    "note": "Van Gelder, Ross and Schlipf, §§3.1–3.2, Definitions 3.1–3.4. Combine immediate positive consequences with negation of the greatest unfounded set relative to the current partial interpretation. This was the independent GF.SIGNED oracle after forecasting."
+  },
+  {
+    "id": "prior_diagrams",
+    "title": "Graph-Based Algorithms for Boolean Function Manipulation",
+    "checked": "direct",
+    "note": "Bryant, Theorem 1. With one fixed order a reduced graph is unique up to isomorphism. Equality of handles additionally relies on a shared canonical representation. The paper explains sensitivity to variable order."
+  },
+  {
+    "id": "gf_plan",
+    "title": "Strong planning under partial observability",
+    "checked": "direct",
+    "note": "Bertoli, Cimatti, Roveri and Traverso, Definitions 2.11, 2.14 and 3.1. Strong plans must be applicable throughout each belief and reach the goal on every run. A possible return to the same belief can sustain failure if the policy keeps repeating the command."
+  },
+  {
+    "id": "parity_decisions",
+    "title": "Algorithms for Omega-Regular Games with Imperfect Information",
+    "checked": "direct",
+    "note": "Chatterjee, Doyen, Henzinger and Raskin, §2 and Theorem 3.4. Sure winning reduces to a knowledge game for total transitions, a known start and observations partitioning states. Lion separately handles partial commands, multiple starts and replies labeling transitions."
+  },
+  {
+    "id": "parity_strategy_check",
+    "title": "Certification for µ-calculus with winning strategies",
+    "checked": "direct",
+    "note": "Hofmann, Neukirchen and Rueß, §§3–4. Strategy checking uses reachable cycles and their priorities. Termination ranks, impossibility, competing costs and complete ties need additional arguments."
+  },
+  {
+    "id": "parity_variability",
+    "title": "Software Product Line Analysis Using Variability-aware Datalog",
+    "checked": "direct",
+    "note": "Shahin, Akhundov and Chechik, 2021 preprint, §2.2 and §3.3, Theorem 1. Projection commutes with inference on finite positive Horn rules and annotated facts under valid configurations. Negation in a presence condition is distinct from negating a derived premise."
+  },
+  {
+    "id": "provenance",
+    "title": "Circuits for Datalog Provenance",
+    "checked": "alternate",
+    "note": "Deutch, Milo, Roy and Tannen, recursive example and §3, Theorem 2. Positive Boolean Datalog admits faithful monotone circuits polynomial in database size. The theorem gives no such size bound for ordered diagrams or an ordering of proof occurrences.",
+    "alternative": "https://www.math.tau.ac.il/~milo/projects/bpq/papers/icdt14b.pdf"
+  },
+  {
+    "id": "modelchecking",
+    "title": "Symbolic Model Checking: 10²⁰ States and Beyond",
+    "checked": "direct",
+    "note": "Burch, Clarke, McMillan, Dill and Hwang, §2, explicitly credit Bryant for uniqueness given an order and discuss sensitivity to that order. Symbolic fixed-point computation gives no bound on Lion’s charged work."
+  },
+  {
+    "id": "por",
+    "title": "About Partial Order Reduction in Planning and Computer Aided Verification",
+    "checked": "direct",
+    "note": "Wehrle and Helmert, Definition 2. Commutativity excludes interference and either operator enabling the other. Noninterference alone allows enabling. Independence is too strong as a universal requirement for pruning. Prefix safety in Lion needs a separate check."
+  },
+  {
+    "id": "bounds",
+    "title": "Pseudo-Boolean Proof Logging for Optimal Classical Planning",
+    "checked": "direct",
+    "note": "Dold, Helmert, Nordström, Röger and Schindler, Figure 1 and Theorem 1. A valid plan gives an upper bound and a lower-bound certificate excludes cheaper solutions. Optimality alone leaves tie selection and canonical cut formats open."
+  }
+]

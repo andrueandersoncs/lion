@@ -1,0 +1,7 @@
+{
+  "begin": "sequence",
+  "cond": "choose",
+  "match": "choose",
+  "record": "construct",
+  "call": "construct"
+}

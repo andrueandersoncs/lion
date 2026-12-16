@@ -1,0 +1,146 @@
+{
+  "program": [
+    "begin",
+    [
+      "relation",
+      "owner",
+      [
+        "task",
+        "name"
+      ]
+    ],
+    [
+      "relation",
+      "stage",
+      [
+        "task",
+        "status"
+      ],
+      {
+        "key": [
+          "task"
+        ]
+      }
+    ],
+    [
+      "relation",
+      "ready",
+      [
+        "task",
+        "name"
+      ]
+    ],
+    [
+      "fact",
+      [
+        "owner",
+        "task-1",
+        "Ana"
+      ],
+      [
+        "owner",
+        "task-1",
+        "Bo"
+      ],
+      [
+        "owner",
+        "task-2",
+        "Ana"
+      ],
+      [
+        "owner",
+        "task-2",
+        "Bo"
+      ],
+      [
+        "stage",
+        "task-1",
+        "approved"
+      ],
+      [
+        "stage",
+        "task-2",
+        "approved"
+      ]
+    ],
+    [
+      "rule",
+      [
+        "ready",
+        "?task",
+        "?person"
+      ],
+      [
+        "owner",
+        "?task",
+        "?person"
+      ],
+      [
+        "stage",
+        "?task",
+        "approved"
+      ]
+    ]
+  ],
+  "view": [
+    "ready",
+    "?task",
+    "?person"
+  ],
+  "column": 1,
+  "selected": [
+    "task-1",
+    "Ana"
+  ],
+  "actions": [
+    {
+      "id": "stage-1",
+      "cost": 1,
+      "edit": [
+        "fact",
+        [
+          "stage",
+          "task-1",
+          "pending"
+        ]
+      ]
+    },
+    {
+      "id": "stage-2",
+      "cost": 2,
+      "edit": [
+        "fact",
+        [
+          "stage",
+          "task-2",
+          "pending"
+        ]
+      ]
+    },
+    {
+      "id": "owner-1",
+      "cost": 3,
+      "edit": [
+        "retract",
+        [
+          "owner",
+          "task-1",
+          "Ana"
+        ]
+      ]
+    },
+    {
+      "id": "owner-2",
+      "cost": 4,
+      "edit": [
+        "retract",
+        [
+          "owner",
+          "task-2",
+          "Ana"
+        ]
+      ]
+    }
+  ],
+  "budget": 128
+}

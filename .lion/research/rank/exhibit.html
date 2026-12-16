@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>One proof, four questions · Lion</title>
+  <style>
+  :root {
+    --ink: #142d32;
+    --blue: #20534c;
+    --rule: #bdcbc5;
+    --pale: #f4f4eb;
+    --paper: #fffef9;
+    --hot: #a04321;
+    --gold: #975618;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    font:
+      16px / 1.48 system-ui,
+      sans-serif;
+    color: var(--ink);
+    background: var(--pale);
+  }
+  main {
+    max-width: 1100px;
+    padding: 32px 5%;
+    margin: auto;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--rule);
+  }
+  small,
+  th {
+    font:
+      600 11px / 1.4 ui-monospace,
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  h1,
+  h2,
+  p {
+    margin: 0;
+  }
+  h1 {
+    margin: 24px 0 13px;
+    font:
+      normal clamp(34px, 5.7vw, 62px) / 1.08 Georgia,
+      serif;
+    letter-spacing: -0.035em;
+  }
+  h2 {
+    font:
+      normal 24px / 1.16 Georgia,
+      serif;
+    letter-spacing: -0.015em;
+  }
+  .intro {
+    max-width: 700px;
+    margin-bottom: 23px;
+  }
+  .controls,
+  .grid {
+    display: grid;
+    gap: 1px;
+    margin: 16px 0;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+  .controls {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  label,
+  article {
+    display: block;
+    padding: 17px 20px;
+    background: var(--paper);
+  }
+  select,
+  button {
+    padding: 8px;
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+    background: white;
+    border: 1px solid #8fa69c;
+    border-radius: 5px;
+  }
+  select {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    font-size: 15px;
+  }
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  article {
+    min-height: 155px;
+  }
+  article small {
+    color: var(--blue);
+  }
+  article h2 {
+    margin: 7px 0 9px;
+  }
+  article p {
+    font-size: 15px;
+    color: #364e4b;
+  }
+  article.primary {
+    color: white;
+    background: var(--blue);
+  }
+  .primary p,
+  .primary small {
+    color: #e3f6e4;
+  }
+  .primary h2 {
+    font-size: 30px;
+  }
+  button {
+    padding: 8px 14px;
+    margin: 10px 5px 0 0;
+    font-size: 14px;
+    color: #fff;
+    background: var(--ink);
+    border: 0;
+  }
+  button.alt {
+    color: var(--ink);
+    background: #e6e9e3;
+  }
+  button:hover {
+    color: white;
+    background: #9c5228;
+  }
+  header button {
+    margin: 0;
+  }
+  #path {
+    padding: 13px 18px;
+    font-size: 15px;
+    line-height: 1.6;
+    background: #dce9d9;
+    border-left: 4px solid var(--blue);
+  }
+  #path[data-ready="false"] {
+    background: #f2e5d6;
+    border-color: var(--gold);
+  }
+  table {
+    width: 100%;
+    margin: 15px 0;
+    font-size: 14px;
+    text-align: left;
+    border-collapse: collapse;
+  }
+  td,
+  th {
+    padding: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  td:nth-child(n + 3) {
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
+  }
+  details {
+    margin: 22px 0 10px 0;
+  }
+  summary {
+    font-weight: 650;
+    cursor: pointer;
+  }
+  aside {
+    overflow: auto;
+  }
+  footer,
+  details p {
+    margin-top: 15px;
+    font-size: 14px;
+    color: #425753;
+  }
+  footer {
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+  }
+  @media (max-width: 630px) {
+    .controls,
+    .grid {
+      grid-template-columns: 1fr;
+    }
+    main {
+      padding: 16px 4%;
+    }
+    article,
+    label {
+      padding: 13px;
+    }
+    article {
+      min-height: auto;
+    }
+    select {
+      font-size: 16px;
+    }
+    h1 {
+      font-size: 38px;
+    }
+    td,
+    th {
+      padding: 6px;
+    }
+    table {
+      font-size: 13px;
+    }
+  }
+  </style>
+  <main>
+    <header>
+      <small>Lion &nbsp; / &nbsp; Finite proof experiment</small
+      ><button type="button" class="alt" id="reset">Reset</button>
+    </header>
+    <h1>One proof, four questions</h1>
+    <p class="intro">
+      A parcel belongs at East or West. Its destination is hidden. To release
+      it, you need a permit, a clear hold record and a way to choose the right
+      route in either case. Try changing just the reader’s reply.
+    </p>
+    <div class="controls">
+      <label
+        ><small>Reader</small
+        ><select id="sensor">
+          <option value="clear">Distinct replies</option>
+          <option value="silent">Same reply for both</option>
+          <option value="missing">No reply at West</option>
+        </select></label
+      >
+      <label
+        ><small>Hold record</small
+        ><select id="hold">
+          <option value="clear">Clear</option>
+          <option value="active">On hold</option>
+          <option value="loop">Circular rule</option>
+        </select></label
+      >
+      <label
+        ><small>Permits</small
+        ><select id="power">
+          <option value="0">None</option>
+          <option value="1" selected>A only</option>
+          <option value="2">B only</option>
+          <option value="3">A and B</option>
+        </select></label
+      >
+    </div>
+    <div aria-live="polite">
+      <div class="grid">
+        <article class="primary">
+          <small>01 &nbsp; What follows?</small>
+          <h2 id="result"></h2>
+          <p id="meaning"></p>
+        </article>
+        <article>
+          <small>02 &nbsp; Why?</small>
+          <h2 id="reason"></h2>
+          <p id="evidence"></p>
+        </article>
+        <article>
+          <small>03 &nbsp; What would change it?</small>
+          <h2 id="cost"></h2>
+          <p id="edit"></p>
+          <div id="actions"></div>
+        </article>
+        <article>
+          <small>04 &nbsp; Does the proof check?</small>
+          <h2 id="check"></h2>
+          <p id="detail"></p>
+          <button type="button" class="alt" id="tamper">
+            Claim the route is already known
+          </button>
+        </article>
+      </div>
+      <div id="path"></div>
+    </div>
+    <details>
+      <summary>Inspect the rules and the offered proof</summary>
+      <p>
+        Each row is a question. Choose one rule for it and meet every condition
+        in that rule. A positive cost counts proof levels. A denial needs a
+        blocker for each rule. The last column orders equal-cost denial checks
+        so a circular assertion cannot certify itself. A dash means the cost
+        exceeds the finite bound.
+      </p>
+      <aside>
+        <table>
+          <thead>
+            <tr>
+              <th>Question</th>
+              <th>Alternatives</th>
+              <th>Positive</th>
+              <th>Denial</th>
+              <th>Order</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </aside>
+      <p>
+        Both prices above the bound mean undecided. For the route rows, subtract
+        one from a finite positive cost to get the fewest reader calls in the
+        worst case. The release row includes logical premises, so its proof
+        depth counts more than calls.
+      </p>
+    </details>
+    <footer>
+      The example runs locally. It uses the same finite rule evaluator for the
+      current state and all four permit settings. The independent checker
+      examines the proposed table against the current rules. No parcel is moved.
+      This experiment does not cover all Lion programs.
+    </footer>
+  </main>
+  <script>
+  "use strict";
+  // GF.STRATEGY. States are private. Actors can condition on their own
+  // choices and public replies. A return is observable and ends execution.
+  const id = (x) => Number.isSafeInteger(x) && x >= 0 && !Object.is(x, -0);
+  const list = (xs, p) => Array.isArray(xs) && Array.from(xs).every(p);
+  function validate(game) {
+    const { states, initial, answers, commands } = game;
+    const state = (x) => id(x) && x < states;
+    const belief = (xs) =>
+      list(xs, state) && xs.every((x, i) => i === 0 || xs[i - 1] < x);
+    const edge = (e) =>
+      Array.isArray(e) &&
+      e.length === 3 &&
+      state(e[0]) &&
+      id(e[1]) &&
+      state(e[2]);
+    if (
+      Object.keys(game).length !== 4 ||
+      !["answers", "commands", "initial", "states"].every((k) =>
+        Object.hasOwn(game, k)
+      ) ||
+      !id(states) ||
+      !belief(initial) ||
+      initial.length === 0 ||
+      !list(answers, belief) ||
+      !list(commands, (c) => list(c, edge))
+    ) {
+      throw new Error("Invalid game or empty knowledge");
+    }
+  }
+
+  // GF.FOREST. An answer is a zero-premise rule. A command has a
+  // premise for every *observed label*, in order of first occurrence.
+  // The premise's atom denotes all states compatible with that reply.
+
+  function rulesOf(game) {
+    validate(game);
+    const ids = new Map(),
+      atoms = [];
+    function atom(states) {
+      const key = states.join(",");
+      if (!ids.has(key)) {
+        ids.set(key, atoms.length);
+        atoms.push({ states, rules: [] });
+      }
+      return ids.get(key);
+    }
+    atom(game.initial);
+    for (const { states, rules } of atoms) {
+      for (const [i, ys] of game.answers.entries()) {
+        if (states.every((s) => ys.includes(s))) {
+          rules.push([-1 - i, []]);
+        }
+      }
+      for (const [i, edges] of game.commands.entries()) {
+        const missing = new Set(states),
+          groups = new Map();
+        for (const [s, r, t] of edges) {
+          if (!states.includes(s)) {
+            continue;
+          }
+          missing.delete(s);
+          if (!groups.has(r)) {
+            groups.set(r, new Set());
+          }
+          groups.get(r).add(t);
+        }
+        if (!missing.size) {
+          rules.push([
+            i,
+            Array.from(groups, ([r, xs]) => [
+              r,
+              atom(Array.from(xs).sort((a, b) => a - b)),
+            ]),
+          ]);
+        }
+      }
+    }
+    return atoms;
+  }
+
+  // Each atom has zero or more alternative clauses. A clause is a list
+  // of required literals. Negative literal -1-i means the denial of i.
+  function valid(program) {
+    const many = (xs, f) => Array.isArray(xs) && Array.from(xs).every(f);
+    const n = program?.length;
+    return many(program, (rules) =>
+      many(rules, (body) =>
+        many(
+          body,
+          (x) =>
+            Number.isSafeInteger(x) && !Object.is(x, -0) && x >= -n && x < n
+        )
+      )
+    );
+  }
+
+  // Rank zero starts the search. A positive step spends one unit.
+  // A denial can refute a family of unsupported clauses as a group.
+  function solve(program) {
+    if (!valid(program)) {
+      throw new TypeError("Invalid clause array");
+    }
+    const top = program.length + 1;
+    let table = program.map(() => [0, 0, 0]);
+    for (let round = 1; ; round++) {
+      let moved = false;
+      const read = (x) => (x < 0 ? table[-1 - x][1] : table[x][0]);
+      const next = program.map((choices, i) => {
+        let yes = top,
+          no = 0;
+        for (const body of choices) {
+          let cost = 0,
+            refute = top;
+          for (const x of body) {
+            cost = Math.max(cost, read(x));
+            refute = Math.min(refute, read(-1 - x));
+          }
+          yes = Math.min(yes, cost + 1);
+          no = Math.max(no, refute);
+        }
+        const [p, q, height] = table[i];
+        if (yes !== p || no !== q) {
+          moved = true;
+        }
+        return [yes, no, no === q ? height : round];
+      });
+      if (!moved) {
+        return table;
+      }
+      table = next;
+    }
+  }
+
+  // Check the offered table locally, without running the producer.
+  // Wrong or missing ranks never supply a negative answer.
+
+  const natural = (x) => Number.isSafeInteger(x) && x >= 0 && !Object.is(x, -0);
+  function check(program, table) {
+    if (
+      !(
+        valid(program) &&
+        Array.isArray(table) &&
+        program.length === table.length
+      )
+    ) {
+      return false;
+    }
+    const top = program.length + 1;
+    for (const row of table) {
+      if (
+        !(
+          Array.isArray(row) &&
+          row.length === 3 &&
+          Array.from(row).every(natural) &&
+          row[0] >= 1 &&
+          row[0] <= top &&
+          row[1] <= top
+        )
+      ) {
+        return false;
+      }
+    }
+    const pos = (x) => (x < 0 ? table[-1 - x][1] : table[x][0]);
+    return program.every((clauses, i) => {
+      const [p, q, h] = table[i];
+      return (
+        (p === top || clauses.some((c) => c.every((x) => pos(x) < p))) &&
+        (p === 1 || clauses.every((c) => c.some((x) => pos(x) >= p - 1))) &&
+        (q === top || clauses.every((c) => c.some((x) => pos(-1 - x) <= q))) &&
+        (q === 0 ||
+          clauses.some((c) =>
+            c.every((x) => {
+              const dual = pos(-1 - x);
+              return dual > q || (dual === q && (x < 0 || table[x][2] < h));
+            })
+          ))
+      );
+    });
+  }
+
+  function price(table, x) {
+    return x < 0 ? table[-1 - x][1] : table[x][0];
+  }
+  // These indices are positions in the externally supplied rule table.
+  // Repeating the same premise or the same rule keeps separate occurrences.
+  function observe(program, table) {
+    if (!check(program, table)) {
+      throw new TypeError("Invalid local evidence");
+    }
+    const n = program.length;
+    return program.map((choices, i) => {
+      const [p, q] = table[i];
+      if (p <= n) {
+        return {
+          sign: 1,
+          supports: choices.flatMap((body, j) =>
+            body.every((x) => price(table, x) < p) ? [j] : []
+          ),
+        };
+      }
+      if (q <= n) {
+        return {
+          sign: -1,
+          blocked: choices.map((body) =>
+            body.findIndex((x) => price(table, -1 - x) <= q)
+          ),
+        };
+      }
+      return { sign: 0 };
+    });
+  }
+
+  // All worlds are supplied by the caller in increasing bitmask order.
+  // Price is the number of toggles. Apply a single public mask in every world.
+  function changes(tables, worlds, goal) {
+    if (
+      !(
+        worlds.length &&
+        worlds.every(
+          (w) => Number.isSafeInteger(w) && w >= 0 && w < tables.length
+        )
+      )
+    ) {
+      throw new RangeError("Invalid information set");
+    }
+    let best = Number.POSITIVE_INFINITY,
+      out = [];
+    for (let edit = 0; edit < tables.length; edit++) {
+      if (
+        worlds.every((w) => {
+          const t = tables[(w ^ edit) >>> 0];
+          return price(t, goal) <= t.length;
+        })
+      ) {
+        let cost = 0;
+        for (let bits = edit; bits; bits &= bits - 1) {
+          cost++;
+        }
+        if (cost < best) {
+          best = cost;
+          out = [];
+        }
+        if (cost === best) {
+          out.push(edit);
+        }
+      }
+    }
+    return out;
+  }
+
+  function answer(program) {
+    const evidence = solve(program);
+    return { evidence, answers: observe(program, evidence) };
+  }
+
+  // Project a checked table onto the original labelled clauses. The caller
+  // supplies check(program, cert). Enumeration is for families that fit in memory.
+
+  function question(game) {
+    const atoms = rulesOf(game);
+    const program = atoms.map(({ rules }) =>
+      rules.map(([, replies]) => replies.map(([, child]) => child))
+    );
+    function plans(cert) {
+      // All siblings have the same deadline. Their own minimum may be lower.
+      function expand(i, left) {
+        return atoms[i].rules.flatMap(([move, replies]) => {
+          if (replies.some(([, child]) => cert[child][0] >= left)) {
+            return [];
+          }
+          let paths = [[]];
+          for (const [reply, child] of replies) {
+            const choices = expand(child, left - 1);
+            paths = paths.flatMap((path) =>
+              choices.map((tree) => [...path, [reply, tree]])
+            );
+          }
+          return paths.map((path) => [move, path]);
+        });
+      }
+      const cost = cert[0][0];
+      return cost > atoms.length
+        ? { depth: null, trees: [] }
+        : { depth: cost - 1, trees: expand(0, cost) };
+    }
+    return { program, plans };
+  }
+
+  // A mixed example. The two destinations are hidden states, the
+  // two authorizations are editable public facts. Never exchange them.
+  function parcel(sensor, hold, power, tamper = false) {
+    const game = {
+      states: 2,
+      initial: [0, 1],
+      answers: [[0], [1]],
+      commands: [
+        [
+          [0, 0, 0],
+          ...(sensor === "missing" ? [] : [[1, sensor === "clear" ? 1 : 0, 1]]),
+        ],
+      ],
+    };
+    const { program, plans } = question(game);
+    const approval = program.length,
+      stop = approval + 1,
+      permit = stop + 1,
+      a = permit + 1,
+      b = a + 1;
+    const names = [
+      "Know the route",
+      ...(sensor === "clear" ? ["Return East", "Return West"] : []),
+      "Release parcel",
+      "Hold",
+      "Authorized",
+      "Permit A",
+      "Permit B",
+    ];
+    const worlds = [0, 1, 2, 3].map((mask) => {
+      const p = [
+        ...program,
+        [[0, -1 - stop, permit]],
+        hold === "clear" ? [] : hold === "active" ? [[]] : [[-1 - stop]],
+        [[a], [b]],
+        mask & 1 ? [[]] : [],
+        mask & 2 ? [[]] : [],
+      ];
+      return { p, ...answer(p) };
+    });
+    const { p, answers, evidence } = worlds[power];
+    const options = changes(
+      worlds.map((w) => w.evidence),
+      [power],
+      approval
+    );
+    const offered = structuredClone(evidence);
+    if (tamper) {
+      offered[0][0] = 1;
+    }
+    const validProof = check(p, offered);
+    const status = answers[approval].sign;
+    const plan = validProof && status === 1 ? plans(offered) : null;
+    return {
+      names,
+      approval,
+      stop,
+      permit,
+      p,
+      answers,
+      offered,
+      validProof,
+      status,
+      plan,
+      options,
+    };
+  }
+
+  const el = (id) => document.getElementById(id);
+  const put = (id, v) => {
+    el(id).textContent = v;
+  };
+  let tampered = false;
+  function show() {
+    const mask = Number(el("power").value);
+    const x = parcel(el("sensor").value, el("hold").value, mask, tampered);
+    const route = x.answers[0].sign,
+      held = x.answers[x.stop].sign,
+      active = x.answers[x.permit].sign;
+    const yes = x.status === 1;
+    put(
+      "result",
+      yes
+        ? "Release is possible"
+        : x.status === 0
+          ? "Release is undecided"
+          : "Release is ruled out"
+    );
+    put(
+      "meaning",
+      yes
+        ? "One program works for both hidden destinations."
+        : x.status === 0
+          ? "Neither release nor its denial has proof. The parcel stays put."
+          : "At least one required condition fails. No program can meet the current rules."
+    );
+    const reasons = [];
+    if (route !== 1) {
+      reasons.push(
+        el("sensor").value === "silent"
+          ? "Reading again leaves the same two destinations possible."
+          : "The reader cannot reply in the West case."
+      );
+    }
+    if (held === 1) {
+      reasons.push("The hold is active.");
+    }
+    if (held === 0) {
+      reasons.push(
+        "The only rule says a hold exists if its absence is established. Neither side can be established."
+      );
+    }
+    if (active !== 1) {
+      reasons.push("There is no permit.");
+    }
+    put(
+      "reason",
+      yes
+        ? "Both replies are covered"
+        : route === 1
+          ? held === 1
+            ? "A hold blocks release"
+            : active === 1
+              ? "The hold depends on itself"
+              : "A permit is missing"
+          : "The reader cannot resolve it"
+    );
+    put(
+      "evidence",
+      yes
+        ? `Reply 0 establishes East. Reply 1 establishes West. The two branches are the two premises of a proof. ${mask === 3 ? "Either permit suffices." : `Permit ${mask === 1 ? "A" : "B"} suffices.`}`
+        : reasons.join(" ")
+    );
+    put(
+      "cost",
+      yes
+        ? "No edit needed"
+        : x.options.length
+          ? "Two cheapest repairs"
+          : "Permits alone cannot fix it"
+    );
+    put(
+      "edit",
+      yes
+        ? "Withdraw the permits or make the replies identical to see which premise fails."
+        : x.options.length
+          ? "Each option changes one public fact before the destination is known."
+          : "No combination of the two permits establishes release. Change the reader or hold record."
+    );
+    el("actions").replaceChildren();
+    for (const m of x.options.filter(Boolean)) {
+      const b = document.createElement("button");
+      b.textContent = m === 1 ? "Grant A" : "Grant B";
+      b.onclick = () => {
+        el("power").value = mask ^ m;
+        fresh();
+      };
+      el("actions").append(b);
+    }
+    put("check", x.validProof ? "Proof accepted" : "Proof rejected");
+    put(
+      "detail",
+      tampered
+        ? "The proposed row claims a route without a reading. The rules do not support that price."
+        : yes
+          ? "Every required answer has support. A claim to know the route before reading would fail."
+          : "The proof confirms the verdict above. A checked verdict does not by itself permit release."
+    );
+    put(
+      "tamper",
+      tampered ? "Restore the proof" : "Claim the route is already known"
+    );
+    el("path").dataset.ready = String(Boolean(x.plan));
+    const destination = (v) => (v === -1 ? "East" : "West");
+    put(
+      "path",
+      x.plan
+        ? `Verified plan · Read once. ${x.plan.trees[0][1].map(([r, [m]]) => `If the reply is ${r}, return ${destination(m)}.`).join(" ")}`
+        : `No plan issued · ${tampered ? "The offered proof failed." : "Release requires positive, checked evidence."}`
+    );
+    el("rows").replaceChildren();
+    for (const [i, body] of x.p.entries()) {
+      const line = document.createElement("tr");
+      const text =
+        body
+          .map(
+            (b) =>
+              b
+                .map((j) => (j < 0 ? `no ${x.names[-1 - j]}` : x.names[j]))
+                .join(" + ") || "Given"
+          )
+          .join(" or ") || "No rule";
+      for (const value of [
+        x.names[i],
+        text,
+        ...x.offered[i].map((v, j) => (j < 2 && v > x.p.length ? "–" : v)),
+      ]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        line.append(cell);
+      }
+      el("rows").append(line);
+    }
+  }
+  function fresh() {
+    tampered = false;
+    show();
+  }
+  for (const id of ["sensor", "hold", "power"]) {
+    el(id).onchange = fresh;
+  }
+  el("tamper").onclick = () => {
+    tampered = !tampered;
+    show();
+  };
+  el("reset").onclick = () => {
+    el("power").value = "1";
+    el("sensor").value = el("hold").value = "clear";
+    fresh();
+  };
+  fresh();
+  </script>
+</html>

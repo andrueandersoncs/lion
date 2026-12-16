@@ -1,0 +1,5382 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Lion · Six questions, three interpreters</title>
+  <style>
+  * {
+    box-sizing: border-box;
+  }
+  :root {
+    --ink: #192f32;
+    --green: #076453;
+    --line: #d3d9d1;
+    --dim: #506262;
+    --paper: #faf9f5;
+    --mono: ui-monospace, "SF Mono", monospace;
+  }
+  body {
+    margin: 0;
+    font:
+      16px / 1.5 -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  .wrap {
+    width: min(94%, 1370px);
+    margin: auto;
+  }
+  header {
+    color: white;
+    background: #123a3a;
+    border-top: 4px solid #dfa754;
+  }
+  .brand,
+  .between,
+  .choices,
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+  .between {
+    justify-content: space-between;
+  }
+  .brand {
+    font: 600 13px var(--mono);
+    color: #f8d28d;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  header .wrap {
+    padding: 23px 0 25px;
+  }
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+  h1,
+  h2 {
+    font:
+      normal clamp(32px, 4vw, 54px) / 1.05 Georgia,
+      serif;
+    letter-spacing: -0.035em;
+  }
+  h1 {
+    margin: 18px 0 8px;
+  }
+  h2 {
+    max-width: 920px;
+    font-size: clamp(26px, 3vw, 38px);
+  }
+  header p {
+    color: #d4e1db;
+  }
+  header small {
+    font: 12px var(--mono);
+    color: #d4e1db;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    margin: 12px 0 26px;
+    border-bottom: 1px solid var(--line);
+  }
+  button,
+  summary {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  button {
+    padding: 9px 14px;
+    font-size: 14px;
+    font-weight: 550;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 7px;
+  }
+  button:hover,
+  summary:hover {
+    background: #e3ede5;
+  }
+  button:focus-visible,
+  summary:focus-visible,
+  pre:focus-visible {
+    outline: 3px solid #d69320;
+    outline-offset: 2px;
+  }
+  nav button {
+    padding: 12px 3px;
+    font-size: 15px;
+    border-bottom: 3px solid transparent;
+    border-radius: 4px 4px 0 0;
+  }
+  nav span {
+    margin-right: 8px;
+    font: 12px var(--mono);
+    color: var(--dim);
+  }
+  nav button[aria-pressed="true"] {
+    color: var(--green);
+    background: #e6eee8;
+    border-color: transparent transparent var(--green);
+  }
+  #scope,
+  #limit,
+  #caption,
+  .muted,
+  footer {
+    color: var(--dim);
+  }
+  #scope {
+    max-width: 850px;
+    margin-top: 10px;
+  }
+  .choices {
+    gap: 6px;
+  }
+  #presets {
+    margin: 18px 0 12px;
+  }
+  #presets button {
+    background: white;
+    border-color: var(--line);
+  }
+  #presets button:hover {
+    border-color: var(--green);
+  }
+  #presets button[aria-pressed="true"],
+  #mode button[aria-pressed="true"] {
+    color: white;
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .summary {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    overflow: hidden;
+    background: #e6eee8;
+    border-radius: 10px;
+  }
+  #why {
+    align-self: center;
+    padding: 22px;
+    font-size: 17px;
+  }
+  #facts {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    background: #dce9e1;
+  }
+  .fact {
+    flex: 1;
+    padding: 9px 4px;
+    text-align: center;
+    border-left: 1px solid #bdcec1;
+  }
+  .fact:first-child {
+    border: none;
+  }
+  .fact span,
+  dt {
+    display: block;
+    font-size: 13px;
+    color: #445b53;
+  }
+  .fact b {
+    display: block;
+    margin: 4px 0;
+    font:
+      normal clamp(20px, 2vw, 30px) Georgia,
+      serif;
+    color: #064e42;
+    text-transform: capitalize;
+  }
+  #limit,
+  #caption,
+  footer,
+  .muted {
+    font-size: 14px;
+  }
+  #limit {
+    margin: 11px 0 20px;
+  }
+  section {
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+  }
+  h3 {
+    font-size: 19px;
+    letter-spacing: -0.02em;
+  }
+  #mode {
+    margin-left: auto;
+  }
+  #caption {
+    margin: 8px 0 12px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  article,
+  details {
+    overflow: hidden;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
+  h4 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    margin: 0;
+    font-size: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  h4 span {
+    font: 12px var(--mono);
+    color: var(--dim);
+  }
+  article:last-child {
+    border-color: #63998b;
+  }
+  article:last-child h4 {
+    color: var(--green);
+    background: #eff6f1;
+  }
+  pre {
+    max-height: 480px;
+    padding: 15px;
+    margin: 0;
+    overflow: auto;
+    font: 13px / 1.6 var(--mono);
+    overflow-wrap: anywhere;
+    tab-size: 2;
+    white-space: pre-wrap;
+  }
+  pre strong {
+    color: #085f55;
+  }
+  pre em {
+    font-style: normal;
+    color: #904017;
+  }
+  pre i {
+    font-style: normal;
+    color: #684da0;
+  }
+  details {
+    margin-top: 12px;
+  }
+  summary {
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  dl {
+    margin: 9px 16px 15px;
+  }
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid #e7e9e4;
+  }
+  dd {
+    margin: 0;
+    font: 15px var(--mono);
+  }
+  .chart {
+    margin: 17px 0;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 140px auto 58px;
+    gap: 12px;
+    align-items: center;
+    margin: 7px 0;
+    font-size: 14px;
+  }
+  .row b {
+    font: 14px var(--mono);
+    text-align: right;
+  }
+  .bar {
+    display: flex;
+    height: 14px;
+    overflow: hidden;
+    background: #e6e8e4;
+    border-radius: 3px;
+  }
+  .bar span {
+    background: #2f796b;
+  }
+  .bar i {
+    background: repeating-linear-gradient(
+      120deg,
+      #ce832d 0 4px,
+      #db9d52 4px 8px
+    );
+  }
+  footer {
+    padding: 18px 0 32px;
+    border-top: 1px solid var(--line);
+  }
+  footer pre {
+    margin-top: 12px;
+    color: var(--ink);
+    background: #e9eee9;
+    border-radius: 8px;
+  }
+  @media (max-width: 880px) {
+    nav {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .grid,
+    .summary {
+      grid-template-columns: 1fr;
+    }
+    #facts {
+      min-height: 80px;
+    }
+    .grid pre {
+      max-height: 340px;
+    }
+  }
+  @media (max-width: 530px) {
+    .wrap {
+      width: 92%;
+    }
+    nav {
+      grid-template-columns: repeat(2, 1fr);
+      margin-bottom: 20px;
+    }
+    nav button {
+      padding: 7px 4px;
+      font-size: 14px;
+      text-align: left;
+    }
+    button {
+      padding: 8px 10px;
+    }
+    #facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    #why {
+      padding: 16px;
+      font-size: 16px;
+    }
+    .fact:nth-child(odd) {
+      border: none;
+    }
+    .fact:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    #mode {
+      margin: 0;
+    }
+    .row {
+      grid-template-columns: 104px auto 46px;
+      gap: 6px;
+    }
+  }
+  </style>
+  <header>
+    <div class="wrap">
+      <div class="between">
+        <div class="brand">
+          <svg
+            width="36"
+            height="26"
+            viewBox="0 0 36 26"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M5 13H16L28 4M16 13L28 22"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <g fill="currentColor">
+              <circle cx="5" cy="13" r="4" />
+              <circle cx="30" cy="4" r="4" />
+              <circle cx="30" cy="22" r="4" />
+            </g>
+          </svg>Lion &nbsp;/&nbsp; Greenfield.1
+        </div>
+        <small>Offline study · 377bac0c4</small>
+      </div>
+      <h1>Six questions, three interpreters</h1>
+      <p>
+        Change the input to see what each answer promises. Compare the programs
+        and the rules they need.
+      </p>
+    </div>
+  </header>
+  <main class="wrap">
+    <nav id="tasks" aria-label="Question"></nav>
+    <h2 id="question"></h2>
+    <p id="scope"></p>
+    <div id="presets" class="choices" role="group" aria-label="Input"></div>
+    <div class="summary" aria-live="polite" aria-atomic="true">
+      <p id="why"></p>
+      <div id="facts"></div>
+    </div>
+    <p id="limit"></p>
+    <section>
+      <div class="between">
+        <h3>Side by side</h3>
+        <div
+          class="choices"
+          id="mode"
+          role="group"
+          aria-label="Comparison view"
+        ></div>
+      </div>
+      <p id="caption"></p>
+      <div class="grid" id="panels"></div>
+      <details>
+        <summary>Prepared input</summary>
+        <pre id="input" tabindex="0"></pre>
+      </details>
+      <details>
+        <summary id="helpers"></summary>
+        <pre id="library" tabindex="0"></pre>
+      </details>
+    </section>
+    <section>
+      <h3>Across all six questions</h3>
+      <div class="chart" id="chart"></div>
+      <p class="muted">
+        Green counts nodes in the programs. Stripes add referenced library
+        definitions once. The two earlier systems supply more operations in
+        their hosts.
+      </p>
+      <p id="conclusion" style="margin-top:14px"></p>
+    </section>
+    <footer>
+      <p>
+        These are recorded answers from local runs. Switching inputs selects a
+        stored run. The original programs, counting rules and checks live in
+        <code>.lion/research/greenfield</code>. From the built checkout,
+        reproduce the comparisons and check this page against a fresh run.
+      </p>
+      <pre tabindex="0">for test in grant ports museum explorer
+do
+  bun ".lion/research/greenfield/$test.mjs" || break
+done
+bun .lion/research/greenfield/metrics.mjs --compare</pre>
+    </footer>
+  </main>
+  <script type="application/json" id="data">
+  {
+    "systems": {
+      "lion": "Lion",
+      "observation": "Observations",
+      "candidate": "Finite folds"
+    },
+    "cases": {
+      "grant": {
+        "title": "Access grants",
+        "question": "Can we revoke the right grant without knowing its source?",
+        "scope": "Each world grants access through A or B. One policy reads the report, revokes that source and returns the old source. The model never changes a real grant.",
+        "notes": [
+          "The report identifies the source in each world. A fixed choice would fail in one of them.",
+          "Both sources report A. Revocation works in the A world and blocks in the B world.",
+          "Each world can return either report. Keeping just the successes would turn a possibility into a false guarantee.",
+          "A missing response blocks the command. Both tests reject the result, so their agreement alone cannot establish success.",
+          "The starting assumptions are inconsistent. An empty list of worlds supplies no evidence for a guarantee."
+        ],
+        "limit": "The checker replays this fixed policy. The caller must keep the same policy across worlds and prevent access to hidden state.",
+        "code": {
+          "lion": [
+            "lambda",
+            ["worlds"],
+            [
+              "begin",
+              [
+                "define",
+                "nonempty",
+                [
+                  "lambda",
+                  ["xs"],
+                  ["number/lessThan", 0, ["array/length", "xs"]]
+                ]
+              ],
+              [
+                "define",
+                "allRows",
+                [
+                  "lambda",
+                  ["xs", "p"],
+                  [
+                    "array/reduce",
+                    "xs",
+                    true,
+                    ["lambda", ["acc", "x"], ["and", "acc", ["p", "x"]]]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "common",
+                [
+                  "array/filter",
+                  ["quote", ["A", "B"]],
+                  [
+                    "lambda",
+                    ["s"],
+                    [
+                      "and",
+                      ["nonempty", "worlds"],
+                      [
+                        "allRows",
+                        "worlds",
+                        [
+                          "lambda",
+                          ["w"],
+                          ["=", "s", ["object/get", "w", "source"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "branches",
+                [
+                  "array/reduce",
+                  "worlds",
+                  ["quote", []],
+                  [
+                    "lambda",
+                    ["acc", "w"],
+                    [
+                      "array/concat",
+                      "acc",
+                      [
+                        "cond",
+                        [
+                          ["nonempty", ["object/get", "w", "reports"]],
+                          [
+                            "array/map",
+                            ["object/get", "w", "reports"],
+                            [
+                              "lambda",
+                              ["r"],
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "and",
+                                    ["object/get", "w", "allow"],
+                                    ["=", "r", ["object/get", "w", "source"]]
+                                  ],
+                                  {
+                                    "blocked": false,
+                                    "world": null,
+                                    "answer": "r"
+                                  }
+                                ],
+                                ["else", { "blocked": true }]
+                              ]
+                            ]
+                          ]
+                        ],
+                        ["else", ["array/make", { "blocked": true }]]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              {
+                "each": ["nonempty", "worlds"],
+                "common": "common",
+                "after": [
+                  "array/map",
+                  "worlds",
+                  [
+                    "lambda",
+                    ["w"],
+                    [
+                      "cond",
+                      [["=", ["object/get", "w", "source"], "A"], null],
+                      ["else", ["object/get", "w", "source"]]
+                    ]
+                  ]
+                ],
+                "leaves": "branches",
+                "may": [
+                  "not",
+                  [
+                    "allRows",
+                    "branches",
+                    ["lambda", ["l"], ["object/get", "l", "blocked"]]
+                  ]
+                ],
+                "must": [
+                  "and",
+                  ["nonempty", "worlds"],
+                  [
+                    "allRows",
+                    "branches",
+                    ["lambda", ["l"], ["not", ["object/get", "l", "blocked"]]]
+                  ]
+                ]
+              }
+            ]
+          ],
+          "observation": [
+            "let",
+            [
+              "common",
+              [
+                "for",
+                ["s", ["list", "A", "B"]],
+                [
+                  "where",
+                  [
+                    "and",
+                    ["\u003c", 0, ["count", "$worlds"]],
+                    [
+                      "=",
+                      [
+                        "for",
+                        ["w", "$worlds"],
+                        ["where", ["=", "$s", "$w.source"]],
+                        true
+                      ],
+                      ["for", ["w", "$worlds"], true]
+                    ]
+                  ]
+                ],
+                "$s"
+              ]
+            ],
+            [
+              "leaves",
+              [
+                "for",
+                ["w", "$worlds"],
+                [
+                  "r",
+                  [
+                    "if",
+                    ["=", "$w.reports", ["list"]],
+                    ["list", null],
+                    "$w.reports"
+                  ]
+                ],
+                [
+                  "if",
+                  ["and", "$w.allow", ["=", "$r", "$w.source"]],
+                  { "blocked": false, "world": null, "answer": "$r" },
+                  { "blocked": true }
+                ]
+              ]
+            ],
+            {
+              "each": ["\u003c", 0, ["count", "$worlds"]],
+              "common": "$common",
+              "after": [
+                "for",
+                ["w", "$worlds"],
+                ["if", ["=", "$w.source", "A"], null, "$w.source"]
+              ],
+              "leaves": "$leaves",
+              "may": [
+                "\u003c",
+                0,
+                [
+                  "count",
+                  [
+                    "for",
+                    ["l", "$leaves"],
+                    ["where", ["=", "$l.blocked", false]],
+                    true
+                  ]
+                ]
+              ],
+              "must": [
+                "and",
+                ["\u003c", 0, ["count", "$worlds"]],
+                [
+                  "=",
+                  ["list"],
+                  ["for", ["l", "$leaves"], ["where", "$l.blocked"], true]
+                ]
+              ]
+            }
+          ],
+          "candidate": [
+            "let",
+            ["supports", ["fn", ["w", "s"], ["=", "$w.source", "$s"]]],
+            [
+              "without",
+              [
+                "fn",
+                ["w", "s"],
+                ["if", ["$supports", "$w", "$s"], null, "$w.source"]
+              ]
+            ],
+            [
+              "table",
+              [
+                "fn",
+                ["c", "w"],
+                [
+                  "if",
+                  ["=", "$c", "read"],
+                  [
+                    "$map",
+                    "$w.reports",
+                    ["fn", ["r"], { "reply": "$r", "world": "$w" }]
+                  ],
+                  [
+                    "if",
+                    ["$and", "$w.allow", ["$supports", "$w", "$c"]],
+                    [
+                      "list",
+                      { "reply": "ok", "world": ["$without", "$w", "$c"] }
+                    ],
+                    ["list"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "plan",
+              [
+                "$interpret",
+                "$table",
+                [
+                  "list",
+                  ["fn", ["h"], { "done": false, "command": "read" }],
+                  ["fn", ["h"], { "done": false, "command": ["get", "$h", 0] }]
+                ],
+                ["fn", ["h"], ["get", "$h", 0]]
+              ]
+            ],
+            [
+              "runs",
+              [
+                "$map",
+                "$worlds",
+                [
+                  "fn",
+                  ["w"],
+                  [
+                    "let",
+                    ["leaves", ["$plan", ["list"], "$w"]],
+                    {
+                      "leaves": "$leaves",
+                      "check": [
+                        "$observe",
+                        "$leaves",
+                        [
+                          "fn",
+                          ["v", "a"],
+                          ["$and", ["=", "$v", null], ["$supports", "$w", "$a"]]
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ],
+            ["nonempty", ["$not", ["=", "$worlds", ["list"]]]],
+            {
+              "each": [
+                "$and",
+                "$nonempty",
+                [
+                  "$all",
+                  "$worlds",
+                  [
+                    "fn",
+                    ["w"],
+                    [
+                      "$any",
+                      ["list", "A", "B"],
+                      ["fn", ["s"], ["$supports", "$w", "$s"]]
+                    ]
+                  ]
+                ]
+              ],
+              "common": [
+                "if",
+                "$nonempty",
+                [
+                  "$where",
+                  ["list", "A", "B"],
+                  [
+                    "fn",
+                    ["s"],
+                    [
+                      "$all",
+                      "$worlds",
+                      ["fn", ["w"], ["$supports", "$w", "$s"]]
+                    ]
+                  ]
+                ],
+                ["list"]
+              ],
+              "after": [
+                "$map",
+                "$worlds",
+                ["fn", ["w"], ["$without", "$w", "A"]]
+              ],
+              "leaves": ["$bind", "$runs", ["fn", ["r"], "$r.leaves"]],
+              "may": ["$any", "$runs", ["fn", ["r"], "$r.check.may"]],
+              "must": [
+                "$and",
+                "$nonempty",
+                ["$all", "$runs", ["fn", ["r"], "$r.check.must"]]
+              ]
+            }
+          ]
+        },
+        "slice": false,
+        "views": [
+          {
+            "label": "Reliable read",
+            "input": {
+              "worlds": [
+                { "source": "A", "allow": true, "reports": ["A"] },
+                { "source": "B", "allow": true, "reports": ["B"] }
+              ]
+            },
+            "replies": {
+              "lion": {
+                "each": true,
+                "common": [],
+                "after": [null, "B"],
+                "leaves": [
+                  { "blocked": false, "world": null, "answer": "A" },
+                  { "blocked": false, "world": null, "answer": "B" }
+                ],
+                "may": true,
+                "must": true
+              },
+              "observation": {
+                "after": [null, "B"],
+                "common": [],
+                "each": true,
+                "leaves": [
+                  { "answer": "A", "blocked": false, "world": null },
+                  { "answer": "B", "blocked": false, "world": null }
+                ],
+                "may": true,
+                "must": true
+              },
+              "candidate": {
+                "after": [null, "B"],
+                "common": [],
+                "each": true,
+                "leaves": [
+                  { "answer": "A", "blocked": false, "world": null },
+                  { "answer": "B", "blocked": false, "world": null }
+                ],
+                "may": true,
+                "must": true
+              }
+            },
+            "facts": {
+              "Possible": "Yes",
+              "Guaranteed": "Yes",
+              "Blocked paths": 0,
+              "Guarantee certified": "Yes"
+            }
+          },
+          {
+            "label": "Always A",
+            "input": {
+              "worlds": [
+                { "source": "A", "allow": true, "reports": ["A"] },
+                { "source": "B", "allow": true, "reports": ["A"] }
+              ]
+            },
+            "replies": {
+              "lion": {
+                "each": true,
+                "common": [],
+                "after": [null, "B"],
+                "leaves": [
+                  { "blocked": false, "world": null, "answer": "A" },
+                  { "blocked": true }
+                ],
+                "may": true,
+                "must": false
+              },
+              "observation": {
+                "after": [null, "B"],
+                "common": [],
+                "each": true,
+                "leaves": [
+                  { "answer": "A", "blocked": false, "world": null },
+                  { "blocked": true }
+                ],
+                "may": true,
+                "must": false
+              },
+              "candidate": {
+                "after": [null, "B"],
+                "common": [],
+                "each": true,
+                "leaves": [
+                  { "answer": "A", "blocked": false, "world": null },
+                  { "blocked": true }
+                ],
+                "may": true,
+                "must": false
+              }
+            },
+            "facts": {
+              "Possible": "Yes",
+              "Guaranteed": "No",
+              "Blocked paths": 1,
+              "Guarantee certified": "No"
+            }
+          },
+          {
+            "label": "Either report",
+            "input": {
+              "worlds": [
+                { "source": "A", "allow": true, "reports": ["A", "B"] },
+                { "source": "B", "allow": true, "reports": ["A", "B"] }
+              ]
+            },
+            "replies": {
+              "lion": {
+                "each": true,
+                "common": [],
+                "after": [null, "B"],
+                "leaves": [
+                  { "blocked": false, "world": null, "answer": "A" },
+                  { "blocked": true },
+                  { "blocked": true },
+                  { "blocked": false, "world": null, "answer": "B" }
+                ],
+                "may": true,
+                "must": false
+              },
+              "observation": {
+                "after": [null, "B"],
+                "common": [],
+                "each": true,
+                "leaves": [
+                  { "answer": "A", "blocked": false, "world": null },
+                  { "blocked": true },
+                  { "blocked": true },
+                  { "answer": "B", "blocked": false, "world": null }
+                ],
+                "may": true,
+                "must": false
+              },
+              "candidate": {
+                "after": [null, "B"],
+                "common": [],
+                "each": true,
+                "leaves": [
+                  { "answer": "A", "blocked": false, "world": null },
+                  { "blocked": true },
+                  { "blocked": true },
+                  { "answer": "B", "blocked": false, "world": null }
+                ],
+                "may": true,
+                "must": false
+              }
+            },
+            "facts": {
+              "Possible": "Yes",
+              "Guaranteed": "No",
+              "Blocked paths": 2,
+              "Guarantee certified": "No"
+            }
+          },
+          {
+            "label": "No reply",
+            "input": {
+              "worlds": [
+                { "source": "A", "allow": true, "reports": [] },
+                { "source": "B", "allow": true, "reports": [] }
+              ]
+            },
+            "replies": {
+              "lion": {
+                "each": true,
+                "common": [],
+                "after": [null, "B"],
+                "leaves": [{ "blocked": true }, { "blocked": true }],
+                "may": false,
+                "must": false
+              },
+              "observation": {
+                "after": [null, "B"],
+                "common": [],
+                "each": true,
+                "leaves": [{ "blocked": true }, { "blocked": true }],
+                "may": false,
+                "must": false
+              },
+              "candidate": {
+                "after": [null, "B"],
+                "common": [],
+                "each": true,
+                "leaves": [{ "blocked": true }, { "blocked": true }],
+                "may": false,
+                "must": false
+              }
+            },
+            "facts": {
+              "Possible": "No",
+              "Guaranteed": "No",
+              "Blocked paths": 2,
+              "Guarantee certified": "No"
+            }
+          },
+          {
+            "label": "No worlds",
+            "input": { "worlds": [] },
+            "replies": {
+              "lion": {
+                "each": false,
+                "common": [],
+                "after": [],
+                "leaves": [],
+                "may": false,
+                "must": false
+              },
+              "observation": {
+                "after": [],
+                "common": [],
+                "each": false,
+                "leaves": [],
+                "may": false,
+                "must": false
+              },
+              "candidate": {
+                "after": [],
+                "common": [],
+                "each": false,
+                "leaves": [],
+                "may": false,
+                "must": false
+              }
+            },
+            "facts": {
+              "Possible": "No",
+              "Guaranteed": "No",
+              "Blocked paths": 0,
+              "Guarantee certified": "No"
+            }
+          }
+        ]
+      },
+      "bisim": {
+        "title": "Cycles",
+        "question": "Can a client tell a loop from a two-node cycle?",
+        "scope": "Compare the labels at two roots, then follow every enabled child slot on this closed deterministic graph.",
+        "notes": [
+          "Both roots read Mul. Every corresponding child also agrees, even though the graph contains cycles of different lengths.",
+          "The root labels still agree. Follow right, then left. One child reads Const(1), the other Const(0)."
+        ],
+        "limit": "Production returns ordered equivalent pairs. The other programs group roots and can show a distinguishing path. The test domain supplies all nodes.",
+        "code": {
+          "lion": [
+            "begin",
+            [
+              "relation",
+              "coalg_state",
+              ["id", "tag", "payload"],
+              { "key": ["id"] }
+            ],
+            [
+              "relation",
+              "coalg_child",
+              ["id", "slot", "target"],
+              { "key": ["id", "slot"] }
+            ],
+            ["relation", "has_slot", ["id", "slot"]],
+            ["relation", "coalg_state_count", ["n"]],
+            ["relation", "datalog_gate_ok", ["n"]],
+            ["relation", "not_bisim", ["x", "y"]],
+            ["relation", "bisim", ["x", "y"]],
+            [
+              "rule",
+              ["has_slot", "?x", "?slot"],
+              ["coalg_child", "?x", "?slot", "?_"]
+            ],
+            [
+              "rule",
+              ["coalg_state_count", ["aggregate/count", "?x"]],
+              ["coalg_state", "?x", "?_", "?_"]
+            ],
+            [
+              "rule",
+              ["datalog_gate_ok", "?n"],
+              ["coalg_state_count", "?n"],
+              ["number/lessThanOrEqualTo", "?n", 500]
+            ],
+            [
+              "rule",
+              ["not_bisim", "?x", "?y"],
+              ["datalog_gate_ok", "?_"],
+              ["coalg_state", "?x", "?tx", "?_"],
+              ["coalg_state", "?y", "?ty", "?_"],
+              ["not", ["=", "?tx", "?ty"]]
+            ],
+            [
+              "rule",
+              ["not_bisim", "?x", "?y"],
+              ["datalog_gate_ok", "?_"],
+              ["coalg_state", "?x", "?t", "?px"],
+              ["coalg_state", "?y", "?t", "?py"],
+              ["not", ["=", "?px", "?py"]]
+            ],
+            [
+              "rule",
+              ["not_bisim", "?x", "?y"],
+              ["datalog_gate_ok", "?_"],
+              ["coalg_state", "?x", "?t", "?p"],
+              ["coalg_state", "?y", "?t", "?p"],
+              ["has_slot", "?x", "?slot"],
+              ["not", ["has_slot", "?y", "?slot"]]
+            ],
+            [
+              "rule",
+              ["not_bisim", "?x", "?y"],
+              ["datalog_gate_ok", "?_"],
+              ["coalg_state", "?x", "?t", "?p"],
+              ["coalg_state", "?y", "?t", "?p"],
+              ["has_slot", "?y", "?slot"],
+              ["not", ["has_slot", "?x", "?slot"]]
+            ],
+            [
+              "rule",
+              ["not_bisim", "?x", "?y"],
+              ["datalog_gate_ok", "?_"],
+              ["coalg_child", "?x", "?slot", "?cx"],
+              ["coalg_child", "?y", "?slot", "?cy"],
+              ["not_bisim", "?cx", "?cy"]
+            ],
+            [
+              "rule",
+              ["bisim", "?x", "?y"],
+              ["datalog_gate_ok", "?_"],
+              ["coalg_state", "?x", "?_", "?_"],
+              ["coalg_state", "?y", "?_", "?_"],
+              ["not", ["not_bisim", "?x", "?y"]]
+            ],
+            ["fact", "$input"],
+            ["query", ["bisim", "?x", "?y"]]
+          ],
+          "observation": [
+            "let",
+            ["label", ["fn", ["id"], ["get", "$labels", "$id"]]],
+            ["children", ["fn", ["id"], ["get", "$slots", "$id"]]],
+            ["tree", ["follow", "$label", "$children"]],
+            {
+              "here": ["compare", "$label", "n0", "n1"],
+              "anyDepth": ["compare", "$tree", "n0", "n1"],
+              "groups": ["classes", "$tree", "$roots"]
+            }
+          ],
+          "candidate": [
+            "let",
+            ["value", ["fn", ["s"], ["get", "$labels", "$s"]]],
+            [
+              "moves",
+              [
+                "fn",
+                ["s"],
+                [
+                  "let",
+                  ["row", ["get", "$slots", "$s"]],
+                  [
+                    "$map",
+                    ["keys", "$row"],
+                    [
+                      "fn",
+                      ["k"],
+                      { "label": "$k", "target": ["get", "$row", "$k"] }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["rounds", ["$square", ["keys", "$slots"]]],
+            [
+              "test",
+              [
+                "fn",
+                ["x", "y"],
+                ["$behavior", "$value", "$moves", "$rounds", "$x", "$y"]
+              ]
+            ],
+            [
+              "classes",
+              [
+                "fold",
+                "$roots",
+                { "seen": ["list"], "groups": ["list"] },
+                [
+                  "fn",
+                  ["a", "x"],
+                  [
+                    "if",
+                    ["$member", "$a.seen", "$x"],
+                    "$a",
+                    [
+                      "let",
+                      [
+                        "group",
+                        [
+                          "$where",
+                          "$roots",
+                          [
+                            "fn",
+                            ["y"],
+                            [
+                              "=",
+                              ["get", ["$test", "$x", "$y"], "verdict"],
+                              "same"
+                            ]
+                          ]
+                        ]
+                      ],
+                      {
+                        "seen": ["concat", "$a.seen", "$group"],
+                        "groups": ["$push", "$a.groups", "$group"]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            {
+              "here": ["$compare", "$value", "n0", "n1"],
+              "anyDepth": ["$test", "n0", "n1"],
+              "groups": "$classes.groups"
+            }
+          ]
+        },
+        "slice": true,
+        "views": [
+          {
+            "label": "Original cycles",
+            "input": {
+              "labels": {
+                "c1": "Const(1)",
+                "c0": "Const(0)",
+                "n0": "Mul",
+                "n1": "Mul",
+                "n2": "Mul",
+                "d0": "Mul",
+                "d1": "Const(0)"
+              },
+              "slots": {
+                "c1": {},
+                "c0": {},
+                "n0": { "left": "c1", "right": "n0" },
+                "n1": { "left": "c1", "right": "n2" },
+                "n2": { "left": "c1", "right": "n1" },
+                "d0": { "left": "c1", "right": "d1" },
+                "d1": {}
+              },
+              "roots": ["c1", "c0", "n0", "n1", "n2", "d0", "d1"]
+            },
+            "replies": {
+              "lion": {
+                "pairs": [
+                  ["c0", "c0"],
+                  ["c0", "d1"],
+                  ["c1", "c1"],
+                  ["d0", "d0"],
+                  ["d1", "c0"],
+                  ["d1", "d1"],
+                  ["n0", "n0"],
+                  ["n0", "n1"],
+                  ["n0", "n2"],
+                  ["n1", "n0"],
+                  ["n1", "n1"],
+                  ["n1", "n2"],
+                  ["n2", "n0"],
+                  ["n2", "n1"],
+                  ["n2", "n2"]
+                ]
+              },
+              "observation": {
+                "anyDepth": { "checked": 3, "verdict": "same" },
+                "groups": [["c1"], ["c0", "d1"], ["n0", "n1", "n2"], ["d0"]],
+                "here": { "value": "Mul", "verdict": "same" }
+              },
+              "candidate": {
+                "anyDepth": { "checked": 3, "verdict": "same" },
+                "groups": [["c1"], ["c0", "d1"], ["n0", "n1", "n2"], ["d0"]],
+                "here": { "value": "Mul", "verdict": "same" }
+              }
+            },
+            "facts": {
+              "Root labels": "same",
+              "At every depth": "same",
+              "Classes": 4,
+              "Equivalent pairs": 15
+            }
+          },
+          {
+            "label": "Redirect n2.left",
+            "input": {
+              "labels": {
+                "c1": "Const(1)",
+                "c0": "Const(0)",
+                "n0": "Mul",
+                "n1": "Mul",
+                "n2": "Mul",
+                "d0": "Mul",
+                "d1": "Const(0)"
+              },
+              "slots": {
+                "c1": {},
+                "c0": {},
+                "n0": { "left": "c1", "right": "n0" },
+                "n1": { "left": "c1", "right": "n2" },
+                "n2": { "left": "c0", "right": "n1" },
+                "d0": { "left": "c1", "right": "d1" },
+                "d1": {}
+              },
+              "roots": ["c1", "c0", "n0", "n1", "n2", "d0", "d1"]
+            },
+            "replies": {
+              "lion": {
+                "pairs": [
+                  ["c0", "c0"],
+                  ["c0", "d1"],
+                  ["c1", "c1"],
+                  ["d0", "d0"],
+                  ["d1", "c0"],
+                  ["d1", "d1"],
+                  ["n0", "n0"],
+                  ["n1", "n1"],
+                  ["n2", "n2"]
+                ]
+              },
+              "observation": {
+                "anyDepth": {
+                  "left": "Const(1)",
+                  "path": ["right", "left"],
+                  "right": "Const(0)",
+                  "verdict": "different"
+                },
+                "groups": [
+                  ["c1"],
+                  ["c0", "d1"],
+                  ["n0"],
+                  ["n1"],
+                  ["n2"],
+                  ["d0"]
+                ],
+                "here": { "value": "Mul", "verdict": "same" }
+              },
+              "candidate": {
+                "anyDepth": {
+                  "left": "Const(1)",
+                  "path": ["right", "left"],
+                  "right": "Const(0)",
+                  "verdict": "different"
+                },
+                "groups": [
+                  ["c1"],
+                  ["c0", "d1"],
+                  ["n0"],
+                  ["n1"],
+                  ["n2"],
+                  ["d0"]
+                ],
+                "here": { "value": "Mul", "verdict": "same" }
+              }
+            },
+            "facts": {
+              "Root labels": "same",
+              "At every depth": "different",
+              "Classes": 6,
+              "Equivalent pairs": 9
+            }
+          }
+        ]
+      },
+      "engineering": {
+        "title": "Dependencies",
+        "question": "Does the blast radius tell us the direct dependencies?",
+        "scope": "Compare two versions of PR 418. A direct target is one edge away. A reachable target is at least one edge away.",
+        "notes": [
+          "Billing was already reachable. The shortcut changes direct dependencies, so a cache keyed by reachable targets loses information.",
+          "Identical inputs give identical reads. This control alone cannot establish that the cache key works for other edits.",
+          "The back edge makes the pull request reachable from itself. Its direct targets stay unchanged."
+        ],
+        "limit": "The sufficiency test compares only these two graphs. Production evaluates both queries inside the same hypothetical scope and checks restoration.",
+        "code": {
+          "lion": [
+            "begin",
+            [
+              "relation",
+              "dev_node",
+              ["id", "label", "kind", "team", "summary", "tone"],
+              {
+                "certified": true,
+                "description": "Engineering graph entities: specs, pull requests, services, and release gates",
+                "key": ["id"]
+              }
+            ],
+            [
+              "relation",
+              "dep",
+              ["from", "to", "rel", "tone"],
+              {
+                "certified": true,
+                "references": {
+                  "from": ["dev_node", "id"],
+                  "to": ["dev_node", "id"]
+                }
+              }
+            ],
+            ["relation", "ui_state", ["k", "v"], { "key": ["k"] }],
+            ["fact", "$input"],
+            ["relation", "impacts", ["src", "dst"]],
+            [
+              "rule",
+              ["impacts", "?a", "?b"],
+              ["dep", "?a", "?b", "?_r", "?_t"]
+            ],
+            [
+              "rule",
+              ["impacts", "?a", "?c"],
+              ["dep", "?a", "?b", "?_r", "?_t"],
+              ["impacts", "?b", "?c"]
+            ],
+            {
+              "before": {
+                "blast": ["find", "?dst", ["impacts", "pr_418", "?dst"]],
+                "direct": [
+                  "find",
+                  "?dst",
+                  ["dep", "pr_418", "?dst", "?r", "?t"]
+                ]
+              },
+              "after": [
+                "assuming",
+                ["fact", "$edit"],
+                {
+                  "blast": ["find", "?dst", ["impacts", "pr_418", "?dst"]],
+                  "direct": [
+                    "find",
+                    "?dst",
+                    ["dep", "pr_418", "?dst", "?r", "?t"]
+                  ]
+                }
+              ],
+              "restored": {
+                "blast": ["find", "?dst", ["impacts", "pr_418", "?dst"]],
+                "direct": [
+                  "find",
+                  "?dst",
+                  ["dep", "pr_418", "?dst", "?r", "?t"]
+                ]
+              }
+            }
+          ],
+          "observation": [
+            "let",
+            [
+              "next",
+              [
+                "fn",
+                ["edges", "node"],
+                [
+                  "distinct",
+                  [
+                    "for",
+                    ["e", "$edges"],
+                    ["where", ["=", "$e.from", "$node"]],
+                    "$e.to"
+                  ]
+                ]
+              ]
+            ],
+            ["direct", ["fn", ["edges"], ["$next", "$edges", "pr_418"]]],
+            [
+              "blast",
+              [
+                "fn",
+                ["edges"],
+                ["reach", "pr_418", ["fn", ["n"], ["$next", "$edges", "$n"]]]
+              ]
+            ],
+            ["after", ["concat", "$before", "$extra"]],
+            {
+              "impact": ["compare", "$blast", "$before", "$after"],
+              "dependency": ["compare", "$direct", "$before", "$after"],
+              "sufficient": [
+                "determines",
+                "$blast",
+                "$direct",
+                ["list", "$before", "$after"]
+              ]
+            }
+          ],
+          "candidate": [
+            "let",
+            [
+              "next",
+              [
+                "fn",
+                ["edges", "n"],
+                [
+                  "$sort",
+                  [
+                    "$distinct",
+                    [
+                      "$bind",
+                      "$edges",
+                      [
+                        "fn",
+                        ["e"],
+                        [
+                          "if",
+                          ["=", "$e.from", "$n"],
+                          ["list", "$e.to"],
+                          ["list"]
+                        ]
+                      ]
+                    ]
+                  ],
+                  "$id"
+                ]
+              ]
+            ],
+            ["direct", ["fn", ["edges"], ["$next", "$edges", "pr_418"]]],
+            [
+              "blast",
+              [
+                "fn",
+                ["edges"],
+                [
+                  "let",
+                  [
+                    "moves",
+                    [
+                      "fn",
+                      ["n"],
+                      [
+                        "$map",
+                        ["$next", "$edges", "$n"],
+                        ["fn", ["m"], { "label": "dep", "target": "$m" }]
+                      ]
+                    ]
+                  ],
+                  [
+                    "graph",
+                    ["$walk", ["$direct", "$edges"], "$moves", "$edges"]
+                  ],
+                  [
+                    "$sort",
+                    ["$map", "$graph.nodes", ["fn", ["n"], "$n.state"]],
+                    "$id"
+                  ]
+                ]
+              ]
+            ],
+            ["after", ["concat", "$before", "$extra"]],
+            ["impact", ["$compare", "$blast", "$before", "$after"]],
+            ["directChange", ["$compare", "$direct", "$before", "$after"]],
+            {
+              "impact": "$impact",
+              "dependency": "$directChange",
+              "sufficient": [
+                "if",
+                [
+                  "$and",
+                  ["=", "$impact.verdict", "same"],
+                  ["=", "$directChange.verdict", "different"]
+                ],
+                {
+                  "verdict": "no",
+                  "indices": ["list", 0, 1],
+                  "shared": "$impact",
+                  "difference": "$directChange"
+                },
+                { "verdict": "yes", "checked": 1 }
+              ]
+            }
+          ]
+        },
+        "slice": true,
+        "views": [
+          {
+            "label": "Add the shortcut",
+            "input": {
+              "before": [
+                {
+                  "from": "spec_42",
+                  "to": "pr_418",
+                  "rel": "specified_by",
+                  "tone": "ok"
+                },
+                {
+                  "from": "pr_418",
+                  "to": "mig_job",
+                  "rel": "requires",
+                  "tone": "ok"
+                },
+                {
+                  "from": "mig_job",
+                  "to": "checkout_svc",
+                  "rel": "prepares",
+                  "tone": "ok"
+                },
+                {
+                  "from": "checkout_svc",
+                  "to": "billing_svc",
+                  "rel": "feeds",
+                  "tone": "ok"
+                },
+                {
+                  "from": "billing_svc",
+                  "to": "rel_24",
+                  "rel": "verified_for",
+                  "tone": "ok"
+                }
+              ],
+              "extra": [
+                {
+                  "from": "pr_418",
+                  "to": "billing_svc",
+                  "rel": "UNMIGRATED_WRITE (P0 RISK)",
+                  "tone": "warn"
+                }
+              ]
+            },
+            "replies": {
+              "lion": {
+                "before": {
+                  "blast": ["billing_svc", "checkout_svc", "mig_job", "rel_24"],
+                  "direct": ["mig_job"]
+                },
+                "after": {
+                  "blast": ["billing_svc", "checkout_svc", "mig_job", "rel_24"],
+                  "direct": ["billing_svc", "mig_job"]
+                }
+              },
+              "observation": {
+                "dependency": {
+                  "left": ["mig_job"],
+                  "right": ["billing_svc", "mig_job"],
+                  "verdict": "different"
+                },
+                "impact": {
+                  "value": ["billing_svc", "checkout_svc", "mig_job", "rel_24"],
+                  "verdict": "same"
+                },
+                "sufficient": {
+                  "difference": {
+                    "left": ["mig_job"],
+                    "right": ["billing_svc", "mig_job"],
+                    "verdict": "different"
+                  },
+                  "indices": [0, 1],
+                  "shared": {
+                    "value": [
+                      "billing_svc",
+                      "checkout_svc",
+                      "mig_job",
+                      "rel_24"
+                    ],
+                    "verdict": "same"
+                  },
+                  "verdict": "no"
+                }
+              },
+              "candidate": {
+                "dependency": {
+                  "left": ["mig_job"],
+                  "right": ["billing_svc", "mig_job"],
+                  "verdict": "different"
+                },
+                "impact": {
+                  "value": ["billing_svc", "checkout_svc", "mig_job", "rel_24"],
+                  "verdict": "same"
+                },
+                "sufficient": {
+                  "difference": {
+                    "left": ["mig_job"],
+                    "right": ["billing_svc", "mig_job"],
+                    "verdict": "different"
+                  },
+                  "indices": [0, 1],
+                  "shared": {
+                    "value": [
+                      "billing_svc",
+                      "checkout_svc",
+                      "mig_job",
+                      "rel_24"
+                    ],
+                    "verdict": "same"
+                  },
+                  "verdict": "no"
+                }
+              }
+            },
+            "facts": {
+              "Reachable": "4 → 4",
+              "Direct": "1 → 2",
+              "Sufficient on pair": "no"
+            }
+          },
+          {
+            "label": "Leave unchanged",
+            "input": {
+              "before": [
+                {
+                  "from": "spec_42",
+                  "to": "pr_418",
+                  "rel": "specified_by",
+                  "tone": "ok"
+                },
+                {
+                  "from": "pr_418",
+                  "to": "mig_job",
+                  "rel": "requires",
+                  "tone": "ok"
+                },
+                {
+                  "from": "mig_job",
+                  "to": "checkout_svc",
+                  "rel": "prepares",
+                  "tone": "ok"
+                },
+                {
+                  "from": "checkout_svc",
+                  "to": "billing_svc",
+                  "rel": "feeds",
+                  "tone": "ok"
+                },
+                {
+                  "from": "billing_svc",
+                  "to": "rel_24",
+                  "rel": "verified_for",
+                  "tone": "ok"
+                }
+              ],
+              "extra": []
+            },
+            "replies": {
+              "lion": {
+                "before": {
+                  "blast": ["billing_svc", "checkout_svc", "mig_job", "rel_24"],
+                  "direct": ["mig_job"]
+                },
+                "after": {
+                  "blast": ["billing_svc", "checkout_svc", "mig_job", "rel_24"],
+                  "direct": ["mig_job"]
+                }
+              },
+              "observation": {
+                "dependency": { "value": ["mig_job"], "verdict": "same" },
+                "impact": {
+                  "value": ["billing_svc", "checkout_svc", "mig_job", "rel_24"],
+                  "verdict": "same"
+                },
+                "sufficient": { "checked": 1, "verdict": "yes" }
+              },
+              "candidate": {
+                "dependency": { "value": ["mig_job"], "verdict": "same" },
+                "impact": {
+                  "value": ["billing_svc", "checkout_svc", "mig_job", "rel_24"],
+                  "verdict": "same"
+                },
+                "sufficient": { "checked": 1, "verdict": "yes" }
+              }
+            },
+            "facts": {
+              "Reachable": "4 → 4",
+              "Direct": "1 → 1",
+              "Sufficient on pair": "yes"
+            }
+          },
+          {
+            "label": "Add a back edge",
+            "input": {
+              "before": [
+                {
+                  "from": "spec_42",
+                  "to": "pr_418",
+                  "rel": "specified_by",
+                  "tone": "ok"
+                },
+                {
+                  "from": "pr_418",
+                  "to": "mig_job",
+                  "rel": "requires",
+                  "tone": "ok"
+                },
+                {
+                  "from": "mig_job",
+                  "to": "checkout_svc",
+                  "rel": "prepares",
+                  "tone": "ok"
+                },
+                {
+                  "from": "checkout_svc",
+                  "to": "billing_svc",
+                  "rel": "feeds",
+                  "tone": "ok"
+                },
+                {
+                  "from": "billing_svc",
+                  "to": "rel_24",
+                  "rel": "verified_for",
+                  "tone": "ok"
+                }
+              ],
+              "extra": [
+                {
+                  "from": "rel_24",
+                  "to": "pr_418",
+                  "rel": "feedback",
+                  "tone": "warn"
+                }
+              ]
+            },
+            "replies": {
+              "lion": {
+                "before": {
+                  "blast": ["billing_svc", "checkout_svc", "mig_job", "rel_24"],
+                  "direct": ["mig_job"]
+                },
+                "after": {
+                  "blast": [
+                    "billing_svc",
+                    "checkout_svc",
+                    "mig_job",
+                    "pr_418",
+                    "rel_24"
+                  ],
+                  "direct": ["mig_job"]
+                }
+              },
+              "observation": {
+                "dependency": { "value": ["mig_job"], "verdict": "same" },
+                "impact": {
+                  "left": ["billing_svc", "checkout_svc", "mig_job", "rel_24"],
+                  "right": [
+                    "billing_svc",
+                    "checkout_svc",
+                    "mig_job",
+                    "pr_418",
+                    "rel_24"
+                  ],
+                  "verdict": "different"
+                },
+                "sufficient": { "checked": 1, "verdict": "yes" }
+              },
+              "candidate": {
+                "dependency": { "value": ["mig_job"], "verdict": "same" },
+                "impact": {
+                  "left": ["billing_svc", "checkout_svc", "mig_job", "rel_24"],
+                  "right": [
+                    "billing_svc",
+                    "checkout_svc",
+                    "mig_job",
+                    "pr_418",
+                    "rel_24"
+                  ],
+                  "verdict": "different"
+                },
+                "sufficient": { "checked": 1, "verdict": "yes" }
+              }
+            },
+            "facts": {
+              "Reachable": "4 → 5",
+              "Direct": "1 → 1",
+              "Sufficient on pair": "yes"
+            }
+          }
+        ]
+      },
+      "ontology": {
+        "title": "Shipments",
+        "question": "Can a shipment split disappear from the dashboard?",
+        "scope": "Add units per supplier before counting each supplier’s budget once. Then compare the individual shipment records.",
+        "notes": [
+          "A shipment of 25 becomes two shipments of 10 and 15. The dashboard totals stay fixed while the manifest gains one record.",
+          "An extra unit changes both views. The supplier budgets remain the same.",
+          "The split affects a North American supplier. The European filter excludes the changed rows from both views."
+        ],
+        "limit": "Inputs have valid references and unique identifiers. Rows are ordered by supplier, records by shipment ID. Budget units are thousands of dollars.",
+        "code": {
+          "lion": [
+            "begin",
+            [
+              "relation",
+              "region",
+              ["id", "name"],
+              {
+                "certified": true,
+                "description": "Sales regions",
+                "key": ["id"]
+              }
+            ],
+            [
+              "relation",
+              "supplier",
+              ["id", "name", "region_id", "budget"],
+              {
+                "certified": true,
+                "description": "Approved suppliers with annual budgets",
+                "key": ["id"],
+                "references": { "region_id": ["region", "id"] }
+              }
+            ],
+            [
+              "relation",
+              "shipment",
+              ["id", "supplier_id", "units"],
+              {
+                "certified": true,
+                "description": "Fulfilled supply shipments",
+                "key": ["id"],
+                "references": { "supplier_id": ["supplier", "id"] }
+              }
+            ],
+            ["relation", "filter", ["k", "v"], { "key": ["k"] }],
+            [
+              "relation",
+              "shipped_per_supplier",
+              ["supplier_id", "units"],
+              { "key": ["supplier_id"] }
+            ],
+            [
+              "rule",
+              ["shipped_per_supplier", "?sid", ["aggregate/sum", "?u"]],
+              ["shipment", "?_id", "?sid", "?u"]
+            ],
+            [
+              "define",
+              "reg",
+              ["array/head", ["find", "?v", ["filter", "active_region", "?v"]]]
+            ],
+            [
+              "define",
+              "rows",
+              [
+                "cond",
+                [
+                  ["=", "reg", "all"],
+                  [
+                    "find",
+                    {
+                      "budget": "?b",
+                      "region": "?rname",
+                      "supplier": "?sname",
+                      "units": "?u"
+                    },
+                    [
+                      "and",
+                      ["supplier", "?sid", "?sname", "?rid", "?b"],
+                      ["region", "?rid", "?rname"],
+                      ["shipped_per_supplier", "?sid", "?u"]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "find",
+                    {
+                      "budget": "?b",
+                      "region": "?rname",
+                      "supplier": "?sname",
+                      "units": "?u"
+                    },
+                    [
+                      "and",
+                      ["supplier", "?sid", "?sname", "reg", "?b"],
+                      ["region", "reg", "?rname"],
+                      ["shipped_per_supplier", "?sid", "?u"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "total_budget",
+              [
+                "array/reduce",
+                "rows",
+                0,
+                [
+                  "lambda",
+                  ["acc", "r"],
+                  ["number/add", "acc", ["object/get", "r", "budget"]]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "total_units",
+              [
+                "array/reduce",
+                "rows",
+                0,
+                [
+                  "lambda",
+                  ["acc", "r"],
+                  ["number/add", "acc", ["object/get", "r", "units"]]
+                ]
+              ]
+            ],
+            ["fact", "$input"],
+            {
+              "budget": "total_budget",
+              "units": "total_units",
+              "rows": "rows",
+              "detail": [
+                "query",
+                [
+                  "and",
+                  [
+                    "supplier",
+                    "?supplier_id",
+                    "?supplier",
+                    "?region_id",
+                    "?budget"
+                  ],
+                  ["region", "?region_id", "?region"],
+                  ["shipment", "?id", "?supplier_id", "?units"]
+                ]
+              ]
+            }
+          ],
+          "observation": [
+            "let",
+            [
+              "manifest",
+              [
+                "fn",
+                ["db"],
+                [
+                  "sort",
+                  [
+                    "for",
+                    ["h", "$db.shipments"],
+                    ["s", "$db.suppliers"],
+                    ["where", ["=", "$s.id", "$h.supplier_id"]],
+                    [
+                      "where",
+                      [
+                        "or",
+                        ["=", "$db.region", "all"],
+                        ["=", "$db.region", "$s.region_id"]
+                      ]
+                    ],
+                    "$h"
+                  ],
+                  "id"
+                ]
+              ]
+            ],
+            [
+              "dashboard",
+              [
+                "fn",
+                ["db"],
+                [
+                  "let",
+                  [
+                    "rows",
+                    [
+                      "for",
+                      ["g", ["group", ["$manifest", "$db"], "supplier_id"]],
+                      ["s", "$db.suppliers"],
+                      ["where", ["=", "$s.id", "$g.key"]],
+                      ["r", "$db.regions"],
+                      ["where", ["=", "$r.id", "$s.region_id"]],
+                      {
+                        "supplier": "$s.name",
+                        "region": "$r.name",
+                        "budget": "$s.budget",
+                        "units": ["sum", "$g.items", "units"]
+                      }
+                    ]
+                  ],
+                  {
+                    "rows": ["sort", "$rows", "supplier"],
+                    "budget": ["sum", "$rows", "budget"],
+                    "units": ["sum", "$rows", "units"]
+                  }
+                ]
+              ]
+            ],
+            {
+              "summary": ["compare", "$dashboard", "$before", "$after"],
+              "detail": ["compare", "$manifest", "$before", "$after"]
+            }
+          ],
+          "candidate": [
+            "let",
+            [
+              "ofSupplier",
+              [
+                "fn",
+                ["xs", "s"],
+                [
+                  "$where",
+                  "$xs",
+                  ["fn", ["h"], ["=", "$h.supplier_id", "$s.id"]]
+                ]
+              ]
+            ],
+            [
+              "manifest",
+              [
+                "fn",
+                ["db"],
+                [
+                  "$sort",
+                  [
+                    "$bind",
+                    "$db.suppliers",
+                    [
+                      "fn",
+                      ["s"],
+                      [
+                        "if",
+                        [
+                          "$or",
+                          ["=", "$db.region", "all"],
+                          ["=", "$db.region", "$s.region_id"]
+                        ],
+                        ["$ofSupplier", "$db.shipments", "$s"],
+                        ["list"]
+                      ]
+                    ]
+                  ],
+                  ["fn", ["h"], "$h.id"]
+                ]
+              ]
+            ],
+            ["units", ["fn", ["h"], "$h.units"]],
+            [
+              "dashboard",
+              [
+                "fn",
+                ["db"],
+                [
+                  "let",
+                  ["ships", ["$manifest", "$db"]],
+                  [
+                    "rows",
+                    [
+                      "$bind",
+                      "$db.suppliers",
+                      [
+                        "fn",
+                        ["s"],
+                        [
+                          "let",
+                          ["group", ["$ofSupplier", "$ships", "$s"]],
+                          [
+                            "if",
+                            ["=", "$group", ["list"]],
+                            ["list"],
+                            [
+                              "$bind",
+                              "$db.regions",
+                              [
+                                "fn",
+                                ["r"],
+                                [
+                                  "if",
+                                  ["=", "$r.id", "$s.region_id"],
+                                  [
+                                    "list",
+                                    {
+                                      "supplier": "$s.name",
+                                      "region": "$r.name",
+                                      "budget": "$s.budget",
+                                      "units": ["$sum", "$group", "$units"]
+                                    }
+                                  ],
+                                  ["list"]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  {
+                    "rows": ["$sort", "$rows", ["fn", ["r"], "$r.supplier"]],
+                    "budget": ["$sum", "$rows", ["fn", ["r"], "$r.budget"]],
+                    "units": ["$sum", "$rows", "$units"]
+                  }
+                ]
+              ]
+            ],
+            {
+              "summary": ["$compare", "$dashboard", "$before", "$after"],
+              "detail": ["$compare", "$manifest", "$before", "$after"]
+            }
+          ]
+        },
+        "slice": true,
+        "views": [
+          {
+            "label": "Split 25 into 10 + 15",
+            "input": {
+              "before": {
+                "regions": [
+                  { "id": "na", "name": "North America" },
+                  { "id": "eu", "name": "Europe" }
+                ],
+                "suppliers": [
+                  {
+                    "id": "s1",
+                    "name": "Acme Robotics",
+                    "region_id": "na",
+                    "budget": 1200
+                  },
+                  {
+                    "id": "s2",
+                    "name": "Northstar Bio",
+                    "region_id": "na",
+                    "budget": 900
+                  },
+                  {
+                    "id": "s3",
+                    "name": "Alpen Optics",
+                    "region_id": "eu",
+                    "budget": 1500
+                  }
+                ],
+                "shipments": [
+                  { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                  { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                  { "id": "sh3", "supplier_id": "s2", "units": 25 },
+                  { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                  { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                ],
+                "region": "all"
+              },
+              "after": {
+                "regions": [
+                  { "id": "na", "name": "North America" },
+                  { "id": "eu", "name": "Europe" }
+                ],
+                "suppliers": [
+                  {
+                    "id": "s1",
+                    "name": "Acme Robotics",
+                    "region_id": "na",
+                    "budget": 1200
+                  },
+                  {
+                    "id": "s2",
+                    "name": "Northstar Bio",
+                    "region_id": "na",
+                    "budget": 900
+                  },
+                  {
+                    "id": "s3",
+                    "name": "Alpen Optics",
+                    "region_id": "eu",
+                    "budget": 1500
+                  }
+                ],
+                "shipments": [
+                  { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                  { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                  { "id": "sh3", "supplier_id": "s2", "units": 10 },
+                  { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                  { "id": "sh5", "supplier_id": "s3", "units": 50 },
+                  { "id": "sh6", "supplier_id": "s2", "units": 15 }
+                ],
+                "region": "all"
+              }
+            },
+            "replies": {
+              "lion": {
+                "before": {
+                  "budget": 3600,
+                  "units": 230,
+                  "rows": [
+                    {
+                      "budget": 1200,
+                      "region": "North America",
+                      "supplier": "Acme Robotics",
+                      "units": 75
+                    },
+                    {
+                      "budget": 1500,
+                      "region": "Europe",
+                      "supplier": "Alpen Optics",
+                      "units": 130
+                    },
+                    {
+                      "budget": 900,
+                      "region": "North America",
+                      "supplier": "Northstar Bio",
+                      "units": 25
+                    }
+                  ],
+                  "detail": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 25 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                  ],
+                  "naiveBudget": 6300
+                },
+                "after": {
+                  "budget": 3600,
+                  "units": 230,
+                  "rows": [
+                    {
+                      "budget": 1200,
+                      "region": "North America",
+                      "supplier": "Acme Robotics",
+                      "units": 75
+                    },
+                    {
+                      "budget": 1500,
+                      "region": "Europe",
+                      "supplier": "Alpen Optics",
+                      "units": 130
+                    },
+                    {
+                      "budget": 900,
+                      "region": "North America",
+                      "supplier": "Northstar Bio",
+                      "units": 25
+                    }
+                  ],
+                  "detail": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 10 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 },
+                    { "id": "sh6", "supplier_id": "s2", "units": 15 }
+                  ],
+                  "naiveBudget": 7200
+                }
+              },
+              "observation": {
+                "detail": {
+                  "left": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 25 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                  ],
+                  "right": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 10 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 },
+                    { "id": "sh6", "supplier_id": "s2", "units": 15 }
+                  ],
+                  "verdict": "different"
+                },
+                "summary": {
+                  "value": {
+                    "budget": 3600,
+                    "rows": [
+                      {
+                        "budget": 1200,
+                        "region": "North America",
+                        "supplier": "Acme Robotics",
+                        "units": 75
+                      },
+                      {
+                        "budget": 1500,
+                        "region": "Europe",
+                        "supplier": "Alpen Optics",
+                        "units": 130
+                      },
+                      {
+                        "budget": 900,
+                        "region": "North America",
+                        "supplier": "Northstar Bio",
+                        "units": 25
+                      }
+                    ],
+                    "units": 230
+                  },
+                  "verdict": "same"
+                }
+              },
+              "candidate": {
+                "detail": {
+                  "left": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 25 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                  ],
+                  "right": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 10 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 },
+                    { "id": "sh6", "supplier_id": "s2", "units": 15 }
+                  ],
+                  "verdict": "different"
+                },
+                "summary": {
+                  "value": {
+                    "budget": 3600,
+                    "rows": [
+                      {
+                        "budget": 1200,
+                        "region": "North America",
+                        "supplier": "Acme Robotics",
+                        "units": 75
+                      },
+                      {
+                        "budget": 1500,
+                        "region": "Europe",
+                        "supplier": "Alpen Optics",
+                        "units": 130
+                      },
+                      {
+                        "budget": 900,
+                        "region": "North America",
+                        "supplier": "Northstar Bio",
+                        "units": 25
+                      }
+                    ],
+                    "units": 230
+                  },
+                  "verdict": "same"
+                }
+              }
+            },
+            "facts": {
+              "Dashboard": "same",
+              "Units": "230 → 230",
+              "Manifest rows": "5 → 6"
+            }
+          },
+          {
+            "label": "Add one unit",
+            "input": {
+              "before": {
+                "regions": [
+                  { "id": "na", "name": "North America" },
+                  { "id": "eu", "name": "Europe" }
+                ],
+                "suppliers": [
+                  {
+                    "id": "s1",
+                    "name": "Acme Robotics",
+                    "region_id": "na",
+                    "budget": 1200
+                  },
+                  {
+                    "id": "s2",
+                    "name": "Northstar Bio",
+                    "region_id": "na",
+                    "budget": 900
+                  },
+                  {
+                    "id": "s3",
+                    "name": "Alpen Optics",
+                    "region_id": "eu",
+                    "budget": 1500
+                  }
+                ],
+                "shipments": [
+                  { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                  { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                  { "id": "sh3", "supplier_id": "s2", "units": 25 },
+                  { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                  { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                ],
+                "region": "all"
+              },
+              "after": {
+                "regions": [
+                  { "id": "na", "name": "North America" },
+                  { "id": "eu", "name": "Europe" }
+                ],
+                "suppliers": [
+                  {
+                    "id": "s1",
+                    "name": "Acme Robotics",
+                    "region_id": "na",
+                    "budget": 1200
+                  },
+                  {
+                    "id": "s2",
+                    "name": "Northstar Bio",
+                    "region_id": "na",
+                    "budget": 900
+                  },
+                  {
+                    "id": "s3",
+                    "name": "Alpen Optics",
+                    "region_id": "eu",
+                    "budget": 1500
+                  }
+                ],
+                "shipments": [
+                  { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                  { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                  { "id": "sh3", "supplier_id": "s2", "units": 10 },
+                  { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                  { "id": "sh5", "supplier_id": "s3", "units": 50 },
+                  { "id": "sh6", "supplier_id": "s2", "units": 16 }
+                ],
+                "region": "all"
+              }
+            },
+            "replies": {
+              "lion": {
+                "before": {
+                  "budget": 3600,
+                  "units": 230,
+                  "rows": [
+                    {
+                      "budget": 1200,
+                      "region": "North America",
+                      "supplier": "Acme Robotics",
+                      "units": 75
+                    },
+                    {
+                      "budget": 1500,
+                      "region": "Europe",
+                      "supplier": "Alpen Optics",
+                      "units": 130
+                    },
+                    {
+                      "budget": 900,
+                      "region": "North America",
+                      "supplier": "Northstar Bio",
+                      "units": 25
+                    }
+                  ],
+                  "detail": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 25 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                  ],
+                  "naiveBudget": 6300
+                },
+                "after": {
+                  "budget": 3600,
+                  "units": 231,
+                  "rows": [
+                    {
+                      "budget": 1200,
+                      "region": "North America",
+                      "supplier": "Acme Robotics",
+                      "units": 75
+                    },
+                    {
+                      "budget": 1500,
+                      "region": "Europe",
+                      "supplier": "Alpen Optics",
+                      "units": 130
+                    },
+                    {
+                      "budget": 900,
+                      "region": "North America",
+                      "supplier": "Northstar Bio",
+                      "units": 26
+                    }
+                  ],
+                  "detail": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 10 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 },
+                    { "id": "sh6", "supplier_id": "s2", "units": 16 }
+                  ],
+                  "naiveBudget": 7200
+                }
+              },
+              "observation": {
+                "detail": {
+                  "left": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 25 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                  ],
+                  "right": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 10 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 },
+                    { "id": "sh6", "supplier_id": "s2", "units": 16 }
+                  ],
+                  "verdict": "different"
+                },
+                "summary": {
+                  "left": {
+                    "budget": 3600,
+                    "rows": [
+                      {
+                        "budget": 1200,
+                        "region": "North America",
+                        "supplier": "Acme Robotics",
+                        "units": 75
+                      },
+                      {
+                        "budget": 1500,
+                        "region": "Europe",
+                        "supplier": "Alpen Optics",
+                        "units": 130
+                      },
+                      {
+                        "budget": 900,
+                        "region": "North America",
+                        "supplier": "Northstar Bio",
+                        "units": 25
+                      }
+                    ],
+                    "units": 230
+                  },
+                  "right": {
+                    "budget": 3600,
+                    "rows": [
+                      {
+                        "budget": 1200,
+                        "region": "North America",
+                        "supplier": "Acme Robotics",
+                        "units": 75
+                      },
+                      {
+                        "budget": 1500,
+                        "region": "Europe",
+                        "supplier": "Alpen Optics",
+                        "units": 130
+                      },
+                      {
+                        "budget": 900,
+                        "region": "North America",
+                        "supplier": "Northstar Bio",
+                        "units": 26
+                      }
+                    ],
+                    "units": 231
+                  },
+                  "verdict": "different"
+                }
+              },
+              "candidate": {
+                "detail": {
+                  "left": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 25 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                  ],
+                  "right": [
+                    { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                    { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                    { "id": "sh3", "supplier_id": "s2", "units": 10 },
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 },
+                    { "id": "sh6", "supplier_id": "s2", "units": 16 }
+                  ],
+                  "verdict": "different"
+                },
+                "summary": {
+                  "left": {
+                    "budget": 3600,
+                    "rows": [
+                      {
+                        "budget": 1200,
+                        "region": "North America",
+                        "supplier": "Acme Robotics",
+                        "units": 75
+                      },
+                      {
+                        "budget": 1500,
+                        "region": "Europe",
+                        "supplier": "Alpen Optics",
+                        "units": 130
+                      },
+                      {
+                        "budget": 900,
+                        "region": "North America",
+                        "supplier": "Northstar Bio",
+                        "units": 25
+                      }
+                    ],
+                    "units": 230
+                  },
+                  "right": {
+                    "budget": 3600,
+                    "rows": [
+                      {
+                        "budget": 1200,
+                        "region": "North America",
+                        "supplier": "Acme Robotics",
+                        "units": 75
+                      },
+                      {
+                        "budget": 1500,
+                        "region": "Europe",
+                        "supplier": "Alpen Optics",
+                        "units": 130
+                      },
+                      {
+                        "budget": 900,
+                        "region": "North America",
+                        "supplier": "Northstar Bio",
+                        "units": 26
+                      }
+                    ],
+                    "units": 231
+                  },
+                  "verdict": "different"
+                }
+              }
+            },
+            "facts": {
+              "Dashboard": "different",
+              "Units": "230 → 231",
+              "Manifest rows": "5 → 6"
+            }
+          },
+          {
+            "label": "View Europe only",
+            "input": {
+              "before": {
+                "regions": [
+                  { "id": "na", "name": "North America" },
+                  { "id": "eu", "name": "Europe" }
+                ],
+                "suppliers": [
+                  {
+                    "id": "s1",
+                    "name": "Acme Robotics",
+                    "region_id": "na",
+                    "budget": 1200
+                  },
+                  {
+                    "id": "s2",
+                    "name": "Northstar Bio",
+                    "region_id": "na",
+                    "budget": 900
+                  },
+                  {
+                    "id": "s3",
+                    "name": "Alpen Optics",
+                    "region_id": "eu",
+                    "budget": 1500
+                  }
+                ],
+                "shipments": [
+                  { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                  { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                  { "id": "sh3", "supplier_id": "s2", "units": 25 },
+                  { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                  { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                ],
+                "region": "eu"
+              },
+              "after": {
+                "regions": [
+                  { "id": "na", "name": "North America" },
+                  { "id": "eu", "name": "Europe" }
+                ],
+                "suppliers": [
+                  {
+                    "id": "s1",
+                    "name": "Acme Robotics",
+                    "region_id": "na",
+                    "budget": 1200
+                  },
+                  {
+                    "id": "s2",
+                    "name": "Northstar Bio",
+                    "region_id": "na",
+                    "budget": 900
+                  },
+                  {
+                    "id": "s3",
+                    "name": "Alpen Optics",
+                    "region_id": "eu",
+                    "budget": 1500
+                  }
+                ],
+                "shipments": [
+                  { "id": "sh1", "supplier_id": "s1", "units": 40 },
+                  { "id": "sh2", "supplier_id": "s1", "units": 35 },
+                  { "id": "sh3", "supplier_id": "s2", "units": 10 },
+                  { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                  { "id": "sh5", "supplier_id": "s3", "units": 50 },
+                  { "id": "sh6", "supplier_id": "s2", "units": 15 }
+                ],
+                "region": "eu"
+              }
+            },
+            "replies": {
+              "lion": {
+                "before": {
+                  "budget": 1500,
+                  "units": 130,
+                  "rows": [
+                    {
+                      "budget": 1500,
+                      "region": "Europe",
+                      "supplier": "Alpen Optics",
+                      "units": 130
+                    }
+                  ],
+                  "detail": [
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                  ],
+                  "naiveBudget": 3000
+                },
+                "after": {
+                  "budget": 1500,
+                  "units": 130,
+                  "rows": [
+                    {
+                      "budget": 1500,
+                      "region": "Europe",
+                      "supplier": "Alpen Optics",
+                      "units": 130
+                    }
+                  ],
+                  "detail": [
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                  ],
+                  "naiveBudget": 3000
+                }
+              },
+              "observation": {
+                "detail": {
+                  "value": [
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                  ],
+                  "verdict": "same"
+                },
+                "summary": {
+                  "value": {
+                    "budget": 1500,
+                    "rows": [
+                      {
+                        "budget": 1500,
+                        "region": "Europe",
+                        "supplier": "Alpen Optics",
+                        "units": 130
+                      }
+                    ],
+                    "units": 130
+                  },
+                  "verdict": "same"
+                }
+              },
+              "candidate": {
+                "detail": {
+                  "value": [
+                    { "id": "sh4", "supplier_id": "s3", "units": 80 },
+                    { "id": "sh5", "supplier_id": "s3", "units": 50 }
+                  ],
+                  "verdict": "same"
+                },
+                "summary": {
+                  "value": {
+                    "budget": 1500,
+                    "rows": [
+                      {
+                        "budget": 1500,
+                        "region": "Europe",
+                        "supplier": "Alpen Optics",
+                        "units": 130
+                      }
+                    ],
+                    "units": 130
+                  },
+                  "verdict": "same"
+                }
+              }
+            },
+            "facts": {
+              "Dashboard": "same",
+              "Units": "130 → 130",
+              "Manifest rows": "2 → 2"
+            }
+          }
+        ]
+      },
+      "consensus": {
+        "title": "Commit log",
+        "question": "Can a different counter hide an invalid step?",
+        "scope": "At depth three, test two views of a log. Each visible transition may keep the count unchanged or add one.",
+        "notes": [
+          "The skip jumps from zero entries to two. Counting complete pairs turns that jump into a permitted step from zero to one.",
+          "Both projections pass. Even when the counts agree, a queued state can flush and an empty state cannot."
+        ],
+        "limit": "Lion validates its own refinement proof. The candidate supplies a reachable-state witness checked independently. The earlier prototype gives a finite verdict. No liveness claim follows.",
+        "code": {
+          "lion": [
+            "begin",
+            ["relation", "ctrl", ["k", "v"], { "key": ["k"] }],
+            ["fact", "$input"],
+            [
+              "define",
+              "make_wal_step",
+              [
+                "lambda",
+                ["bound", "fault"],
+                [
+                  "lambda",
+                  ["s", "act"],
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        "fault",
+                        ["=", "act", "crash_skip"],
+                        ["number/lessThan", ["object/get", "s", "c"], "bound"]
+                      ],
+                      {
+                        "c": ["number/add", ["object/get", "s", "c"], 2],
+                        "pending": 0
+                      }
+                    ],
+                    [
+                      [
+                        "and",
+                        ["=", "act", "enqueue"],
+                        [
+                          "number/lessThan",
+                          [
+                            "number/add",
+                            ["object/get", "s", "c"],
+                            ["object/get", "s", "pending"]
+                          ],
+                          "bound"
+                        ]
+                      ],
+                      {
+                        "c": ["object/get", "s", "c"],
+                        "pending": [
+                          "number/add",
+                          ["object/get", "s", "pending"],
+                          1
+                        ]
+                      }
+                    ],
+                    [
+                      [
+                        "and",
+                        ["=", "act", "flush"],
+                        [
+                          "number/greaterThan",
+                          ["object/get", "s", "pending"],
+                          0
+                        ]
+                      ],
+                      {
+                        "c": ["number/add", ["object/get", "s", "c"], 1],
+                        "pending": [
+                          "number/subtract",
+                          ["object/get", "s", "pending"],
+                          1
+                        ]
+                      }
+                    ],
+                    ["else", null]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "wal_fault",
+              [
+                "array/head",
+                ["find", "?v", ["ctrl", ["quote", "wal_fault"], "?v"]]
+              ]
+            ],
+            [
+              "define",
+              "wal_depth",
+              [
+                "array/head",
+                ["find", "?v", ["ctrl", ["quote", "wal_depth"], "?v"]]
+              ]
+            ],
+            [
+              "define",
+              "ref_res",
+              [
+                "proof/prove",
+                {
+                  "abstract": {
+                    "init": ["array/make", 0],
+                    "step": [
+                      "lambda",
+                      ["a1", "a2"],
+                      ["=", "a2", ["number/add", "a1", 1]]
+                    ]
+                  },
+                  "concrete": {
+                    "actions": [
+                      "cond",
+                      [
+                        "wal_fault",
+                        ["array/make", "enqueue", "flush", "crash_skip"]
+                      ],
+                      ["else", ["array/make", "enqueue", "flush"]]
+                    ],
+                    "init": ["array/make", { "c": 0, "pending": 0 }],
+                    "step": ["make_wal_step", "wal_depth", "wal_fault"]
+                  },
+                  "map": ["lambda", ["s"], ["object/get", "s", "c"]],
+                  "maxStates": 400
+                }
+              ]
+            ],
+            ["define", "ref_ok", ["object/get", "ref_res", "refines"]],
+            ["define", "ref_valid", ["proof/valid?", "ref_res"]],
+            [
+              "lambda",
+              ["s"],
+              ["number/floor", ["number/divide", ["object/get", "s", "c"], 2]]
+            ]
+          ],
+          "observation": [
+            "let",
+            [
+              "moves",
+              [
+                "fn",
+                ["s"],
+                [
+                  "actions",
+                  [
+                    "enqueue",
+                    ["\u003c", ["+", "$s.c", "$s.pending"], "$depth"],
+                    { "c": "$s.c", "pending": ["+", "$s.pending", 1] }
+                  ],
+                  [
+                    "flush",
+                    ["\u003c", 0, "$s.pending"],
+                    { "c": ["+", "$s.c", 1], "pending": ["-", "$s.pending", 1] }
+                  ],
+                  [
+                    "crash_skip",
+                    ["and", "$fault", ["\u003c", "$s.c", "$depth"]],
+                    { "c": ["+", "$s.c", 2], "pending": 0 }
+                  ]
+                ]
+              ]
+            ],
+            ["entries", ["fn", ["s"], "$s.c"]],
+            ["pairs", ["fn", ["s"], ["floor", ["/", "$s.c", 2]]]],
+            [
+              "legal",
+              [
+                "fn",
+                ["a", "b"],
+                ["or", ["=", "$b", "$a"], ["=", "$b", ["+", "$a", 1]]]
+              ]
+            ],
+            ["log", ["follow", "$entries", "$moves"]],
+            ["batched", ["follow", "$pairs", "$moves"]],
+            {
+              "now": ["compare", "$entries", "$init", "$queued"],
+              "future": ["compare", "$log", "$init", "$queued"],
+              "perEntry": ["refines", "$log", "$init", 0, "$legal"],
+              "perPair": ["refines", "$batched", "$init", 0, "$legal"]
+            }
+          ],
+          "candidate": [
+            "let",
+            [
+              "moves",
+              [
+                "fn",
+                ["s"],
+                [
+                  "concat",
+                  [
+                    "if",
+                    ["\u003c", ["+", "$s.c", "$s.pending"], "$depth"],
+                    [
+                      "list",
+                      {
+                        "label": "enqueue",
+                        "target": {
+                          "c": "$s.c",
+                          "pending": ["+", "$s.pending", 1]
+                        }
+                      }
+                    ],
+                    ["list"]
+                  ],
+                  [
+                    "concat",
+                    [
+                      "if",
+                      ["\u003c", 0, "$s.pending"],
+                      [
+                        "list",
+                        {
+                          "label": "flush",
+                          "target": {
+                            "c": ["+", "$s.c", 1],
+                            "pending": ["+", "$s.pending", -1]
+                          }
+                        }
+                      ],
+                      ["list"]
+                    ],
+                    [
+                      "if",
+                      ["$and", "$fault", ["\u003c", "$s.c", "$depth"]],
+                      [
+                        "list",
+                        {
+                          "label": "crash_skip",
+                          "target": { "c": ["+", "$s.c", 2], "pending": 0 }
+                        }
+                      ],
+                      ["list"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["entries", ["fn", ["s"], "$s.c"]],
+            [
+              "pairs",
+              [
+                "fn",
+                ["s"],
+                [
+                  "$count",
+                  [
+                    "$where",
+                    ["range", "$s.c"],
+                    [
+                      "fn",
+                      ["i"],
+                      ["\u003c", ["+", ["+", 1, "$i"], "$i"], "$s.c"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["bound", ["$square", ["range", ["+", "$depth", 2]]]],
+            ["graph", ["$walk", ["list", "$init"], "$moves", "$bound"]],
+            [
+              "legal",
+              [
+                "fn",
+                ["e"],
+                [
+                  "$or",
+                  ["=", "$e.from", "$e.to"],
+                  ["=", ["+", "$e.from", 1], "$e.to"]
+                ]
+              ]
+            ],
+            [
+              "check",
+              [
+                "fn",
+                ["read"],
+                [
+                  "let",
+                  [
+                    "edges",
+                    [
+                      "$bind",
+                      "$graph.nodes",
+                      [
+                        "fn",
+                        ["n"],
+                        [
+                          "$map",
+                          ["$moves", "$n.state"],
+                          [
+                            "fn",
+                            ["e"],
+                            {
+                              "path": ["$push", "$n.path", "$e.label"],
+                              "from": ["$read", "$n.state"],
+                              "to": ["$read", "$e.target"]
+                            }
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "bad",
+                    [
+                      "$where",
+                      "$edges",
+                      ["fn", ["e"], ["$not", ["$legal", "$e"]]]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["$not", ["=", ["$read", "$init"], 0]],
+                    {
+                      "verdict": "no",
+                      "path": ["list"],
+                      "initial": ["$read", "$init"],
+                      "expected": 0
+                    },
+                    [
+                      "if",
+                      ["=", "$bad", ["list"]],
+                      [
+                        "if",
+                        "$graph.complete",
+                        {
+                          "verdict": "yes",
+                          "states": ["$count", "$graph.nodes"],
+                          "transitions": ["$count", "$edges"],
+                          "stutters": [
+                            "$count",
+                            [
+                              "$where",
+                              "$edges",
+                              ["fn", ["e"], ["=", "$e.from", "$e.to"]]
+                            ]
+                          ]
+                        },
+                        { "verdict": "open" }
+                      ],
+                      [
+                        "let",
+                        ["e", ["get", "$bad", 0]],
+                        {
+                          "verdict": "no",
+                          "path": "$e.path",
+                          "from": "$e.from",
+                          "to": "$e.to"
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            {
+              "now": ["$compare", "$entries", "$init", "$queued"],
+              "future": [
+                "$behavior",
+                "$entries",
+                "$moves",
+                "$bound",
+                "$init",
+                "$queued"
+              ],
+              "perEntry": ["$check", "$entries"],
+              "perPair": ["$check", "$pairs"],
+              "witness": ["$map", "$graph.nodes", ["fn", ["n"], "$n.state"]]
+            }
+          ]
+        },
+        "slice": true,
+        "views": [
+          {
+            "label": "Skip enabled",
+            "input": {
+              "depth": 3,
+              "fault": true,
+              "init": { "c": 0, "pending": 0 },
+              "queued": { "c": 0, "pending": 1 }
+            },
+            "replies": {
+              "lion": {
+                "c": {
+                  "refines": false,
+                  "valid": false,
+                  "checkedStates": 3,
+                  "checkedTransitions": 2,
+                  "counterexample": {
+                    "abstractFrom": 0,
+                    "abstractTo": 2,
+                    "action": "crash_skip",
+                    "from": { "c": 0, "pending": 0 },
+                    "kind": "step",
+                    "to": { "c": 2, "pending": 0 },
+                    "trace": [
+                      { "c": 0, "pending": 0 },
+                      { "c": 2, "pending": 0 }
+                    ]
+                  }
+                },
+                "pairs": {
+                  "refines": true,
+                  "valid": true,
+                  "checkedStates": 11,
+                  "checkedTransitions": 21,
+                  "stutters": 10
+                }
+              },
+              "observation": {
+                "future": {
+                  "enabledLeft": ["crash_skip", "enqueue"],
+                  "enabledRight": ["crash_skip", "enqueue", "flush"],
+                  "path": [],
+                  "verdict": "different"
+                },
+                "now": { "value": 0, "verdict": "same" },
+                "perEntry": {
+                  "from": 0,
+                  "path": ["crash_skip"],
+                  "to": 2,
+                  "verdict": "no"
+                },
+                "perPair": {
+                  "states": 11,
+                  "stutters": 10,
+                  "transitions": 21,
+                  "verdict": "yes"
+                }
+              },
+              "candidate": {
+                "future": {
+                  "enabledLeft": ["crash_skip", "enqueue"],
+                  "enabledRight": ["crash_skip", "enqueue", "flush"],
+                  "path": [],
+                  "verdict": "different"
+                },
+                "now": { "value": 0, "verdict": "same" },
+                "perEntry": {
+                  "from": 0,
+                  "path": ["crash_skip"],
+                  "to": 2,
+                  "verdict": "no"
+                },
+                "perPair": {
+                  "states": 11,
+                  "stutters": 10,
+                  "transitions": 21,
+                  "verdict": "yes"
+                },
+                "witness": [
+                  { "c": 0, "pending": 0 },
+                  { "c": 0, "pending": 1 },
+                  { "c": 2, "pending": 0 },
+                  { "c": 0, "pending": 2 },
+                  { "c": 1, "pending": 0 },
+                  { "c": 2, "pending": 1 },
+                  { "c": 4, "pending": 0 },
+                  { "c": 0, "pending": 3 },
+                  { "c": 1, "pending": 1 },
+                  { "c": 3, "pending": 0 },
+                  { "c": 1, "pending": 2 }
+                ]
+              }
+            },
+            "facts": {
+              "Entries legal": "no",
+              "Pairs legal": "yes",
+              "Reachable states": 11,
+              "Pair transitions": 21
+            }
+          },
+          {
+            "label": "Normal operation",
+            "input": {
+              "depth": 3,
+              "fault": false,
+              "init": { "c": 0, "pending": 0 },
+              "queued": { "c": 0, "pending": 1 }
+            },
+            "replies": {
+              "lion": {
+                "c": {
+                  "refines": true,
+                  "valid": true,
+                  "checkedStates": 10,
+                  "checkedTransitions": 12,
+                  "stutters": 6
+                },
+                "pairs": {
+                  "refines": true,
+                  "valid": true,
+                  "checkedStates": 10,
+                  "checkedTransitions": 12,
+                  "stutters": 10
+                }
+              },
+              "observation": {
+                "future": {
+                  "enabledLeft": ["enqueue"],
+                  "enabledRight": ["enqueue", "flush"],
+                  "path": [],
+                  "verdict": "different"
+                },
+                "now": { "value": 0, "verdict": "same" },
+                "perEntry": {
+                  "states": 10,
+                  "stutters": 6,
+                  "transitions": 12,
+                  "verdict": "yes"
+                },
+                "perPair": {
+                  "states": 10,
+                  "stutters": 10,
+                  "transitions": 12,
+                  "verdict": "yes"
+                }
+              },
+              "candidate": {
+                "future": {
+                  "enabledLeft": ["enqueue"],
+                  "enabledRight": ["enqueue", "flush"],
+                  "path": [],
+                  "verdict": "different"
+                },
+                "now": { "value": 0, "verdict": "same" },
+                "perEntry": {
+                  "states": 10,
+                  "stutters": 6,
+                  "transitions": 12,
+                  "verdict": "yes"
+                },
+                "perPair": {
+                  "states": 10,
+                  "stutters": 10,
+                  "transitions": 12,
+                  "verdict": "yes"
+                },
+                "witness": [
+                  { "c": 0, "pending": 0 },
+                  { "c": 0, "pending": 1 },
+                  { "c": 0, "pending": 2 },
+                  { "c": 1, "pending": 0 },
+                  { "c": 0, "pending": 3 },
+                  { "c": 1, "pending": 1 },
+                  { "c": 1, "pending": 2 },
+                  { "c": 2, "pending": 0 },
+                  { "c": 2, "pending": 1 },
+                  { "c": 3, "pending": 0 }
+                ]
+              }
+            },
+            "facts": {
+              "Entries legal": "yes",
+              "Pairs legal": "yes",
+              "Reachable states": 10,
+              "Pair transitions": 12
+            }
+          }
+        ]
+      },
+      "museum": {
+        "title": "Museum labels",
+        "question": "Which labels can appear in a complete assignment?",
+        "scope": "Assign one unique label to each object. Classify every allowed pair in input order. This case was selected after freezing the interpreter.",
+        "notes": [
+          "Both first objects need the first two labels between them and the last two need the other two. Pair [1,2] is individually allowed but can never participate.",
+          "The two compatible pairs form the only solution. Both are forced.",
+          "Two objects compete for the same single label. No total assignment exists, so every supplied pair is impossible."
+        ],
+        "limit": "Both controls are specialized to at most four objects. The candidate enumerates partial matches, which can grow factorially.",
+        "code": {
+          "lion": [
+            "lambda",
+            ["n", "pairs"],
+            [
+              "begin",
+              [
+                "define",
+                "objects",
+                [
+                  "array/filter",
+                  ["quote", [0, 1, 2, 3]],
+                  ["lambda", ["i"], ["number/lessThan", "i", "n"]]
+                ]
+              ],
+              [
+                "define",
+                "includes",
+                [
+                  "lambda",
+                  ["xs", "v"],
+                  ["array/some?", "xs", ["lambda", ["x"], ["=", "x", "v"]]]
+                ]
+              ],
+              [
+                "define",
+                "extend",
+                [
+                  "lambda",
+                  ["partial", "i"],
+                  [
+                    "array/reduce",
+                    "partial",
+                    ["quote", []],
+                    [
+                      "lambda",
+                      ["acc", "used"],
+                      [
+                        "array/concat",
+                        "acc",
+                        [
+                          "array/map",
+                          [
+                            "array/filter",
+                            "pairs",
+                            [
+                              "lambda",
+                              ["p"],
+                              [
+                                "and",
+                                ["=", ["object/get", "p", ["quote", "i"]], "i"],
+                                [
+                                  "not",
+                                  ["includes", "used", ["object/get", "p", "j"]]
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "lambda",
+                            ["p"],
+                            [
+                              "array/concat",
+                              "used",
+                              ["array/make", ["object/get", "p", "j"]]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "solutions",
+                ["array/reduce", "objects", ["quote", [[]]], "extend"]
+              ],
+              {
+                "feasible": [
+                  "number/lessThan",
+                  0,
+                  ["array/length", "solutions"]
+                ],
+                "status": [
+                  "array/map",
+                  "pairs",
+                  [
+                    "lambda",
+                    ["p"],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "occurs",
+                        [
+                          "lambda",
+                          ["a"],
+                          [
+                            "=",
+                            [
+                              "array/at",
+                              "a",
+                              ["object/get", "p", ["quote", "i"]]
+                            ],
+                            ["object/get", "p", "j"]
+                          ]
+                        ]
+                      ],
+                      [
+                        "cond",
+                        [
+                          ["not", ["array/some?", "solutions", "occurs"]],
+                          "impossible"
+                        ],
+                        [["array/every?", "solutions", "occurs"], "forced"],
+                        ["else", "optional"]
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            ]
+          ],
+          "observation": [
+            "let",
+            [
+              "options",
+              [
+                "fn",
+                ["i"],
+                [
+                  "if",
+                  ["\u003c", "$i", "$n"],
+                  [
+                    "for",
+                    ["p", "$pairs"],
+                    ["where", ["=", "$p.i", "$i"]],
+                    "$p"
+                  ],
+                  ["list", { "i": "$i", "j": "$i" }]
+                ]
+              ]
+            ],
+            [
+              "solutions",
+              [
+                "for",
+                ["a", ["$options", 0]],
+                ["b", ["$options", 1]],
+                ["c", ["$options", 2]],
+                ["d", ["$options", 3]],
+                [
+                  "where",
+                  [
+                    "=",
+                    4,
+                    [
+                      "count",
+                      ["distinct", ["list", "$a.j", "$b.j", "$c.j", "$d.j"]]
+                    ]
+                  ]
+                ],
+                ["list", "$a", "$b", "$c", "$d"]
+              ]
+            ],
+            {
+              "feasible": ["\u003c", 0, ["count", "$solutions"]],
+              "status": [
+                "for",
+                ["p", "$pairs"],
+                [
+                  "let",
+                  [
+                    "hits",
+                    [
+                      "count",
+                      [
+                        "for",
+                        ["a", "$solutions"],
+                        ["e", "$a"],
+                        ["where", ["=", "$e", "$p"]],
+                        true
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["=", "$hits", 0],
+                    "impossible",
+                    [
+                      "if",
+                      ["=", "$hits", ["count", "$solutions"]],
+                      "forced",
+                      "optional"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "candidate": [
+            "let",
+            [
+              "extend",
+              [
+                "fn",
+                ["assignments", "i"],
+                [
+                  "$bind",
+                  "$assignments",
+                  [
+                    "fn",
+                    ["a"],
+                    [
+                      "$bind",
+                      "$pairs",
+                      [
+                        "fn",
+                        ["p"],
+                        [
+                          "if",
+                          [
+                            "$and",
+                            ["=", "$p.i", "$i"],
+                            ["$not", ["$member", "$a", "$p.j"]]
+                          ],
+                          ["list", ["$push", "$a", "$p.j"]],
+                          ["list"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "matches",
+              ["fold", ["range", "$n"], ["list", ["list"]], "$extend"]
+            ],
+            {
+              "feasible": ["$not", ["=", "$matches", ["list"]]],
+              "status": [
+                "$map",
+                "$pairs",
+                [
+                  "fn",
+                  ["p"],
+                  [
+                    "let",
+                    [
+                      "uses",
+                      ["fn", ["a"], ["=", ["get", "$a", "$p.i"], "$p.j"]]
+                    ],
+                    [
+                      "if",
+                      ["$any", "$matches", "$uses"],
+                      [
+                        "if",
+                        ["$all", "$matches", "$uses"],
+                        "forced",
+                        "optional"
+                      ],
+                      "impossible"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "slice": false,
+        "views": [
+          {
+            "label": "Crossing edge",
+            "input": {
+              "n": 4,
+              "pairs": [
+                { "i": 0, "j": 0 },
+                { "i": 0, "j": 1 },
+                { "i": 1, "j": 0 },
+                { "i": 1, "j": 1 },
+                { "i": 1, "j": 2 },
+                { "i": 2, "j": 2 },
+                { "i": 2, "j": 3 },
+                { "i": 3, "j": 2 },
+                { "i": 3, "j": 3 }
+              ]
+            },
+            "replies": {
+              "lion": {
+                "feasible": true,
+                "status": [
+                  "optional",
+                  "optional",
+                  "optional",
+                  "optional",
+                  "impossible",
+                  "optional",
+                  "optional",
+                  "optional",
+                  "optional"
+                ]
+              },
+              "observation": {
+                "feasible": true,
+                "status": [
+                  "optional",
+                  "optional",
+                  "optional",
+                  "optional",
+                  "impossible",
+                  "optional",
+                  "optional",
+                  "optional",
+                  "optional"
+                ]
+              },
+              "candidate": {
+                "feasible": true,
+                "status": [
+                  "optional",
+                  "optional",
+                  "optional",
+                  "optional",
+                  "impossible",
+                  "optional",
+                  "optional",
+                  "optional",
+                  "optional"
+                ]
+              }
+            },
+            "facts": {
+              "Feasible": "Yes",
+              "forced": 0,
+              "optional": 8,
+              "impossible": 1
+            }
+          },
+          {
+            "label": "Unique match",
+            "input": {
+              "n": 2,
+              "pairs": [{ "i": 1, "j": 0 }, { "i": 0, "j": 1 }]
+            },
+            "replies": {
+              "lion": { "feasible": true, "status": ["forced", "forced"] },
+              "observation": {
+                "feasible": true,
+                "status": ["forced", "forced"]
+              },
+              "candidate": { "feasible": true, "status": ["forced", "forced"] }
+            },
+            "facts": {
+              "Feasible": "Yes",
+              "forced": 2,
+              "optional": 0,
+              "impossible": 0
+            }
+          },
+          {
+            "label": "Conflict",
+            "input": {
+              "n": 3,
+              "pairs": [
+                { "i": 0, "j": 0 },
+                { "i": 1, "j": 0 },
+                { "i": 2, "j": 1 },
+                { "i": 2, "j": 2 }
+              ]
+            },
+            "replies": {
+              "lion": {
+                "feasible": false,
+                "status": [
+                  "impossible",
+                  "impossible",
+                  "impossible",
+                  "impossible"
+                ]
+              },
+              "observation": {
+                "feasible": false,
+                "status": [
+                  "impossible",
+                  "impossible",
+                  "impossible",
+                  "impossible"
+                ]
+              },
+              "candidate": {
+                "feasible": false,
+                "status": [
+                  "impossible",
+                  "impossible",
+                  "impossible",
+                  "impossible"
+                ]
+              }
+            },
+            "facts": {
+              "Feasible": "No",
+              "forced": 0,
+              "optional": 0,
+              "impossible": 4
+            }
+          }
+        ]
+      }
+    },
+    "library": [
+      ["not", ["fn", ["p"], ["if", "$p", false, true]]],
+      ["and", ["fn", ["p", "q"], ["if", "$p", "$q", false]]],
+      ["or", ["fn", ["p", "q"], ["if", "$p", true, "$q"]]],
+      ["push", ["fn", ["xs", "x"], ["concat", "$xs", ["list", "$x"]]]],
+      [
+        "reverse",
+        [
+          "fn",
+          ["xs"],
+          [
+            "fold",
+            "$xs",
+            ["list"],
+            ["fn", ["a", "x"], ["concat", ["list", "$x"], "$a"]]
+          ]
+        ]
+      ],
+      [
+        "bind",
+        [
+          "fn",
+          ["xs", "f"],
+          [
+            "fold",
+            "$xs",
+            ["list"],
+            ["fn", ["a", "x"], ["concat", "$a", ["$f", "$x"]]]
+          ]
+        ]
+      ],
+      [
+        "map",
+        [
+          "fn",
+          ["xs", "f"],
+          ["$bind", "$xs", ["fn", ["x"], ["list", ["$f", "$x"]]]]
+        ]
+      ],
+      [
+        "where",
+        [
+          "fn",
+          ["xs", "p"],
+          [
+            "$bind",
+            "$xs",
+            ["fn", ["x"], ["if", ["$p", "$x"], ["list", "$x"], ["list"]]]
+          ]
+        ]
+      ],
+      [
+        "all",
+        [
+          "fn",
+          ["xs", "p"],
+          [
+            "fold",
+            "$xs",
+            true,
+            ["fn", ["a", "x"], ["if", "$a", ["$p", "$x"], false]]
+          ]
+        ]
+      ],
+      [
+        "any",
+        [
+          "fn",
+          ["xs", "p"],
+          [
+            "fold",
+            "$xs",
+            false,
+            ["fn", ["a", "x"], ["if", "$a", true, ["$p", "$x"]]]
+          ]
+        ]
+      ],
+      [
+        "member",
+        ["fn", ["xs", "x"], ["$any", "$xs", ["fn", ["y"], ["=", "$x", "$y"]]]]
+      ],
+      [
+        "distinct",
+        [
+          "fn",
+          ["xs"],
+          [
+            "fold",
+            "$xs",
+            ["list"],
+            [
+              "fn",
+              ["a", "x"],
+              ["if", ["$member", "$a", "$x"], "$a", ["$push", "$a", "$x"]]
+            ]
+          ]
+        ]
+      ],
+      [
+        "count",
+        ["fn", ["xs"], ["fold", "$xs", 0, ["fn", ["n", "x"], ["+", "$n", 1]]]]
+      ],
+      [
+        "sum",
+        [
+          "fn",
+          ["xs", "f"],
+          ["fold", "$xs", 0, ["fn", ["n", "x"], ["+", "$n", ["$f", "$x"]]]]
+        ]
+      ],
+      [
+        "sort",
+        [
+          "fn",
+          ["xs", "key"],
+          [
+            "fold",
+            "$xs",
+            ["list"],
+            [
+              "fn",
+              ["a", "x"],
+              [
+                "let",
+                [
+                  "later",
+                  ["fn", ["y"], ["\u003c", ["$key", "$x"], ["$key", "$y"]]]
+                ],
+                [
+                  "concat",
+                  [
+                    "$push",
+                    ["$where", "$a", ["fn", ["y"], ["$not", ["$later", "$y"]]]],
+                    "$x"
+                  ],
+                  ["$where", "$a", "$later"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "returned",
+        [
+          "fn",
+          ["w", "a"],
+          ["list", { "blocked": false, "world": "$w", "answer": "$a" }]
+        ]
+      ],
+      [
+        "interpret",
+        [
+          "fn",
+          ["table", "steps", "finish"],
+          [
+            "fold",
+            ["$reverse", "$steps"],
+            ["fn", ["h", "w"], ["$returned", "$w", ["$finish", "$h"]]],
+            [
+              "fn",
+              ["rest", "stage"],
+              [
+                "fn",
+                ["h", "w"],
+                [
+                  "let",
+                  ["decision", ["$stage", "$h"]],
+                  [
+                    "if",
+                    "$decision.done",
+                    ["$returned", "$w", "$decision.answer"],
+                    [
+                      "let",
+                      ["rows", ["$table", "$decision.command", "$w"]],
+                      [
+                        "if",
+                        ["=", "$rows", ["list"]],
+                        ["list", { "blocked": true }],
+                        [
+                          "$bind",
+                          "$rows",
+                          [
+                            "fn",
+                            ["row"],
+                            [
+                              "$rest",
+                              ["$push", "$h", "$row.reply"],
+                              "$row.world"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "observe",
+        [
+          "fn",
+          ["leaves", "q"],
+          [
+            "let",
+            [
+              "pass",
+              [
+                "fn",
+                ["l"],
+                ["if", "$l.blocked", false, ["$q", "$l.world", "$l.answer"]]
+              ]
+            ],
+            {
+              "may": ["$any", "$leaves", "$pass"],
+              "must": [
+                "if",
+                ["=", "$leaves", ["list"]],
+                false,
+                ["$all", "$leaves", "$pass"]
+              ]
+            }
+          ]
+        ]
+      ],
+      ["id", ["fn", ["x"], "$x"]],
+      [
+        "compare",
+        [
+          "fn",
+          ["f", "a", "b"],
+          [
+            "let",
+            ["x", ["$f", "$a"]],
+            ["y", ["$f", "$b"]],
+            [
+              "if",
+              ["=", "$x", "$y"],
+              { "verdict": "same", "value": "$x" },
+              { "verdict": "different", "left": "$x", "right": "$y" }
+            ]
+          ]
+        ]
+      ],
+      ["square", ["fn", ["xs"], ["$bind", "$xs", ["fn", ["x"], "$xs"]]]],
+      [
+        "walk",
+        [
+          "fn",
+          ["initial", "moves", "rounds"],
+          [
+            "let",
+            [
+              "seen",
+              [
+                "fn",
+                ["xs", "s"],
+                ["$any", "$xs", ["fn", ["x"], ["=", "$x.state", "$s"]]]
+              ]
+            ],
+            [
+              "visit",
+              [
+                "fn",
+                ["old", "item"],
+                [
+                  "if",
+                  ["$seen", "$old.nodes", "$item.state"],
+                  "$old",
+                  {
+                    "nodes": ["$push", "$old.nodes", "$item"],
+                    "queue": [
+                      "concat",
+                      "$old.queue",
+                      [
+                        "$map",
+                        ["$moves", "$item.state"],
+                        [
+                          "fn",
+                          ["e"],
+                          {
+                            "state": "$e.target",
+                            "path": ["$push", "$item.path", "$e.label"]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "start",
+              {
+                "nodes": ["list"],
+                "queue": [
+                  "$map",
+                  "$initial",
+                  ["fn", ["s"], { "state": "$s", "path": ["list"] }]
+                ]
+              }
+            ],
+            [
+              "result",
+              [
+                "fold",
+                "$rounds",
+                "$start",
+                [
+                  "fn",
+                  ["r", "unused"],
+                  [
+                    "fold",
+                    "$r.queue",
+                    { "nodes": "$r.nodes", "queue": ["list"] },
+                    "$visit"
+                  ]
+                ]
+              ]
+            ],
+            {
+              "nodes": "$result.nodes",
+              "complete": [
+                "$all",
+                "$result.queue",
+                ["fn", ["n"], ["$seen", "$result.nodes", "$n.state"]]
+              ]
+            }
+          ]
+        ]
+      ],
+      [
+        "behavior",
+        [
+          "fn",
+          ["read", "moves", "rounds", "a", "b"],
+          [
+            "let",
+            [
+              "labels",
+              [
+                "fn",
+                ["s"],
+                [
+                  "$sort",
+                  ["$map", ["$moves", "$s"], ["fn", ["e"], "$e.label"]],
+                  "$id"
+                ]
+              ]
+            ],
+            [
+              "agrees",
+              [
+                "fn",
+                ["p"],
+                [
+                  "$and",
+                  ["=", ["$read", "$p.a"], ["$read", "$p.b"]],
+                  ["=", ["$labels", "$p.a"], ["$labels", "$p.b"]]
+                ]
+              ]
+            ],
+            [
+              "next",
+              [
+                "fn",
+                ["p"],
+                [
+                  "if",
+                  ["$agrees", "$p"],
+                  [
+                    "$bind",
+                    ["$moves", "$p.a"],
+                    [
+                      "fn",
+                      ["l"],
+                      [
+                        "$bind",
+                        ["$moves", "$p.b"],
+                        [
+                          "fn",
+                          ["r"],
+                          [
+                            "if",
+                            ["=", "$l.label", "$r.label"],
+                            [
+                              "list",
+                              {
+                                "label": "$l.label",
+                                "target": { "a": "$l.target", "b": "$r.target" }
+                              }
+                            ],
+                            ["list"]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["list"]
+                ]
+              ]
+            ],
+            [
+              "g",
+              ["$walk", ["list", { "a": "$a", "b": "$b" }], "$next", "$rounds"]
+            ],
+            [
+              "bad",
+              [
+                "$where",
+                "$g.nodes",
+                ["fn", ["n"], ["$not", ["$agrees", "$n.state"]]]
+              ]
+            ],
+            [
+              "if",
+              ["=", "$bad", ["list"]],
+              {
+                "verdict": ["if", "$g.complete", "same", "open"],
+                "checked": ["$count", "$g.nodes"]
+              },
+              [
+                "let",
+                ["hit", ["get", "$bad", 0]],
+                ["x", "$hit.state.a"],
+                ["y", "$hit.state.b"],
+                [
+                  "if",
+                  ["=", ["$read", "$x"], ["$read", "$y"]],
+                  {
+                    "verdict": "different",
+                    "path": "$hit.path",
+                    "enabledLeft": ["$labels", "$x"],
+                    "enabledRight": ["$labels", "$y"]
+                  },
+                  {
+                    "verdict": "different",
+                    "path": "$hit.path",
+                    "left": ["$read", "$x"],
+                    "right": ["$read", "$y"]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    "metrics": {
+      "rows": {
+        "bisim": {
+          "lion": {
+            "nodes": 253,
+            "bytes": 1587,
+            "definitions": 16,
+            "surface": 9,
+            "rules": 10,
+            "exceptions": 3,
+            "host": 8,
+            "checks": 2
+          },
+          "observation": {
+            "nodes": 46,
+            "bytes": 265,
+            "definitions": 3,
+            "surface": 6,
+            "rules": 11,
+            "exceptions": 3,
+            "host": 4,
+            "checks": 2
+          },
+          "candidate": {
+            "nodes": 134,
+            "bytes": 717,
+            "definitions": 7,
+            "surface": 11,
+            "rules": 14,
+            "exceptions": 4,
+            "host": 8,
+            "checks": 2
+          },
+          "withLibrary": { "nodes": 757, "bytes": 3775, "definitions": 38 },
+          "deltaLion": {
+            "nodes": -119,
+            "bytes": -870,
+            "definitions": -9,
+            "surface": 2,
+            "rules": 4,
+            "exceptions": 1,
+            "host": 0,
+            "checks": 0
+          },
+          "deltaObservation": {
+            "nodes": 88,
+            "bytes": 452,
+            "definitions": 4,
+            "surface": 5,
+            "rules": 3,
+            "exceptions": 1,
+            "host": 4,
+            "checks": 0
+          },
+          "library": { "nodes": 623, "bytes": 3058, "definitions": 31 },
+          "expanded": { "nodes": 161, "bytes": 796 },
+          "helpers": [
+            "not",
+            "and",
+            "push",
+            "bind",
+            "map",
+            "where",
+            "all",
+            "any",
+            "member",
+            "count",
+            "sort",
+            "id",
+            "compare",
+            "square",
+            "walk",
+            "behavior"
+          ],
+          "inventory": {
+            "surface": [
+              "+",
+              "\u003c",
+              "=",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "keys",
+              "let",
+              "list"
+            ],
+            "rules": [
+              "+",
+              "\u003c",
+              "=",
+              "application",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "keys",
+              "list",
+              "literal",
+              "lookup",
+              "record"
+            ],
+            "exceptions": [
+              "dot path",
+              "record field or array index",
+              "string or integer order",
+              "variable arity"
+            ],
+            "host": [
+              "+",
+              "\u003c",
+              "=",
+              "concat",
+              "fold",
+              "get",
+              "keys",
+              "list"
+            ]
+          }
+        },
+        "engineering": {
+          "lion": {
+            "nodes": 154,
+            "bytes": 979,
+            "definitions": 6,
+            "surface": 6,
+            "rules": 8,
+            "exceptions": 3,
+            "host": 5,
+            "checks": 3
+          },
+          "observation": {
+            "nodes": 78,
+            "bytes": 477,
+            "definitions": 4,
+            "surface": 11,
+            "rules": 15,
+            "exceptions": 5,
+            "host": 8,
+            "checks": 3
+          },
+          "candidate": {
+            "nodes": 146,
+            "bytes": 887,
+            "definitions": 8,
+            "surface": 9,
+            "rules": 12,
+            "exceptions": 4,
+            "host": 6,
+            "checks": 3
+          },
+          "withLibrary": { "nodes": 563, "bytes": 2858, "definitions": 29 },
+          "deltaLion": {
+            "nodes": -8,
+            "bytes": -92,
+            "definitions": 2,
+            "surface": 3,
+            "rules": 4,
+            "exceptions": 1,
+            "host": 1,
+            "checks": 0
+          },
+          "deltaObservation": {
+            "nodes": 68,
+            "bytes": 410,
+            "definitions": 4,
+            "surface": -2,
+            "rules": -3,
+            "exceptions": -1,
+            "host": -2,
+            "checks": 0
+          },
+          "library": { "nodes": 417, "bytes": 1971, "definitions": 21 },
+          "expanded": { "nodes": 184, "bytes": 1003 },
+          "helpers": [
+            "not",
+            "and",
+            "push",
+            "bind",
+            "map",
+            "where",
+            "all",
+            "any",
+            "member",
+            "distinct",
+            "sort",
+            "id",
+            "compare",
+            "walk"
+          ],
+          "inventory": {
+            "surface": [
+              "\u003c",
+              "=",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "let",
+              "list"
+            ],
+            "rules": [
+              "\u003c",
+              "=",
+              "application",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "list",
+              "literal",
+              "lookup",
+              "record"
+            ],
+            "exceptions": [
+              "dot path",
+              "record field or array index",
+              "string or integer order",
+              "variable arity"
+            ],
+            "host": ["\u003c", "=", "concat", "fold", "get", "list"]
+          }
+        },
+        "ontology": {
+          "lion": {
+            "nodes": 238,
+            "bytes": 1700,
+            "definitions": 10,
+            "surface": 16,
+            "rules": 20,
+            "exceptions": 6,
+            "host": 10,
+            "checks": 4
+          },
+          "observation": {
+            "nodes": 117,
+            "bytes": 748,
+            "definitions": 3,
+            "surface": 10,
+            "rules": 14,
+            "exceptions": 2,
+            "host": 6,
+            "checks": 4
+          },
+          "candidate": {
+            "nodes": 170,
+            "bytes": 992,
+            "definitions": 7,
+            "surface": 10,
+            "rules": 13,
+            "exceptions": 4,
+            "host": 7,
+            "checks": 4
+          },
+          "withLibrary": { "nodes": 367, "bytes": 1831, "definitions": 18 },
+          "deltaLion": {
+            "nodes": -68,
+            "bytes": -708,
+            "definitions": -3,
+            "surface": -6,
+            "rules": -7,
+            "exceptions": -2,
+            "host": -3,
+            "checks": 0
+          },
+          "deltaObservation": {
+            "nodes": 53,
+            "bytes": 244,
+            "definitions": 4,
+            "surface": 0,
+            "rules": -1,
+            "exceptions": 2,
+            "host": 1,
+            "checks": 0
+          },
+          "library": { "nodes": 197, "bytes": 839, "definitions": 11 },
+          "expanded": { "nodes": 239, "bytes": 1211 },
+          "helpers": [
+            "not",
+            "or",
+            "push",
+            "bind",
+            "where",
+            "sum",
+            "sort",
+            "compare"
+          ],
+          "inventory": {
+            "surface": [
+              "+",
+              "\u003c",
+              "=",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "let",
+              "list"
+            ],
+            "rules": [
+              "+",
+              "\u003c",
+              "=",
+              "application",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "list",
+              "literal",
+              "lookup",
+              "record"
+            ],
+            "exceptions": [
+              "dot path",
+              "record field or array index",
+              "string or integer order",
+              "variable arity"
+            ],
+            "host": ["+", "\u003c", "=", "concat", "fold", "get", "list"]
+          }
+        },
+        "consensus": {
+          "lion": {
+            "nodes": 245,
+            "bytes": 1512,
+            "definitions": 7,
+            "surface": 21,
+            "rules": 25,
+            "exceptions": 4,
+            "host": 15,
+            "checks": 7
+          },
+          "observation": {
+            "nodes": 139,
+            "bytes": 739,
+            "definitions": 6,
+            "surface": 15,
+            "rules": 20,
+            "exceptions": 5,
+            "host": 10,
+            "checks": 6
+          },
+          "candidate": {
+            "nodes": 322,
+            "bytes": 1760,
+            "definitions": 10,
+            "surface": 11,
+            "rules": 14,
+            "exceptions": 4,
+            "host": 8,
+            "checks": 7
+          },
+          "withLibrary": { "nodes": 939, "bytes": 4791, "definitions": 41 },
+          "deltaLion": {
+            "nodes": 77,
+            "bytes": 248,
+            "definitions": 3,
+            "surface": -10,
+            "rules": -11,
+            "exceptions": 0,
+            "host": -7,
+            "checks": 0
+          },
+          "deltaObservation": {
+            "nodes": 183,
+            "bytes": 1021,
+            "definitions": 4,
+            "surface": -4,
+            "rules": -6,
+            "exceptions": -1,
+            "host": -2,
+            "checks": 1
+          },
+          "library": { "nodes": 617, "bytes": 3031, "definitions": 31 },
+          "expanded": { "nodes": 439, "bytes": 2136 },
+          "helpers": [
+            "not",
+            "and",
+            "or",
+            "push",
+            "bind",
+            "map",
+            "where",
+            "all",
+            "any",
+            "count",
+            "sort",
+            "id",
+            "compare",
+            "square",
+            "walk",
+            "behavior"
+          ],
+          "inventory": {
+            "surface": [
+              "+",
+              "\u003c",
+              "=",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "let",
+              "list",
+              "range"
+            ],
+            "rules": [
+              "+",
+              "\u003c",
+              "=",
+              "application",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "list",
+              "literal",
+              "lookup",
+              "range",
+              "record"
+            ],
+            "exceptions": [
+              "dot path",
+              "record field or array index",
+              "string or integer order",
+              "variable arity"
+            ],
+            "host": [
+              "+",
+              "\u003c",
+              "=",
+              "concat",
+              "fold",
+              "get",
+              "list",
+              "range"
+            ]
+          }
+        },
+        "museum": {
+          "lion": {
+            "nodes": 180,
+            "bytes": 1056,
+            "definitions": 5,
+            "surface": 19,
+            "rules": 23,
+            "exceptions": 1,
+            "host": 12,
+            "checks": 2
+          },
+          "observation": {
+            "nodes": 130,
+            "bytes": 625,
+            "definitions": 3,
+            "surface": 10,
+            "rules": 14,
+            "exceptions": 3,
+            "host": 6,
+            "checks": 2
+          },
+          "candidate": {
+            "nodes": 104,
+            "bytes": 540,
+            "definitions": 3,
+            "surface": 9,
+            "rules": 12,
+            "exceptions": 3,
+            "host": 6,
+            "checks": 2
+          },
+          "withLibrary": { "nodes": 246, "bytes": 1113, "definitions": 11 },
+          "deltaLion": {
+            "nodes": -76,
+            "bytes": -516,
+            "definitions": -2,
+            "surface": -10,
+            "rules": -11,
+            "exceptions": 2,
+            "host": -6,
+            "checks": 0
+          },
+          "deltaObservation": {
+            "nodes": -26,
+            "bytes": -85,
+            "definitions": 0,
+            "surface": -1,
+            "rules": -2,
+            "exceptions": 0,
+            "host": 0,
+            "checks": 0
+          },
+          "library": { "nodes": 142, "bytes": 573, "definitions": 8 },
+          "expanded": { "nodes": 124, "bytes": 601 },
+          "helpers": [
+            "not",
+            "and",
+            "push",
+            "bind",
+            "map",
+            "all",
+            "any",
+            "member"
+          ],
+          "inventory": {
+            "surface": [
+              "=",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "let",
+              "list",
+              "range"
+            ],
+            "rules": [
+              "=",
+              "application",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "list",
+              "literal",
+              "lookup",
+              "range",
+              "record"
+            ],
+            "exceptions": [
+              "dot path",
+              "record field or array index",
+              "variable arity"
+            ],
+            "host": ["=", "concat", "fold", "get", "list", "range"]
+          }
+        },
+        "grant": {
+          "lion": {
+            "nodes": 213,
+            "bytes": 1232,
+            "definitions": 4,
+            "surface": 16,
+            "rules": 20,
+            "exceptions": 1,
+            "host": 9,
+            "checks": 6
+          },
+          "observation": {
+            "nodes": 148,
+            "bytes": 762,
+            "definitions": 2,
+            "surface": 9,
+            "rules": 12,
+            "exceptions": 3,
+            "host": 5,
+            "checks": 6
+          },
+          "candidate": {
+            "nodes": 254,
+            "bytes": 1282,
+            "definitions": 7,
+            "surface": 8,
+            "rules": 11,
+            "exceptions": 3,
+            "host": 5,
+            "checks": 7
+          },
+          "withLibrary": { "nodes": 564, "bytes": 2750, "definitions": 22 },
+          "deltaLion": {
+            "nodes": 41,
+            "bytes": 50,
+            "definitions": 3,
+            "surface": -8,
+            "rules": -9,
+            "exceptions": 2,
+            "host": -4,
+            "checks": 1
+          },
+          "deltaObservation": {
+            "nodes": 106,
+            "bytes": 520,
+            "definitions": 5,
+            "surface": -1,
+            "rules": -1,
+            "exceptions": 0,
+            "host": 0,
+            "checks": 1
+          },
+          "library": { "nodes": 310, "bytes": 1468, "definitions": 15 },
+          "expanded": { "nodes": 298, "bytes": 1419 },
+          "helpers": [
+            "not",
+            "and",
+            "push",
+            "reverse",
+            "bind",
+            "map",
+            "where",
+            "all",
+            "any",
+            "returned",
+            "interpret",
+            "observe"
+          ],
+          "inventory": {
+            "surface": [
+              "=",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "let",
+              "list"
+            ],
+            "rules": [
+              "=",
+              "application",
+              "concat",
+              "fn",
+              "fold",
+              "get",
+              "if",
+              "list",
+              "literal",
+              "lookup",
+              "record"
+            ],
+            "exceptions": [
+              "dot path",
+              "record field or array index",
+              "variable arity"
+            ],
+            "host": ["=", "concat", "fold", "get", "list"]
+          }
+        }
+      },
+      "obligations": {
+        "bisim": ["all ordered pairs", "root verdict"],
+        "engineering": [
+          "direct before/after",
+          "positive closure before/after",
+          "two-state determination"
+        ],
+        "ontology": [
+          "ordered supplier rows",
+          "units",
+          "budget",
+          "ordered shipment records"
+        ],
+        "consensus": [
+          "initial value",
+          "every projected transition",
+          "visited states",
+          "edges",
+          "stutters",
+          "violating action and endpoints"
+        ],
+        "museum": ["feasibility", "ordered status for every pair"],
+        "grant": [
+          "each world",
+          "shared grant",
+          "hypothetical survivors",
+          "all branches",
+          "may",
+          "must"
+        ]
+      },
+      "richer": {
+        "grant": "basis, claim and branch replay",
+        "consensus": "reachable graph witness check"
+      },
+      "total": {
+        "lion": {
+          "nodes": 1283,
+          "bytes": 8066,
+          "definitions": 48,
+          "surface": 36,
+          "rules": 42,
+          "exceptions": 7,
+          "host": 29,
+          "checks": 24
+        },
+        "observation": {
+          "nodes": 658,
+          "bytes": 3616,
+          "definitions": 21,
+          "surface": 27,
+          "rules": 32,
+          "exceptions": 10,
+          "host": 20,
+          "checks": 23
+        },
+        "candidate": {
+          "nodes": 1130,
+          "bytes": 6178,
+          "definitions": 42,
+          "surface": 12,
+          "rules": 15,
+          "exceptions": 4,
+          "host": 9,
+          "checks": 25
+        },
+        "withLibrary": { "nodes": 1976, "bytes": 10353, "definitions": 83 },
+        "deltaLion": {
+          "nodes": -153,
+          "bytes": -1888,
+          "definitions": -6,
+          "surface": -24,
+          "rules": -27,
+          "exceptions": -3,
+          "host": -20,
+          "checks": 1
+        },
+        "deltaObservation": {
+          "nodes": 472,
+          "bytes": 2562,
+          "definitions": 21,
+          "surface": -15,
+          "rules": -17,
+          "exceptions": -6,
+          "host": -11,
+          "checks": 2
+        }
+      },
+      "expanded": { "nodes": 1445, "bytes": 7166 },
+      "library": {
+        "used": { "nodes": 846, "bytes": 4175, "definitions": 41 },
+        "shared": { "nodes": 635, "bytes": 3103, "definitions": 32 },
+        "single": { "nodes": 211, "bytes": 1072, "definitions": 9 },
+        "unused": { "nodes": 0, "bytes": 0, "definitions": 0 },
+        "uses": {
+          "not": [
+            "bisim",
+            "engineering",
+            "ontology",
+            "consensus",
+            "museum",
+            "grant"
+          ],
+          "and": ["bisim", "engineering", "consensus", "museum", "grant"],
+          "or": ["ontology", "consensus"],
+          "push": [
+            "bisim",
+            "engineering",
+            "ontology",
+            "consensus",
+            "museum",
+            "grant"
+          ],
+          "reverse": ["grant"],
+          "bind": [
+            "bisim",
+            "engineering",
+            "ontology",
+            "consensus",
+            "museum",
+            "grant"
+          ],
+          "map": ["bisim", "engineering", "consensus", "museum", "grant"],
+          "where": ["bisim", "engineering", "ontology", "consensus", "grant"],
+          "all": ["bisim", "engineering", "consensus", "museum", "grant"],
+          "any": ["bisim", "engineering", "consensus", "museum", "grant"],
+          "member": ["bisim", "engineering", "museum"],
+          "distinct": ["engineering"],
+          "count": ["bisim", "consensus"],
+          "sum": ["ontology"],
+          "sort": ["bisim", "engineering", "ontology", "consensus"],
+          "returned": ["grant"],
+          "interpret": ["grant"],
+          "observe": ["grant"],
+          "id": ["bisim", "engineering", "consensus"],
+          "compare": ["bisim", "engineering", "ontology", "consensus"],
+          "square": ["bisim", "consensus"],
+          "walk": ["bisim", "engineering", "consensus"],
+          "behavior": ["bisim", "consensus"]
+        }
+      }
+    }
+  }
+  </script>
+  <script>
+  "use strict";
+  const { systems, cases, metrics, library } = JSON.parse(
+    document.getElementById("data").textContent
+  );
+  const $ = (id) => document.getElementById(id);
+  function node(tag, text, cls) {
+    const n = document.createElement(tag);
+    if (text !== undefined) {
+      n.textContent = text;
+    }
+    if (cls) {
+      n.className = cls;
+    }
+    return n;
+  }
+  function pretty(x, indent = "") {
+    const short = JSON.stringify(x);
+    if (
+      x === null ||
+      typeof x !== "object" ||
+      indent.length + short.length <= 42
+    ) {
+      return short;
+    }
+    const list = Array.isArray(x),
+      sub = `${indent}  `;
+    const lines = Object.entries(x).map(
+      ([k, v]) => sub + (list ? "" : `${JSON.stringify(k)}: `) + pretty(v, sub)
+    );
+    return (
+      (list ? "[" : "{") +
+      "\n" +
+      lines.join(",\n") +
+      "\n" +
+      indent +
+      (list ? "]" : "}")
+    );
+  }
+  function code(target, x) {
+    target.replaceChildren();
+    const tokens = pretty(x).split(
+      /("(?:\\.|[^"\\])*"|\btrue\b|\bfalse\b|\bnull\b)/g
+    );
+    tokens.forEach((s, i) => {
+      target.append(
+        i % 2
+          ? node(s[0] === '"' ? (s[1] === "$" ? "em" : "strong") : "i", s)
+          : s
+      );
+    });
+  }
+  const fmt = (n) => n.toLocaleString("en-US");
+  const modes = ["Answers", "Programs", "Counts"];
+  const fields = {
+    nodes: "Program nodes",
+    bytes: "Compact bytes",
+    definitions: "Definitions",
+    surface: "Built-in heads",
+    rules: "Rules",
+    exceptions: "Exceptions",
+    host: "Host operations",
+    checks: "Check families",
+  };
+  let key = "grant",
+    index = 0,
+    mode = 0;
+  function choices(id, labels, picked, callback) {
+    const parent = $(id);
+    parent.replaceChildren(
+      ...labels.map((s, i) => {
+        const b = node("button");
+        if (id === "tasks") {
+          b.append(node("span", String(i + 1).padStart(2, "0")));
+        }
+        b.append(s);
+        b.setAttribute("aria-pressed", String(i === picked));
+        b.onclick = () => {
+          callback(i);
+          parent.children[i].focus({ preventScroll: true });
+        };
+        return b;
+      })
+    );
+  }
+  function refresh() {
+    const c = cases[key],
+      item = c.views[index],
+      counts = metrics.rows[key];
+    choices(
+      "tasks",
+      Object.values(cases).map((t) => t.title),
+      Object.keys(cases).indexOf(key),
+      (i) => {
+        key = Object.keys(cases)[i];
+        index = key === "bisim" ? 1 : 0;
+        refresh();
+      }
+    );
+    choices(
+      "presets",
+      c.views.map((v) => v.label),
+      index,
+      (i) => {
+        index = i;
+        refresh();
+      }
+    );
+    choices("mode", modes, mode, (i) => {
+      mode = i;
+      refresh();
+    });
+    $("question").textContent = c.question;
+    $("scope").textContent = c.scope;
+    $("why").textContent = c.notes[index];
+    $("limit").textContent = c.limit;
+    $("facts").replaceChildren(
+      ...Object.entries(item.facts).map(([label, v]) => {
+        const box = node("div", undefined, "fact");
+        box.append(node("b", v), node("span", label));
+        return box;
+      })
+    );
+    $("caption").textContent = [
+      "Returned values from all three runs. The summary above follows the finite interpreter.",
+      c.slice
+        ? "Lion shows the counted source slice with placeholders for supplied facts. Replay uses the original scopes and adapters. Both other columns show the full task expression."
+        : "Native control expressions and the candidate. The candidate’s shared definitions appear below.",
+      "The last column includes all referenced operations. Library size is shown separately. Check families describe obligations, not proof strength.",
+    ][mode];
+    $("panels").replaceChildren(
+      ...Object.entries(systems).map(([id, name]) => {
+        const box = node("article"),
+          head = node("h4", name),
+          row = counts[id];
+        head.append(node("span", `${fmt(row.nodes)} nodes`));
+        box.append(head);
+        if (mode === 2) {
+          const dl = node("dl");
+          const display = (k, v) => {
+            const line = node("div");
+            line.append(node("dt", k), node("dd", fmt(v)));
+            dl.append(line);
+          };
+          for (const [k, v] of Object.entries(fields)) {
+            display(v, row[k]);
+          }
+          if (id === "candidate") {
+            display("Library nodes", counts.library.nodes);
+            display("Program + library", counts.withLibrary.nodes);
+            display("Expanded program", counts.expanded.nodes);
+          }
+          box.append(dl);
+        } else {
+          const pre = node("pre");
+          pre.tabIndex = 0;
+          code(pre, mode === 0 ? item.replies[id] : c.code[id]);
+          box.append(pre);
+        }
+        return box;
+      })
+    );
+    code($("input"), item.input);
+    $("helpers").textContent =
+      `Candidate library · ${counts.helpers.length} referenced bindings`;
+    code(
+      $("library"),
+      library.filter(([name]) => counts.helpers.includes(name))
+    );
+  }
+  const totals = metrics.total,
+    max = Math.max(
+      totals.withLibrary.nodes,
+      totals.lion.nodes,
+      totals.observation.nodes
+    );
+  for (const [id, name] of Object.entries(systems)) {
+    const row = node("div", undefined, "row"),
+      bar = node("div", undefined, "bar");
+    const size = totals[id].nodes,
+      extra = id === "candidate" ? metrics.library.used.nodes : 0;
+    const p = node("span"),
+      lib = node("i");
+    p.style.width = `${(100 * size) / max}%`;
+    lib.style.width = `${(100 * extra) / max}%`;
+    bar.append(p, lib);
+    row.append(node("span", name), bar, node("b", fmt(size + extra)));
+    $("chart").append(row);
+  }
+  $("conclusion").textContent =
+    "The finite interpreter uses " +
+    totals.candidate.rules +
+    " rule contracts, compared with " +
+    totals.lion.rules +
+    " in these Lion slices and " +
+    totals.observation.rules +
+    " in Observations. Its " +
+    fmt(totals.candidate.nodes) +
+    " program nodes require " +
+    fmt(metrics.library.used.nodes) +
+    " library nodes. The smaller interpreter shifts work into definitions. These task counts do not establish full language compatibility.";
+  refresh();
+  </script>
+</html>

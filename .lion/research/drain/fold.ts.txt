@@ -1,0 +1,47 @@
+type Work<A, E> = Effect.Effect<A, E, LionEnvironmentService>;
+
+// The current grammar only lists already computed arrays. A child computation
+// remains suspended until its predecessor asks for the suffix.
+interface Visit<A, E, F, B extends A> {
+  protect: (job: Work<A, E | F | EvaluationError>) => Work<A, F>;
+  skip?: () => [A] | undefined;
+  leaf: (step: Solved, vars: Vars) => Work<A, E>;
+  start: (length: number) => B;
+  accept: (out: B, value: A) => [A] | undefined;
+}
+
+const searchListed = <A, E, F, B extends A>(
+  model: Model, asked: Solved, vars: Vars, view: Visit<A, E, F, B>
+): Work<A, F> => view.protect(
+  Effect.gen(function* () {
+    const skip = view.skip?.();
+    if (skip) return skip[0];
+    const step = withKnown(asked, vars);
+    const listing = yield* listedTyping(model, step, vars);
+    if (listing === undefined) return yield* view.leaf(step, vars);
+    const entries = yield* listed(model, listing.parts[0], listing.parts[1], vars);
+    const out = view.start(entries.length);
+    for (const next of entries) {
+      const answer = yield* searchListed(model, step, next, view);
+      const done = view.accept(out, answer);
+      if (done) return done[0];
+    }
+    return out;
+  })
+);
+
+const solveStep = (
+  model: Model, asked: Solved, vars: Vars, firstOnly: boolean
+): LogicEffect<readonly Vars[]> =>
+  searchListed<readonly Vars[], EvaluationError, EvaluationError, Vars[]>(model, asked, vars, {
+    protect: wrapSolverErrors,
+    start: () => [],
+    accept: (out, xs) => {
+      if (firstOnly && xs.length > 0) return [xs];
+      out.push(...xs);
+      return undefined;
+    },
+    leaf: (step, vars) => Effect.gen(function* () {
+__SOLVE__
+    }),
+  });

@@ -1,0 +1,16 @@
+["let",
+  ["next",["fn",["edges","n"],["$sort",["$distinct",
+    ["$bind","$edges",["fn",["e"],["if",["=","$e.from","$n"],["list","$e.to"],["list"]]]]],"$id"]]],
+  ["direct",["fn",["edges"],["$next","$edges","pr_418"]]],
+  ["blast",["fn",["edges"],
+    ["let",["moves",["fn",["n"],["$map",["$next","$edges","$n"],["fn",["m"],{"label":"dep","target":"$m"}]]]],
+      ["graph",["$walk",["$direct","$edges"],"$moves","$edges"]],
+      ["$sort",["$map","$graph.nodes",["fn",["n"],"$n.state"]],"$id"]]]],
+  ["after",["concat","$before","$extra"]],
+  ["impact",["$compare","$blast","$before","$after"]],
+  ["directChange",["$compare","$direct","$before","$after"]],
+  {"impact":"$impact","dependency":"$directChange",
+   "sufficient":["if",["$and",["=","$impact.verdict","same"],["=","$directChange.verdict","different"]],
+     {"verdict":"no","indices":["list",0,1],"shared":"$impact","difference":"$directChange"},
+     {"verdict":"yes","checked":1}]}
+]

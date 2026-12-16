@@ -1,0 +1,90 @@
+import Demand
+
+/- GF.LINK. The only observations made on a reply in the extracted branch
+   language are its classification and comparison to a boolean. Symbolic
+   and invalid replies still carry their entire original payload on exit. -/
+namespace Lion.Demand.Reflected
+
+inductive Tag where
+  | yes | no | symbolic | invalid
+  deriving DecidableEq
+
+def tag {A} : Value A → Tag
+  | .symbolic _ => .symbolic
+  | .invalid _ => .invalid
+  | .boolean true => .yes
+  | .boolean false => .no
+
+def isBool (t : Tag) : Bool := t == .yes || t == .no
+def isGoal (t : Tag) : Bool := t != .invalid
+def equalsBool (t : Tag) (b : Bool) : Bool :=
+  t == (if b then .yes else .no)
+
+inductive Action where
+  | reject
+  | stop
+  | step (drop nextOpen : Bool)
+  deriving DecidableEq
+
+abbrev Control := Op → Bool → Bool → Tag → Bool × Action
+
+-- Supplied by translation of the actual TypeScript expressions.
+-- {{emitted}}
+
+def specification (op : Op) (first pending : Bool) (t : Tag) : Bool × Action :=
+  let stop := decisive op
+  (stop, match t with
+    | .invalid => .reject
+    | .symbolic => .step false true
+    | _ =>
+      let b := t == .yes
+      let flip := decide (op = .neg) || (decide (op = .implies) && first)
+      if !pending && (if flip then !b else b) == stop then .stop
+      else .step (variadic op && b != stop) pending)
+
+-- No samples, trusted native evaluation or admitted equations.
+theorem agree (op : Op) (first pending : Bool) (t : Tag) :
+    emitted op first pending t = specification op first pending t := by
+  cases op <;> cases first <;> cases pending <;> cases t <;> rfl
+
+variable {A D : Type}
+
+-- The final branch is unreachable by agree. The definition remains total.
+def execute (op : Op) : Nat → Nat → D → List (Value A) → Bool → Tree A D
+  | 0, i, _, kept, pending =>
+    if pending then .form op kept.reverse
+    else .truth (!(emitted op (i == 0) pending .invalid).1)
+  | n+1, i, d, kept, pending =>
+    .ask i d fun v now =>
+      let row := emitted op (i == 0) pending (tag v)
+      match row.2, v with
+      | .reject, .invalid x => .reject op x
+      | .stop, _ => .truth row.1
+      | .step drop later, _ =>
+        execute op n (i+1) now (if drop then kept else v :: kept) later
+      | .reject, _ => .form op []
+
+theorem realizes (op : Op) (n i : Nat) (d : D) (kept : List (Value A)) (pending : Bool) :
+    execute op n i d kept pending = scan op n i d kept pending := by
+  induction n generalizing i d kept pending with
+  | zero => simp [execute,scan,agree,specification]
+  | succ n ih =>
+    apply congrArg (Tree.ask i d)
+    funext v now
+    cases v with
+    | invalid => simp [agree,tag,specification]
+    | symbolic => simpa only [agree,tag,specification] using ih (i+1) now (_ :: kept) true
+    | boolean b =>
+      rw [agree]
+      cases b <;> cases op <;> cases pending <;> cases i <;>
+        simp [tag,specification,contribution,decisive,variadic,ih]
+
+theorem preserves (op : Op) (n : Nat) (valid : Arity op n) (d : D) :
+    execute (A:=A) op n 0 d [] false = legacy op n d := by
+  rw [realizes, trace op n valid d]
+
+#print axioms agree
+#print axioms realizes
+#print axioms preserves
+
+end Lion.Demand.Reflected

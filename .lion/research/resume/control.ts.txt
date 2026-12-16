@@ -1,0 +1,24 @@
+/** A logic value can reopen this expression. A finished host computation
+ * resumes exactly its current operand. A discarded question needs no answer. */
+export const control = (
+  nodes: readonly Compiled[],
+  end: Compiled,
+  wait: (environment: Environment) => EvaluateResult,
+  choose?: (value: unknown, at: number, environment: Environment, depth: number) => Done | undefined
+): Compiled =>
+  (environment, depth) =>
+    scan<undefined>(nodes, environment, depth, undefined,
+      (value, at, now, _state, run) => {
+        if (!(value instanceof LogicValue)) {
+          return choose?.(value, at, environment, now);
+        }
+        const more = () => toEffect(run(at + 1, 0, undefined));
+        return new Done(resolveLogic(value, () => wait(environment), (q) =>
+          choose === undefined ? more() : Effect.flatMap(answer(q), (reply) => {
+            const outcome = choose(Boolean(reply), at, environment, 0);
+            return outcome === undefined ? more() : toEffect(outcome.result);
+          })
+        ));
+      },
+      (_, now) => end(environment, now)
+    );

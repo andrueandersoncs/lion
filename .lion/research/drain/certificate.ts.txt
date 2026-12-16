@@ -1,0 +1,13 @@
+export const certificateOf = (
+  model: Model, asked: Solved, vars: Vars
+): LogicEffect<readonly ProofCertificate[] | undefined> =>
+  searchListed<readonly ProofCertificate[] | undefined, unknown, EvaluationError, ProofCertificate[] | undefined>(model, asked, vars, {
+    protect: optionalEffect,
+    leaf: (step, vars) => certificateOfUnlisted(model, step, vars),
+    start: (size) => size === 0 ? undefined : [],
+    accept: (out, next) => {
+      if (!next?.length) return [undefined];
+      out?.push(...next);
+      return undefined;
+    },
+  });
