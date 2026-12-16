@@ -123,6 +123,17 @@
         "vitest": "^5.0.1",
       },
     },
+    "packages/kernel": {
+      "name": "@lionlang/kernel",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@effect/vitest": "4.1.2",
+        "@types/node": "latest",
+        "effect": "catalog:",
+        "tsdown": "^0.21.10",
+        "vitest": "^5.0.1",
+      },
+    },
     "packages/metrics": {
       "name": "@lionlang/metrics",
       "version": "0.0.0",
@@ -397,6 +408,8 @@
     "@lionlang/examples": ["@lionlang/examples@workspace:packages/examples"],
 
     "@lionlang/factory": ["@lionlang/factory@workspace:packages/factory"],
+
+    "@lionlang/kernel": ["@lionlang/kernel@workspace:packages/kernel"],
 
     "@lionlang/metrics": ["@lionlang/metrics@workspace:packages/metrics"],
 

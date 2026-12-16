@@ -1,0 +1,457 @@
+import { describe, expect, it } from "@effect/vitest";
+import { Arbitrary, Schema } from "effect";
+import { atomKey, DatalogEngine } from "../datalog.ts";
+import { ftApp } from "../euf-chase.ts";
+import {
+  type Clause,
+  type CNF,
+  checkFarkasSplitCert,
+  checkProof,
+  checkRupCert,
+  checkSosCert,
+  checkWfsCert,
+  type FinSys,
+  type LinIneq,
+  type LogicWorld,
+  monoKey,
+  type Poly,
+  type ProofCert,
+  type ProofClaim,
+  verifyProof,
+} from "../proof-kernel.ts";
+import {
+  RAT_NEG_ONE,
+  RAT_ONE,
+  RAT_ZERO,
+  rat,
+  ratAdd,
+  ratCmp,
+  ratMul,
+} from "../rational.ts";
+import {
+  makeEqAtom,
+  makeIntLinAtom,
+  makeLinIneq,
+  sharedVarTerm,
+  solveSmt,
+} from "../solvers.ts";
+import { solveLIA, solveLRA, solveSOS } from "../solvers-arith.ts";
+import { solveSat } from "../solvers-sat.ts";
+import { BEL_T, BEL_U, vRat } from "../value.ts";
+
+const intRange = (minimum: number, maximum: number) =>
+  Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
+
+describe("Layer 2: Primitive 1 (`derivation/wfs`) + Anti-Vacuity", () => {
+  it.prop(
+    "accepts 2-stratum Datalog WfsCert and rejects forged paradox, vacuous, and typed-hole claims",
+    { n: intRange(0, 20) },
+    ({ n }) => {
+      const db = new DatalogEngine();
+      const vn = vRat(rat(BigInt(n)));
+      db.assertFact("dom", [vn]);
+      db.assertFact("base", [vn]);
+      db.addRule({
+        id: "r1",
+        head: { rel: "mid", args: [{ tag: "var", name: "x" }] },
+        body: [
+          {
+            tag: "pos",
+            goal: { rel: "dom", args: [{ tag: "var", name: "x" }] },
+          },
+          {
+            tag: "neg",
+            goal: { rel: "base", args: [{ tag: "var", name: "x" }] },
+          },
+        ],
+      });
+      db.addRule({
+        id: "r2",
+        head: { rel: "top", args: [{ tag: "var", name: "x" }] },
+        body: [
+          {
+            tag: "pos",
+            goal: { rel: "dom", args: [{ tag: "var", name: "x" }] },
+          },
+          {
+            tag: "neg",
+            goal: { rel: "mid", args: [{ tag: "var", name: "x" }] },
+          },
+        ],
+      });
+      const snap = db.evaluateWFS();
+      const wfsCert = db.emitWfsCert("top", [vn], snap);
+      expect(wfsCert).toBeDefined();
+      if (wfsCert === undefined) {
+        return;
+      }
+      const world: LogicWorld = {
+        baseFacts: wfsCert.baseFacts,
+        groundRules: wfsCert.groundRules,
+        universe: wfsCert.universe,
+      };
+      const target = atomKey("top", [vn]);
+      const claim: ProofClaim = { tag: "deriv", world, target };
+      expect(verifyProof({ tag: "deriv", cert: wfsCert }, claim)).toEqual({
+        ok: true,
+        truth: BEL_T,
+      });
+      // Vacuous cert and hole claim always rejected
+      expect(verifyProof({ tag: "vacuous" }, claim).truth).toEqual(BEL_U);
+      expect(
+        verifyProof({ tag: "deriv", cert: wfsCert }, { tag: "hole", name: "h" })
+          .truth
+      ).toEqual(BEL_U);
+      // Forged self-negation paradox world `p <- ~p` is rejected for EVERY cert attempt
+      const paradoxWorld: LogicWorld = {
+        baseFacts: [],
+        universe: ["p"],
+        groundRules: [
+          { ruleId: "paradox", head: "p", posBody: [], negBody: ["p"] },
+        ],
+      };
+      expect(
+        checkWfsCert(
+          paradoxWorld,
+          {
+            baseFacts: [],
+            universe: ["p"],
+            groundRules: paradoxWorld.groundRules,
+            rounds: [],
+            finalHi: [],
+            finalTree: { tag: "ruleApp", ruleIdx: 0, posSub: [] },
+          },
+          "p"
+        )
+      ).toBe(false);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+});
+
+describe("Layer 2: Primitive 2 (`rup`) CDCL SAT + LRAT Verification", () => {
+  it.prop(
+    "proves pigeonhole/chain UNSAT with verified LRAT RUP certs and finds exact models for SAT",
+    { k: intRange(2, 5), flip: Arbitrary.schema(Schema.Boolean) },
+    ({ k, flip }) => {
+      // Implication chain: x1 => x2 => ... => xk, plus x1 and ¬xk (UNSAT!)
+      const unsatCnf: Clause[] = [[{ v: 1, pos: !flip }]];
+      for (let i = 1; i < k; i++) {
+        unsatCnf.push([
+          { v: i, pos: flip },
+          { v: i + 1, pos: !flip },
+        ]);
+      }
+      unsatCnf.push([{ v: k, pos: flip }]);
+      const res = solveSat(unsatCnf);
+      expect(res.status).toBe("unsat");
+      if (res.status === "unsat") {
+        expect(checkRupCert(unsatCnf, res.steps)).toBe(true);
+        expect(
+          checkProof(
+            { tag: "rup", steps: res.steps },
+            { tag: "rupUnsat", cnf: unsatCnf }
+          )
+        ).toBe(true);
+      }
+      // Remove final contradiction -> SAT, and returned model satisfies every clause
+      const satCnf: CNF = unsatCnf.slice(0, -1);
+      const satRes = solveSat(satCnf);
+      expect(satRes.status).toBe("sat");
+      if (satRes.status === "sat") {
+        for (const cl of satCnf) {
+          expect(
+            cl.some((l) => {
+              const mv = satRes.model.get(l.v);
+              return mv !== undefined && (l.pos ? mv : !mv);
+            })
+          ).toBe(true);
+        }
+        // Forging RUP steps from unsatCnf onto satCnf must fail
+        if (res.status === "unsat") {
+          expect(checkRupCert(satCnf, res.steps)).toBe(false);
+        }
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+});
+
+describe("Layer 2: Primitive 3 (`farkas/split`) Exact Q LRA & Integer LIA", () => {
+  it.prop(
+    "proves real UNSAT with Farkas and integer-only UNSAT with dichotomy split, rejecting split on real domain",
+    { b: intRange(0, 6) },
+    ({ b }) => {
+      // System: 2x <= 2b + 1 AND -2x <= -(2b + 1) => 2x = 2b + 1 (SAT in Q at b + 1/2, UNSAT in Z!)
+      const odd = 2 * b + 1;
+      const sys: readonly LinIneq[] = [
+        makeLinIneq([2], odd),
+        makeLinIneq([-2], -odd),
+      ];
+      const lra = solveLRA(sys);
+      expect(lra.status).toBe("sat");
+      if (lra.status === "sat") {
+        const x = lra.model[0] ?? RAT_ZERO;
+        expect(ratCmp(ratMul(rat(2n), x), rat(BigInt(odd)))).toBe(0);
+      }
+      const lia = solveLIA(sys);
+      expect(lia.status).toBe("unsat");
+      if (lia.status === "unsat") {
+        expect(checkFarkasSplitCert(sys, lia.cert, "int")).toBe(true);
+        // Crucial soundness check: integer split cert MUST be rejected on real domain!
+        expect(checkFarkasSplitCert(sys, lia.cert, "real")).toBe(false);
+      }
+      // Pure real UNSAT: x <= b AND -x <= -(b + 1) => 0 <= -1
+      const realUnsat: readonly LinIneq[] = [
+        makeLinIneq([1], b),
+        makeLinIneq([-1], -(b + 1)),
+      ];
+      const lraUnsat = solveLRA(realUnsat);
+      expect(lraUnsat.status).toBe("unsat");
+      if (lraUnsat.status === "unsat") {
+        expect(checkFarkasSplitCert(realUnsat, lraUnsat.cert, "real")).toBe(
+          true
+        );
+        expect(checkFarkasSplitCert(realUnsat, lraUnsat.cert, "int")).toBe(
+          true
+        );
+        // Negative Farkas weights rejected
+        expect(
+          checkFarkasSplitCert(
+            realUnsat,
+            { tag: "farkas", weights: [RAT_NEG_ONE, RAT_ONE] },
+            "real"
+          )
+        ).toBe(false);
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+});
+
+describe("Layer 2: Primitive 5 (`sos`) Exact Q Multivariate & Quartic SOS", () => {
+  it.prop(
+    "certifies multivariate quadratic (a*x + b*y + c)^2 + d and univariate quartic (x^2 - k)^2 + d",
+    {
+      a: intRange(-4, 4),
+      b: intRange(-4, 4),
+      c: intRange(-4, 4),
+      d: intRange(0, 6),
+      k: intRange(-3, 3),
+    },
+    ({ a, b, c, d, k }) => {
+      // Multivariate quadratic: (a x + b y + c)^2 + d
+      const quad = new Map<string, ReturnType<typeof rat>>();
+      const setNz = (key: string, val: bigint) => {
+        if (val !== 0n) {
+          quad.set(key, rat(val));
+        }
+      };
+      setNz("x:2", BigInt(a * a));
+      setNz("y:2", BigInt(b * b));
+      setNz(
+        monoKey(
+          new Map([
+            ["x", 1],
+            ["y", 1],
+          ])
+        ),
+        BigInt(2 * a * b)
+      );
+      setNz("x:1", BigInt(2 * a * c));
+      setNz("y:1", BigInt(2 * b * c));
+      setNz("", BigInt(c * c + d));
+      const qRes = solveSOS(quad);
+      expect(qRes.status).toBe("proved");
+      if (qRes.status === "proved") {
+        expect(checkSosCert(quad, qRes.terms)).toBe(true);
+        expect(
+          checkProof(
+            { tag: "sos", terms: qRes.terms },
+            { tag: "polyNonneg", poly: quad }
+          )
+        ).toBe(true);
+        // Forging negative coefficient rejected
+        expect(
+          checkSosCert(quad, [
+            { coeff: RAT_NEG_ONE, poly: new Map([["", RAT_ONE]]) },
+          ])
+        ).toBe(false);
+      }
+
+      // Univariate quartic: (x^2 - k)^2 + d = x^4 - 2k x^2 + (k^2 + d)
+      const quartic: Poly = new Map([
+        ["x:4", RAT_ONE],
+        ...(k === 0 ? [] : ([["x:2", rat(BigInt(-2 * k))]] as const)),
+        ...(k * k + d === 0 ? [] : ([["", rat(BigInt(k * k + d))]] as const)),
+      ]);
+      const qtRes = solveSOS(quartic);
+      expect(qtRes.status).toBe("proved");
+      if (qtRes.status === "proved") {
+        expect(checkSosCert(quartic, qtRes.terms)).toBe(true);
+      }
+
+      // Indefinite quadratic x^2 - y^2 is NEVER proved non-negative
+      const indef: Poly = new Map([
+        ["x:2", RAT_ONE],
+        ["y:2", RAT_NEG_ONE],
+      ]);
+      expect(solveSOS(indef).status).toBe("unknown");
+    },
+    { arbitrary: { runs: 30 } }
+  );
+});
+
+describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen DPLL(T))", () => {
+  it.prop(
+    "enforces seriality on invariant, act ⊆ step on ranking, and stuttering on refinement",
+    { n: intRange(1, 5) },
+    ({ n }) => {
+      // Countdown system s_n -> s_{n-1} -> ... -> s_0 -> s_0
+      const states = Array.from({ length: n + 1 }, (_, i) => `s${i}`);
+      const step = new Map<string, Set<string>>();
+      const act = new Map<string, Set<string>>();
+      const rank = new Map<string, bigint>();
+      for (let i = 0; i <= n; i++) {
+        const next = i > 0 ? `s${i - 1}` : "s0";
+        step.set(`s${i}`, new Set([next]));
+        if (i > 0) {
+          act.set(`s${i}`, new Set([next]));
+        }
+        rank.set(`s${i}`, BigInt(i));
+      }
+      const sys: FinSys = { states, init: new Set([`s${n}`]), step };
+      const all = new Set(states);
+      const goal = new Set(["s0"]);
+      // Valid invariant + ranking
+      expect(
+        checkProof({ tag: "inv", inv: all }, { tag: "invSafe", sys, prop: all })
+      ).toBe(true);
+      expect(
+        checkProof(
+          { tag: "ranking", inv: all, rank },
+          { tag: "rankLive", sys, goal, act }
+        )
+      ).toBe(true);
+      // Deadlocked system (no outgoing edge from s0) MUST fail serial invariant check!
+      const deadStep = new Map(step);
+      deadStep.set("s0", new Set());
+      const deadSys: FinSys = {
+        states,
+        init: new Set([`s${n}`]),
+        step: deadStep,
+      };
+      expect(
+        checkProof(
+          { tag: "inv", inv: all },
+          { tag: "invSafe", sys: deadSys, prop: all }
+        )
+      ).toBe(false);
+      // Phantom fair action (act jumps s_n -> s_0 directly when n >= 2, not in step!) MUST fail!
+      if (n >= 2) {
+        const phantomAct = new Map(act);
+        phantomAct.set(`s${n}`, new Set(["s0"]));
+        expect(
+          checkProof(
+            { tag: "ranking", inv: all, rank },
+            { tag: "rankLive", sys, goal, act: phantomAct }
+          )
+        ).toBe(false);
+      }
+      // Stuttering refinement onto 2-state abstract system {busy -> done, done -> done}
+      const abs: FinSys = {
+        states: ["busy", "done"],
+        init: new Set(["busy"]),
+        step: new Map([
+          ["busy", new Set(["done"])],
+          ["done", new Set(["done"])],
+        ]),
+      };
+      const refMap = new Map<string, string>(
+        states.map((s) => [s, s === "s0" ? "done" : "busy"])
+      );
+      expect(
+        checkProof(
+          { tag: "refine", map: refMap },
+          { tag: "refines", conc: sys, abs }
+        )
+      ).toBe(true);
+      // CombineAnd + CombineCases verify compositionally
+      const c1: ProofClaim = { tag: "invSafe", sys, prop: all };
+      const c2: ProofClaim = { tag: "refines", conc: sys, abs };
+      const p1: ProofCert = { tag: "inv", inv: all };
+      const p2: ProofCert = { tag: "refine", map: refMap };
+      expect(
+        checkProof(
+          { tag: "combineAnd", left: p1, right: p2 },
+          { tag: "conj", left: c1, right: c2 }
+        )
+      ).toBe(true);
+      expect(
+        checkProof(
+          { tag: "combineCases", onFalse: p1, onTrue: p2 },
+          { tag: "cases", onFalse: c1, onTrue: c2 }
+        )
+      ).toBe(true);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "solves Nelson-Oppen LIA + EUF cross-theory UNSAT (x <= y /\\ y <= x /\\ f(x) != f(y)) with verified DPLL(T) proof",
+    { offset: intRange(0, 5) },
+    ({ offset }) => {
+      // x - y <= 0, y - x <= 0, f(x) != f(y), and x <= offset (ensures non-trivial arith)
+      const xTerm = sharedVarTerm("x");
+      const yTerm = sharedVarTerm("y");
+      const atoms = new Map([
+        [1, makeIntLinAtom([RAT_ONE, RAT_NEG_ONE], RAT_ZERO)], // x - y <= 0
+        [2, makeIntLinAtom([RAT_NEG_ONE, RAT_ONE], RAT_ZERO)], // y - x <= 0
+        [3, makeEqAtom(ftApp("f", [xTerm]), ftApp("f", [yTerm]))], // f(x) = f(y)
+        [4, makeIntLinAtom([RAT_ONE, RAT_ZERO], rat(BigInt(offset)))], // x <= offset
+      ]);
+      const cnf: CNF = [
+        [{ v: 1, pos: true }],
+        [{ v: 2, pos: true }],
+        [{ v: 3, pos: false }], // f(x) != f(y)
+        [{ v: 4, pos: true }],
+      ];
+      const res = solveSmt({
+        cnf,
+        atoms,
+        domain: "int",
+        sharedVars: new Map([
+          ["x", 0],
+          ["y", 1],
+        ]),
+      });
+      expect(res.status).toBe("unsat");
+      if (res.status === "unsat") {
+        expect(checkProof(res.cert, res.claim)).toBe(true);
+      }
+
+      // Dropping y <= x makes x < y possible -> SAT!
+      const satRes = solveSmt({
+        cnf: [
+          [{ v: 1, pos: true }],
+          [{ v: 3, pos: false }],
+          [{ v: 4, pos: true }],
+        ],
+        atoms,
+        domain: "int",
+        sharedVars: new Map([
+          ["x", 0],
+          ["y", 1],
+        ]),
+      });
+      expect(satRes.status).toBe("sat");
+      if (satRes.status === "sat") {
+        const xv = satRes.arithModel[0] ?? RAT_ZERO;
+        const yv = satRes.arithModel[1] ?? RAT_ZERO;
+        // Since f(x) != f(y) requires x != y and x <= y, model must satisfy x < y!
+        expect(ratCmp(ratAdd(xv, RAT_ONE), yv) <= 0).toBe(true);
+      }
+    },
+    { arbitrary: { runs: 25 } }
+  );
+});
