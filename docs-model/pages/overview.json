@@ -236,7 +236,7 @@
                     "**New to Lion?** Take the tutorial [Your first Lion program](#first-program). It takes about ten minutes, and every step runs in your browser.",
                     "**Have a job to do?** Pick a how-to guide, such as [Run Lion from TypeScript](#run-from-typescript), [Check the shape of data](#check-data), or [Enforce rules on your data](#enforce-rules).",
                     "**Need an exact answer?** The reference describes every [special form](#special-forms), [logic form](#logic-forms), [standard library function](#standard-library), and [command](#cli).",
-                    "**Wondering why Lion works the way it does?** Start with [Why programs are JSON](#why-json) or [How Lion's proof kernel and solvers fit together](#proof-kernel-and-solvers)."
+                    "**Wondering why Lion works the way it does?** Start with [Why programs are JSON](#why-json), [How Lion's proof kernel and solvers fit together](#proof-kernel-and-solvers), or [Unified mathematical kernel foundation](#unified-mathematical-kernel)."
                   ]
                 }
               ]

@@ -1,0 +1,72 @@
+[
+  "begin",
+  ["relation", "tier_cmd", ["tier", "cmd"]],
+  ["relation", "eval_leaked", ["tier"]],
+  ["fact",
+    ["tier_cmd", "ruleSafe", "pureRead"],
+    ["tier_cmd", "weakSafe", "pureRead"],
+    ["tier_cmd", "weakSafe", "dynamicEval"],
+    ["tier_cmd", "host", "pureRead"],
+    ["tier_cmd", "host", "dynamicEval"],
+    ["tier_cmd", "host", "hostIO"]
+  ],
+  ["rule", ["eval_leaked", "?t"], ["tier_cmd", "?t", "dynamicEval"]],
+
+  ["relation", "outcome_kind", ["name", "steering", "caught_by_catch"]],
+  ["fact",
+    ["outcome_kind", "ok", false, false],
+    ["outcome_kind", "err", false, true],
+    ["outcome_kind", "wait", true, false],
+    ["outcome_kind", "outOfFuel", true, false],
+    ["outcome_kind", "blocked", true, false]
+  ],
+  ["relation", "steering_swallowed", ["name"]],
+  ["rule", ["steering_swallowed", "?n"], ["outcome_kind", "?n", true, true]],
+
+  ["relation", "bel_val", ["name", "lo", "hi"]],
+  ["fact",
+    ["bel_val", "T", true, true],
+    ["bel_val", "F", false, false],
+    ["bel_val", "U", false, true],
+    ["bel_val", "C", true, false]
+  ],
+  ["relation", "bel_consistent", ["name"]],
+  ["rule", ["bel_consistent", "?n"], ["bel_val", "?n", false, "?_"]],
+  ["rule", ["bel_consistent", "?n"], ["bel_val", "?n", true, true]],
+  ["relation", "bel_certifies", ["name"]],
+  ["rule", ["bel_certifies", "?n"], ["bel_val", "?n", true, "?_"], ["bel_consistent", "?n"]],
+
+  ["relation", "cert_case", ["id", "world", "claim", "vacuous", "matches", "live"]],
+  ["fact",
+    ["cert_case", "validLive", "w0", "fact0", false, true, true],
+    ["cert_case", "vacuousCert", "w0", "fact0", true, true, true],
+    ["cert_case", "wrongClaim", "w0", "fact1", false, false, true],
+    ["cert_case", "staleWorld", "w1", "fact0", false, true, false]
+  ],
+  ["relation", "cert_accepted", ["id"]],
+  ["rule", ["cert_accepted", "?id"], ["cert_case", "?id", "?_", "?_", false, true, true]],
+
+  ["relation", "spine_invariant_violation", ["kind"]],
+  ["rule", ["spine_invariant_violation", "eval_leak"], ["eval_leaked", "ruleSafe"]],
+  ["rule", ["spine_invariant_violation", "steering"], ["steering_swallowed", "?_"]],
+  ["rule", ["spine_invariant_violation", "hole_cert"], ["bel_certifies", "U"]],
+  ["rule", ["spine_invariant_violation", "conflict_cert"], ["bel_certifies", "C"]],
+  ["rule", ["spine_invariant_violation", "bad_cert"], ["cert_accepted", "?id"], ["not", ["=", "?id", "validLive"]]],
+
+  ["define", "p_ok", ["proof/prove", ["not", ["spine_invariant_violation", "?k"]]]],
+  ["define", "p_cert", ["proof/prove", ["cert_accepted", "validLive"]]],
+  ["define", "p_weak_leak", ["proof/prove", ["eval_leaked", "weakSafe"]]],
+  {
+    "verified": ["and",
+      ["proof/valid?", ["object/get", "p_ok", "proof"], ["quote", ["not", ["spine_invariant_violation", "?k"]]]],
+      ["proof/valid?", ["object/get", "p_cert", "proof"], ["quote", ["cert_accepted", "validLive"]]],
+      ["proof/valid?", ["object/get", "p_weak_leak", "proof"], ["quote", ["eval_leaked", "weakSafe"]]]
+    ],
+    "vacuous": ["proof/valid?", ["quote", {"kind": "trivial", "vacuous": true}], ["quote", ["cert_accepted", "validLive"]]],
+    "wrongClaim": ["proof/valid?", ["object/get", "p_cert", "proof"], ["quote", ["cert_accepted", "staleWorld"]]],
+    "leakedTiers": ["query", ["eval_leaked", "?t"], {"order": "t"}],
+    "certifiedBel": ["query", ["bel_certifies", "?n"], {"order": "n"}],
+    "acceptedCerts": ["query", ["cert_accepted", "?id"], {"order": "id"}],
+    "violations": ["query", ["spine_invariant_violation", "?k"]]
+  }
+]

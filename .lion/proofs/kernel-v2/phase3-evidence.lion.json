@@ -1,0 +1,72 @@
+[
+  "begin",
+  ["define", "one_third", ["number/divide", 1, 3]],
+  ["define", "exact_sum_ok", ["=", ["number/add", ["number/add", "one_third", "one_third"], "one_third"], 1]],
+  ["define", "exact_big_distinct", ["not", ["=", ["number/add", 9007199254740992, 1], 9007199254740992]]],
+
+  ["define", "item_schema", {"id": "value/string?", "weight": "value/integer?"}],
+  ["relation", "item", ["rec"]],
+  ["fact",
+    ["item", ["quote", {"id": "a", "weight": 2}]],
+    ["item", ["quote", {"id": "b", "weight": "bad"}]]
+  ],
+  ["relation", "valid_item", ["rec"]],
+  ["rule", ["valid_item", "?r"], ["item", "?r"], ["schema/fits?", "?r", "item_schema"]],
+  ["define", "schema_plain_ok", ["and",
+    ["schema/fits?", ["quote", {"weight": 2, "id": "a"}], "item_schema"],
+    ["not", ["schema/fits?", ["quote", {"id": "b", "weight": "bad"}], "item_schema"]]
+  ]],
+
+  ["relation", "needs_witness", ["x"]],
+  ["relation", "has_witness", ["x", "w"]],
+  ["fact", ["needs_witness", "node1"]],
+  ["rule", ["exists", ["?w"], ["has_witness", "?x", "?w"]], ["needs_witness", "?x"]],
+
+  ["relation", "debruijn_primitive", ["name", "sound", "nonvacuous"]],
+  ["fact",
+    ["debruijn_primitive", "derivation/wfs", true, true],
+    ["debruijn_primitive", "rup", true, true],
+    ["debruijn_primitive", "farkas/split", true, true],
+    ["debruijn_primitive", "congruence", true, true],
+    ["debruijn_primitive", "sos", true, true],
+    ["debruijn_primitive", "invariant", true, true],
+    ["debruijn_primitive", "induction/ranking", true, true],
+    ["debruijn_primitive", "refinement", true, true],
+    ["debruijn_primitive", "combine", true, true]
+  ],
+  ["relation", "kernel_violation", ["name"]],
+  ["rule", ["kernel_violation", "?n"], ["debruijn_primitive", "?n", false, "?_"]],
+  ["rule", ["kernel_violation", "?n"], ["debruijn_primitive", "?n", "?_", false]],
+
+  ["define", "p_prim", ["proof/prove", ["not", ["kernel_violation", "?n"]]]],
+  ["define", "p_no_euf", ["proof/prove", ["quote",
+    ["and", ["<=", "x", "y"], ["<=", "y", "x"], ["!=", ["f", "x"], ["f", "y"]]]
+  ]]],
+  ["define", "p_sos", ["proof/prove", ["quote",
+    ["<", ["+", ["*", "a", "a"], ["*", "b", "b"], 1], 0]
+  ]]],
+  ["define", "p_rup", ["proof/prove", ["quote",
+    ["and", ["or", "a", "b"], ["not", "a"], ["not", "b"]]
+  ]]],
+
+  {
+    "verified": ["and",
+      "exact_sum_ok",
+      "exact_big_distinct",
+      "schema_plain_ok",
+      ["=", ["array/length", ["query", ["valid_item", "?r"]]], 1],
+      ["=", ["array/length", ["query", ["has_witness", "node1", "?w"]]], 1],
+      ["proof/valid?", ["object/get", "p_prim", "proof"], ["quote", ["not", ["kernel_violation", "?n"]]]],
+      ["=", ["object/get", "p_no_euf", "satisfiable"], false],
+      ["proof/valid?", ["object/get", "p_no_euf", "proof"]],
+      ["=", ["object/get", "p_sos", "satisfiable"], false],
+      ["proof/valid?", ["object/get", "p_sos", "proof"]],
+      ["=", ["object/get", "p_rup", "satisfiable"], false],
+      ["proof/valid?", ["object/get", "p_rup", "proof"]]
+    ],
+    "vacuous": ["proof/valid?", ["quote", {"kind": "farkas", "vacuous": true}]],
+    "wrongClaim": ["proof/valid?", ["object/get", "p_prim", "proof"], ["quote", ["kernel_violation", "rup"]]],
+    "primitiveCount": ["array/length", ["query", ["debruijn_primitive", "?n", true, true]]],
+    "violations": ["query", ["kernel_violation", "?n"]]
+  }
+]

@@ -91,7 +91,7 @@
                 "quote",
                 {
                   "text": [
-                    "TLC established a subtle soundness boundary: quotienting reachable states by a symmetry canonicalizer preserves safety invariants (every concrete bad state maps to a canonical bad state), but can collapse distinct states along an infinite cycle and hide a fair lasso counterexample. Lion enforces this rule directly: `proof/liveness` accepts `symmetry` for safety-only `invariant` checks and rejects combining `symmetry` with temporal liveness (`p`/`q` or `formula`)."
+                    "TLC established a subtle soundness boundary: quotienting reachable states by a symmetry canonicalizer preserves safety invariants (every concrete bad state maps to a canonical bad state), but can collapse distinct states along an infinite cycle and hide a fair lasso counterexample. Lion enforces this rule directly: `proof/liveness` accepts `symmetry` for safety-only `invariant` checks and rejects combining `symmetry` with temporal liveness (`p`/`q` or `formula`). Both halves of this boundary — safety soundness and a minimal 3-state fair-liveness counterexample — are machine-checked in Lean 4.21.0 under `KERNEL.P2` (`.lion/proofs/kernel-v2/Refinement.lean`)."
                   ]
                 }
               ]
@@ -123,7 +123,7 @@
                 "title": "De Bruijn Criterion in JSON",
                 "tone": "info"
               },
-              "Untrusted solvers search (CDCL, DPLL(T), PDR, Büchi LTL, simp); only the small proof/valid? kernel is trusted to verify certificates."
+              "Untrusted solvers search (CDCL, DPLL(T), PDR, Büchi LTL, induction); only the small proof/valid? kernel is trusted to verify certificates. All nine canonical De Bruijn checker primitives (derivation/wfs, rup, farkas/split, congruence, sos, invariant, induction/ranking, refinement, combine) are proved sound inside one Lean 4.21.0 ProofKernel in KERNEL.P3 — see Unified mathematical kernel foundation (#unified-mathematical-kernel)."
             ],
             [
               "ui/table",

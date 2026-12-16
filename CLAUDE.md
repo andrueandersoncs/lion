@@ -119,6 +119,10 @@ bun run decisions:audit [--base main] && bun run decisions:stats # full tracked 
 bun run release <status|verify [--attest <dir>]>       # release status & tarball verification
 bun run scoreboard                                     # unified language health scoreboard
 lion [--incomplete] <file> && lion holes --live <file> # evaluate or inspect typed holes
+bun .lion/proofs/kernel-v2/replay.mjs                 # replay Phase 1 Lean 4.21.0 Core Spine v2 proofs & mutations
+bun .lion/proofs/kernel-v2/phase2.mjs                 # replay Phase 2 Lean 4.21.0 Temporal, Fairness & Refinement proofs
+bun .lion/proofs/kernel-v2/phase3.mjs                 # replay Phase 3 Lean 4.21.0 Canonical Data, Chase/EUF, CALM Z-Sets & 9 Checkers
+bun .lion/proofs/kernel-v2/phase4.mjs                 # replay Phase 4 Lean 4.21.0 Storage Algebras, Reference Core & Active Disambiguation
 bun run packages/metrics/quality.ts [--no-proof]       # 6-cell quality proof & clone/cycle checks
 bun run packages/metrics/measure.ts --against main     # core complexity & surface deltas
 bun run packages/metrics/bench.ts [--against main]     # microbenchmarks

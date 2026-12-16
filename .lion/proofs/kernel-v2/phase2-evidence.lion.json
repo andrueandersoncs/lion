@@ -1,0 +1,50 @@
+[
+  "begin",
+  ["relation", "sym_rule", ["mode", "allowed"]],
+  ["fact",
+    ["sym_rule", "safety", true],
+    ["sym_rule", "wf_liveness", false],
+    ["sym_rule", "sf_liveness", false]
+  ],
+  ["relation", "sym_violation", ["mode"]],
+  ["rule", ["sym_violation", "?m"], ["sym_rule", "?m", true], ["not", ["=", "?m", "safety"]]],
+
+  ["relation", "fairness_trace", ["id", "satisfies_wf", "satisfies_sf", "reaches_done"]],
+  ["fact",
+    ["fairness_trace", "unfair_stutter", false, false, false],
+    ["fairness_trace", "wf_progress", true, true, true],
+    ["fairness_trace", "intermittent_toggle", true, false, false],
+    ["fairness_trace", "concrete_sym_counterexample", true, false, false],
+    ["fairness_trace", "quotient_wf_run", true, true, true]
+  ],
+  ["relation", "wf_not_sf_witness", ["id"]],
+  ["rule", ["wf_not_sf_witness", "?id"], ["fairness_trace", "?id", true, false, "?_"]],
+  ["relation", "sym_liveness_mismatch", ["id"]],
+  ["rule", ["sym_liveness_mismatch", "?id"], ["fairness_trace", "?id", true, "?_", false]],
+
+  ["define", "p_sym_safe", ["proof/prove", ["not", ["sym_violation", "?m"]]]],
+  ["define", "p_wf_sep", ["proof/prove", ["wf_not_sf_witness", "intermittent_toggle"]]],
+  ["define", "p_sym_cex", ["proof/prove", ["sym_liveness_mismatch", "concrete_sym_counterexample"]]],
+  ["define", "p_inv", ["proof/prove", {
+    "vars": {"x": "value/integer?"},
+    "init": ["lambda", ["s"], ["=", ["object/get", "s", "x"], 0]],
+    "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "x"], 0]],
+    "next": ["lambda", ["s", "s2"], ["or",
+      ["=", ["object/get", "s2", "x"], ["object/get", "s", "x"]],
+      ["=", ["object/get", "s2", "x"], ["number/add", ["object/get", "s", "x"], 1]]
+    ]]
+  }]],
+  {
+    "verified": ["and",
+      ["proof/valid?", ["object/get", "p_sym_safe", "proof"], ["quote", ["not", ["sym_violation", "?m"]]]],
+      ["proof/valid?", ["object/get", "p_wf_sep", "proof"], ["quote", ["wf_not_sf_witness", "intermittent_toggle"]]],
+      ["proof/valid?", ["object/get", "p_sym_cex", "proof"], ["quote", ["sym_liveness_mismatch", "concrete_sym_counterexample"]]],
+      ["object/get", "p_inv", "proved"],
+      ["proof/valid?", ["object/get", "p_inv", "proof"]]
+    ],
+    "vacuous": ["proof/valid?", ["quote", {"kind": "inductive-invariant", "vacuous": true}]],
+    "wrongClaim": ["proof/valid?", ["object/get", "p_wf_sep", "proof"], ["quote", ["wf_not_sf_witness", "wf_progress"]]],
+    "wfNotSf": ["query", ["wf_not_sf_witness", "?id"], {"order": "id"}],
+    "violations": ["query", ["sym_violation", "?m"]]
+  }
+]

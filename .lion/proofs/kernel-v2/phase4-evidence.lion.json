@@ -1,0 +1,55 @@
+[
+  "begin",
+  ["relation", "live_fact", ["id"]],
+  ["fact", ["live_fact", "base1"]],
+  ["define", "inside_assuming", ["assuming", ["fact", ["live_fact", "temp_overlay"]], ["array/length", ["query", ["live_fact", "?id"]]]]],
+  ["define", "after_assuming", ["array/length", ["query", ["live_fact", "?id"]]]],
+  ["define", "overlay_isolated_ok", ["and", ["=", "inside_assuming", 2], ["=", "after_assuming", 1]]],
+
+  ["relation", "storage_check", ["kind", "safe"]],
+  ["fact",
+    ["storage_check", "bitemporal_commute", true],
+    ["storage_check", "excision_erases_all_tx", true],
+    ["storage_check", "excision_keeps_audit", true],
+    ["storage_check", "prolly_order_invariant", true],
+    ["storage_check", "merge3_conflict_explicit", true],
+    ["storage_check", "occ_rejects_stale", true],
+    ["storage_check", "trojan_pass_refuted", true]
+  ],
+  ["relation", "storage_violation", ["kind"]],
+  ["rule", ["storage_violation", "?k"], ["storage_check", "?k", false]],
+
+  ["relation", "probe_obs", ["probe", "hyp", "obs"]],
+  ["fact",
+    ["probe_obs", "p0", "h1", 10],
+    ["probe_obs", "p0", "h2", 10],
+    ["probe_obs", "p1", "h1", 1],
+    ["probe_obs", "p1", "h2", 2]
+  ],
+  ["relation", "separates", ["probe", "h1", "h2"]],
+  ["rule", ["separates", "?p", "?h1", "?h2"],
+    ["probe_obs", "?p", "?h1", "?o1"],
+    ["probe_obs", "?p", "?h2", "?o2"],
+    ["not", ["=", "?o1", "?o2"]]
+  ],
+
+  ["define", "p_storage", ["proof/prove", ["not", ["storage_violation", "?k"]]]],
+  ["define", "p_probe", ["proof/prove", ["separates", "p1", "h1", "h2"]]],
+  ["define", "p_occ_guard", ["proof/prove", ["quote",
+    ["and", ["=", "rev", 1], ["=", "expected", 0], ["=", "expected", "rev"]]
+  ]]],
+
+  {
+    "verified": ["and",
+      "overlay_isolated_ok",
+      ["proof/valid?", ["object/get", "p_storage", "proof"], ["quote", ["not", ["storage_violation", "?k"]]]],
+      ["proof/valid?", ["object/get", "p_probe", "proof"], ["quote", ["separates", "p1", "h1", "h2"]]],
+      ["=", ["object/get", "p_occ_guard", "satisfiable"], false],
+      ["proof/valid?", ["object/get", "p_occ_guard", "proof"]]
+    ],
+    "vacuous": ["proof/valid?", ["quote", {"kind": "refinement", "vacuous": true}]],
+    "wrongClaim": ["proof/valid?", ["object/get", "p_probe", "proof"], ["quote", ["separates", "p0", "h1", "h2"]]],
+    "distinguishingProbes": ["query", ["separates", "?p", "h1", "h2"], {"order": "p"}],
+    "violations": ["query", ["storage_violation", "?k"]]
+  }
+]
