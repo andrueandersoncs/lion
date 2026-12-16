@@ -1,0 +1,13 @@
+const self: Compiled = control(
+    conditions,
+    () => null,
+    (env) => suspend(expression, env, self, scope),
+    (value, at, env, depth) => {
+      if (typeof value !== "boolean") {
+        return new Done(new Pending(logicError(notTruth(cases[at]?.[0], value))));
+      }
+      return value ? new Done((results[at] as Compiled)(env, depth)) : undefined;
+    }
+  );
+  return self;
+};

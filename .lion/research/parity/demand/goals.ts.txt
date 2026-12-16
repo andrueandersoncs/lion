@@ -1,0 +1,49 @@
+type Operator = "and" | "or" | "implies" | "not" | "was";
+
+interface Retained {
+  readonly previous: Retained | undefined;
+  readonly value: Goal;
+}
+
+/** Keep evidence in input order. Pending computations may resume more than once. */
+const restore = (last: Retained | undefined) => {
+  const parts: Goal[] = [];
+  for (let cell = last; cell !== undefined; cell = cell.previous) {
+    parts.push(cell.value);
+  }
+  return parts.reverse();
+};
+
+export const compileGoal = (
+  [op, ...items]: readonly [Operator, ...LionExpressionType[]],
+  scope: Scope | undefined
+): Compiled => {
+  const nodes = compileAll(items, scope);
+  const decides = op !== "and";
+  const variadic = op === "and" || op === "or";
+  return (environment, depth) => {
+    const scan = (
+      at: number,
+      now: number,
+      open: boolean,
+      kept?: Retained
+    ): unknown => {
+      if (at === nodes.length) {
+        return open ? new LogicForm(op, restore(kept)) : !decides;
+      }
+      return andThen((nodes[at] as Compiled)(environment, now), now, (value, next) => {
+        if (!isGoal(value)) {
+          return notGoal(op, value);
+        }
+        const flip = op === "not" || (op === "implies" && at === 0);
+        const symbolic = typeof value !== "boolean";
+        if (!(open || symbolic) && (flip ? !value : value) === decides) {
+          return decides;
+        }
+        const tail = variadic && value === !decides ? kept : { value, previous: kept };
+        return scan(at + 1, next, open || symbolic, tail);
+      });
+    };
+    return scan(0, depth, false);
+  };
+};

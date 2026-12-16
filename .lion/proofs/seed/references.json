@@ -1,0 +1,113 @@
+[
+  {
+    "id": "parity_residual_min",
+    "title": "Minimization of Finite State Machines",
+    "checked": "direct",
+    "note": "Proposition 46 gives stability of finite-depth partitions. Volume 6 says released 1994 and published 2003."
+  },
+  {
+    "id": "parity_residual_bisim",
+    "title": "Guarded Kleene Algebra with Tests, Coequations, Coinduction, and Completeness",
+    "checked": "direct",
+    "note": "Theorem 4.4 identifies a final automaton. We keep requests before failure observable."
+  },
+  {
+    "id": "parity_residual_flow",
+    "title": "CF-GKAT, Efficient Validation of Control-Flow Transformations",
+    "checked": "direct",
+    "note": "Theorems 3.13 and 3.19 concern lowering and automaton construction. They require a specific control language."
+  },
+  {
+    "id": "parity_residual_cost",
+    "title": "Certifying cost annotations in compilers",
+    "checked": "direct",
+    "note": "Proposition 18 and appendix A.10 concern exact accumulated cost. Lion also observes partial runs."
+  },
+  {
+    "id": "parity_residual_costvm",
+    "title": "KEVM, A Complete Formal Semantics of the Ethereum Virtual Machine",
+    "checked": "direct",
+    "note": "The sections on metering separate prices and operations. Lion has its own failure and state rules."
+  },
+  {
+    "id": "parity_residual_nano",
+    "title": "A Nanopass Framework for Commercial Compiler Development",
+    "checked": "direct",
+    "note": "Chapters 1 and 3 describe recurring traversal and automatic pass clauses. The framework retains explicit exceptional cases."
+  },
+  {
+    "id": "parity_residual_merge",
+    "title": "Function Merging by Sequence Alignment",
+    "checked": "direct",
+    "note": "Figure 10 compares linked object sizes. The paper considers call and parameter costs. Our authoring measure has different units."
+  },
+  {
+    "id": "parity_direction_mode42",
+    "title": "Constraint-Based Mode Analysis of Mercury",
+    "checked": "direct",
+    "note": "The linked material is a presentation. The producer constraints on slide 9 motivate the check. This was not a review of a separate conference paper."
+  },
+  {
+    "id": "parity_direction_binding",
+    "title": "A type- and scope-safe universe of syntaxes with binding, their semantics and proofs",
+    "checked": "direct",
+    "note": "The paper connects simulation and fusion to environment relations. The copy has a 2021 header with an unfilled DOI."
+  },
+  {
+    "id": "parity_direction_scope",
+    "title": "Inferring Scope through Syntactic Sugar",
+    "checked": "direct",
+    "note": "Theorem 5.4 concerns transferring lexical reference. Data availability requires additional assumptions."
+  },
+  {
+    "id": "parity_direction_mutual",
+    "title": "Generic programming with fixed points for mutually recursive datatypes",
+    "checked": "direct",
+    "note": "The indexed representation allows traversal over related types. Operations still require their own algebras."
+  },
+  {
+    "id": "parity_direction_sketch",
+    "title": "The Sketching Approach to Program Synthesis",
+    "checked": "direct",
+    "note": "Section 4 synthesizes against counterexamples. A surviving candidate need not be unique."
+  },
+  {
+    "id": "parity_seed_cake",
+    "title": "The Verified CakeML Compiler Backend",
+    "checked": "direct",
+    "note": "Section 11 explains the proof-producing bootstrap. The manuscript is dated November 2018. Our seed executes under Bun."
+  },
+  {
+    "id": "parity_seed_tower",
+    "title": "Collapsing Towers of Interpreters",
+    "checked": "direct",
+    "note": "The staged interpreter can generate code from interpreter layers. The boot experiment instead uses an explicit compiler definition."
+  },
+  {
+    "id": "parity_seed_double",
+    "title": "Countering Trusting Trust through Diverse Double-Compiling",
+    "checked": "metadata",
+    "note": "The PDF text layer was garbled. The ACSAC abstract confirms authorship and the two-build method. No stronger theorem is attributed to it.",
+    "alternative": "https://www.acsac.org/2005/abstracts/47.html"
+  },
+  {
+    "id": "parity_seed_pretty",
+    "title": "Unparsing Expressions with Prefix and Postfix Operators",
+    "checked": "metadata",
+    "note": "The author abstract and journal abstract describe operator-sensitive parenthesization. Only the abstract is credited.",
+    "alternative": "https://onlinelibrary.wiley.com/doi/10.1002/%28SICI%291097-024X%281998100%2928%3A12%3C1327%3A%3AAID-SPE195%3E3.0.CO%3B2-C"
+  },
+  {
+    "id": "parity_seed_gates",
+    "title": "Interpolation-Based Semantic Gate Extraction and Its Applications to QBF Preprocessing",
+    "checked": "direct",
+    "note": "Theorems 1 and 2 distinguish identifying dependence and extracting a definition. The article’s inline formulas are images. The two-copy test also follows from the Padoa statement in Arjun, lemma 3.1.",
+    "alternative": "https://www.cs.toronto.edu/~meel/Papers/iccad22.pdf"
+  },
+  {
+    "id": "parity_seed_macro",
+    "title": "On the expressive power of programming languages",
+    "checked": "direct",
+    "note": "Definition 3.11 requires a fixed context per removed constructor. The comparison here preserves a richer family of observations."
+  }
+]

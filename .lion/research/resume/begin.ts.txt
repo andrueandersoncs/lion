@@ -1,0 +1,4 @@
+const self: Compiled = control(body, last,
+    (env) => suspend(form, env, self, scope));
+  return self;
+};

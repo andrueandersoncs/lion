@@ -1,0 +1,13 @@
+["let",
+  ["options",["fn",["i"],["if",["<","$i","$n"],
+    ["for",["p","$pairs"],["where",["=","$p.i","$i"]],"$p"],
+    ["list",{"i":"$i","j":"$i"}]]]],
+  ["solutions",["for",["a",["$options",0]],["b",["$options",1]],
+    ["c",["$options",2]],["d",["$options",3]],
+    ["where",["=",4,["count",["distinct",["list","$a.j","$b.j","$c.j","$d.j"]]]]],
+    ["list","$a","$b","$c","$d"]]],
+  {"feasible":["<",0,["count","$solutions"]],
+   "status":["for",["p","$pairs"],
+     ["let",["hits",["count",["for",["a","$solutions"],["e","$a"],["where",["=","$e","$p"]],true]]],
+       ["if",["=","$hits",0],"impossible",["if",["=","$hits",["count","$solutions"]],"forced","optional"]]]]}
+]

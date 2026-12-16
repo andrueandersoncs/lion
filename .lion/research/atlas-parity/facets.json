@@ -1,0 +1,3466 @@
+{
+  "revisions": [
+    "081721ec48e9253b2f1f0053904eb6c1df39e9e1",
+    "377bac0c42ec2cbccbf5e6eecebe6adaeceb6390"
+  ],
+  "summary": {
+    "sections": 40,
+    "primary": {
+      "core": 24,
+      "unsubstantiated": 2,
+      "client": 10,
+      "governance": 4
+    },
+    "symbols": 237,
+    "routes": {
+      "Forms": 23,
+      "Library": 42,
+      "declaration": 99,
+      "type": 3,
+      "Commands": 4,
+      "no command": 8,
+      "unmatched": 17,
+      "related": 2,
+      "proof/prove mode": 9,
+      "no library binding": 3,
+      "source": 4,
+      "script": 4,
+      "UI bindings": 1,
+      "TypeSafe": 1,
+      "workflow": 3,
+      "file": 14
+    },
+    "citations": {
+      "core": 54,
+      "missing": 13,
+      "counterpart": 3,
+      "outside": 31
+    },
+    "distinctCitations": 100,
+    "inspected": 140,
+    "changed": [
+      "skills/lion-reasoning/SKILL.md",
+      "skills/lion-research/SKILL.md"
+    ]
+  },
+  "interpretation": [
+    "Each family and title is an exact historical identity. Primary scope describes the principal executable component. A section may include multiple boundaries and unsupported claims.",
+    "Core behavior is inherited only under the separate checked package equality and the same context. Client software, examples and host services must be fixed. Governance includes documentation, skills, metrics and release processes outside language parity.",
+    "Unsubstantiated identifies an advertised workflow without a matching audited endpoint. Its anchors identify related, narrower implementations. Neither a missing path nor an unmatched name proves impossibility.",
+    "Sources map paths to Git object IDs in revision order. Each section lists checked source anchors and the routes of all atlas symbols. Declarations can be private. Type and source labels imply no public binding. Registry matches use the frozen audit and current built inventory.",
+    "Symbol tuples give the advertised label, route and matching name or source. Related identifies a nearby declaration without asserting semantic equivalence. Unmatched means no exact match in the selected anchors or audited public names. Script matches identify the root command only.",
+    "Counterparts provide similar functionality in other packages. They do not certify historical semantics. No evidence of correctness, safety, performance, deployment or new derivation is awarded here."
+  ],
+  "registries": {
+    "graph": "c8584ff2ff35f2e36b878525330cfd9e4957a771124ad936d57df7ae29a8a17b",
+    "inventory": {
+      "rows": 1668,
+      "exclusions": 9,
+      "subpaths": 56,
+      "occurrences": 918,
+      "packageNames": 684
+    },
+    "areas": {
+      "Library": 210,
+      "Options": 18,
+      "Certificate keys": 27,
+      "TypeSafe": 11,
+      "Commands": 12,
+      "Lints": 15,
+      "Policy": 20,
+      "Examples": 21,
+      "Symbols": 14,
+      "Forms": 31,
+      "Proof modes": 11,
+      "UI bindings": 50,
+      "UI skills": 10,
+      "DSL": 62,
+      "Grid expressions": 142,
+      "Grid positions": 18,
+      "Systems": 31,
+      "MCP": 5,
+      "Local gates": 21,
+      "JS exports": 684,
+      "API spec": 26,
+      "Atlas": 40,
+      "Workloads": 90,
+      "Lion specs": 99
+    },
+    "namespaces": {
+      "aggregate": 21,
+      "array": 22,
+      "boolean": 7,
+      "console": 2,
+      "func": 10,
+      "graph": 12,
+      "number": 19,
+      "object": 17,
+      "proof": 8,
+      "quantity": 6,
+      "schema": 15,
+      "string": 29,
+      "time": 7,
+      "value": 17,
+      "db": 15,
+      "plan": 3
+    },
+    "present": {
+      "Options": [
+        "query.stats"
+      ],
+      "Commands": [
+        "ingest",
+        "holes",
+        "fmt",
+        "check",
+        "schema",
+        "mcp"
+      ],
+      "Certificate keys": [
+        "finite-exhaustion"
+      ],
+      "JS exports": [
+        "core / createInvertedTextIndex",
+        "core / createVectorIndex",
+        "core / verifyReleaseCertificate",
+        "server / startLionServer",
+        "store / SqliteObjectStore",
+        "store / S3ObjectStore"
+      ]
+    },
+    "absent": {
+      "Library": [
+        "db/search",
+        "proof/calc",
+        "proof/simp",
+        "proof/transport"
+      ],
+      "Commands": [
+        "ossie",
+        "serve",
+        "ui",
+        "view",
+        "edit",
+        "rename",
+        "move",
+        "done",
+        "abort",
+        "find",
+        "refs",
+        "merge-file",
+        "verify",
+        "check-certificate",
+        "doc"
+      ],
+      "Certificate keys": [
+        "calc",
+        "rewrite",
+        "rewrite-eq",
+        "transport",
+        "lion-release-certificate"
+      ],
+      "JS exports": [
+        "core / pureStdlib",
+        "core / ObjectStoreVectorIndex",
+        "core / QuorumNode",
+        "core / LsmSpine"
+      ]
+    }
+  },
+  "citations": [
+    [
+      "scheme-racket",
+      "packages/core/src/evaluation/compiled.ts",
+      "core"
+    ],
+    [
+      "scheme-racket",
+      "packages/core/src/evaluation/evaluate.ts",
+      "core"
+    ],
+    [
+      "scheme-racket",
+      "packages/core/src/evaluation/special-forms/",
+      "core"
+    ],
+    [
+      "scheme-racket",
+      "packages/core/src/numbers/exact.ts",
+      "core"
+    ],
+    [
+      "scheme-racket",
+      "packages/core/src/modules/quantity.ts",
+      "core"
+    ],
+    [
+      "scheme-racket",
+      "packages/core/src/evaluation/sandbox.ts",
+      "core"
+    ],
+    [
+      "scheme-racket",
+      "packages/core/src/evaluation/wire.ts",
+      "core"
+    ],
+    [
+      "scheme-racket",
+      "packages/core/src/evaluation/meta-eval.ts",
+      "core"
+    ],
+    [
+      "types-contracts-schemas",
+      "packages/core/src/logic/fit.ts",
+      "core"
+    ],
+    [
+      "types-contracts-schemas",
+      "packages/core/src/logic/inclusion.ts",
+      "core"
+    ],
+    [
+      "types-contracts-schemas",
+      "packages/core/src/logic/listing.ts",
+      "core"
+    ],
+    [
+      "types-contracts-schemas",
+      "packages/core/src/logic/json-schema.ts",
+      "core"
+    ],
+    [
+      "types-contracts-schemas",
+      "packages/core/src/modules/schema.ts",
+      "core"
+    ],
+    [
+      "types-contracts-schemas",
+      "packages/core/src/evaluation/contract-elision-kernel.ts",
+      "core"
+    ],
+    [
+      "datalog-logic-graph",
+      "packages/core/src/logic/weights.ts",
+      "core"
+    ],
+    [
+      "datalog-logic-graph",
+      "packages/core/src/logic/strata.ts",
+      "core"
+    ],
+    [
+      "datalog-logic-graph",
+      "packages/core/src/logic/model.ts",
+      "core"
+    ],
+    [
+      "datalog-logic-graph",
+      "packages/core/src/logic/magic.ts",
+      "core"
+    ],
+    [
+      "datalog-logic-graph",
+      "packages/core/src/logic/explain.ts",
+      "core"
+    ],
+    [
+      "datalog-logic-graph",
+      "packages/core/src/modules/graph.ts",
+      "core"
+    ],
+    [
+      "datalog-logic-graph",
+      "packages/core/src/logic/ontology.ts",
+      "core"
+    ],
+    [
+      "datalog-logic-graph",
+      "packages/core/src/logic/fts.ts",
+      "missing"
+    ],
+    [
+      "datalog-logic-graph",
+      "packages/core/src/logic/search-index.ts",
+      "missing"
+    ],
+    [
+      "datalog-logic-graph",
+      "packages/core/src/logic/range-index.ts",
+      "core"
+    ],
+    [
+      "datalog-logic-graph",
+      "packages/cli/src/ossie.ts",
+      "missing"
+    ],
+    [
+      "datomic-reactive",
+      "packages/core/src/modules/db.ts",
+      "core"
+    ],
+    [
+      "datomic-reactive",
+      "packages/core/src/logic/datomic.ts",
+      "core"
+    ],
+    [
+      "datomic-reactive",
+      "packages/core/src/logic/pull-kernel.ts",
+      "core"
+    ],
+    [
+      "datomic-reactive",
+      "packages/core/src/logic/snapshot-write.ts",
+      "core"
+    ],
+    [
+      "datomic-reactive",
+      "packages/core/src/logic/watch.ts",
+      "core"
+    ],
+    [
+      "datomic-reactive",
+      "packages/core/src/logic/reconcile.ts",
+      "core"
+    ],
+    [
+      "lean-prover",
+      "packages/core/src/modules/proof.ts",
+      "core"
+    ],
+    [
+      "lean-prover",
+      "packages/core/src/logic/proof.ts",
+      "core"
+    ],
+    [
+      "lean-prover",
+      "packages/core/src/logic/induction.ts",
+      "core"
+    ],
+    [
+      "lean-prover",
+      "packages/core/src/logic/calc.ts",
+      "missing"
+    ],
+    [
+      "lean-prover",
+      "packages/core/src/logic/simp.ts",
+      "missing"
+    ],
+    [
+      "lean-prover",
+      "packages/core/src/logic/transport.ts",
+      "missing"
+    ],
+    [
+      "lean-prover",
+      "packages/core/src/logic/verify.ts",
+      "core"
+    ],
+    [
+      "lean-prover",
+      "packages/core/src/logic/envelope.ts",
+      "core"
+    ],
+    [
+      "smt-sat-opt",
+      "packages/core/src/logic/sat.ts",
+      "core"
+    ],
+    [
+      "smt-sat-opt",
+      "packages/core/src/logic/smt.ts",
+      "core"
+    ],
+    [
+      "smt-sat-opt",
+      "packages/core/src/logic/smt-theories.ts",
+      "core"
+    ],
+    [
+      "smt-sat-opt",
+      "packages/core/src/logic/euf.ts",
+      "core"
+    ],
+    [
+      "smt-sat-opt",
+      "packages/core/src/logic/sos-kernel.ts",
+      "core"
+    ],
+    [
+      "smt-sat-opt",
+      "packages/core/src/logic/solver.ts",
+      "core"
+    ],
+    [
+      "smt-sat-opt",
+      "packages/core/src/logic/polynomial.ts",
+      "core"
+    ],
+    [
+      "smt-sat-opt",
+      "packages/core/src/logic/symbolic.ts",
+      "core"
+    ],
+    [
+      "tla-model-checking",
+      "packages/core/src/logic/bmc.ts",
+      "core"
+    ],
+    [
+      "tla-model-checking",
+      "packages/core/src/logic/pdr.ts",
+      "core"
+    ],
+    [
+      "tla-model-checking",
+      "packages/core/src/logic/ltl.ts",
+      "core"
+    ],
+    [
+      "tla-model-checking",
+      "packages/core/src/logic/temporal.ts",
+      "core"
+    ],
+    [
+      "tla-model-checking",
+      "packages/core/src/logic/symbolic-temporal.ts",
+      "core"
+    ],
+    [
+      "tla-model-checking",
+      "packages/core/src/logic/trace.ts",
+      "core"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/core/src/logic/prolly.ts",
+      "core"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/core/src/logic/spine.ts",
+      "missing"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/core/src/logic/object-store.ts",
+      "core"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/core/src/logic/journal.ts",
+      "core"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/core/src/logic/calm.ts",
+      "core"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/core/src/logic/quorum.ts",
+      "missing"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/cli/src/server.ts",
+      "counterpart"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/cli/src/storage.ts",
+      "counterpart"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/cli/src/s3-object-store.ts",
+      "counterpart"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/cli/src/vector-ann.ts",
+      "missing"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/cli/src/tenants.ts",
+      "missing"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/cli/src/admission.ts",
+      "missing"
+    ],
+    [
+      "distributed-storage-cloud",
+      "clients/python/lion_client/client.py",
+      "outside"
+    ],
+    [
+      "distributed-storage-cloud",
+      "packages/examples/cloudflare-do.ts",
+      "outside"
+    ],
+    [
+      "self-hosting-meta",
+      "specs/lion-compiler.lion.json",
+      "outside"
+    ],
+    [
+      "self-hosting-meta",
+      "packages/metrics/src/lion-compiler.ts",
+      "outside"
+    ],
+    [
+      "self-hosting-meta",
+      "packages/metrics/src/extract-ts.ts",
+      "outside"
+    ],
+    [
+      "self-hosting-meta",
+      "packages/core/src/analysis/analyze.ts",
+      "core"
+    ],
+    [
+      "self-hosting-meta",
+      "packages/core/src/analysis/lint.ts",
+      "core"
+    ],
+    [
+      "self-hosting-meta",
+      "packages/core/src/analysis/autofix.ts",
+      "core"
+    ],
+    [
+      "self-hosting-meta",
+      "packages/cli/src/ast-commands.ts",
+      "missing"
+    ],
+    [
+      "ui-ux-ide",
+      "packages/ui/src/vdom.ts",
+      "outside"
+    ],
+    [
+      "ui-ux-ide",
+      "packages/ui/src/verify.ts",
+      "outside"
+    ],
+    [
+      "ui-ux-ide",
+      "packages/ui/src/skills.ts",
+      "outside"
+    ],
+    [
+      "ui-ux-ide",
+      "packages/ui/src/compile.ts",
+      "outside"
+    ],
+    [
+      "ui-ux-ide",
+      "packages/ui/src/oracle.ts",
+      "outside"
+    ],
+    [
+      "ui-ux-ide",
+      "packages/ui/src/graph-layout-ops.ts",
+      "outside"
+    ],
+    [
+      "ui-ux-ide",
+      "packages/repl/src/editor/semantic-graph-element.ts",
+      "outside"
+    ],
+    [
+      "ui-ux-ide",
+      "packages/repl/src/editor/proof-inspector.ts",
+      "outside"
+    ],
+    [
+      "ui-ux-ide",
+      "packages/repl/src/editor/moldable-inspector.ts",
+      "outside"
+    ],
+    [
+      "agent-ai-grounding",
+      "packages/typesafe-ai/src/index.ts",
+      "outside"
+    ],
+    [
+      "agent-ai-grounding",
+      "packages/typesafe-ai/src/shadow-proxy.ts",
+      "outside"
+    ],
+    [
+      "agent-ai-grounding",
+      "packages/cli/src/citation-ingest.ts",
+      "missing"
+    ],
+    [
+      "docs-history-skills",
+      "packages/site-runtime/build-docs.ts",
+      "outside"
+    ],
+    [
+      "docs-history-skills",
+      "packages/site-runtime/src/render-blog.ts",
+      "outside"
+    ],
+    [
+      "docs-history-skills",
+      "skills/lion-arch/SKILL.md",
+      "outside"
+    ],
+    [
+      "docs-history-skills",
+      "skills/lion-reasoning/SKILL.md",
+      "outside"
+    ],
+    [
+      "docs-history-skills",
+      "skills/lion-research/SKILL.md",
+      "outside"
+    ],
+    [
+      "quality-evals-policy",
+      "packages/metrics/src/quality.ts",
+      "outside"
+    ],
+    [
+      "quality-evals-policy",
+      "packages/metrics/src/mutation.ts",
+      "outside"
+    ],
+    [
+      "quality-evals-policy",
+      "packages/metrics/src/policy.ts",
+      "outside"
+    ],
+    [
+      "quality-evals-policy",
+      "packages/metrics/src/release.ts",
+      "outside"
+    ],
+    [
+      "quality-evals-policy",
+      "packages/metrics/scoreboard.ts",
+      "outside"
+    ],
+    [
+      "quality-evals-policy",
+      "policy/repo-invariants.json",
+      "outside"
+    ],
+    [
+      "showcase-examples",
+      "packages/examples/cloudflare-do.ts",
+      "outside"
+    ],
+    [
+      "showcase-examples",
+      "packages/examples/verified-escrow-protocol.json",
+      "outside"
+    ],
+    [
+      "showcase-examples",
+      "packages/examples/verified-ui-ux-studio.json",
+      "outside"
+    ],
+    [
+      "showcase-examples",
+      "packages/examples/consensus-liveness-refinement.json",
+      "outside"
+    ]
+  ],
+  "counterparts": {
+    "packages/cli/src/server.ts": "packages/server/src/server.ts",
+    "packages/cli/src/storage.ts": "packages/store/src/storage.ts",
+    "packages/cli/src/s3-object-store.ts": "packages/store/src/s3-object-store.ts"
+  },
+  "sources": {
+    "packages/core/src/evaluation/compiled.ts": [
+      "45d58a010358bcda21c10703c83c7a48b94f525b",
+      "45d58a010358bcda21c10703c83c7a48b94f525b"
+    ],
+    "packages/core/src/evaluation/evaluate.ts": [
+      "3c32d04f3f91467b245d42665891366dbbe11c7a",
+      "3c32d04f3f91467b245d42665891366dbbe11c7a"
+    ],
+    "packages/core/src/evaluation/special-forms/": [
+      "a9529e521226ab77877d1c11d2f8477e31e04fff",
+      "a9529e521226ab77877d1c11d2f8477e31e04fff"
+    ],
+    "packages/core/src/numbers/exact.ts": [
+      "6c033f88c98b2afc298ffc9bead973d27ca4b4f2",
+      "6c033f88c98b2afc298ffc9bead973d27ca4b4f2"
+    ],
+    "packages/core/src/modules/quantity.ts": [
+      "c078961ad59d17820cc2b061b192889f13cda734",
+      "c078961ad59d17820cc2b061b192889f13cda734"
+    ],
+    "packages/core/src/evaluation/sandbox.ts": [
+      "9d71b5a5ebd318c9055b509a8098e0d1c1e765c1",
+      "9d71b5a5ebd318c9055b509a8098e0d1c1e765c1"
+    ],
+    "packages/core/src/evaluation/wire.ts": [
+      "caa2faf0486f982a7f5561db2f05b63661df299f",
+      "caa2faf0486f982a7f5561db2f05b63661df299f"
+    ],
+    "packages/core/src/evaluation/meta-eval.ts": [
+      "31f48471faa0c6b3bb4e2ec9fc1f7afb7adadf6e",
+      "31f48471faa0c6b3bb4e2ec9fc1f7afb7adadf6e"
+    ],
+    "packages/core/src/logic/fit.ts": [
+      "83907eebd5e8d6bd08b280ccbfd9f3031b869c9d",
+      "83907eebd5e8d6bd08b280ccbfd9f3031b869c9d"
+    ],
+    "packages/core/src/logic/inclusion.ts": [
+      "e9836699995ae81db8c6b90988b8f55255a61167",
+      "e9836699995ae81db8c6b90988b8f55255a61167"
+    ],
+    "packages/core/src/logic/listing.ts": [
+      "1bb977a52cbb4404f6f6b50713c624dcdecaa7d0",
+      "1bb977a52cbb4404f6f6b50713c624dcdecaa7d0"
+    ],
+    "packages/core/src/logic/json-schema.ts": [
+      "6fec0e8457b24175e26369ad32c8021290805360",
+      "6fec0e8457b24175e26369ad32c8021290805360"
+    ],
+    "packages/core/src/modules/schema.ts": [
+      "f72b4529d84260550f6147cdf6c94efff57ef9d9",
+      "f72b4529d84260550f6147cdf6c94efff57ef9d9"
+    ],
+    "packages/core/src/evaluation/contract-elision-kernel.ts": [
+      "720020ca38b2198ee274e99ebb95e43e46604744",
+      "720020ca38b2198ee274e99ebb95e43e46604744"
+    ],
+    "packages/core/src/logic/weights.ts": [
+      "f2d56124025bf7723646bd886d0559decea29c6c",
+      "f2d56124025bf7723646bd886d0559decea29c6c"
+    ],
+    "packages/core/src/logic/strata.ts": [
+      "5c6170a85358836bd9113fbf60ad0acd315e5b2c",
+      "5c6170a85358836bd9113fbf60ad0acd315e5b2c"
+    ],
+    "packages/core/src/logic/model.ts": [
+      "53ad7086cdd1c4fbdfa6719457bfa2efaa928ace",
+      "53ad7086cdd1c4fbdfa6719457bfa2efaa928ace"
+    ],
+    "packages/core/src/logic/magic.ts": [
+      "42b187cd976d558107056b11c7b19d50abeba8b9",
+      "42b187cd976d558107056b11c7b19d50abeba8b9"
+    ],
+    "packages/core/src/logic/explain.ts": [
+      "44b39e64d4e41d41b49eae90f3518ddfefb4ccfc",
+      "44b39e64d4e41d41b49eae90f3518ddfefb4ccfc"
+    ],
+    "packages/core/src/modules/graph.ts": [
+      "767abdd5cd6349d38ca2b1ae4ae91f5323312f50",
+      "767abdd5cd6349d38ca2b1ae4ae91f5323312f50"
+    ],
+    "packages/core/src/logic/ontology.ts": [
+      "596e6db76b33f6daac9ede4d488251ebbe9e7e42",
+      "596e6db76b33f6daac9ede4d488251ebbe9e7e42"
+    ],
+    "packages/core/src/logic/range-index.ts": [
+      "f21441465c9432741040835df9f0486d746342bf",
+      "f21441465c9432741040835df9f0486d746342bf"
+    ],
+    "packages/core/src/modules/db.ts": [
+      "b8340917789a28ffb14ca8d6e776971e5de0e125",
+      "b8340917789a28ffb14ca8d6e776971e5de0e125"
+    ],
+    "packages/core/src/logic/datomic.ts": [
+      "62e171547ed852b296f44b3205a8695e5b99dbf9",
+      "62e171547ed852b296f44b3205a8695e5b99dbf9"
+    ],
+    "packages/core/src/logic/pull-kernel.ts": [
+      "6aefaef6998e074c748ec278bfa9aa3c071623a1",
+      "6aefaef6998e074c748ec278bfa9aa3c071623a1"
+    ],
+    "packages/core/src/logic/snapshot-write.ts": [
+      "a4f0f52c71adad2d4ce435d654e4a71c4c67a85d",
+      "a4f0f52c71adad2d4ce435d654e4a71c4c67a85d"
+    ],
+    "packages/core/src/logic/watch.ts": [
+      "4c9332414d31f7ee2c37b09e51e389ff73a5bec3",
+      "4c9332414d31f7ee2c37b09e51e389ff73a5bec3"
+    ],
+    "packages/core/src/logic/reconcile.ts": [
+      "27e584a07a636015b03d9462ad59b5ffb12494ca",
+      "27e584a07a636015b03d9462ad59b5ffb12494ca"
+    ],
+    "packages/core/src/modules/proof.ts": [
+      "0be82a9af48d3d299b217b1170e5e166bc0a03dd",
+      "0be82a9af48d3d299b217b1170e5e166bc0a03dd"
+    ],
+    "packages/core/src/logic/proof.ts": [
+      "039f06ecc4b5c2b7baefd2624881e6b013c0a382",
+      "039f06ecc4b5c2b7baefd2624881e6b013c0a382"
+    ],
+    "packages/core/src/logic/induction.ts": [
+      "94ac226ec243e909949b673c11446f505778041b",
+      "94ac226ec243e909949b673c11446f505778041b"
+    ],
+    "packages/core/src/logic/verify.ts": [
+      "e2a03a4f5b0f782668b80f75969a0d9edf85f6cd",
+      "e2a03a4f5b0f782668b80f75969a0d9edf85f6cd"
+    ],
+    "packages/core/src/logic/envelope.ts": [
+      "dc6ab0eb16d44a4b8f3f2e6bf5631d1ee8b22307",
+      "dc6ab0eb16d44a4b8f3f2e6bf5631d1ee8b22307"
+    ],
+    "packages/core/src/logic/sat.ts": [
+      "7abfebb8617f27880683139cb428f8ffdf1d725c",
+      "7abfebb8617f27880683139cb428f8ffdf1d725c"
+    ],
+    "packages/core/src/logic/smt.ts": [
+      "c98369860079997808f382430a2a97cc1141ef1b",
+      "c98369860079997808f382430a2a97cc1141ef1b"
+    ],
+    "packages/core/src/logic/smt-theories.ts": [
+      "7a3ff36754936370544858ed0039a3b3293e9944",
+      "7a3ff36754936370544858ed0039a3b3293e9944"
+    ],
+    "packages/core/src/logic/euf.ts": [
+      "c229787f41239fb86ddf398f34263d2020c0fa72",
+      "c229787f41239fb86ddf398f34263d2020c0fa72"
+    ],
+    "packages/core/src/logic/sos-kernel.ts": [
+      "2ce6a2e87e201f671a1a5d390ece44792f6540d9",
+      "2ce6a2e87e201f671a1a5d390ece44792f6540d9"
+    ],
+    "packages/core/src/logic/solver.ts": [
+      "803333f36328159d12b7268639bfd81fe825e263",
+      "803333f36328159d12b7268639bfd81fe825e263"
+    ],
+    "packages/core/src/logic/polynomial.ts": [
+      "bbb459db9072b7ffda3e78993c6bf0c434f07ef3",
+      "bbb459db9072b7ffda3e78993c6bf0c434f07ef3"
+    ],
+    "packages/core/src/logic/symbolic.ts": [
+      "cab41318a557a6166e9347f5136d930893cd4336",
+      "cab41318a557a6166e9347f5136d930893cd4336"
+    ],
+    "packages/core/src/logic/bmc.ts": [
+      "aabf1043165be800ea48bdcda66caaa0b8ba9adb",
+      "aabf1043165be800ea48bdcda66caaa0b8ba9adb"
+    ],
+    "packages/core/src/logic/pdr.ts": [
+      "b74d48dc02ef0a1b700d735ca05f51cae2533aed",
+      "b74d48dc02ef0a1b700d735ca05f51cae2533aed"
+    ],
+    "packages/core/src/logic/ltl.ts": [
+      "f91d8ad0f6f864b10633d1442bcbb06f5179be36",
+      "f91d8ad0f6f864b10633d1442bcbb06f5179be36"
+    ],
+    "packages/core/src/logic/temporal.ts": [
+      "ce32b9a39db5febe1a144e436268721bcc7412d7",
+      "ce32b9a39db5febe1a144e436268721bcc7412d7"
+    ],
+    "packages/core/src/logic/symbolic-temporal.ts": [
+      "df43f70d2bcab3a430fa418cb514d6891791d1e7",
+      "df43f70d2bcab3a430fa418cb514d6891791d1e7"
+    ],
+    "packages/core/src/logic/trace.ts": [
+      "89e4c87cc5c3e639a11f1594309e950786163599",
+      "89e4c87cc5c3e639a11f1594309e950786163599"
+    ],
+    "packages/core/src/logic/prolly.ts": [
+      "8fe66064b0a9c6673db187efb0824a50b1843a59",
+      "8fe66064b0a9c6673db187efb0824a50b1843a59"
+    ],
+    "packages/core/src/logic/object-store.ts": [
+      "78f8892dd70fb5170cfa0fb47a9193dcd170a340",
+      "78f8892dd70fb5170cfa0fb47a9193dcd170a340"
+    ],
+    "packages/core/src/logic/journal.ts": [
+      "8637d60b81608dfd015468ccc55fed4b1c1c1ad7",
+      "8637d60b81608dfd015468ccc55fed4b1c1c1ad7"
+    ],
+    "packages/core/src/logic/calm.ts": [
+      "d4f9418f922193cf67a471865be70bb0c7fd704f",
+      "d4f9418f922193cf67a471865be70bb0c7fd704f"
+    ],
+    "clients/python/lion_client/client.py": [
+      "414aafc0c28526f7d8c346249b8f03b9c3e388a8",
+      "414aafc0c28526f7d8c346249b8f03b9c3e388a8"
+    ],
+    "packages/examples/cloudflare-do.ts": [
+      "210a23b9ba275abe3de33052129a8b9ecfc8f7e8",
+      "210a23b9ba275abe3de33052129a8b9ecfc8f7e8"
+    ],
+    "specs/lion-compiler.lion.json": [
+      "fdf97a2907777c72d3f0ee81b3e233dd4f0964ea",
+      "fdf97a2907777c72d3f0ee81b3e233dd4f0964ea"
+    ],
+    "packages/metrics/src/lion-compiler.ts": [
+      "93a4c1fbcf48025e0c26cc88cd27d2732f1a7011",
+      "93a4c1fbcf48025e0c26cc88cd27d2732f1a7011"
+    ],
+    "packages/metrics/src/extract-ts.ts": [
+      "5159680399e026e073e315342c0841f3fd571c75",
+      "5159680399e026e073e315342c0841f3fd571c75"
+    ],
+    "packages/core/src/analysis/analyze.ts": [
+      "3abf8db3ad962723b315027411359026ce1d3d2e",
+      "3abf8db3ad962723b315027411359026ce1d3d2e"
+    ],
+    "packages/core/src/analysis/lint.ts": [
+      "73a1780f74e568c3d65a6edef1aad472ef38deb6",
+      "73a1780f74e568c3d65a6edef1aad472ef38deb6"
+    ],
+    "packages/core/src/analysis/autofix.ts": [
+      "a49f1d94621f2217eaebc7c8ae162396f3843f7f",
+      "a49f1d94621f2217eaebc7c8ae162396f3843f7f"
+    ],
+    "packages/ui/src/vdom.ts": [
+      "0a08b0974381a82b4c0f747a6d520af4298250ff",
+      "0a08b0974381a82b4c0f747a6d520af4298250ff"
+    ],
+    "packages/ui/src/verify.ts": [
+      "cccc398fefd7b7554e1fcb58535fb73cfbf6ed72",
+      "cccc398fefd7b7554e1fcb58535fb73cfbf6ed72"
+    ],
+    "packages/ui/src/skills.ts": [
+      "ad78d0d040c92c173e7b88fc560be7331d7b939d",
+      "ad78d0d040c92c173e7b88fc560be7331d7b939d"
+    ],
+    "packages/ui/src/compile.ts": [
+      "871b644ff53e30525b5ed1a2538f27ef613ed50c",
+      "871b644ff53e30525b5ed1a2538f27ef613ed50c"
+    ],
+    "packages/ui/src/oracle.ts": [
+      "05d5ad8710cbc806a180190299427ff20048cb86",
+      "05d5ad8710cbc806a180190299427ff20048cb86"
+    ],
+    "packages/ui/src/graph-layout-ops.ts": [
+      "0fde7eac68a9222d1f8de50cb3aaef79e9360179",
+      "0fde7eac68a9222d1f8de50cb3aaef79e9360179"
+    ],
+    "packages/repl/src/editor/semantic-graph-element.ts": [
+      "d8951896362ffb0f3fb0c8196383f556ab522d90",
+      "d8951896362ffb0f3fb0c8196383f556ab522d90"
+    ],
+    "packages/repl/src/editor/proof-inspector.ts": [
+      "8e905c937e2716a8556b77995238eb6f9c2a077e",
+      "8e905c937e2716a8556b77995238eb6f9c2a077e"
+    ],
+    "packages/repl/src/editor/moldable-inspector.ts": [
+      "a14da166e4b37948090f81976d21433448e35500",
+      "a14da166e4b37948090f81976d21433448e35500"
+    ],
+    "packages/typesafe-ai/src/index.ts": [
+      "d4d2b23bcf704eeba1c0c66a736c841b6f6ef265",
+      "d4d2b23bcf704eeba1c0c66a736c841b6f6ef265"
+    ],
+    "packages/typesafe-ai/src/shadow-proxy.ts": [
+      "f4eb3791a8eb4a54f133a0280a17cdd2ea485e12",
+      "f4eb3791a8eb4a54f133a0280a17cdd2ea485e12"
+    ],
+    "packages/site-runtime/build-docs.ts": [
+      "eb647811612cb342e51971308686d516f6345393",
+      "eb647811612cb342e51971308686d516f6345393"
+    ],
+    "packages/site-runtime/src/render-blog.ts": [
+      "8295a418cfeca644ec192ecd1f15aa4e355e1db1",
+      "8295a418cfeca644ec192ecd1f15aa4e355e1db1"
+    ],
+    "skills/lion-arch/SKILL.md": [
+      "1ea5a90432aa692e09ca358d03933bb02b499e52",
+      "1ea5a90432aa692e09ca358d03933bb02b499e52"
+    ],
+    "skills/lion-reasoning/SKILL.md": [
+      "703f30d5635921a2c249e1b4ac0ad35ac6ef265c",
+      "ba3309e5ce0c66138d12ecd6bb4547330a1ab336"
+    ],
+    "skills/lion-research/SKILL.md": [
+      "d7d03dea241a0d1abd2e281cb6259b34aef52fdf",
+      "d4b9e9538a59b71e2affa4b1e76cb5e1dd29f750"
+    ],
+    "packages/metrics/src/quality.ts": [
+      "2ed73e5cbd8102408f86d1f497d3736941bfb9f0",
+      "2ed73e5cbd8102408f86d1f497d3736941bfb9f0"
+    ],
+    "packages/metrics/src/mutation.ts": [
+      "d61cf93e198cc254646ff0b94a52a2b90fc998f7",
+      "d61cf93e198cc254646ff0b94a52a2b90fc998f7"
+    ],
+    "packages/metrics/src/policy.ts": [
+      "66b0a46d3b981e071f1edfb4c746e95d4372aa7a",
+      "66b0a46d3b981e071f1edfb4c746e95d4372aa7a"
+    ],
+    "packages/metrics/src/release.ts": [
+      "a30c94bbb6060b0fef0bdbbf138aedb46ece580a",
+      "a30c94bbb6060b0fef0bdbbf138aedb46ece580a"
+    ],
+    "packages/metrics/scoreboard.ts": [
+      "a9233b89656d3532051c143bfd59cc0665c70dc6",
+      "a9233b89656d3532051c143bfd59cc0665c70dc6"
+    ],
+    "policy/repo-invariants.json": [
+      "ea54b02c80fbc042d5e8947a0a29b8233a33fe68",
+      "ea54b02c80fbc042d5e8947a0a29b8233a33fe68"
+    ],
+    "packages/examples/verified-escrow-protocol.json": [
+      "e784d596832150fd76af73e0af9a71fb469ebba3",
+      "e784d596832150fd76af73e0af9a71fb469ebba3"
+    ],
+    "packages/examples/verified-ui-ux-studio.json": [
+      "1f07c59c352e70e79501ee20fc7af750d85d3819",
+      "1f07c59c352e70e79501ee20fc7af750d85d3819"
+    ],
+    "packages/examples/consensus-liveness-refinement.json": [
+      "8fd18d35e2899ee82b71f8b457fe966927673ae9",
+      "8fd18d35e2899ee82b71f8b457fe966927673ae9"
+    ],
+    "packages/examples/capability-atlas.json": [
+      "725c4bdfc35bd6cf3b06ad67cbaadee61c8962de",
+      "725c4bdfc35bd6cf3b06ad67cbaadee61c8962de"
+    ],
+    "packages/core/src/evaluation/base-forms/array.ts": [
+      "b86f4701e856081a0d972d5b6b9c6b7c51526bcb",
+      "b86f4701e856081a0d972d5b6b9c6b7c51526bcb"
+    ],
+    "packages/core/src/evaluation/special-forms/lambda.ts": [
+      "d3fc3d948e085c5911ec576926b0503c893a2ee3",
+      "d3fc3d948e085c5911ec576926b0503c893a2ee3"
+    ],
+    "packages/core/src/modules/lib/continuations.ts": [
+      "00e0e5fb3495587c9b2402c74adfe96b75b77821",
+      "00e0e5fb3495587c9b2402c74adfe96b75b77821"
+    ],
+    "packages/core/src/modules/func.ts": [
+      "91b2e70574d890399ccbaf154e01fa3a855089c5",
+      "91b2e70574d890399ccbaf154e01fa3a855089c5"
+    ],
+    "packages/core/src/numbers/calendar-kernel.ts": [
+      "50052855734a9eef972a408cf1c35edcc4944f05",
+      "50052855734a9eef972a408cf1c35edcc4944f05"
+    ],
+    "packages/core/src/evaluation/reading.ts": [
+      "e0d17da64be42da104d03d12e08c41a87bf9c94a",
+      "e0d17da64be42da104d03d12e08c41a87bf9c94a"
+    ],
+    "packages/core/src/modules/index.ts": [
+      "fb73ce9fc741188b2ef6ae5c69b49a98d135b6b4",
+      "fb73ce9fc741188b2ef6ae5c69b49a98d135b6b4"
+    ],
+    "packages/core/src/evaluation/profile.ts": [
+      "fa724bcccbaf244a4c9eb0aa5dbae02b79852d09",
+      "fa724bcccbaf244a4c9eb0aa5dbae02b79852d09"
+    ],
+    "packages/core/src/services/checking.ts": [
+      "eab2f40b72964d36f556366b4881fa2f2e39fc57",
+      "eab2f40b72964d36f556366b4881fa2f2e39fc57"
+    ],
+    "packages/cli/src/runtime-commands.ts": [
+      "cd2944413c31efe580ff3165d62aedac27e523bd",
+      "cd2944413c31efe580ff3165d62aedac27e523bd"
+    ],
+    "packages/core/src/evaluation/special-forms/logic.ts": [
+      "15837b16d619de7c7940677f6de5f69457a1fda8",
+      "15837b16d619de7c7940677f6de5f69457a1fda8"
+    ],
+    "packages/core/src/modules/aggregate.ts": [
+      "fc38302da451f2bc18165a102740dae8ba1a03ac",
+      "fc38302da451f2bc18165a102740dae8ba1a03ac"
+    ],
+    "packages/core/src/logic/btree-index.ts": [
+      "81bd1878a0577fab7fd4f66f81a62fcd7897cf84",
+      "81bd1878a0577fab7fd4f66f81a62fcd7897cf84"
+    ],
+    "packages/core/src/logic/wcoj-join.ts": [
+      "71dd5f28bdb29abaa43cfbd7f3f3459090227dce",
+      "71dd5f28bdb29abaa43cfbd7f3f3459090227dce"
+    ],
+    "packages/core/src/logic/database.ts": [
+      "67d30c6057e8ddcf3f4a7c358535a15819f2fb5f",
+      "67d30c6057e8ddcf3f4a7c358535a15819f2fb5f"
+    ],
+    "packages/core/src/logic/secondary-index.ts": [
+      "62378bdd7ed03474ea1182ec613c5ecdc5fe2015",
+      "62378bdd7ed03474ea1182ec613c5ecdc5fe2015"
+    ],
+    "packages/core/src/logic/pull.ts": [
+      "6a8c530be64f50e9b2ba4bfeb3317684f4856006",
+      "6a8c530be64f50e9b2ba4bfeb3317684f4856006"
+    ],
+    "packages/core/src/logic/terms.ts": [
+      "de11c0e24cc80e29f1a5a9b831d77817889dd6b4",
+      "de11c0e24cc80e29f1a5a9b831d77817889dd6b4"
+    ],
+    "packages/store/src/storage.ts": [
+      "9fb1ac336ffb4c4465663ee2920eb8c2b6ff4a99",
+      "9fb1ac336ffb4c4465663ee2920eb8c2b6ff4a99"
+    ],
+    "packages/store/src/s3-object-store.ts": [
+      "8af2c374dd8063b2bb54206b26ee87dea1e30dce",
+      "8af2c374dd8063b2bb54206b26ee87dea1e30dce"
+    ],
+    "packages/core/src/logic/calm-analysis.ts": [
+      "c11acae3b713eef727be3ec5ff9e7ad2f79c57ac",
+      "c11acae3b713eef727be3ec5ff9e7ad2f79c57ac"
+    ],
+    "packages/ui/src/search.ts": [
+      "c88875775e3a783f573f35c52b30f71b45104396",
+      "c88875775e3a783f573f35c52b30f71b45104396"
+    ],
+    "packages/server/src/server.ts": [
+      "5caba75185d1fd0079831764f49e88e2e9fa284c",
+      "5caba75185d1fd0079831764f49e88e2e9fa284c"
+    ],
+    "packages/server/src/http-utils.ts": [
+      "7f4b7cf8ead81748ebf4dce5297c290dde6f5b2f",
+      "7f4b7cf8ead81748ebf4dce5297c290dde6f5b2f"
+    ],
+    "packages/server/src/client.ts": [
+      "8542354ccd04462229d0c4d49f394e29d9b471b1",
+      "8542354ccd04462229d0c4d49f394e29d9b471b1"
+    ],
+    "packages/cli/src/mcp.ts": [
+      "8e9c423d7982c54f44e11df6322d69c30783296d",
+      "8e9c423d7982c54f44e11df6322d69c30783296d"
+    ],
+    "packages/metrics/src/spec-grammar-rules.ts": [
+      "d4b4c06729b676e47d9d21c9efdc167c9116a0ee",
+      "d4b4c06729b676e47d9d21c9efdc167c9116a0ee"
+    ],
+    "packages/metrics/extract.ts": [
+      "546a5dfa9147ddbf0a660b9241fac9be241205fd",
+      "546a5dfa9147ddbf0a660b9241fac9be241205fd"
+    ],
+    "package.json": [
+      "33a062e5b6e43fb347cc70c9e421336001345e18",
+      "33a062e5b6e43fb347cc70c9e421336001345e18"
+    ],
+    "packages/cli/src/index.ts": [
+      "d5408cf6d15c273c01a24f83bdebfd7fd1683471",
+      "d5408cf6d15c273c01a24f83bdebfd7fd1683471"
+    ],
+    "packages/cli/src/holes-command.ts": [
+      "6c6af7c851563ece499a561bbae981f5a7e0cfe3",
+      "6c6af7c851563ece499a561bbae981f5a7e0cfe3"
+    ],
+    "packages/cli/src/fmt-command.ts": [
+      "ea06eb2d8c950c3f8ceec0947b635fcc809ec7bc",
+      "ea06eb2d8c950c3f8ceec0947b635fcc809ec7bc"
+    ],
+    "packages/ui/src/bindings.ts": [
+      "cd734edfc807325d6494b173bccb91815dfe8187",
+      "cd734edfc807325d6494b173bccb91815dfe8187"
+    ],
+    "packages/ui/src/vdom-verify.ts": [
+      "838c57af1d0e348cf4bf60a0af20cdfafda73208",
+      "838c57af1d0e348cf4bf60a0af20cdfafda73208"
+    ],
+    "packages/ui/src/browser-runtime.ts": [
+      "78067e5303fa0d7f788d87c700396e9e48b425ec",
+      "78067e5303fa0d7f788d87c700396e9e48b425ec"
+    ],
+    "packages/ui/src/session.ts": [
+      "fba277becc7cb50969e093e04f970f7607d4c5cb",
+      "fba277becc7cb50969e093e04f970f7607d4c5cb"
+    ],
+    "packages/ui/src/artifact.ts": [
+      "421614b6c2a568582347100469f4f5a8f7bfe40c",
+      "421614b6c2a568582347100469f4f5a8f7bfe40c"
+    ],
+    "packages/ui/src/static-viewer.ts": [
+      "eb62623b24f26b9fe60c3bc01633fceb3c62168a",
+      "eb62623b24f26b9fe60c3bc01633fceb3c62168a"
+    ],
+    "packages/repl/src/editor/graph-portals.ts": [
+      "b79155d5561ebc478016eb2e3032271a2dcb418e",
+      "b79155d5561ebc478016eb2e3032271a2dcb418e"
+    ],
+    "packages/repl/src/editor/use-live-server.ts": [
+      "887b0e2c68edcc44a2b0b18472632e7b9c703c4f",
+      "887b0e2c68edcc44a2b0b18472632e7b9c703c4f"
+    ],
+    "packages/typesafe-ai/src/shadow-kernel.ts": [
+      "24dc80de51dddd9b7a4d637d43353b3b6e3d09cd",
+      "24dc80de51dddd9b7a4d637d43353b3b6e3d09cd"
+    ],
+    "packages/cli/src/ingest.ts": [
+      "e5febc2d81851c8fc65159d42fb2456deda80273",
+      "e5febc2d81851c8fc65159d42fb2456deda80273"
+    ],
+    "packages/site-runtime/src/docs-model.ts": [
+      "c6e6646999be29bae42bfbce8b0a531e7931081d",
+      "c6e6646999be29bae42bfbce8b0a531e7931081d"
+    ],
+    "packages/site-runtime/src/llms-txt.ts": [
+      "d88d35d2c78b93ea627b4c7e0ee92738265ece0b",
+      "d88d35d2c78b93ea627b4c7e0ee92738265ece0b"
+    ],
+    "packages/metrics/quality.ts": [
+      "b88f6cf675c78a26de6fe29f28a18d6abcbf7d69",
+      "b88f6cf675c78a26de6fe29f28a18d6abcbf7d69"
+    ],
+    "packages/metrics/measure.ts": [
+      "227104daf79afae435b5d4a2212e5a3492f13634",
+      "227104daf79afae435b5d4a2212e5a3492f13634"
+    ],
+    "packages/metrics/bench.ts": [
+      "03426044860d4305ae9f705017cb17a0ebed27d1",
+      "03426044860d4305ae9f705017cb17a0ebed27d1"
+    ],
+    "packages/metrics/mutate.ts": [
+      "c65fa4eeda86eee65b059711386399a0ab68da73",
+      "c65fa4eeda86eee65b059711386399a0ab68da73"
+    ],
+    "packages/metrics/oracle.ts": [
+      "20e002e5961dc5c456b2fa2e157f8854b77effcb",
+      "20e002e5961dc5c456b2fa2e157f8854b77effcb"
+    ],
+    "packages/metrics/capability.ts": [
+      "2889cba1ae290d9d43a5c0698a560fb4c7306a33",
+      "2889cba1ae290d9d43a5c0698a560fb4c7306a33"
+    ],
+    "packages/examples/treasury-ledger-conservation.json": [
+      "ce8e4d8d49249167f02caae22eb49e3550970a7f",
+      "ce8e4d8d49249167f02caae22eb49e3550970a7f"
+    ],
+    "packages/examples/engineering-dev-graph.json": [
+      "2028e0041f58e04ff2465f6c0d5cb3ba1993e945",
+      "2028e0041f58e04ff2465f6c0d5cb3ba1993e945"
+    ],
+    "packages/examples/company-brain.json": [
+      "e3ef2bf5c64268194a03c090837132f81653890c",
+      "e3ef2bf5c64268194a03c090837132f81653890c"
+    ],
+    "packages/examples/governed-enterprise-ontology.json": [
+      "63243260181c2c8babc695fd6e75f5566c902e41",
+      "63243260181c2c8babc695fd6e75f5566c902e41"
+    ],
+    "packages/examples/hypergraph-schedule.json": [
+      "b10b5ae19be16da84e371dc98279842d0b5efc3d",
+      "b10b5ae19be16da84e371dc98279842d0b5efc3d"
+    ]
+  },
+  "sections": [
+    {
+      "family": "scheme-racket",
+      "title": "Functional Core & 10 Special Forms",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/evaluation/compiled.ts",
+          "compile"
+        ],
+        [
+          "packages/core/src/evaluation/evaluate.ts",
+          "run"
+        ],
+        [
+          "packages/core/src/evaluation/base-forms/array.ts",
+          "compileArray"
+        ],
+        [
+          "packages/core/src/evaluation/special-forms/lambda.ts",
+          "compileLambda"
+        ],
+        [
+          "packages/core/src/evaluation/meta-eval.ts",
+          "metaEval"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "quote",
+          "Forms",
+          "quote"
+        ],
+        [
+          "begin",
+          "Forms",
+          "begin"
+        ],
+        [
+          "define",
+          "Forms",
+          "define"
+        ],
+        [
+          "set!",
+          "Forms",
+          "set!"
+        ],
+        [
+          "lambda",
+          "Forms",
+          "lambda"
+        ],
+        [
+          "cond",
+          "Forms",
+          "cond"
+        ],
+        [
+          "match",
+          "Forms",
+          "match"
+        ],
+        [
+          "delay",
+          "Forms",
+          "delay"
+        ],
+        [
+          "eval",
+          "Forms",
+          "eval"
+        ],
+        [
+          "value/force",
+          "Library",
+          "value/force"
+        ],
+        [
+          "metaEval",
+          "declaration",
+          "packages/core/src/evaluation/meta-eval.ts"
+        ]
+      ],
+      "limit": "The nine functional heads and ordinary application have distinct dispatch. The public list has 31 forms."
+    },
+    {
+      "family": "scheme-racket",
+      "title": "Scheme / Racket Control Effects & Higher-Order Primitives",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/modules/lib/continuations.ts",
+          "shift",
+          "reset"
+        ],
+        [
+          "packages/core/src/modules/func.ts",
+          "module"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "func/reset",
+          "Library",
+          "func/reset"
+        ],
+        [
+          "func/shift",
+          "Library",
+          "func/shift"
+        ],
+        [
+          "func/raise",
+          "Library",
+          "func/raise"
+        ],
+        [
+          "func/catch",
+          "Library",
+          "func/catch"
+        ],
+        [
+          "func/apply",
+          "Library",
+          "func/apply"
+        ],
+        [
+          "func/partial",
+          "Library",
+          "func/partial"
+        ],
+        [
+          "func/hole",
+          "Library",
+          "func/hole"
+        ],
+        [
+          "func/mock",
+          "Library",
+          "func/mock"
+        ]
+      ],
+      "limit": "One-shot continuations and application use the inherited runtime. Foreign callbacks require the same host."
+    },
+    {
+      "family": "scheme-racket",
+      "title": "Universal Exact Numeric Tower & Dimensional Quantities",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/numbers/exact.ts",
+          "Exact"
+        ],
+        [
+          "packages/core/src/numbers/calendar-kernel.ts",
+          "civilFromDays"
+        ],
+        [
+          "packages/core/src/modules/quantity.ts",
+          "module"
+        ],
+        [
+          "packages/core/src/evaluation/reading.ts",
+          "readJson",
+          "writeJson"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "Exact",
+          "declaration",
+          "packages/core/src/numbers/exact.ts"
+        ],
+        [
+          "readJson",
+          "declaration",
+          "packages/core/src/evaluation/reading.ts"
+        ],
+        [
+          "writeJson",
+          "declaration",
+          "packages/core/src/evaluation/reading.ts"
+        ],
+        [
+          "quantity/add",
+          "Library",
+          "quantity/add"
+        ],
+        [
+          "quantity/multiply",
+          "Library",
+          "quantity/multiply"
+        ],
+        [
+          "quantity/in",
+          "Library",
+          "quantity/in"
+        ],
+        [
+          "time/virtual-clock",
+          "Library",
+          "time/virtual-clock"
+        ]
+      ],
+      "limit": "Exact arithmetic inherits its input conversions and limits."
+    },
+    {
+      "family": "scheme-racket",
+      "title": "Standard Library, Capability Sandbox, Profiler & Lossless Wire Codecs",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/modules/index.ts",
+          "stdlib",
+          "safeStdlib",
+          "pureStdlib"
+        ],
+        [
+          "packages/core/src/evaluation/sandbox.ts",
+          "ExecutionMeter"
+        ],
+        [
+          "packages/core/src/evaluation/profile.ts",
+          "profileRun"
+        ],
+        [
+          "packages/core/src/evaluation/wire.ts",
+          "encodeWireDag"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "safeStdlib",
+          "declaration",
+          "packages/core/src/modules/index.ts"
+        ],
+        [
+          "ExecutionLimits",
+          "type",
+          "packages/core/src/evaluation/sandbox.ts"
+        ],
+        [
+          "DatabasePermissions",
+          "type",
+          "packages/core/src/evaluation/sandbox.ts"
+        ],
+        [
+          "explainPlan",
+          "declaration",
+          "packages/core/src/evaluation/profile.ts"
+        ],
+        [
+          "profileRun",
+          "declaration",
+          "packages/core/src/evaluation/profile.ts"
+        ],
+        [
+          "encodeWire",
+          "declaration",
+          "packages/core/src/evaluation/wire.ts"
+        ],
+        [
+          "encodeWireDag",
+          "declaration",
+          "packages/core/src/evaluation/wire.ts"
+        ]
+      ],
+      "limit": "210 callables in 16 namespaces. Nine exclusions from safeStdlib. pureStdlib is internal."
+    },
+    {
+      "family": "types-contracts-schemas",
+      "title": "Universal Schemas, 10 Combinators & 5 Operations",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/fit.ts",
+          "fits"
+        ],
+        [
+          "packages/core/src/modules/schema.ts",
+          "module"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "schema/allOf",
+          "Library",
+          "schema/allOf"
+        ],
+        [
+          "schema/anyOf",
+          "Library",
+          "schema/anyOf"
+        ],
+        [
+          "schema/open",
+          "Library",
+          "schema/open"
+        ],
+        [
+          "schema/scalarset",
+          "Library",
+          "schema/scalarset"
+        ],
+        [
+          "schema/fn",
+          "Library",
+          "schema/fn"
+        ],
+        [
+          "schema/dependent",
+          "Library",
+          "schema/dependent"
+        ],
+        [
+          "schema/inductive",
+          "Library",
+          "schema/inductive"
+        ],
+        [
+          "schema/elim",
+          "Library",
+          "schema/elim"
+        ],
+        [
+          "schema/fits?",
+          "Library",
+          "schema/fits?"
+        ],
+        [
+          "schema/includes?",
+          "Library",
+          "schema/includes?"
+        ]
+      ],
+      "limit": "Checks, diagnostics and bindings remain different observations."
+    },
+    {
+      "family": "types-contracts-schemas",
+      "title": "Recursive Schemas, Subtyping, Finite Enumeration & Contracts",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/inclusion.ts",
+          "includes"
+        ],
+        [
+          "packages/core/src/logic/listing.ts",
+          "candidatesOf"
+        ],
+        [
+          "packages/core/src/evaluation/special-forms/lambda.ts",
+          "blameLambda"
+        ],
+        [
+          "packages/core/src/evaluation/contract-elision-kernel.ts",
+          "shouldElideSite"
+        ],
+        [
+          "packages/core/src/services/checking.ts",
+          "LionCheckingService"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "candidatesOf",
+          "declaration",
+          "packages/core/src/logic/listing.ts"
+        ],
+        [
+          "fnIncluded",
+          "declaration",
+          "packages/core/src/logic/inclusion.ts"
+        ],
+        [
+          "blameLambda",
+          "declaration",
+          "packages/core/src/evaluation/special-forms/lambda.ts"
+        ],
+        [
+          "shouldElideSite",
+          "declaration",
+          "packages/core/src/evaluation/contract-elision-kernel.ts"
+        ],
+        [
+          "LionCheckingService",
+          "declaration",
+          "packages/core/src/services/checking.ts"
+        ]
+      ],
+      "limit": "No general decidability claim for recursive or dependent schemas."
+    },
+    {
+      "family": "types-contracts-schemas",
+      "title": "JSON Schema Draft 2020-12 & LLM Constrained Decoding",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/json-schema.ts",
+          "toJsonSchema",
+          "databaseToJsonSchema",
+          "lionProgramJsonSchema"
+        ],
+        [
+          "packages/cli/src/runtime-commands.ts",
+          "schemaCommand"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "toJsonSchema",
+          "declaration",
+          "packages/core/src/logic/json-schema.ts"
+        ],
+        [
+          "databaseToJsonSchema",
+          "declaration",
+          "packages/core/src/logic/json-schema.ts"
+        ],
+        [
+          "lionProgramJsonSchema",
+          "declaration",
+          "packages/core/src/logic/json-schema.ts"
+        ],
+        [
+          "lion schema",
+          "Commands",
+          "schema"
+        ]
+      ],
+      "limit": "The CLI is a fixed client. Generated grammars cannot guarantee the behavior of an external decoder."
+    },
+    {
+      "family": "datalog-logic-graph",
+      "title": "19 Logic Special Forms & Differential Incremental Engine",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/evaluation/special-forms/logic.ts",
+          "evaluateFact"
+        ],
+        [
+          "packages/core/src/logic/weights.ts",
+          "deriveRows"
+        ],
+        [
+          "packages/core/src/logic/strata.ts",
+          "hasRecursiveNegation"
+        ],
+        [
+          "packages/core/src/logic/model.ts",
+          "Model"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "relation",
+          "Forms",
+          "relation"
+        ],
+        [
+          "rule",
+          "Forms",
+          "rule"
+        ],
+        [
+          "fact",
+          "Forms",
+          "fact"
+        ],
+        [
+          "retract",
+          "Forms",
+          "retract"
+        ],
+        [
+          "query",
+          "Forms",
+          "query"
+        ],
+        [
+          "find",
+          "Forms",
+          "find"
+        ],
+        [
+          "assuming",
+          "Forms",
+          "assuming"
+        ],
+        [
+          "invariant",
+          "Forms",
+          "invariant"
+        ],
+        [
+          "exists",
+          "Forms",
+          "exists"
+        ],
+        [
+          "some",
+          "Forms",
+          "some"
+        ],
+        [
+          "why",
+          "Forms",
+          "why"
+        ],
+        [
+          "was",
+          "Forms",
+          "was"
+        ]
+      ],
+      "limit": "The title is not the current grammar. Check the registered forms and options."
+    },
+    {
+      "family": "datalog-logic-graph",
+      "title": "Aggregates, Lattice Recursion, Datalog± Chase & Query Optimization",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/modules/aggregate.ts",
+          "module"
+        ],
+        [
+          "packages/core/src/logic/magic.ts",
+          "rewriteQueries"
+        ],
+        [
+          "packages/core/src/logic/explain.ts",
+          "whyGoal"
+        ],
+        [
+          "packages/core/src/logic/range-index.ts",
+          "extractRangeBounds"
+        ],
+        [
+          "packages/core/src/logic/btree-index.ts",
+          "SortedColumnIndex"
+        ],
+        [
+          "packages/core/src/logic/wcoj-join.ts",
+          "genericJoinMatches"
+        ],
+        [
+          "packages/core/src/logic/database.ts",
+          "explainFact"
+        ],
+        [
+          "packages/core/src/logic/verify.ts",
+          "certifyMergeAci"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "certifyMergeAci",
+          "declaration",
+          "packages/core/src/logic/verify.ts"
+        ],
+        [
+          "genericJoinMatches",
+          "declaration",
+          "packages/core/src/logic/wcoj-join.ts"
+        ],
+        [
+          "rewriteQueries",
+          "declaration",
+          "packages/core/src/logic/magic.ts"
+        ],
+        [
+          "SortedColumnIndex",
+          "declaration",
+          "packages/core/src/logic/btree-index.ts"
+        ],
+        [
+          "explainFact",
+          "declaration",
+          "packages/core/src/logic/database.ts"
+        ],
+        [
+          "whyGoal",
+          "declaration",
+          "packages/core/src/logic/explain.ts"
+        ]
+      ],
+      "limit": "21 aggregate callables. Preservation gives no complexity bound or new convergence guarantee."
+    },
+    {
+      "family": "datalog-logic-graph",
+      "title": "12 First-Class Graph Algorithms, Ontology/OSSIE & Search Indexes",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/modules/graph.ts",
+          "module"
+        ],
+        [
+          "packages/core/src/logic/ontology.ts",
+          "discoverForeignKeys",
+          "searchOntology"
+        ],
+        [
+          "packages/core/src/logic/secondary-index.ts",
+          "createInvertedTextIndex"
+        ]
+      ],
+      "missing": [
+        "packages/core/src/logic/fts.ts",
+        "packages/core/src/logic/search-index.ts",
+        "packages/cli/src/ossie.ts"
+      ],
+      "symbols": [
+        [
+          "graph/shortestPath",
+          "Library",
+          "graph/shortestPath"
+        ],
+        [
+          "graph/dominators",
+          "Library",
+          "graph/dominators"
+        ],
+        [
+          "graph/influence",
+          "Library",
+          "graph/influence"
+        ],
+        [
+          "discoverForeignKeys",
+          "declaration",
+          "packages/core/src/logic/ontology.ts"
+        ],
+        [
+          "checkAnswerable",
+          "declaration",
+          "packages/core/src/logic/ontology.ts"
+        ],
+        [
+          "lion ossie",
+          "no command",
+          "ossie"
+        ],
+        [
+          "searchFulltext",
+          "unmatched",
+          null
+        ],
+        [
+          "fuseRrfLists",
+          "unmatched",
+          null
+        ]
+      ],
+      "limit": "12 graph functions and ontology queries. The text index scores token overlap. No db/search or ossie route in the audited registries. No evidence for the advertised fused ranking."
+    },
+    {
+      "family": "datomic-reactive",
+      "title": "Time-Travel Views, Introspection & Declarative Pull",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/modules/db.ts",
+          "module"
+        ],
+        [
+          "packages/core/src/logic/datomic.ts",
+          "viewDatabaseAsOf"
+        ],
+        [
+          "packages/core/src/logic/pull.ts",
+          "pullFromDatabase"
+        ],
+        [
+          "packages/core/src/logic/pull-kernel.ts",
+          "shouldRecursePull"
+        ],
+        [
+          "packages/core/src/logic/database.ts",
+          "exciseDatabase"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "db/as-of",
+          "Library",
+          "db/as-of"
+        ],
+        [
+          "db/since",
+          "Library",
+          "db/since"
+        ],
+        [
+          "db/filter",
+          "Library",
+          "db/filter"
+        ],
+        [
+          "db/history",
+          "Library",
+          "db/history"
+        ],
+        [
+          "db/pull",
+          "Library",
+          "db/pull"
+        ],
+        [
+          "db/tx-log",
+          "Library",
+          "db/tx-log"
+        ],
+        [
+          "db/excisions",
+          "Library",
+          "db/excisions"
+        ],
+        [
+          "db/describe",
+          "Library",
+          "db/describe"
+        ],
+        [
+          "exciseDatabase",
+          "declaration",
+          "packages/core/src/logic/database.ts"
+        ]
+      ],
+      "limit": "15 db callables. An excision operation cannot establish physical erasure on an external store."
+    },
+    {
+      "family": "datomic-reactive",
+      "title": "Runnable Snapshots, TxReport Listeners, Reactive Watch & Reconciler",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/snapshot-write.ts",
+          "saveDatabase"
+        ],
+        [
+          "packages/core/src/logic/watch.ts",
+          "watchQuery"
+        ],
+        [
+          "packages/core/src/logic/reconcile.ts",
+          "reconcileUntilIdle"
+        ],
+        [
+          "packages/core/src/logic/database.ts",
+          "listenDatabase"
+        ],
+        [
+          "packages/core/src/logic/datomic.ts",
+          "createQueryStatsObserver"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "snapshot",
+          "Forms",
+          "snapshot"
+        ],
+        [
+          "listenDatabase",
+          "declaration",
+          "packages/core/src/logic/database.ts"
+        ],
+        [
+          "queryDatabaseWithStats",
+          "related",
+          "packages/core/src/logic/datomic.ts#createQueryStatsObserver"
+        ],
+        [
+          "watchQuery",
+          "declaration",
+          "packages/core/src/logic/watch.ts"
+        ],
+        [
+          "reconcileUntilIdle",
+          "declaration",
+          "packages/core/src/logic/reconcile.ts"
+        ],
+        [
+          "previewActs",
+          "declaration",
+          "packages/core/src/logic/reconcile.ts"
+        ],
+        [
+          "checkTrajectory",
+          "declaration",
+          "packages/core/src/logic/reconcile.ts"
+        ]
+      ],
+      "limit": "The query.stats option uses createQueryStatsObserver. No separate queryDatabaseWithStats binding is assumed. Delivery requires a fixed environment."
+    },
+    {
+      "family": "lean-prover",
+      "title": "Trusted Proof Kernel (proof/valid?) & Core Proving",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/proof.ts",
+          "verifyProof",
+          "KINDED_PROOF_VERIFIERS"
+        ],
+        [
+          "packages/core/src/modules/proof.ts",
+          "PROVE_MODE_HANDLERS"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "proof/valid?",
+          "Library",
+          "proof/valid?"
+        ],
+        [
+          "proof/prove",
+          "Library",
+          "proof/prove"
+        ],
+        [
+          "proof/rules",
+          "proof/prove mode",
+          "rules"
+        ],
+        [
+          "verifyProof",
+          "declaration",
+          "packages/core/src/logic/proof.ts"
+        ],
+        [
+          "KINDED_PROOF_VERIFIERS",
+          "declaration",
+          "packages/core/src/logic/proof.ts"
+        ]
+      ],
+      "limit": "27 kind keys include the rejecting finite-exhaustion key. Rules use proof/prove. No correctness claim for the kernel."
+    },
+    {
+      "family": "lean-prover",
+      "title": "Automated Induction, Lean-Style Tactics & Proof Transport",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/induction.ts",
+          "proveByInduction"
+        ],
+        [
+          "packages/core/src/logic/verify.ts",
+          "proveLaws"
+        ]
+      ],
+      "missing": [
+        "packages/core/src/logic/calc.ts",
+        "packages/core/src/logic/simp.ts",
+        "packages/core/src/logic/transport.ts"
+      ],
+      "symbols": [
+        [
+          "proveByInduction",
+          "declaration",
+          "packages/core/src/logic/induction.ts"
+        ],
+        [
+          "proof/calc",
+          "no library binding",
+          "proof/calc"
+        ],
+        [
+          "proof/simp",
+          "no library binding",
+          "proof/simp"
+        ],
+        [
+          "proof/transport",
+          "no library binding",
+          "proof/transport"
+        ],
+        [
+          "proof/laws",
+          "proof/prove mode",
+          "laws"
+        ]
+      ],
+      "limit": "Induction and laws have implementations. No registered calc, simp or transport tactic or rewrite certificate route."
+    },
+    {
+      "family": "lean-prover",
+      "title": "Graduated Verification, Epistemic Sensitivity & Signed Proof Envelopes",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/verify.ts",
+          "verifyFunction",
+          "createReleaseCertificate",
+          "verifyReleaseCertificate"
+        ],
+        [
+          "packages/core/src/logic/envelope.ts",
+          "createProofEnvelope",
+          "verifyProofEnvelope"
+        ],
+        [
+          "packages/core/src/logic/proof.ts",
+          "sensitivityGoal"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "proof/verify",
+          "proof/prove mode",
+          "verify"
+        ],
+        [
+          "proof/sensitivity",
+          "Library",
+          "proof/sensitivity"
+        ],
+        [
+          "proof/facts",
+          "Library",
+          "proof/facts"
+        ],
+        [
+          "proof/assumptions",
+          "Library",
+          "proof/assumptions"
+        ],
+        [
+          "createProofEnvelope",
+          "declaration",
+          "packages/core/src/logic/envelope.ts"
+        ],
+        [
+          "verifyProofEnvelope",
+          "declaration",
+          "packages/core/src/logic/envelope.ts"
+        ]
+      ],
+      "limit": "The release verifier is separate from proof-kind dispatch. No check-certificate command or proof/transport binding. Signing depends on host keys."
+    },
+    {
+      "family": "smt-sat-opt",
+      "title": "Native CDCL SAT Solver (proof/sat)",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/sat.ts",
+          "solveSat",
+          "checkRupCertificate"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "proof/sat",
+          "proof/prove mode",
+          "sat"
+        ],
+        [
+          "solveSat",
+          "declaration",
+          "packages/core/src/logic/sat.ts"
+        ],
+        [
+          "checkRupCertificate",
+          "declaration",
+          "packages/core/src/logic/sat.ts"
+        ]
+      ],
+      "limit": "Use sat mode. A checker and its solver can share a bug."
+    },
+    {
+      "family": "smt-sat-opt",
+      "title": "Native Lazy DPLL(T) SMT Solver (proof/smt) — 7 Integrated Theories",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/smt.ts",
+          "solveSmt"
+        ],
+        [
+          "packages/core/src/logic/smt-theories.ts",
+          "checkAdtAxiomCertificate"
+        ],
+        [
+          "packages/core/src/logic/euf.ts",
+          "EGraph"
+        ],
+        [
+          "packages/core/src/logic/sos-kernel.ts",
+          "checkSosCertificate"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "proof/smt",
+          "proof/prove mode",
+          "smt"
+        ],
+        [
+          "solveSmt",
+          "declaration",
+          "packages/core/src/logic/smt.ts"
+        ],
+        [
+          "EGraph",
+          "declaration",
+          "packages/core/src/logic/euf.ts"
+        ],
+        [
+          "refuteWithUeqSaturation",
+          "declaration",
+          "packages/core/src/logic/smt.ts"
+        ],
+        [
+          "collectEprHerbrandDomain",
+          "declaration",
+          "packages/core/src/logic/smt.ts"
+        ],
+        [
+          "ematchAxiomsModuloEGraph",
+          "declaration",
+          "packages/core/src/logic/smt.ts"
+        ],
+        [
+          "checkSosCertificate",
+          "declaration",
+          "packages/core/src/logic/smt.ts"
+        ]
+      ],
+      "limit": "Use smt mode. Theory fragments, limits and incomplete answers remain inherited."
+    },
+    {
+      "family": "smt-sat-opt",
+      "title": "Exact Symbolic & Mathematical Optimization (proof/bounds, proof/optimize)",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/solver.ts",
+          "linearBoundsOf",
+          "ratioBoundsOf",
+          "quadraticBoundsOf"
+        ],
+        [
+          "packages/core/src/logic/polynomial.ts",
+          "polyAdd"
+        ],
+        [
+          "packages/core/src/logic/symbolic.ts",
+          "formulaOf"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "proof/bounds",
+          "Library",
+          "proof/bounds"
+        ],
+        [
+          "proof/optimize",
+          "Library",
+          "proof/optimize"
+        ],
+        [
+          "linearBoundsOf",
+          "declaration",
+          "packages/core/src/logic/solver.ts"
+        ],
+        [
+          "ratioBoundsOf",
+          "declaration",
+          "packages/core/src/logic/solver.ts"
+        ],
+        [
+          "dinkelbachEnd",
+          "declaration",
+          "packages/core/src/logic/solver.ts"
+        ],
+        [
+          "quadraticBoundsOf",
+          "declaration",
+          "packages/core/src/logic/solver.ts"
+        ]
+      ],
+      "limit": "Preserve the actual bounds and optimization results, including failures to attain a bound."
+    },
+    {
+      "family": "tla-model-checking",
+      "title": "Two-State Invariants, Symbolic BMC, k-Induction & IC3/PDR",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/bmc.ts",
+          "proveBoundedModelCheck",
+          "proveInductiveInvariant"
+        ],
+        [
+          "packages/core/src/logic/pdr.ts",
+          "runPdrStrengthening"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "was",
+          "Forms",
+          "was"
+        ],
+        [
+          "proof/bmc",
+          "proof/prove mode",
+          "bmc"
+        ],
+        [
+          "proof/invariant",
+          "proof/prove mode",
+          "invariant"
+        ],
+        [
+          "runPdrStrengthening",
+          "declaration",
+          "packages/core/src/logic/pdr.ts"
+        ],
+        [
+          "extractFarkasInterpolant",
+          "declaration",
+          "packages/core/src/logic/pdr.ts"
+        ]
+      ],
+      "limit": "Use bmc and invariant modes. Finite bounds are not unbounded safety guarantees."
+    },
+    {
+      "family": "tla-model-checking",
+      "title": "LTL-to-Büchi Model Checking, WF/SF Fairness & Symbolic Ranking Liveness",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/ltl.ts",
+          "expandTableau",
+          "buildGbaAcceptSets",
+          "findFairAcceptingScc"
+        ],
+        [
+          "packages/core/src/logic/temporal.ts",
+          "proveLiveness"
+        ],
+        [
+          "packages/core/src/logic/symbolic-temporal.ts",
+          "proveSymbolicLiveness"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "proof/liveness",
+          "Library",
+          "proof/liveness"
+        ],
+        [
+          "buildGba",
+          "related",
+          "packages/core/src/logic/ltl.ts#expandTableau"
+        ],
+        [
+          "findFairAcceptingScc",
+          "declaration",
+          "packages/core/src/logic/ltl.ts"
+        ],
+        [
+          "proveSymbolicLiveness",
+          "declaration",
+          "packages/core/src/logic/symbolic-temporal.ts"
+        ],
+        [
+          "lexCompare",
+          "declaration",
+          "packages/core/src/logic/symbolic-temporal.ts"
+        ]
+      ],
+      "limit": "expandTableau constructs the automaton. The historical buildGba label is not assumed to be an entry point."
+    },
+    {
+      "family": "tla-model-checking",
+      "title": "Stuttering Refinement, TLC-Sound Symmetry Reduction & Trace Conformance",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/temporal.ts",
+          "proveRefinement"
+        ],
+        [
+          "packages/core/src/logic/terms.ts",
+          "canonicalizeScalarsets"
+        ],
+        [
+          "packages/core/src/logic/trace.ts",
+          "validateTrace"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "proof/refines",
+          "proof/prove mode",
+          "refines"
+        ],
+        [
+          "proof/trace",
+          "proof/prove mode",
+          "trace"
+        ],
+        [
+          "makeSymmetryVerifier",
+          "declaration",
+          "packages/core/src/logic/temporal.ts"
+        ],
+        [
+          "canonicalizeScalarsets",
+          "declaration",
+          "packages/core/src/logic/terms.ts"
+        ],
+        [
+          "validateTrace",
+          "declaration",
+          "packages/core/src/logic/trace.ts"
+        ]
+      ],
+      "limit": "Use refines and trace modes. No proof/transport binding. A trace checks one execution."
+    },
+    {
+      "family": "distributed-storage-cloud",
+      "title": "Prolly Merkle B-Trees, Paged LSM RelationSpines & SlateDB ObjectStores",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/prolly.ts",
+          "buildProllyTree",
+          "syncProllyTrees"
+        ],
+        [
+          "packages/core/src/logic/object-store.ts",
+          "ObjectStoreJournalStore"
+        ],
+        [
+          "packages/store/src/storage.ts",
+          "SqliteObjectStore",
+          "openObjectStoreFromSpec"
+        ],
+        [
+          "packages/store/src/s3-object-store.ts",
+          "S3ObjectStore"
+        ]
+      ],
+      "missing": [
+        "packages/core/src/logic/spine.ts",
+        "packages/cli/src/storage.ts",
+        "packages/cli/src/s3-object-store.ts"
+      ],
+      "symbols": [
+        [
+          "buildProllyTree",
+          "declaration",
+          "packages/core/src/logic/prolly.ts"
+        ],
+        [
+          "syncProllyTrees",
+          "declaration",
+          "packages/core/src/logic/prolly.ts"
+        ],
+        [
+          "LsmSpine",
+          "unmatched",
+          null
+        ],
+        [
+          "S3ObjectStore",
+          "declaration",
+          "packages/store/src/s3-object-store.ts"
+        ],
+        [
+          "SqliteObjectStore",
+          "declaration",
+          "packages/store/src/storage.ts"
+        ],
+        [
+          "ObjectStoreJournalStore",
+          "declaration",
+          "packages/core/src/logic/object-store.ts"
+        ],
+        [
+          "sweepUnreferencedBlocks",
+          "declaration",
+          "packages/core/src/logic/object-store.ts"
+        ]
+      ],
+      "limit": "Storage and S3 counterparts are external. No evidence for the claimed paged RelationSpine or durable behavior of a deployed adapter."
+    },
+    {
+      "family": "distributed-storage-cloud",
+      "title": "WAL Journal, SWMR Replicas, CALM Lattice Sync & Raft Quorum",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/logic/journal.ts",
+          "openJournal",
+          "openReadReplica"
+        ],
+        [
+          "packages/core/src/logic/calm.ts",
+          "extractMonotonicDelta",
+          "proveCalm"
+        ],
+        [
+          "packages/core/src/logic/calm-analysis.ts",
+          "analyzeCalm"
+        ]
+      ],
+      "missing": [
+        "packages/core/src/logic/quorum.ts"
+      ],
+      "symbols": [
+        [
+          "openJournal",
+          "declaration",
+          "packages/core/src/logic/journal.ts"
+        ],
+        [
+          "openReadReplica",
+          "declaration",
+          "packages/core/src/logic/journal.ts"
+        ],
+        [
+          "analyzeCalm",
+          "declaration",
+          "packages/core/src/logic/calm-analysis.ts"
+        ],
+        [
+          "extractMonotonicDelta",
+          "declaration",
+          "packages/core/src/logic/calm.ts"
+        ],
+        [
+          "QuorumNode",
+          "unmatched",
+          null
+        ],
+        [
+          "quorumSizeOf",
+          "unmatched",
+          null
+        ]
+      ],
+      "limit": "Local journals and monotonic synchronization do not establish the advertised Raft service."
+    },
+    {
+      "family": "distributed-storage-cloud",
+      "title": "Object-Store SPANN/IVF+RaBitQ Vector ANN & Hybrid BM25",
+      "scope": "unsubstantiated",
+      "anchors": [
+        [
+          "packages/core/src/logic/secondary-index.ts",
+          "createVectorIndex",
+          "createInvertedTextIndex"
+        ],
+        [
+          "packages/ui/src/search.ts",
+          "DEFAULT_BM25_K1"
+        ]
+      ],
+      "missing": [
+        "packages/cli/src/vector-ann.ts"
+      ],
+      "symbols": [
+        [
+          "ObjectStoreVectorIndex",
+          "unmatched",
+          null
+        ],
+        [
+          "rabitqEncodeResidual",
+          "unmatched",
+          null
+        ],
+        [
+          "buildBm25Segment",
+          "unmatched",
+          null
+        ],
+        [
+          "hybridSearch",
+          "unmatched",
+          null
+        ],
+        [
+          "recluster",
+          "unmatched",
+          null
+        ]
+      ],
+      "limit": "The core vector and text indexes and separate UI search cannot establish an object-store ANN and hybrid-ranking pipeline."
+    },
+    {
+      "family": "distributed-storage-cloud",
+      "title": "Sandboxed HTTP/SSE/MCP Server, Multi-Tenant Hibernation, Auth & Multi-Language SDKs",
+      "scope": "client",
+      "anchors": [
+        [
+          "packages/server/src/server.ts",
+          "startLionServer"
+        ],
+        [
+          "packages/server/src/http-utils.ts",
+          "classifyLoopbackHttpAdmission"
+        ],
+        [
+          "packages/server/src/client.ts",
+          "LionClient"
+        ],
+        [
+          "packages/cli/src/mcp.ts",
+          "serveMcpStdio"
+        ],
+        [
+          "clients/python/lion_client/client.py",
+          "class LionClient:"
+        ],
+        [
+          "packages/examples/cloudflare-do.ts",
+          "LionTenantActor"
+        ]
+      ],
+      "missing": [
+        "packages/cli/src/server.ts",
+        "packages/cli/src/tenants.ts",
+        "packages/cli/src/admission.ts"
+      ],
+      "symbols": [
+        [
+          "lion serve",
+          "no command",
+          "serve"
+        ],
+        [
+          "lion mcp",
+          "Commands",
+          "mcp"
+        ],
+        [
+          "TenantHost",
+          "unmatched",
+          null
+        ],
+        [
+          "FairSemaphore",
+          "unmatched",
+          null
+        ],
+        [
+          "ApiKeyRegistry",
+          "unmatched",
+          null
+        ],
+        [
+          "LionClient",
+          "declaration",
+          "packages/server/src/client.ts"
+        ],
+        [
+          "lion_client",
+          "source",
+          "clients/python/lion_client/client.py"
+        ],
+        [
+          "LionTenantActor",
+          "declaration",
+          "packages/examples/cloudflare-do.ts"
+        ]
+      ],
+      "limit": "Server package and five MCP tools. Loopback checks do not establish a fair tenant scheduler. No serve command or evidence for the claimed tenant host."
+    },
+    {
+      "family": "self-hosting-meta",
+      "title": "Self-Hosted Verified Compiler & 3-Stage Bootstrap",
+      "scope": "client",
+      "anchors": [
+        [
+          "specs/lion-compiler.lion.json",
+          "lion-compiler"
+        ],
+        [
+          "packages/metrics/src/lion-compiler.ts",
+          "emitModuleRaw"
+        ],
+        [
+          "packages/metrics/src/extract-ts.ts",
+          "verifyAndExtractSpec"
+        ],
+        [
+          "packages/metrics/src/spec-grammar-rules.ts",
+          "INVALID_OPERATOR_HINTS"
+        ],
+        [
+          "packages/metrics/extract.ts",
+          "isBootstrapTargetPath"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "bun run extract --bootstrap",
+          "script",
+          "bun run packages/metrics/extract.ts"
+        ],
+        [
+          "lion-compiler.lion.json",
+          "source",
+          "specs/lion-compiler.lion.json"
+        ],
+        [
+          "spec-grammar-rules",
+          "source",
+          "packages/metrics/src/spec-grammar-rules.ts"
+        ],
+        [
+          "outer-boundary-kernel",
+          "unmatched",
+          null
+        ]
+      ],
+      "limit": "The toolchain is a fixed client. 99 specs and 47 core targets. Neither self-hosting nor translator soundness follows from package identity."
+    },
+    {
+      "family": "self-hosting-meta",
+      "title": "Static Analysis, Self-Hosted Datalog Linting & RFC 6902 Autofix",
+      "scope": "core",
+      "anchors": [
+        [
+          "packages/core/src/analysis/analyze.ts",
+          "analyze"
+        ],
+        [
+          "packages/core/src/analysis/lint.ts",
+          "lintProgram"
+        ],
+        [
+          "packages/core/src/analysis/autofix.ts",
+          "suggestFixes"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "analyze",
+          "declaration",
+          "packages/core/src/analysis/analyze.ts"
+        ],
+        [
+          "lintProgram",
+          "declaration",
+          "packages/core/src/analysis/lint.ts"
+        ],
+        [
+          "extractHoles",
+          "declaration",
+          "packages/core/src/analysis/lint.ts"
+        ],
+        [
+          "suggestFixes",
+          "declaration",
+          "packages/core/src/analysis/autofix.ts"
+        ],
+        [
+          "applyJsonPatches",
+          "declaration",
+          "packages/core/src/analysis/autofix.ts"
+        ]
+      ],
+      "limit": "15 lint outputs. A proposed edit need not preserve program meaning."
+    },
+    {
+      "family": "self-hosting-meta",
+      "title": "Typed-Hole AST Refactoring & Graduated Verification CLI",
+      "scope": "client",
+      "anchors": [
+        [
+          "packages/cli/src/index.ts",
+          "CLI_SUBCOMMAND_REGISTRY"
+        ],
+        [
+          "packages/cli/src/holes-command.ts",
+          "holesCommand"
+        ],
+        [
+          "packages/cli/src/fmt-command.ts",
+          "runFmtCli"
+        ]
+      ],
+      "missing": [
+        "packages/cli/src/ast-commands.ts"
+      ],
+      "symbols": [
+        [
+          "lion view",
+          "no command",
+          "view"
+        ],
+        [
+          "lion holes",
+          "Commands",
+          "holes"
+        ],
+        [
+          "lion edit",
+          "no command",
+          "edit"
+        ],
+        [
+          "lion rename",
+          "no command",
+          "rename"
+        ],
+        [
+          "lion merge-file",
+          "no command",
+          "merge-file"
+        ],
+        [
+          "lion verify",
+          "no command",
+          "verify"
+        ],
+        [
+          "lion fmt",
+          "Commands",
+          "fmt"
+        ],
+        [
+          "lion doc",
+          "no command",
+          "doc"
+        ]
+      ],
+      "limit": "holes, fmt and check exist. The larger advertised refactoring command suite is absent from the audited registry."
+    },
+    {
+      "family": "ui-ux-ide",
+      "title": "Declarative UI System & Verified VDOM Kernel (@lionlang/ui)",
+      "scope": "client",
+      "anchors": [
+        [
+          "packages/ui/src/bindings.ts",
+          "makeUiBindings"
+        ],
+        [
+          "packages/ui/src/vdom.ts",
+          "patchDom"
+        ],
+        [
+          "packages/ui/src/vdom-verify.ts",
+          "verifyDomVNode"
+        ],
+        [
+          "packages/ui/src/browser-runtime.ts",
+          "createBrowserHostBridge"
+        ],
+        [
+          "packages/ui/src/session.ts",
+          "createUiSession"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "createUiSession",
+          "declaration",
+          "packages/ui/src/session.ts"
+        ],
+        [
+          "patchDom",
+          "declaration",
+          "packages/ui/src/vdom.ts"
+        ],
+        [
+          "verifyDomVNode",
+          "declaration",
+          "packages/ui/src/vdom-verify.ts"
+        ],
+        [
+          "ui/island",
+          "UI bindings",
+          "ui/island"
+        ],
+        [
+          "createBrowserHostBridge",
+          "declaration",
+          "packages/ui/src/browser-runtime.ts"
+        ]
+      ],
+      "limit": "50 UI bindings include the node predicate. Browser state and events belong to the client."
+    },
+    {
+      "family": "ui-ux-ide",
+      "title": "Formal UI/UX Verification, 10 Craft Skills, Proof-Gated Codegen & Browser Oracle",
+      "scope": "client",
+      "anchors": [
+        [
+          "packages/ui/src/verify.ts",
+          "verifyUiUx"
+        ],
+        [
+          "packages/ui/src/skills.ts",
+          "calibrateSkills"
+        ],
+        [
+          "packages/ui/src/compile.ts",
+          "compileToReact"
+        ],
+        [
+          "packages/ui/src/oracle.ts",
+          "verifyBrowserSnapshots"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "verifyUiUx",
+          "declaration",
+          "packages/ui/src/verify.ts"
+        ],
+        [
+          "compileToReact",
+          "declaration",
+          "packages/ui/src/compile.ts"
+        ],
+        [
+          "compileToHtml",
+          "declaration",
+          "packages/ui/src/compile.ts"
+        ],
+        [
+          "calibrateSkills",
+          "declaration",
+          "packages/ui/src/skills.ts"
+        ],
+        [
+          "verifyBrowserSnapshots",
+          "declaration",
+          "packages/ui/src/oracle.ts"
+        ],
+        [
+          "BROWSER_SNAPSHOT_SCRIPT",
+          "declaration",
+          "packages/ui/src/oracle.ts"
+        ]
+      ],
+      "limit": "10 skills and library APIs. No ui command in the Lion CLI. No universal browser or quality guarantee."
+    },
+    {
+      "family": "ui-ux-ide",
+      "title": "Graph-as-Code Layout & Zero-Server Artifacts",
+      "scope": "client",
+      "anchors": [
+        [
+          "packages/ui/src/graph-layout-ops.ts",
+          "computeGroupRegions"
+        ],
+        [
+          "packages/ui/src/artifact.ts",
+          "buildPublicArtifactHtml"
+        ],
+        [
+          "packages/ui/src/static-viewer.ts",
+          "decodeFragmentBrowser"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "unionGraphForDiff",
+          "declaration",
+          "packages/ui/src/graph-layout-ops.ts"
+        ],
+        [
+          "computeGroupRegions",
+          "declaration",
+          "packages/ui/src/graph-layout-ops.ts"
+        ],
+        [
+          "buildPublicArtifactHtml",
+          "declaration",
+          "packages/ui/src/artifact.ts"
+        ],
+        [
+          "decodeFragmentBrowser",
+          "declaration",
+          "packages/ui/src/static-viewer.ts"
+        ]
+      ],
+      "limit": "Layout and delivered artifacts depend on browser, fonts and geometry."
+    },
+    {
+      "family": "ui-ux-ide",
+      "title": "@lionlang/repl — Fold Map Graph Editor, Proof & Moldable Inspectors",
+      "scope": "client",
+      "anchors": [
+        [
+          "packages/repl/src/editor/semantic-graph-element.ts",
+          "LionSemanticGraphElement"
+        ],
+        [
+          "packages/repl/src/editor/proof-inspector.ts",
+          "extractProofInspection"
+        ],
+        [
+          "packages/repl/src/editor/moldable-inspector.ts",
+          "MOLDABLE_VIEW_REGISTRY"
+        ],
+        [
+          "packages/repl/src/editor/graph-portals.ts",
+          "computePortalProjection"
+        ],
+        [
+          "packages/repl/src/editor/use-live-server.ts",
+          "createLiveServerController"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "<lion-semantic-graph>",
+          "source",
+          "packages/repl/src/editor/semantic-graph-element.ts"
+        ],
+        [
+          "computePortalProjection",
+          "declaration",
+          "packages/repl/src/editor/graph-portals.ts"
+        ],
+        [
+          "extractProofInspection",
+          "declaration",
+          "packages/repl/src/editor/proof-inspector.ts"
+        ],
+        [
+          "MOLDABLE_VIEW_REGISTRY",
+          "declaration",
+          "packages/repl/src/editor/moldable-inspector.ts"
+        ],
+        [
+          "createLiveServerController",
+          "declaration",
+          "packages/repl/src/editor/use-live-server.ts"
+        ]
+      ],
+      "limit": "Inspector and server behavior depend on the same workers and remote state. No serve CLI route."
+    },
+    {
+      "family": "agent-ai-grounding",
+      "title": "TypeSafe AI System-One & Understudy Shadow Distillation Proxy (@lionlang/typesafe-ai)",
+      "scope": "client",
+      "anchors": [
+        [
+          "packages/typesafe-ai/src/index.ts",
+          "makeTypeSafeBindings"
+        ],
+        [
+          "packages/typesafe-ai/src/shadow-proxy.ts",
+          "createShadowSystemOneProxy"
+        ],
+        [
+          "packages/typesafe-ai/src/shadow-kernel.ts",
+          "meetsGraduationGate"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "typesafe/system-one",
+          "TypeSafe",
+          "typesafe/system-one"
+        ],
+        [
+          "createUnderstudyProxy",
+          "declaration",
+          "packages/typesafe-ai/src/index.ts"
+        ],
+        [
+          "wilsonLowerBound",
+          "declaration",
+          "packages/typesafe-ai/src/shadow-proxy.ts"
+        ],
+        [
+          "meetsGraduationGate",
+          "declaration",
+          "packages/typesafe-ai/src/shadow-kernel.ts"
+        ],
+        [
+          "exportGraduatedLionRules",
+          "declaration",
+          "packages/typesafe-ai/src/shadow-proxy.ts"
+        ]
+      ],
+      "limit": "Model replies and audit phase must be held fixed."
+    },
+    {
+      "family": "agent-ai-grounding",
+      "title": "Code-Attached Citation Ingest (@lionlang/cli)",
+      "scope": "unsubstantiated",
+      "anchors": [
+        [
+          "packages/cli/src/ingest.ts",
+          "ingestCsvText",
+          "ingestInMemory"
+        ]
+      ],
+      "missing": [
+        "packages/cli/src/citation-ingest.ts"
+      ],
+      "symbols": [
+        [
+          "evaluateDecisionFloors",
+          "unmatched",
+          null
+        ],
+        [
+          "attachCodeQuotes",
+          "unmatched",
+          null
+        ],
+        [
+          "facts_since_written",
+          "unmatched",
+          null
+        ]
+      ],
+      "limit": "Structured row ingestion does not establish the prose citation workflow."
+    },
+    {
+      "family": "docs-history-skills",
+      "title": "Diátaxis Docs-as-Lion-Code & Site Runtime (@lionlang/site-runtime)",
+      "scope": "governance",
+      "anchors": [
+        [
+          "packages/site-runtime/build-docs.ts",
+          "loadDocsModel"
+        ],
+        [
+          "packages/site-runtime/src/docs-model.ts",
+          "loadDocsModel"
+        ],
+        [
+          "packages/site-runtime/src/render-blog.ts",
+          "renderBlogFiles"
+        ],
+        [
+          "packages/site-runtime/src/llms-txt.ts",
+          "renderLlmsTxt"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "bun run docs",
+          "script",
+          "turbo run docs --filter=@lionlang/site-runtime --"
+        ],
+        [
+          "loadDocsModel",
+          "declaration",
+          "packages/site-runtime/src/docs-model.ts"
+        ],
+        [
+          "renderBlogFiles",
+          "declaration",
+          "packages/site-runtime/src/render-blog.ts"
+        ],
+        [
+          "renderLlmsTxt",
+          "declaration",
+          "packages/site-runtime/src/llms-txt.ts"
+        ]
+      ],
+      "limit": "Publishing and accuracy of rendered documentation are external obligations."
+    },
+    {
+      "family": "docs-history-skills",
+      "title": "3 Formal Agent Skills (skills/)",
+      "scope": "governance",
+      "anchors": [
+        [
+          "skills/lion-arch/SKILL.md",
+          "name: lion-arch"
+        ],
+        [
+          "skills/lion-reasoning/SKILL.md",
+          "name: lion-reasoning"
+        ],
+        [
+          "skills/lion-research/SKILL.md",
+          "name: lion-research"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "skills/lion-arch",
+          "workflow",
+          "skills/lion-arch/SKILL.md"
+        ],
+        [
+          "skills/lion-reasoning",
+          "workflow",
+          "skills/lion-reasoning/SKILL.md"
+        ],
+        [
+          "skills/lion-research",
+          "workflow",
+          "skills/lion-research/SKILL.md"
+        ]
+      ],
+      "limit": "Skills describe workflows. Two skill texts changed since the audit."
+    },
+    {
+      "family": "quality-evals-policy",
+      "title": "Quality Proofs, Telemetry, Mutation & Verification Suites",
+      "scope": "governance",
+      "anchors": [
+        [
+          "packages/metrics/src/quality.ts",
+          "measureQuality"
+        ],
+        [
+          "packages/metrics/src/mutation.ts",
+          "mutated"
+        ],
+        [
+          "packages/metrics/scoreboard.ts",
+          "runMetricsCli"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "quality.ts",
+          "file",
+          "packages/metrics/quality.ts"
+        ],
+        [
+          "measure.ts",
+          "file",
+          "packages/metrics/measure.ts"
+        ],
+        [
+          "bench.ts",
+          "file",
+          "packages/metrics/bench.ts"
+        ],
+        [
+          "mutate.ts",
+          "file",
+          "packages/metrics/mutate.ts"
+        ],
+        [
+          "oracle.ts",
+          "file",
+          "packages/metrics/oracle.ts"
+        ],
+        [
+          "capability.ts",
+          "file",
+          "packages/metrics/capability.ts"
+        ],
+        [
+          "scoreboard.ts",
+          "file",
+          "packages/metrics/scoreboard.ts"
+        ]
+      ],
+      "limit": "Metrics, timing and suite results need their own inputs and fresh executions."
+    },
+    {
+      "family": "quality-evals-policy",
+      "title": "Declarative Policy Engine & Release Automation",
+      "scope": "governance",
+      "anchors": [
+        [
+          "packages/metrics/src/policy.ts",
+          "evaluateRepoPolicy"
+        ],
+        [
+          "packages/metrics/src/release.ts",
+          "computePublishWaves"
+        ],
+        [
+          "policy/repo-invariants.json",
+          "workspace_pkg"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "bun run policy",
+          "script",
+          "bun run packages/metrics/policy.ts"
+        ],
+        [
+          "PolicyExtension",
+          "type",
+          "packages/metrics/src/policy.ts"
+        ],
+        [
+          "bun run release",
+          "script",
+          "bun run packages/metrics/release.ts"
+        ]
+      ],
+      "limit": "20 policy names are distinct from extension counts. No authority to publish follows."
+    },
+    {
+      "family": "showcase-examples",
+      "title": "Formal Verification & Proof Studios (8 Interactive @lionlang/ui Apps)",
+      "scope": "client",
+      "anchors": [
+        [
+          "packages/examples/verified-escrow-protocol.json",
+          "proof/prove"
+        ],
+        [
+          "packages/examples/verified-ui-ux-studio.json",
+          "proof/prove"
+        ],
+        [
+          "packages/examples/consensus-liveness-refinement.json",
+          "proof/prove"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "verified-escrow-protocol",
+          "file",
+          "packages/examples/verified-escrow-protocol.json"
+        ],
+        [
+          "treasury-ledger-conservation",
+          "file",
+          "packages/examples/treasury-ledger-conservation.json"
+        ],
+        [
+          "consensus-liveness-refinement",
+          "file",
+          "packages/examples/consensus-liveness-refinement.json"
+        ],
+        [
+          "verified-ui-ux-studio",
+          "file",
+          "packages/examples/verified-ui-ux-studio.json"
+        ]
+      ],
+      "limit": "Examples are fixed programs. Model assumptions and deployment claims receive no extra proof."
+    },
+    {
+      "family": "showcase-examples",
+      "title": "Graph-as-Code, Policy Demos & Edge Host",
+      "scope": "client",
+      "anchors": [
+        [
+          "packages/examples/cloudflare-do.ts",
+          "LionTenantActor"
+        ],
+        [
+          "packages/examples/engineering-dev-graph.json",
+          "impacts"
+        ]
+      ],
+      "missing": [],
+      "symbols": [
+        [
+          "company-brain",
+          "file",
+          "packages/examples/company-brain.json"
+        ],
+        [
+          "governed-enterprise-ontology",
+          "file",
+          "packages/examples/governed-enterprise-ontology.json"
+        ],
+        [
+          "hypergraph-schedule",
+          "file",
+          "packages/examples/hypergraph-schedule.json"
+        ],
+        [
+          "LionTenantActor",
+          "declaration",
+          "packages/examples/cloudflare-do.ts"
+        ]
+      ],
+      "limit": "Graph demos and an edge host require their own data and external effects."
+    }
+  ]
+}

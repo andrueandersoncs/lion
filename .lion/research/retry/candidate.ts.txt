@@ -1,0 +1,140 @@
+/** A search keeps the effects of earlier batches. Only the answer being
+ * accumulated belongs to an attempt. Finish once outside the retry handler. */
+const solve = <A, B>(
+  database: LogicDatabase,
+  base: Model,
+  alternatives: readonly (readonly Literal[])[],
+  taking: () => readonly [A, Sink],
+  finish: (state: A) => B,
+  observer?: QueryObserver,
+  projected?: ReadonlySet<string>
+) =>
+  Effect.map(
+    Effect.suspend(() => {
+      const attempt = (mode: "initial" | "full") => {
+        const { bodies, model } =
+          mode === "initial"
+            ? answering(database, base, alternatives)
+            : { bodies: alternatives, model: base };
+        const [state, sink] = taking();
+        return Effect.forEach(
+          bodies,
+          (body) =>
+            each(
+              model,
+              body,
+              sink,
+              undefined,
+              undefined,
+              false,
+              observer,
+              projected
+            ),
+          { discard: true }
+        ).pipe(Effect.as(state));
+      };
+      return attempt("initial").pipe(
+        Effect.catchIf(
+          (error) => error === UNDIRECTED,
+          () => {
+            if (observer !== undefined && observer.reset !== undefined) {
+              observer.reset();
+            }
+            return attempt("full");
+          }
+        )
+      );
+    }),
+    finish
+  );
+
+const readingForBodies = <A>(
+  database: LogicDatabase,
+  _bodies: readonly (readonly Literal[])[],
+  use: (model: Model) => LogicEffect<A>
+): LogicEffect<A> => reading(database, use);
+
+const runQueryBodies = (
+  database: LogicDatabase,
+  model: Model,
+  bodies: readonly (readonly Literal[])[],
+  outputs: readonly string[],
+  observer?: QueryObserver
+) =>
+  solve(
+    database,
+    model,
+    bodies,
+    () => createDistinctQueryRowSink(outputs),
+    (rows) => [...rows.values()],
+    observer,
+    new Set(outputs)
+  );
+
+/** One row per distinct output. */
+export const queryDatabase = (
+  database: LogicDatabase,
+  { bodies, outputs }: CompiledQuery,
+  observer?: QueryObserver
+) =>
+  readingForBodies(database, bodies, (model) =>
+    runQueryBodies(database, model, bodies, outputs, observer)
+  );
+
+/** A hit changes this answer permanently for the attempt. A later batch
+ * can still fail, run a host callback, consume work or require a retry. */
+const takingTruth = (): readonly [{ any: boolean }, Sink] => {
+  const state = { any: false };
+  return [
+    state,
+    (answers) =>
+      Effect.sync(() => {
+        state.any = answers.length > 0 || state.any;
+      }),
+  ];
+};
+
+export const askDatabase = (database: LogicDatabase, question: LogicValue) => {
+  if (isHomeQuestion(question)) {
+    return reading(database, (model) => term(model, question, new Map()));
+  }
+  return compiling(() => questionPlans(question, () => false)).pipe(
+    Effect.andThen((plans) => {
+      const bodies = plans.map(({ body }) => body);
+      return readingForBodies<unknown>(database, bodies, (model) => {
+        if (!isForm(question, "find")) {
+          return solve(database, model, bodies, takingTruth, (s) => s.any);
+        }
+        return solve(
+          database,
+          model,
+          bodies,
+          () => {
+            const values: unknown[] = [];
+            const seen = new Set<string>();
+            const sink: Sink = (answers) =>
+              Effect.map(
+                found(
+                  model,
+                  question,
+                  plans.length > 1
+                    ? answers.filter((vars) => {
+                        const key = answerKey(vars);
+                        return !seen.has(key) && seen.add(key).size > 0;
+                      })
+                    : answers
+                ),
+                (batch) => {
+                  for (const value of batch) {
+                    values.push(value);
+                  }
+                }
+              );
+            return [values, sink] as const;
+          },
+          (values) => values.sort(compareValues)
+        );
+      });
+    })
+  );
+};

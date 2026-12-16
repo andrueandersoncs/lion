@@ -1,0 +1,12 @@
+["let",
+  ["extend",["fn",["assignments","i"],
+    ["$bind","$assignments",["fn",["a"],
+      ["$bind","$pairs",["fn",["p"],
+        ["if",["$and",["=","$p.i","$i"],["$not",["$member","$a","$p.j"]]],
+          ["list",["$push","$a","$p.j"]],["list"]]]]]]]],
+  ["matches",["fold",["range","$n"],["list",["list"]],"$extend"]],
+  {"feasible":["$not",["=","$matches",["list"]]],
+   "status":["$map","$pairs",["fn",["p"],["let",
+     ["uses",["fn",["a"],["=",["get","$a","$p.i"],"$p.j"]]],
+     ["if",["$any","$matches","$uses"],["if",["$all","$matches","$uses"],"forced","optional"],"impossible"]]]]}
+]

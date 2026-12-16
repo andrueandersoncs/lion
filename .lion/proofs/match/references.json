@@ -1,0 +1,303 @@
+[
+  {
+    "id": "parity_compcert",
+    "title": "CompCert C: a trustworthy compiler",
+    "checked": "direct",
+    "note": "Chapter 1 of the CompCert manual defines observable behavior and qualifies preservation for erroneous programs. The listed year is not a verified publication date."
+  },
+  {
+    "id": "parity_stitch",
+    "title": "Top-Down Synthesis for Library Learning",
+    "checked": "direct",
+    "note": "Bowers et al. introduce Stitch for learning abstractions from a DSL corpus. The journal article is dated 2023 and the arXiv posting began in 2022."
+  },
+  {
+    "id": "parity_refocus",
+    "title": "Refocusing in Reduction Semantics",
+    "checked": "alternate",
+    "note": "The supplied journal page was inaccessible here. Publisher metadata and BRICS RS-04-26 agree on Danvy and Nielsen, 2004. The abstract describes deriving an abstract machine through refocusing and fusion.",
+    "alternative": "https://www.brics.dk/RS/04/26/BRICS-RS-04-26.pdf"
+  },
+  {
+    "id": "parity_build",
+    "title": "Deterministic build systems",
+    "checked": "direct",
+    "note": "Reproducible Builds documents controls on environmental variation. The listed year is not a verified publication date."
+  },
+  {
+    "id": "parity_skeletons",
+    "title": "Skeletal Semantics and Their Interpretations",
+    "checked": "direct",
+    "note": "Bodin, Gardner, Jensen and Schmitt derive multiple interpretations from skeletons. The journal article is dated 2019 and the arXiv posting began in 2018."
+  },
+  {
+    "id": "parity_abstract",
+    "title": "Abstracting Definitional Interpreters",
+    "checked": "direct",
+    "note": "Darais, Labich, Nguyen and Van Horn examine deriving abstract interpreters from monadic definitional interpreters."
+  },
+  {
+    "id": "parity_bind",
+    "title": "Notions of computation and monads",
+    "checked": "direct",
+    "note": "Moggi distinguishes computations from values via a categorical account. The listed label paraphrases the topic."
+  },
+  {
+    "id": "parity_validation",
+    "title": "Validating Register Allocation and Spilling",
+    "checked": "direct",
+    "note": "Rideau and Leroy validate an individual register allocation after compilation. The evidence is specific to that transformation."
+  },
+  {
+    "id": "parity_stage",
+    "title": "Jones-Optimal Partial Evaluation by Specialization-Safe Normalization",
+    "checked": "direct",
+    "note": "Brown and Palsberg study specialization including interpreters under their typing and normalization conditions."
+  },
+  {
+    "id": "parity_sketch",
+    "title": "Program Synthesis By Sketching",
+    "checked": "direct",
+    "note": "Solar-Lezama’s Berkeley technical report and dissertation on completing partial programs. The supplied URL redirects to Berkeley’s archive.",
+    "alternative": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-176.pdf"
+  },
+  {
+    "id": "parity_synthesis",
+    "title": "Program Synthesis from Polymorphic Refinement Types",
+    "checked": "direct",
+    "note": "Polikarpova, Kuraj and Solar-Lezama synthesize recursive functions from refinement specifications."
+  },
+  {
+    "id": "parity_lenses",
+    "title": "Combinators for Bi-Directional Tree Transformations: A Linguistic Approach to the View Update Problem",
+    "checked": "direct",
+    "note": "Foster, Greenwald, Moore, Pierce and Schmitt describe lenses and view updates. The linked manuscript has a 2006 copyright placeholder. The journal article appeared in 2007.",
+    "alternative": "https://doi.org/10.1145/1232420.1232424"
+  },
+  {
+    "id": "parity_guards",
+    "title": "Lower Your Guards: A Compositional Pattern-Match Coverage Checker",
+    "checked": "direct",
+    "note": "Graf, Peyton Jones and Scott lower patterns to guard trees for coverage and redundancy analysis."
+  },
+  {
+    "id": "parity_commands",
+    "title": "Guarded commands, non-determinacy and formal derivation of programs",
+    "checked": "direct",
+    "note": "The UT Austin archive transcribes Dijkstra’s EWD 472 and identifies the 1975 publication. The choice between enabled commands is nondeterministic."
+  },
+  {
+    "id": "parity_flow",
+    "title": "Narrowing",
+    "checked": "direct",
+    "note": "The TypeScript Handbook explains control-flow refinement across branches. The listed year is not a verified publication date."
+  },
+  {
+    "id": "parity_modes",
+    "title": "Towards automatic parallelization of Mercury programs",
+    "checked": "direct",
+    "note": "Somogyi credits Conway, Wang and Bone. Slide 2 states that each predicate mode compiles separately. This is a 2009 talk. The reference manual gives a more focused treatment.",
+    "alternative": "https://www.mercurylang.org/information/doc-release/mercury_ref/Predicate-and-function-mode-declarations.html"
+  },
+  {
+    "id": "parity_fpc",
+    "title": "Foundational proof certificates in first-order logic",
+    "checked": "direct",
+    "note": "Chihani, Miller and Renaud distinguish certificate-guided proof reconstruction from its checking kernel. The setting is first-order logic."
+  },
+  {
+    "id": "parity_linkage",
+    "title": "Compositional CompCert",
+    "checked": "direct",
+    "note": "Stewart et al. explain how separate C compilation requires simulations that account for memory visible to other modules. Lion linkage remains a separate obligation."
+  },
+  {
+    "id": "parity_delta_math",
+    "title": "DBSP: Automatic Incremental View Maintenance for Rich Query Languages",
+    "checked": "direct",
+    "note": "Budiu et al., §2.3 and Theorem 3.4, support additive differences and bilinear changes. They do not fix the order of emitted rows."
+  },
+  {
+    "id": "parity_delta_rec",
+    "title": "Maintenance of datalog materialisations revisited",
+    "checked": "direct",
+    "note": "Motik et al., §5 Example 5, show naive counts retaining a cycle after its explicit fact is deleted. The introduction alone gives less detail."
+  },
+  {
+    "id": "parity_order_list",
+    "title": "Possible and Certain Answers for Queries over Order-Incomplete Data",
+    "checked": "direct",
+    "note": "Amarilli et al., 2016 PDF, Example 35, distinguishes equal projected tuples with different order constraints. Web retrieval worked despite a local DNS failure. The later version numbers the example 33.",
+    "alternative": "https://arxiv.org/pdf/1707.07222#page=13"
+  },
+  {
+    "id": "parity_occurrence",
+    "title": "Revisiting occurrence typing",
+    "checked": "direct",
+    "note": "Castagna et al. refine types separately in each branch of a type test. Inferring a Lion absence policy from this is an additional hypothesis."
+  },
+  {
+    "id": "parity_babble",
+    "title": "babble: Learning Better Abstractions with E-Graphs and Anti-unification",
+    "checked": "direct",
+    "note": "Cao et al. use equalities to learn reusable functions and count library definitions in total AST size. Their compression measure does not count independent semantic choices."
+  },
+  {
+    "id": "parity_error_source",
+    "title": "Finding Minimum Type Error Sources",
+    "checked": "direct",
+    "note": "Pavlinovic, King and Wies identify multiple possible error sources under a chosen ranking. A compiler diagnostic need not locate the intended repair."
+  },
+  {
+    "id": "parity_local",
+    "title": "Local Type Inference",
+    "checked": "direct",
+    "note": "Pierce and Turner recover some missing annotations from adjacent syntax using local constraints or downward propagation."
+  },
+  {
+    "id": "parity_pattern",
+    "title": "Compiling Pattern Matching to Good Decision Trees",
+    "checked": "alternate",
+    "note": "The original host failed TLS verification. Maranget’s INRIA copy covers constructor tests, shared decision trees and test selection. It does not establish JavaScript effect equivalence.",
+    "alternative": "https://pauillac.inria.fr/~maranget/papers/ml05e-maranget.pdf"
+  },
+  {
+    "id": "parity_directions",
+    "title": "Bidirectional Typing",
+    "checked": "direct",
+    "note": "Dunfield and Krishnaswami distinguish checking from synthesis. The linked 2020 draft is a survey, published in 2021.",
+    "alternative": "https://doi.org/10.1145/3450952"
+  },
+  {
+    "id": "parity_koka",
+    "title": "Koka: Programming with Row-polymorphic Effect Types",
+    "checked": "alternate",
+    "note": "The registered link returned HTTP 404. Leijen’s MSFP 2014 text states that excluding the exception effect rules out unhandled exceptions in its typed calculus.",
+    "alternative": "https://arxiv.org/pdf/1406.2061"
+  },
+  {
+    "id": "parity_hanus",
+    "title": "A Unified Computation Model for Functional and Logic Programming",
+    "checked": "alternate",
+    "note": "The registered link redirects to a university department. Hanus’s copy combines reduction, narrowing and delayed evaluation on insufficiently instantiated inputs.",
+    "alternative": "https://www.michaelhanus.de/papers/POPL97.pdf"
+  },
+  {
+    "id": "parity_final",
+    "title": "Finally tagless, partially evaluated: Tagless staged interpreters for simpler typed languages",
+    "checked": "direct",
+    "note": "The DOI resolves to Carette, Kiselyov and Shan’s Cambridge article. The paper demonstrates evaluation, compilation and partial evaluation of a typed embedding."
+  },
+  {
+    "id": "parity_rosette",
+    "title": "A Lightweight Symbolic Virtual Machine for Solver-Aided Host Languages",
+    "checked": "direct",
+    "note": "Torlak and Bodik describe lifting selected host operations, merging paths and handling symbolic unions. Support for particular Lion operations requires testing."
+  },
+  {
+    "id": "parity_diagnosis",
+    "title": "A Theory of Diagnosis from First Principles",
+    "checked": "alternate",
+    "note": "The DOI identifies Reiter’s paper. A university copy confirms Theorem 4.4 and Corollary 4.5 on inclusion-minimal hitting sets. This differs from minimum cost and from the later algorithm correction.",
+    "alternative": "https://www.cs.ru.nl/~peterl/teaching/KeR/reiter.pdf"
+  },
+  {
+    "id": "parity_conflicts",
+    "title": "A Correction to the Algorithm in Reiter’s Theory of Diagnosis",
+    "checked": "alternate",
+    "note": "Original Alberta link returned no paper. Greiner, Smith and Wilkerson’s note gives missed diagnoses and a repaired algorithm.",
+    "alternative": "https://www.cs.ru.nl/~peterl/teaching/KeR/Theorist/greibers-correctiontoreiter.pdf"
+  },
+  {
+    "id": "parity_certificates",
+    "title": "Complexity Measures and Decision Tree Complexity: A Survey",
+    "checked": "direct",
+    "note": "Buhrman and de Wolf distinguish decision trees and certificates. Survey background despite the primary tag. Author PDF dated 1999, journal issue 2002."
+  },
+  {
+    "id": "parity_why",
+    "title": "Efficiently Computing Provenance Graphs for Queries with Negation",
+    "checked": "alternate",
+    "note": "IIT link failed TLS. Coauthor’s UIC copy of Lee et al., IIT/CS-DB-2016-03, pp. 2–3 covers successful and failed derivations under negation.",
+    "alternative": "https://www.cs.uic.edu/~bglavic/dbgroup/assets/pdfpubls/LS16a.pdf"
+  },
+  {
+    "id": "parity_implicits",
+    "title": "Modular implicits",
+    "checked": "direct",
+    "note": "White, Bour and Yallop introduce type-directed implicit module parameters in OCaml. Lion’s use is by analogy."
+  },
+  {
+    "id": "parity_natural",
+    "title": "On the Naturalness of Software",
+    "checked": "direct",
+    "note": "Hindle et al. study statistical regularity of source code. Predictability in Lion still needs an independent test."
+  },
+  {
+    "id": "parity_handle",
+    "title": "Handling Algebraic Effects",
+    "checked": "direct",
+    "note": "Plotkin and Pretnar give semantics for different interpretations of algebraic operations by handlers."
+  },
+  {
+    "id": "parity_rename",
+    "title": "Nominal logic, a first order theory of names and binding",
+    "checked": "direct",
+    "note": "Pitts formalizes permutations and equivariance. Application depends on rules respecting renaming."
+  },
+  {
+    "id": "parity_countable",
+    "title": "Countable Nondeterminism and Random Assignment",
+    "checked": "direct",
+    "note": "Apt and Plotkin cover unbounded countable nondeterminism and total correctness. The countdown is an illustration of this distinction."
+  },
+  {
+    "id": "parity_fair",
+    "title": "Specifying Systems",
+    "checked": "direct",
+    "note": "Lamport’s 2002 preliminary draft, §§8.4 and 8.6, treats weak versus strong fairness and nonstuttering steps."
+  },
+  {
+    "id": "parity_mu",
+    "title": "Efficient Model Checking in Fragments of the Propositional Mu-Calculus (Extended Abstract)",
+    "checked": "metadata",
+    "note": "Official LICS abstract confirms Emerson and Lei on least and greatest fixed points and fairness. Specific recurrent-set arguments were not verified from the paper."
+  },
+  {
+    "id": "parity_component",
+    "title": "Finding Strong Components Using Depth-First Search",
+    "checked": "direct",
+    "note": "Tarjan and Zwick, PDF p. 18, Algorithm B uses reverse postorder and backward search to recover components."
+  },
+  {
+    "id": "parity_traverse",
+    "title": "Breadth-First Traversal Via Staging",
+    "checked": "direct",
+    "note": "Gibbons, Kidney, Schrijvers and Wu treat effect scheduling in tree traversals. Two basis rows refer to this one work."
+  },
+  {
+    "id": "parity_pcc",
+    "title": "Proof-Carrying Code",
+    "checked": "direct",
+    "note": "Necula’s scanned POPL 1997 paper, first page, describes host verification of a proof tying supplied code to a safety policy."
+  },
+  {
+    "id": "parity_modular",
+    "title": "A Modular Integration of SAT/SMT Solvers to Coq through Proof Witnesses",
+    "checked": "alternate",
+    "note": "Original link redirects to an unrelated team page. Keller’s publication list identifies HAL-00639130, Armand et al., CPP 2011. Modular Coq checkers validate external witnesses.",
+    "alternative": "https://inria.hal.science/hal-00639130/document"
+  },
+  {
+    "id": "parity_guardtrees",
+    "title": "Lower Your Guards: A Compositional Pattern-Match Coverage Checker",
+    "checked": "direct",
+    "note": "Duplicate work of parity_guards. Both PDFs identify Graf, Peyton Jones and Scott, article 107 (2020), despite different page counts. Guard trees model coverage and failure."
+  },
+  {
+    "id": "parity_views",
+    "title": "Views: A way for pattern matching to cohabit with data abstraction",
+    "checked": "direct",
+    "note": "Wadler describes matching via a view while hiding the represented data."
+  }
+]
